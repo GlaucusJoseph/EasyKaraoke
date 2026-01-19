@@ -31,7 +31,8 @@ echo ""
 
 # Verifica si existe main.py
 if [ -f "src/main.py" ]; then
-    python src/main.py
+    # Set PYTHONPATH to project root (best practice for imports)
+    PYTHONPATH="${PWD}" python src/main.py
 else
     echo -e "${YELLOW}⚠️  src/main.py no encontrado. Aún no has creado el punto de entrada.${NC}"
     echo -e "${BLUE}💡 Crea src/main.py siguiendo la Fase 1 de la guía${NC}"

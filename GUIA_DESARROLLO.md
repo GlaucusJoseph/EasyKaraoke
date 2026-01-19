@@ -1091,22 +1091,18 @@ dpkg-deb --build easykaraoke_1.0
 
 #### Git
 - **GitLens**: Visualización avanzada de Git
-- **Git Graph**: Visualización de branches
 
 #### Productividad
 - **Error Lens**: Muestra errores inline
-- **Better Comments**: Comentarios con colores
 - **Todo Tree**: Navegación de TODOs
 - **Path Intellisense**: Autocompletado de rutas
 
 #### Formateo y Calidad
 - **Black Formatter**: Formateo automático (o usa Ruff)
 - **isort**: Organización de imports
-- **EditorConfig**: Consistencia de estilo
 
 #### Media y Debugging
 - **Hex Editor**: Para inspeccionar archivos binarios (opcional)
-- **Thunder Client** o **REST Client**: Para APIs (si agregas backend)
 
 ### Configuración Recomendada de Cursor
 
