@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+from PyQt6.QtCore import pyqtSignal
 from PyQt6.QtWidgets import QApplication, QFileDialog, QMenuBar, QMessageBox
 
 from src.core.project_manager import ProjectManager
@@ -10,11 +11,14 @@ from src.core.project_manager import ProjectManager
 class MenuBar(QMenuBar):
     """Menu bar with placeholder menus."""
 
+    project_state_changed = pyqtSignal()
+
     def __init__(self, parent=None, project_manager: ProjectManager = None):
         """Initialize the menu bar."""
         super().__init__(parent)
         self.project_manager = project_manager or ProjectManager()
         self._setup_menus()
+        self._update_menu_state()
 
     def _setup_menus(self):
         """Set up placeholder menus."""
@@ -41,17 +45,21 @@ class MenuBar(QMenuBar):
 
         # Edit menu
         edit_menu = self.addMenu("Edit")
-        edit_menu.addAction("Undo")
-        edit_menu.addAction("Redo")
+        self.undo_action = edit_menu.addAction("Undo")
+        self.redo_action = edit_menu.addAction("Redo")
 
         # View menu
         view_menu = self.addMenu("View")
-        view_menu.addAction("Zoom In")
-        view_menu.addAction("Zoom Out")
+        self.zoom_in_action = view_menu.addAction("Zoom In")
+        self.zoom_out_action = view_menu.addAction("Zoom Out")
 
         # Help menu
         help_menu = self.addMenu("Help")
         help_menu.addAction("About")
+
+        # Store actions that need to be enabled/disabled
+        self.save_action = save_action
+        self.save_as_action = save_as_action
 
     def _new_project(self):
         """Create a new project."""
@@ -68,6 +76,8 @@ class MenuBar(QMenuBar):
             QMessageBox.information(
                 self, "Success", f"Project created successfully at:\n{project_path}"
             )
+            self._update_menu_state()
+            self.project_state_changed.emit()
         else:
             QMessageBox.warning(
                 self,
@@ -88,6 +98,8 @@ class MenuBar(QMenuBar):
             QMessageBox.information(
                 self, "Success", f"Project opened successfully:\n{project_path}"
             )
+            self._update_menu_state()
+            self.project_state_changed.emit()
         else:
             QMessageBox.warning(
                 self,
@@ -129,6 +141,18 @@ class MenuBar(QMenuBar):
             QMessageBox.warning(
                 self, "Error", "Failed to save project to the new location."
             )
+
+    def _update_menu_state(self):
+        """Update menu actions state based on project status."""
+        has_project = self.project_manager.is_project_open
+
+        # Enable/disable actions that require a project
+        self.save_action.setEnabled(has_project)
+        self.save_as_action.setEnabled(has_project)
+        self.undo_action.setEnabled(has_project)
+        self.redo_action.setEnabled(has_project)
+        self.zoom_in_action.setEnabled(has_project)
+        self.zoom_out_action.setEnabled(has_project)
 
     def _exit_application(self):
         """Close the application."""

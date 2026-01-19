@@ -23,6 +23,12 @@ def main():
     app = QApplication(sys.argv)
 
     window = MainWindow()
+    
+    # Show window first
+    window.show()
+    
+    # Process events to ensure window is rendered
+    app.processEvents()
 
     # Check for last project and ask user if they want to open it
     last_project_path = get_last_project()
@@ -42,6 +48,7 @@ def main():
 
             if reply == QMessageBox.StandardButton.Yes:
                 if window.project_manager.open_project(project_path):
+                    window._update_project_state()
                     QMessageBox.information(
                         window,
                         "Success",
@@ -53,8 +60,6 @@ def main():
                         "Error",
                         "Failed to open the last project. The project may be corrupted.",
                     )
-
-    window.show()
 
     sys.exit(app.exec())
 

@@ -17,6 +17,13 @@ class StylePanel(QWidget):
         layout = QVBoxLayout()
         self.setLayout(layout)
 
-        label = QLabel("Style Panel")
-        label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        layout.addWidget(label)
+        self.label = QLabel("Style Panel")
+        self.label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        layout.addWidget(self.label)
+
+    def set_project_state(self, has_project: bool):
+        """Update widget state based on project status."""
+        if has_project:
+            self.label.setText("Style Panel")
+        else:
+            self.label.setText("Abre un proyecto para comenzar")

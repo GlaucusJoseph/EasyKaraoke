@@ -179,3 +179,18 @@ class ProjectManager:
     def get_project_path(self) -> Optional[Path]:
         """Get the path of the current project."""
         return self.current_project_path
+
+    def get_project_name(self) -> Optional[str]:
+        """Get the name of the current project."""
+        if not self.is_project_open or self.current_project_path is None:
+            return None
+
+        try:
+            project_file = self.current_project_path / self.PROJECT_FILE
+            if project_file.exists():
+                with open(project_file, "r", encoding="utf-8") as f:
+                    project_data = json.load(f)
+                    return project_data.get("name", self.current_project_path.name)
+            return self.current_project_path.name
+        except (json.JSONDecodeError, IOError):
+            return self.current_project_path.name

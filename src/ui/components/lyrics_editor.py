@@ -17,6 +17,13 @@ class LyricsEditor(QWidget):
         layout = QVBoxLayout()
         self.setLayout(layout)
 
-        label = QLabel("Lyrics Editor")
-        label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        layout.addWidget(label)
+        self.label = QLabel("Lyrics Editor")
+        self.label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        layout.addWidget(self.label)
+
+    def set_project_state(self, has_project: bool):
+        """Update widget state based on project status."""
+        if has_project:
+            self.label.setText("Lyrics Editor")
+        else:
+            self.label.setText("Abre un proyecto para comenzar")
