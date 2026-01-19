@@ -1,0 +1,1507 @@
+# 🎤 Guía de Desarrollo - EasyKaraoke
+
+## 📋 Tabla de Contenidos
+
+1. [Visión General](#visión-general)
+2. [Stack Tecnológico](#stack-tecnológico)
+3. [Configuración del Entorno](#configuración-del-entorno)
+4. [Estructura del Proyecto](#estructura-del-proyecto)
+5. [Instalación de Dependencias](#instalación-de-dependencias)
+6. [Desarrollo por Fases](#desarrollo-por-fases)
+7. [Internacionalización (i18n) - Multiidioma](#internacionalización-i18n---multiidioma)
+8. [Empaquetado y Distribución](#empaquetado-y-distribución)
+9. [Plugins y Extensiones Recomendadas](#plugins-y-extensiones-recomendadas)
+10. [Mejores Prácticas](#mejores-prácticas)
+11. [Optimización y Performance](#optimización-y-performance)
+12. [Troubleshooting](#troubleshooting)
+13. [Recursos Adicionales](#recursos-adicionales)
+
+---
+
+## 🎯 Visión General
+
+**EasyKaraoke** es una aplicación de escritorio para crear videos de karaoke con sincronización automática y manual, efectos de texto personalizables, y preview en tiempo real.
+
+### Características Principales
+
+1. ✅ Recepción de archivos de audio/video
+2. ✅ Input manual de letras
+3. ✅ Generación automática de video combinado
+4. ✅ Sincronización automática voz-letra (opcional, offline)
+5. ✅ Reproducción en múltiples velocidades
+6. ✅ Ajuste manual de timings (línea y palabra) con teclado/ratón
+7. ✅ Efectos de texto (transiciones, colores, posiciones)
+8. ✅ Preview antes de exportar
+
+### Requisitos del Sistema
+
+**Para Desarrollo:**
+- **OS**: Windows 10/11, macOS, o Linux
+- **Python**: 3.12 o superior
+- **RAM**: Mínimo 4GB (8GB recomendado para procesamiento de video)
+- **Espacio**: ~2GB para dependencias y modelos STT
+- **GPU**: Opcional pero recomendada para renderizado rápido
+
+**Para Usuarios Finales (Versión Instalable):**
+- **OS**: Windows 10/11 o Linux (distribuciones principales)
+- **RAM**: Mínimo 4GB (8GB recomendado)
+- **Espacio**: ~500MB-2GB (depende si incluyes modelos STT)
+- **FFmpeg**: Puede venir incluido en el instalador o requerir instalación separada
+- **Sin Python**: No requiere Python instalado (viene incluido en el ejecutable)
+
+---
+
+## 🛠 Stack Tecnológico
+
+### Lenguaje Principal
+- **Python 3.12+**: Ideal para procesamiento de media, abundantes librerías open-source, fácil de aprender
+
+### Framework de UI
+- **PyQt6** (Qt for Python): Framework profesional para aplicaciones de escritorio
+  - Alternativa: **PySide6** (mismo API, licencia LGPL más permisiva)
+  - Ventajas: Timeline interactiva, drag-and-drop, video player embebido, efectos gráficos avanzados
+
+### Procesamiento de Audio/Video
+- **FFmpeg**: Motor de procesamiento de media (usado por MoviePy internamente)
+  - **Alternativa opcional**: `ffmpeg-python` - Wrapper Python para control directo de FFmpeg
+    - Útil solo si necesitas llamar a FFmpeg directamente con parámetros personalizados
+    - MoviePy ya usa FFmpeg internamente, así que normalmente no es necesario
+- **MoviePy**: Wrapper Python-friendly para generar videos con overlays
+- **Librosa**: Análisis de audio, detección de onset, extracción de features
+- **PyDub**: Manipulación simple de audio (split, normalize, etc.)
+
+### Sincronización Automática (Opcional)
+- **Vosk**: STT offline gratuito, ligero (~50MB), múltiples idiomas
+  - Alternativa: **Whisper.cpp** (más preciso, requiere más RAM)
+- **NumPy/SciPy**: Cálculos matemáticos para alineación y timings
+
+### Playback y Preview
+- **VLC.py** o **mpv.py**: Reproducción integrada con velocidades variables
+- **PyQtGraph**: Waveform visual eficiente para timeline
+
+### Utilidades
+- **NumPy**: Arrays eficientes para procesamiento
+- **Matplotlib**: Visualización de waveforms (alternativa a PyQtGraph)
+- **watchdog**: Detección de cambios de archivos para hot reload
+
+### Estilos y Diseño
+
+#### Para la UI de la Aplicación (PyQt6)
+- **QSS (Qt Style Sheets)**: Sistema de estilos nativo de Qt, similar a CSS
+  - ✅ **Recomendado**: Es la herramienta estándar y más poderosa para PyQt6
+  - Archivos `.qss` para temas y estilos personalizados
+  - Soporte completo para: colores, fuentes, bordes, sombras, gradientes, animaciones básicas
+  - Permite temas claro/oscuro
+  - Se carga con `QApplication.setStyleSheet()` o `widget.setStyleSheet()`
+  - **Alternativas** (no recomendadas para este proyecto):
+    - Estilos inline en código (menos mantenible)
+    - Qt Designer (solo para diseño visual, no estilos avanzados)
+
+#### Para Efectos de Texto en Videos (MoviePy)
+- **MoviePy**: Librería principal para efectos de texto en videos
+  - `TextClip`: Crea clips de texto con estilos (color, fuente, tamaño, posición)
+  - `CompositeVideoClip`: Combina texto con video/audio
+  - Funciones de animación: `fadein()`, `fadeout()`, `fl_time()`, `make_frame()`
+  - **Alternativas** (más complejas):
+    - FFmpeg directamente (más control pero más difícil)
+    - OpenCV (más bajo nivel, más complejo)
+
+---
+
+## ⚙️ Configuración del Entorno
+
+### Paso 1: Instalar Python
+
+1. Descarga Python 3.12+ desde [python.org](https://www.python.org/downloads/)
+2. Durante la instalación, marca **"Add Python to PATH"**
+3. Verifica la instalación:
+   ```bash
+   python --version
+   pip --version
+   ```
+
+### Paso 2: Instalar FFmpeg
+
+**Windows:**
+1. Descarga desde [ffmpeg.org](https://ffmpeg.org/download.html) o usa [chocolatey](https://chocolatey.org/):
+   ```bash
+   choco install ffmpeg
+   ```
+2. Verifica: `ffmpeg -version`
+
+**macOS:**
+```bash
+brew install ffmpeg
+```
+
+**Linux:**
+```bash
+sudo apt-get install ffmpeg  # Debian/Ubuntu
+sudo yum install ffmpeg      # RHEL/CentOS
+```
+
+### Paso 3: Crear Entorno Virtual
+
+```bash
+# Navega a tu directorio del proyecto
+cd C:\ProgramacionPersonal\EasyKaraoke
+
+# Crea el entorno virtual
+python -m venv venv
+
+# Activa el entorno virtual
+# Windows:
+venv\Scripts\activate
+# macOS/Linux:
+source venv/bin/activate
+```
+
+**💡 Tip**: Configura Cursor para usar el entorno virtual automáticamente (ver sección de Plugins).
+
+---
+
+## 📁 Estructura del Proyecto
+
+**Nota**: Esta es una estructura sugerida. Puedes empezar simple y agregar carpetas/archivos según los necesites.
+
+```
+EasyKaraoke/
+├── src/                        # Código fuente principal
+│   ├── __init__.py
+│   ├── main.py                 # Punto de entrada (lo crearás en Fase 1)
+│   ├── ui/                     # Componentes de interfaz (los crearás según avances)
+│   │   └── __init__.py
+│   ├── core/                   # Lógica de negocio (los crearás según avances)
+│   │   └── __init__.py
+│   └── utils/                  # Utilidades (los crearás si los necesitas)
+│       └── __init__.py
+├── resources/                  # Recursos (iconos, modelos, etc.)
+│   ├── translations/           # Traducciones (Fase 12)
+│   │   ├── easykaraoke_es.qm
+│   │   ├── easykaraoke_en.qm
+│   │   └── ...
+│   ├── models/                 # Modelos STT (si usas sincronización automática)
+│   ├── icons/                  # Iconos de la aplicación
+│   └── styles/                 # Estilos QSS
+├── build/                      # Archivos de build (gitignore)
+│   ├── windows/
+│   └── linux/
+├── dist/                       # Distribución (gitignore)
+├── output/                     # Videos generados (gitignore)
+├── temp/                       # Archivos temporales (gitignore)
+├── .gitignore
+├── requirements.txt
+├── easykaraoke.spec            # Configuración PyInstaller (Fase 13)
+├── build.py                    # Script de empaquetado (Fase 13)
+├── README.md
+└── GUIA_DESARROLLO.md         # Este archivo
+```
+
+**Estrategia**: Empieza con `src/main.py` y `src/ui/main_window.py`. Crea otros archivos y carpetas solo cuando los necesites. No crees estructura vacía "por si acaso".
+
+---
+
+## 📦 Instalación de Dependencias
+
+### Crear requirements.txt
+
+Crea un archivo `requirements.txt` con:
+
+```txt
+# UI Framework
+PyQt6>=6.6.0
+PyQt6-Qt6>=6.6.0
+PyQt6-sip>=13.6.0
+
+# Procesamiento de Media
+moviepy>=1.0.3
+librosa>=0.10.1
+pydub>=0.25.1
+soundfile>=0.12.1
+
+# Opcional: Control directo de FFmpeg (solo si necesitas llamar FFmpeg directamente)
+# ffmpeg-python>=0.2.0  # Descomenta si necesitas control avanzado de FFmpeg
+
+# Análisis y Sincronización
+numpy>=1.26.0
+scipy>=1.11.0
+vosk>=0.3.45
+
+# Playback
+python-vlc>=3.0.20123
+mpv>=2.0.0
+
+# Visualización
+PyQtGraph>=0.13.3
+matplotlib>=3.8.0
+
+# Utilidades
+watchdog>=3.0.0
+python-dotenv>=1.0.0
+
+# Desarrollo
+pytest>=7.4.0
+black>=23.11.0
+ruff>=0.1.6
+
+# Empaquetado
+pyinstaller>=6.0.0
+```
+
+### Instalar Dependencias
+
+```bash
+# Asegúrate de estar en el entorno virtual
+pip install --upgrade pip
+pip install -r requirements.txt
+```
+
+### Descargar Modelos STT (Opcional)
+
+**Vosk:**
+```bash
+# Crea el directorio
+mkdir -p resources/models/vosk
+
+# Descarga modelo (ejemplo: español, ~50MB)
+# Visita: https://alphacephei.com/vosk/models
+# Descarga y extrae en resources/models/vosk/
+```
+
+**Whisper (alternativa más precisa):**
+```bash
+# Whisper se descarga automáticamente al usarlo por primera vez
+# O descarga manualmente desde: https://github.com/openai/whisper
+```
+
+**Nota para Distribución**:
+- Los modelos STT pueden incluirse en el instalador (aumenta el tamaño)
+- O pueden descargarse la primera vez que el usuario use la función de auto-sync
+- Para distribución offline completa, inclúyelos en el instalador
+
+---
+
+## 🚀 Desarrollo por Fases - Plan Paso a Paso
+
+> **Importante**: Trabaja una fase a la vez. No pases a la siguiente hasta que la actual funcione correctamente. Usa Cursor para generar el código según lo necesites, no copies código pre-escrito.
+
+---
+
+### Fase 1: Prototipo Básico - Ventana y Carga de Archivos
+
+**Objetivo**: Crear una ventana básica que pueda abrir y mostrar información de archivos de audio/video.
+
+**Pasos a seguir**:
+
+1. **Crear el punto de entrada** (`src/main.py`)
+   - Importa PyQt6 (QApplication)
+   - Crea una función `main()` que inicialice la aplicación
+   - Ejecuta la aplicación
+
+2. **Crear la ventana principal** (`src/ui/main_window.py`)
+   - Hereda de `QMainWindow`
+   - Configura título y tamaño básico
+   - Crea un layout simple con algunos widgets de prueba
+
+3. **Agregar selector de archivos**
+   - Agrega un botón "Cargar Archivo"
+   - Usa `QFileDialog` para abrir diálogo de selección
+   - Filtra por formatos de audio/video (mp3, mp4, wav, etc.)
+   - Muestra el nombre del archivo seleccionado en un label
+
+4. **Verificar que funciona**
+   - Ejecuta la aplicación
+   - Debe abrirse una ventana
+   - Debe poder seleccionar un archivo
+   - Debe mostrar el nombre del archivo
+
+**Checkpoint**: ✅ Ventana funcional que puede seleccionar archivos.
+
+---
+
+### Fase 2: Reproductor de Audio/Video Básico
+
+**Objetivo**: Poder reproducir el archivo seleccionado dentro de la aplicación.
+
+**Pasos a seguir**:
+
+1. **Integrar QMediaPlayer**
+   - Agrega `QMediaPlayer` a la ventana
+   - Conecta el archivo seleccionado al player
+   - Agrega controles básicos: botón Play/Pause
+
+2. **Agregar controles de reproducción**
+   - Botón Play/Pause
+   - Slider de posición (seek)
+   - Label que muestre tiempo actual / tiempo total
+
+3. **Agregar área de preview**
+   - Si es video, usa `QVideoWidget` para mostrar el video
+   - Si es solo audio, muestra un placeholder o waveform básico
+
+4. **Probar con diferentes formatos**
+   - Prueba con MP3, MP4, WAV
+   - Verifica que la reproducción funcione
+
+**Checkpoint**: ✅ Puedes cargar y reproducir archivos de audio/video.
+
+---
+
+### Fase 3: Input de Letras y Estructura Básica
+
+**Objetivo**: Permitir al usuario ingresar letras y estructurarlas.
+
+**Pasos a seguir**:
+
+1. **Agregar textarea para letras**
+   - Agrega un `QTextEdit` para ingresar letras
+   - Agrega un botón "Guardar Letras" o guarda automáticamente
+
+2. **Crear estructura de datos para letras**
+   - Crea una clase o diccionario que almacene:
+     - Líneas de texto
+     - Palabras por línea
+     - Timings (inicialmente vacíos)
+
+3. **Parser básico de letras**
+   - Divide el texto en líneas (por saltos de línea)
+   - Divide cada línea en palabras
+   - Guarda esta estructura
+
+4. **Mostrar letras estructuradas**
+   - Muestra las líneas en una lista o área de texto
+   - Numera las líneas
+
+**Checkpoint**: ✅ Puedes ingresar letras y se estructuran correctamente.
+
+---
+
+### Fase 4: Generación de Video Básica (Sin Sincronización)
+
+**Objetivo**: Generar un video karaoke simple con texto overlay, sin sincronización automática.
+
+**Pasos a seguir**:
+
+1. **Instalar y probar MoviePy**
+   - Crea un script de prueba que genere un video simple con texto
+   - Verifica que MoviePy funcione correctamente
+   - **Nota**: MoviePy usa FFmpeg internamente, no necesitas `ffmpeg-python` a menos que quieras control directo
+
+2. **Crear función de generación básica**
+   - Toma el archivo de audio/video
+   - Toma las letras (sin timings aún)
+   - Genera un video con texto estático en pantalla
+   - Usa MoviePy para crear y combinar clips
+
+3. **Agregar botón "Generar Video"**
+   - Conecta el botón a la función de generación
+   - Muestra un diálogo de progreso (puede ser simple al inicio)
+   - Guarda el video en carpeta `output/`
+
+4. **Probar generación**
+   - Genera un video de prueba
+   - Verifica que el video se cree correctamente
+   - Reproduce el video generado
+
+5. **Optimización opcional (si MoviePy es lento)**
+   - Si el render es muy lento, considera usar FFmpeg directamente
+   - **Opción A**: Usa `subprocess` para llamar FFmpeg con parámetros optimizados
+   - **Opción B**: Instala `ffmpeg-python` (dependencia opcional) para un wrapper más fácil
+   - **Nota**: Esto es avanzado, MoviePy debería ser suficiente para la mayoría de casos
+
+**Checkpoint**: ✅ Puedes generar un video karaoke básico (aunque sin sincronización).
+
+---
+
+### Fase 5: Timeline Básica y Ajuste Manual de Timings
+
+**Objetivo**: Crear una interfaz para ajustar manualmente cuándo aparece cada línea/palabra.
+
+**Pasos a seguir**:
+
+1. **Crear widget de timeline**
+   - Usa `QWidget` o `QGraphicsView` para crear un área de timeline
+   - Dibuja una línea horizontal que represente el tiempo
+   - Muestra marcadores para el inicio de cada línea de letra
+
+2. **Agregar waveform visual** (opcional pero recomendado)
+   - Usa PyQtGraph o Matplotlib para mostrar el waveform del audio
+   - Esto ayuda a ver dónde hay sonido y ajustar mejor
+
+3. **Implementar arrastre de marcadores**
+   - Permite arrastrar los marcadores de tiempo
+   - Actualiza el tiempo de inicio de cada línea cuando se mueve
+
+4. **Agregar controles de reproducción en timeline**
+   - Click en la timeline para hacer seek
+   - Reproducir desde un punto específico
+   - Ver la posición actual del reproductor en la timeline
+
+5. **Guardar timings**
+   - Guarda los timings ajustados en la estructura de datos
+   - Permite guardar/cargar proyectos
+
+**Checkpoint**: ✅ Puedes ajustar manualmente cuándo aparece cada línea de letra.
+
+---
+
+### Fase 6: Sincronización Automática (Opcional)
+
+**Objetivo**: Detectar automáticamente cuándo se canta cada palabra usando STT offline.
+
+**Pasos a seguir**:
+
+1. **Descargar e integrar Vosk**
+   - Descarga un modelo de Vosk (español, inglés, etc.)
+   - Crea una función que cargue el modelo
+   - Prueba la transcripción con un audio de prueba
+
+2. **Transcribir el audio**
+   - Usa Vosk para obtener las palabras y sus timings del audio
+   - Guarda esta información
+
+3. **Alinear letras con transcripción**
+   - Compara las palabras de la letra con las palabras transcritas
+   - Asigna timings aproximados a cada palabra de la letra
+   - Maneja discrepancias (palabras que no coinciden exactamente)
+
+4. **Agregar botón "Auto-Sync"**
+   - Botón que ejecute la sincronización automática
+   - Muestra progreso durante el proceso
+   - Actualiza la timeline con los timings calculados
+
+5. **Permitir ajuste manual después**
+   - Los timings automáticos son una base
+   - El usuario puede ajustar manualmente después
+
+**Checkpoint**: ✅ Puedes generar timings automáticos (aunque pueden necesitar ajuste manual).
+
+**Nota**: Si esta fase es muy compleja o no funciona bien, puedes saltarla y trabajar solo con ajuste manual.
+
+---
+
+### Fase 7: Ajuste Fino por Palabra
+
+**Objetivo**: Poder ajustar timings no solo por línea, sino por palabra individual.
+
+**Pasos a seguir**:
+
+1. **Modo de edición "Palabra"**
+   - Agrega un toggle o botón para cambiar entre modo "Línea" y "Palabra"
+   - En modo palabra, muestra marcadores para cada palabra
+
+2. **Ajuste de palabras individuales**
+   - Permite arrastrar marcadores de palabras
+   - Muestra la palabra actual al hacer hover o seleccionar
+
+3. **Atajos de teclado para ajuste fino**
+   - Flechas izquierda/derecha: mover marcador seleccionado
+   - Espacio: play/pause
+   - Teclas +/-: ajustar tiempo en pequeños incrementos
+
+4. **Visualización mejorada**
+   - Resalta la palabra/línea actual durante la reproducción
+   - Muestra qué palabra se está cantando en tiempo real
+
+**Checkpoint**: ✅ Puedes ajustar timings con precisión por palabra.
+
+---
+
+### Fase 8: Efectos de Texto
+
+**Objetivo**: Personalizar cómo se ve el texto en el video.
+
+> **Nota sobre Herramientas de Estilos**:
+> - **Para la UI de la aplicación**: Usa **QSS (Qt Style Sheets)** - similar a CSS, nativo de PyQt6
+> - **Para efectos de texto en videos**: Usa **MoviePy** con funciones de animación y efectos
+
+**Pasos a seguir**:
+
+1. **Panel de efectos básicos**
+   - Selector de color de texto (usa `QColorDialog` de PyQt6)
+   - Selector de tamaño de fuente (slider o spinbox)
+   - Selector de fuente (usa `QFontDialog` de PyQt6)
+   - Guarda estas configuraciones en una clase de configuración
+
+2. **Posicionamiento**
+   - Opciones predefinidas: centro, arriba, abajo
+   - Opción de posición personalizada (coordenadas X, Y con spinboxes)
+   - Usa MoviePy para posicionar texto: `TextClip.set_position()`
+
+3. **Transiciones básicas**
+   - **Fade in/out**: Usa `CompositeVideoClip` con `fadein()` y `fadeout()` de MoviePy
+   - **Slide**: Anima la posición con `make_frame()` o `fl_time()`
+   - **Highlight palabra actual**: Cambia color dinámicamente usando `TextClip` con `set_color()` por frame
+   - **Zoom**: Usa `resize()` con animación de escala
+
+4. **Aplicar efectos al generar video**
+   - Modifica la función de generación para usar los efectos configurados
+   - Crea clips de texto con MoviePy aplicando los efectos
+   - Combina con `CompositeVideoClip` para overlay sobre el video/audio
+   - Prueba diferentes combinaciones
+
+**Herramientas Específicas**:
+
+- **MoviePy para efectos de video**:
+  - `TextClip`: Crea clips de texto con estilos
+  - `CompositeVideoClip`: Combina múltiples clips (video + texto)
+  - `fadein()`, `fadeout()`: Transiciones de opacidad
+  - `fl_time()`: Anima propiedades a lo largo del tiempo
+  - `make_frame()`: Crea frames personalizados para animaciones complejas
+
+- **PyQt6 para el panel de configuración**:
+  - `QColorDialog`: Selector de color
+  - `QFontDialog`: Selector de fuente
+  - `QSlider` / `QSpinBox`: Para valores numéricos (tamaño, posición)
+  - `QComboBox`: Para opciones predefinidas (posiciones, tipos de transición)
+
+**Checkpoint**: ✅ Puedes personalizar la apariencia del texto en el video.
+
+### Ejemplos de Código para Efectos
+
+#### Ejemplo 1: Texto con Fade In/Out (MoviePy)
+```python
+from moviepy.editor import TextClip, CompositeVideoClip
+
+# Crear clip de texto
+text_clip = TextClip(
+    "Línea de letra",
+    fontsize=50,
+    color='white',
+    font='Arial-Bold'
+).set_duration(5).set_position('center')
+
+# Aplicar fade in/out
+text_clip = text_clip.fadein(0.5).fadeout(0.5)
+
+# Combinar con video/audio
+final = CompositeVideoClip([video_clip, text_clip])
+```
+
+#### Ejemplo 2: Highlight de Palabra Actual (MoviePy)
+```python
+# Cambiar color dinámicamente por frame
+def make_frame(t):
+    # Determina qué palabra está activa según el tiempo
+    if 2.0 <= t < 2.5:
+        color = 'yellow'  # Palabra actual
+    else:
+        color = 'white'   # Palabras normales
+
+    return TextClip(
+        palabra,
+        color=color,
+        fontsize=50
+    ).make_frame(t)
+```
+
+#### Ejemplo 3: Cargar Estilos QSS para la UI
+```python
+# src/utils/style_loader.py
+from PyQt6.QtWidgets import QApplication
+from pathlib import Path
+
+def load_style(style_name: str = "dark"):
+    """Carga un archivo QSS"""
+    style_path = Path(f"resources/styles/{style_name}.qss")
+
+    if style_path.exists():
+        with open(style_path, 'r', encoding='utf-8') as f:
+            QApplication.instance().setStyleSheet(f.read())
+    else:
+        print(f"Estilo {style_name} no encontrado")
+```
+
+#### Ejemplo 4: Archivo QSS Básico (resources/styles/dark.qss)
+```css
+/* Tema oscuro para EasyKaraoke */
+QMainWindow {
+    background-color: #2b2b2b;
+    color: #ffffff;
+}
+
+QPushButton {
+    background-color: #4a4a4a;
+    color: white;
+    border: 1px solid #5a5a5a;
+    border-radius: 5px;
+    padding: 8px;
+    font-size: 12px;
+}
+
+QPushButton:hover {
+    background-color: #5a5a5a;
+}
+
+QPushButton:pressed {
+    background-color: #3a3a3a;
+}
+
+QTextEdit {
+    background-color: #1e1e1e;
+    color: #ffffff;
+    border: 1px solid #4a4a4a;
+    border-radius: 3px;
+    padding: 5px;
+}
+```
+
+---
+
+### Fase 9: Reproducción en Múltiples Velocidades
+
+**Objetivo**: Poder revisar el video a diferentes velocidades para hacer ajustes.
+
+**Pasos a seguir**:
+
+1. **Agregar controles de velocidad**
+   - Botones o dropdown para seleccionar velocidad: 0.5x, 0.75x, 1x, 1.25x, 1.5x, 2x
+   - Conecta estos controles al reproductor
+
+2. **Implementar cambio de velocidad**
+   - Si usas QMediaPlayer, investiga cómo cambiar velocidad
+   - Si no es posible, considera usar VLC.py o mpv.py
+
+3. **Modo de revisión**
+   - Agrega un modo "Revisión" que facilite el proceso
+   - Permite pausar fácilmente para hacer ajustes
+   - Muestra información útil durante la revisión
+
+**Checkpoint**: ✅ Puedes reproducir a diferentes velocidades para revisar.
+
+---
+
+### Fase 10: Preview Antes de Exportar
+
+**Objetivo**: Ver cómo quedará el video antes de generar el archivo final completo.
+
+**Pasos a seguir**:
+
+1. **Render rápido de sección**
+   - Selecciona una sección del video (ej: 10-20 segundos)
+   - Renderiza solo esa sección con MoviePy
+   - Muestra el resultado en el preview
+
+2. **Botón "Preview"**
+   - Agrega un botón que renderice la sección actual o seleccionada
+   - Muestra progreso durante el render
+   - Reproduce el preview cuando termine
+
+3. **Optimización de preview**
+   - Render a resolución más baja para preview (más rápido)
+   - Cachea previews para no regenerar si no cambió nada
+   - Permite actualizar preview cuando cambias efectos o timings
+
+**Checkpoint**: ✅ Puedes ver un preview rápido antes de generar el video completo.
+
+---
+
+### Fase 11: Pulido y Mejoras Finales
+
+**Objetivo**: Mejorar la experiencia de usuario y estabilidad.
+
+**Pasos a seguir**:
+
+1. **Manejo de errores**
+   - Valida que los archivos existan antes de procesar
+   - Muestra mensajes de error claros
+   - Maneja casos edge (archivos corruptos, formatos no soportados, etc.)
+
+2. **Mejoras de UI**
+   - Agrega iconos a los botones
+   - Mejora el layout y espaciado
+   - Agrega tooltips explicativos
+   - **Aplica estilos QSS**: Crea archivos `.qss` en `resources/styles/` para temas claro/oscuro
+   - Usa `QApplication.setStyleSheet()` para cargar estilos
+
+3. **Atajos de teclado**
+   - Documenta los atajos disponibles
+   - Agrega más atajos útiles
+
+4. **Guardar/Cargar proyectos**
+   - Permite guardar el estado del proyecto (archivo, letras, timings, efectos)
+   - Permite cargar proyectos guardados
+   - Formato: JSON o similar
+
+5. **Optimización de performance**
+   - Si el render es lento, investiga optimizaciones
+   - Usa threading para no bloquear la UI durante procesamiento pesado
+   - Muestra progress bars durante operaciones largas
+
+**Checkpoint**: ✅ Aplicación pulida y lista para uso.
+
+---
+
+## 🌍 Internacionalización (i18n) - Multiidioma
+
+**Objetivo**: Hacer que la aplicación soporte múltiples idiomas completamente offline.
+
+### Consideraciones Importantes
+
+- ✅ **100% Offline**: Todas las traducciones deben venir con la instalación
+- ✅ **Sin Internet**: No se descargará nada durante la ejecución
+- ✅ **Fácil de Extender**: Agregar nuevos idiomas debe ser simple
+
+### Herramientas para i18n en PyQt6
+
+PyQt6 incluye soporte nativo para internacionalización usando **Qt Linguist**:
+- `QTranslator`: Carga traducciones
+- `tr()`: Marca strings para traducción
+- `.ts` files: Archivos de traducción (XML)
+- `.qm` files: Archivos compilados (binarios, más eficientes)
+
+### Fase 12: Implementar Multiidioma
+
+**Cuándo implementarlo**: Después de Fase 11, cuando la UI esté estable.
+
+**Pasos a seguir**:
+
+1. **Preparar el código para traducción**
+   - Marca todos los strings traducibles con `self.tr()` o `QApplication.translate()`
+   - Ejemplo:
+     ```python
+     # Antes
+     button.setText("Cargar Archivo")
+
+     # Después
+     button.setText(self.tr("Cargar Archivo"))
+     ```
+
+2. **Crear archivos de traducción (.ts)**
+   - Usa `pylupdate6` para extraer strings del código
+   - Genera archivos `.ts` para cada idioma
+   - Idiomas sugeridos: Español, Inglés, Francés, Alemán, etc.
+
+3. **Traducir usando Qt Linguist**
+   - Instala Qt Linguist (viene con Qt)
+   - Abre los archivos `.ts` y traduce los strings
+   - Guarda las traducciones
+
+4. **Compilar traducciones (.qm)**
+   - Usa `lrelease` para compilar `.ts` → `.qm`
+   - Los archivos `.qm` son binarios y más eficientes
+
+5. **Cargar traducciones en la aplicación**
+   - Detecta el idioma del sistema
+   - Carga el archivo `.qm` correspondiente
+   - Permite cambiar idioma desde la UI (opcional)
+
+6. **Incluir traducciones en la distribución**
+   - Todos los archivos `.qm` deben incluirse en el instalador
+   - Organiza en `resources/translations/`
+
+### Estructura de Archivos de Traducción
+
+```
+resources/
+└── translations/
+    ├── easykaraoke_es.qm      # Español (compilado)
+    ├── easykaraoke_en.qm      # Inglés (compilado)
+    ├── easykaraoke_fr.qm      # Francés (compilado)
+    ├── easykaraoke_es.ts      # Español (fuente, para editar)
+    ├── easykaraoke_en.ts      # Inglés (fuente)
+    └── easykaraoke_fr.ts      # Francés (fuente)
+```
+
+### Ejemplo de Implementación
+
+```python
+# src/utils/translator.py
+from PyQt6.QtCore import QTranslator, QLocale
+from PyQt6.QtWidgets import QApplication
+import os
+
+class TranslationManager:
+    def __init__(self, app: QApplication):
+        self.app = app
+        self.translator = QTranslator()
+
+    def load_translation(self, language_code: str = None):
+        """Carga traducción para un idioma específico"""
+        if language_code is None:
+            # Detecta idioma del sistema
+            language_code = QLocale.system().name()[:2]  # 'es', 'en', etc.
+
+        translation_path = f"resources/translations/easykaraoke_{language_code}.qm"
+
+        if os.path.exists(translation_path):
+            self.translator.load(translation_path)
+            self.app.installTranslator(self.translator)
+            return True
+        return False
+```
+
+### Comandos Útiles
+
+```bash
+# Extraer strings del código (genera .ts)
+pylupdate6 src/**/*.py -ts resources/translations/easykaraoke_es.ts
+
+# Compilar traducción (.ts → .qm)
+lrelease resources/translations/easykaraoke_es.ts -qm resources/translations/easykaraoke_es.qm
+```
+
+### Checklist de i18n
+
+- [ ] Todos los strings de UI usan `tr()`
+- [ ] Archivos `.ts` creados para cada idioma
+- [ ] Traducciones completas en Qt Linguist
+- [ ] Archivos `.qm` compilados
+- [ ] Detección automática de idioma del sistema
+- [ ] Selector de idioma en la UI (opcional)
+- [ ] Traducciones incluidas en el instalador
+
+**Checkpoint**: ✅ Aplicación soporta múltiples idiomas offline.
+
+---
+
+## 📦 Empaquetado y Distribución
+
+**Objetivo**: Crear instaladores ejecutables para Windows y Linux.
+
+### Consideraciones
+
+- ✅ **Ejecutable Standalone**: No requiere Python instalado
+- ✅ **Incluir Dependencias**: Todas las librerías deben venir incluidas
+- ✅ **Incluir Recursos**: Traducciones, modelos STT, iconos
+- ✅ **Incluir FFmpeg**: O verificar que esté instalado
+- ✅ **Instalador Profesional**: Para Windows (.exe) y Linux (.AppImage/.deb)
+
+### Herramientas de Empaquetado
+
+#### Opción 1: PyInstaller (Recomendado)
+- ✅ Soporta Windows y Linux
+- ✅ Crea ejecutables standalone
+- ✅ Incluye dependencias automáticamente
+- ✅ Puede crear instaladores
+
+#### Opción 2: cx_Freeze
+- ✅ Multiplataforma
+- ✅ Más control sobre qué incluir
+- ⚠️ Requiere más configuración
+
+#### Opción 3: Nuitka
+- ✅ Compila a código nativo (más rápido)
+- ✅ Ejecutables más pequeños
+- ⚠️ Requiere compilador C++
+
+### Fase 13: Empaquetado
+
+**Cuándo implementarlo**: Después de completar todas las fases funcionales.
+
+**Pasos a seguir**:
+
+1. **Preparar el proyecto para empaquetado**
+   - Crea un script `build.py` o usa PyInstaller directamente
+   - Define qué archivos incluir (traducciones, modelos, etc.)
+
+2. **Configurar PyInstaller**
+   - Crea archivo `easykaraoke.spec` (configuración de PyInstaller)
+   - Especifica qué incluir y qué excluir
+   - Configura iconos, versiones, etc.
+
+3. **Incluir recursos**
+   - Traducciones (`.qm` files)
+   - Modelos STT (si el usuario los quiere incluir)
+   - Iconos y estilos
+   - FFmpeg (o instrucciones para instalarlo)
+
+4. **Crear ejecutable**
+   - Windows: `.exe` standalone
+   - Linux: `.AppImage` o `.deb` package
+
+5. **Crear instalador** (Opcional pero recomendado)
+   - Windows: Usa Inno Setup o NSIS
+   - Linux: `.deb` package o AppImage
+
+### Estructura para Empaquetado
+
+```
+build/
+├── windows/
+│   ├── EasyKaraoke.exe
+│   └── EasyKaraoke_Installer.exe
+└── linux/
+    ├── EasyKaraoke.AppImage
+    └── easykaraoke.deb
+```
+
+### Ejemplo de Configuración PyInstaller
+
+```python
+# build.py
+import PyInstaller.__main__
+
+PyInstaller.__main__.run([
+    'src/main.py',
+    '--name=EasyKaraoke',
+    '--windowed',  # Sin consola
+    '--icon=resources/icons/app_icon.ico',
+    '--add-data=resources;resources',  # Incluir recursos
+    '--hidden-import=PyQt6',
+    '--hidden-import=moviepy',
+    # ... más opciones
+])
+```
+
+### Archivo .spec de Ejemplo
+
+```python
+# easykaraoke.spec
+a = Analysis(
+    ['src/main.py'],
+    pathex=[],
+    binaries=[],
+    datas=[
+        ('resources/translations', 'resources/translations'),
+        ('resources/icons', 'resources/icons'),
+    ],
+    hiddenimports=['PyQt6', 'moviepy', 'librosa'],
+    hookspath=[],
+    hooksconfig={},
+    runtime_hooks=[],
+    excludes=[],
+    noarchive=False,
+)
+
+pyz = PYZ(a.pure)
+
+exe = EXE(
+    pyz,
+    a.scripts,
+    a.binaries,
+    a.datas,
+    [],
+    name='EasyKaraoke',
+    debug=False,
+    bootloader_ignore_signals=False,
+    strip=False,
+    upx=True,
+    upx_exclude=[],
+    runtime_tmpdir=None,
+    console=False,  # Sin consola
+    icon='resources/icons/app_icon.ico',
+)
+```
+
+### Incluir FFmpeg
+
+**Opción 1: Incluir FFmpeg en el instalador** (Recomendado)
+- Copia FFmpeg a una carpeta dentro del ejecutable
+- La aplicación busca FFmpeg en esa ubicación primero
+- Si no lo encuentra, busca en PATH del sistema
+
+**Opción 2: Verificar FFmpeg al iniciar**
+- Al iniciar, verifica si FFmpeg está instalado
+- Si no está, muestra mensaje con instrucciones
+- Proporciona link de descarga
+
+### Checklist de Empaquetado
+
+- [ ] PyInstaller configurado correctamente
+- [ ] Todos los recursos incluidos (traducciones, iconos)
+- [ ] FFmpeg incluido o verificación implementada
+- [ ] Modelos STT opcionales (o instrucciones para descargarlos)
+- [ ] Ejecutable probado en sistema limpio (sin Python)
+- [ ] Instalador creado (Windows .exe, Linux .deb/.AppImage)
+- [ ] Documentación de instalación actualizada
+
+### Crear Instalador para Windows (Inno Setup)
+
+1. Descarga Inno Setup: https://jrsoftware.org/isinfo.php
+2. Crea script `.iss`:
+   ```iss
+   [Setup]
+   AppName=EasyKaraoke
+   AppVersion=1.0
+   DefaultDirName={pf}\EasyKaraoke
+   DefaultGroupName=EasyKaraoke
+   OutputDir=build\windows
+   OutputBaseFilename=EasyKaraoke_Setup
+
+   [Files]
+   Source: "dist\EasyKaraoke.exe"; DestDir: "{app}"
+   Source: "resources\*"; DestDir: "{app}\resources"; Flags: recursesubdirs
+   Source: "ffmpeg\*"; DestDir: "{app}\ffmpeg"; Flags: recursesubdirs
+
+   [Icons]
+   Name: "{group}\EasyKaraoke"; Filename: "{app}\EasyKaraoke.exe"
+   ```
+
+### Crear Package para Linux (.deb)
+
+```bash
+# Estructura para .deb
+easykaraoke_1.0/
+├── DEBIAN/
+│   └── control          # Metadatos del paquete
+├── usr/
+│   ├── bin/
+│   │   └── easykaraoke  # Script de lanzamiento
+│   └── share/
+│       └── easykaraoke/ # Archivos de la aplicación
+│           ├── EasyKaraoke
+│           └── resources/
+
+# Crear .deb
+dpkg-deb --build easykaraoke_1.0
+```
+
+**Checkpoint**: ✅ Aplicación empaquetada como instalador para Windows y Linux.
+
+---
+
+## 🔌 Plugins y Extensiones Recomendadas
+
+### Esenciales para Cursor/VSCode
+
+#### Python
+- **Python** (Microsoft): IntelliSense, debugging, linting
+- **Pylance** (Microsoft): Language server avanzado para Python
+- **Ruff** (Astral Software): Linter y formatter ultra-rápido
+- **Python Test Explorer**: Ejecutar tests desde la UI
+
+#### PyQt/Qt
+- **Qt for Python** (Qt Company): Snippets y autocompletado para PyQt6
+- **Qt Tools**: Integración con Qt Designer (opcional)
+
+#### Git
+- **GitLens**: Visualización avanzada de Git
+- **Git Graph**: Visualización de branches
+
+#### Productividad
+- **Error Lens**: Muestra errores inline
+- **Better Comments**: Comentarios con colores
+- **Todo Tree**: Navegación de TODOs
+- **Path Intellisense**: Autocompletado de rutas
+
+#### Formateo y Calidad
+- **Black Formatter**: Formateo automático (o usa Ruff)
+- **isort**: Organización de imports
+- **EditorConfig**: Consistencia de estilo
+
+#### Media y Debugging
+- **Hex Editor**: Para inspeccionar archivos binarios (opcional)
+- **Thunder Client** o **REST Client**: Para APIs (si agregas backend)
+
+### Configuración Recomendada de Cursor
+
+Crea `.vscode/settings.json`:
+
+```json
+{
+  "python.defaultInterpreterPath": "${workspaceFolder}/venv/Scripts/python.exe",
+  "python.linting.enabled": true,
+  "python.linting.ruffEnabled": true,
+  "python.formatting.provider": "none",
+  "[python]": {
+    "editor.defaultFormatter": "charliermarsh.ruff",
+    "editor.formatOnSave": true,
+    "editor.codeActionsOnSave": {
+      "source.organizeImports": true
+    }
+  },
+  "files.exclude": {
+    "**/__pycache__": true,
+    "**/*.pyc": true,
+    "**/venv": false
+  },
+  "python.analysis.extraPaths": [
+    "${workspaceFolder}/src"
+  ],
+  "python.testing.pytestEnabled": true,
+  "python.testing.unittestEnabled": false
+}
+```
+
+### Configuración de Hot Reload
+
+Crea `.vscode/tasks.json`:
+
+```json
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Run with Hot Reload",
+      "type": "shell",
+      "command": "${workspaceFolder}/venv/Scripts/python.exe",
+      "args": ["src/main.py", "--reload"],
+      "problemMatcher": [],
+      "isBackground": true
+    }
+  ]
+}
+```
+
+---
+
+## 💡 Mejores Prácticas
+
+### Estructura de Código
+
+1. **Separación de Concerns**: UI separada de lógica de negocio
+2. **MVC o Similar**: Modelos, vistas, controladores claros
+3. **Configuración Externa**: Usa `.env` o archivos JSON para configs
+4. **Logging**: Usa `logging` module, no `print()`
+
+### Manejo de Archivos
+
+1. **Rutas Relativas**: Usa `pathlib.Path` en lugar de strings
+2. **Validación**: Verifica existencia y formato de archivos
+3. **Temporales**: Limpia archivos temp después de usar
+4. **Backup**: Guarda proyectos antes de exportar
+
+### Performance
+
+1. **Threading**: Procesamiento pesado en threads separados
+2. **Progress**: Muestra progress bars para operaciones largas
+3. **Cache**: Cachea resultados de análisis de audio
+4. **Lazy Loading**: Carga modelos STT solo cuando se necesitan
+
+### UX
+
+1. **Feedback Visual**: Loading spinners, progress bars
+2. **Undo/Redo**: Implementa para ajustes de timings
+3. **Atajos**: Keyboard shortcuts para acciones comunes
+4. **Tooltips**: Explica funciones complejas
+
+### Testing
+
+1. **Unit Tests**: Funciones puras (parsing, cálculos)
+2. **Integration Tests**: Flujos completos (cargar → sync → export)
+3. **Mock Data**: Usa archivos de prueba pequeños
+4. **CI/CD**: GitHub Actions para tests automáticos (opcional)
+
+---
+
+## ⚡ Optimización y Performance
+
+### ¿Puede ser Rápida y Eficiente? ✅ SÍ, con las Optimizaciones Correctas
+
+**Respuesta Corta**: Sí, la aplicación puede ser rápida y eficiente, pero requiere implementar optimizaciones específicas. Python no es el lenguaje más rápido, pero las librerías que usas (FFmpeg, NumPy, PyQt6) están optimizadas en C/C++, lo que compensa.
+
+### Análisis del Stack
+
+#### ✅ **Puntos Fuertes (Rápidos)**
+
+1. **FFmpeg**: Escrito en C, extremadamente rápido para procesamiento de video
+   - Usado por profesionales y es el estándar de la industria
+   - Soporta GPU acceleration (NVIDIA, AMD, Intel)
+   - MoviePy lo usa internamente, así que obtienes su velocidad
+
+2. **NumPy/SciPy**: Escritos en C/Fortran, muy eficientes
+   - Operaciones matemáticas vectorizadas (miles de veces más rápido que Python puro)
+   - Usado por Librosa para análisis de audio
+
+3. **PyQt6**: Framework nativo de Qt (C++)
+   - UI muy responsiva
+   - Renderizado acelerado por hardware
+   - Threading nativo eficiente
+
+4. **PyQtGraph**: Optimizado para visualización en tiempo real
+   - Mejor que Matplotlib para waveforms interactivos
+
+#### ⚠️ **Cuellos de Botella Potenciales**
+
+1. **MoviePy**: Puede ser lento para renders largos
+   - **Solución**: Usa threading, reduce resolución para preview, considera FFmpeg directo para export final
+
+2. **Análisis de Audio (Librosa)**: Puede ser pesado en archivos largos
+   - **Solución**: Cache, downsampling, procesamiento en chunks
+
+3. **Sincronización Automática (Vosk)**: Requiere CPU/RAM
+   - **Solución**: Opcional, procesar en background thread
+
+4. **Python GIL**: Limita threading en CPU-bound tasks
+   - **Solución**: Usa multiprocessing para tareas pesadas, o delega a FFmpeg
+
+### Estrategias de Optimización por Componente
+
+#### Renderizado de Video
+
+1. **Resolución Adaptativa**: Render a resolución más baja para preview (720p vs 1080p/4K)
+   - Preview: 720p o 480p (rápido)
+   - Export final: 1080p o 4K (lento pero necesario)
+
+2. **Secciones**: Render solo la sección visible en preview
+   - Preview de 10-30 segundos en lugar de todo el video
+   - Reduce tiempo de preview de minutos a segundos
+
+3. **GPU Acceleration**: Usa hardware acceleration cuando esté disponible
+   ```python
+   # MoviePy con GPU (si está disponible)
+   clip.write_videofile("output.mp4", codec='libx264', preset='fast',
+                        threads=4, ffmpeg_params=['-hwaccel', 'auto'])
+   ```
+   **Nota**: MoviePy ya pasa estos parámetros a FFmpeg internamente. Solo necesitas `ffmpeg-python` si quieres control más directo.
+
+4. **Threading/Multiprocessing**: Render en background thread
+   - UI no se congela durante render
+   - Usa `QThread` o `multiprocessing` para export final
+
+5. **FFmpeg Directo para Export Final** (Opcional, más complejo)
+   - Más control y velocidad que MoviePy
+   - **Opción A**: Usa `subprocess` para llamar FFmpeg directamente con parámetros optimizados (no requiere dependencias extra)
+   - **Opción B**: Instala `ffmpeg-python` (dependencia opcional) para un wrapper más Python-friendly
+   - **Cuándo usar**: Solo si MoviePy no te da suficiente control, velocidad, o necesitas parámetros muy específicos de FFmpeg
+   - **Recomendación**: Empieza con MoviePy, solo usa FFmpeg directo si realmente lo necesitas
+
+#### Análisis de Audio
+
+1. **Cache**: Guarda análisis de audio en disco (pickle/JSON)
+   - Analiza una vez, reutiliza resultados
+   - Guarda waveform, timings, features
+
+2. **Downsampling**: Analiza a sample rate más bajo si es suficiente
+   - 16kHz suele ser suficiente para detección de voz (vs 44.1kHz)
+   - Reduce tiempo de procesamiento significativamente
+
+3. **Chunking**: Procesa audio en chunks para no cargar todo en RAM
+   - Procesa en segmentos de 30-60 segundos
+   - Libera memoria después de cada chunk
+
+4. **Lazy Loading**: Carga modelos STT solo cuando se necesitan
+   - Vosk solo se carga si el usuario activa auto-sync
+
+#### UI Responsiva
+
+1. **QThread**: Mueve procesamiento pesado fuera del thread principal
+   ```python
+   class RenderThread(QThread):
+       finished = pyqtSignal(str)  # Path del video generado
+
+       def run(self):
+           # Procesamiento pesado aquí
+           result = generate_video(...)
+           self.finished.emit(result)
+   ```
+
+2. **Signals/Slots**: Comunica entre threads con Qt signals
+   - Thread-safe, no bloquea UI
+
+3. **Debouncing**: Limita actualizaciones de UI durante drag
+   - Actualiza timeline solo cada 50-100ms durante arrastre
+   - Evita lag visual
+
+4. **Virtualización**: Para listas grandes de letras
+   - Solo renderiza líneas visibles en el viewport
+
+#### Memoria
+
+1. **Garbage Collection**: Limpia referencias grandes explícitamente
+   ```python
+   import gc
+   # Después de procesar video grande
+   del large_video_clip
+   gc.collect()
+   ```
+
+2. **Streaming**: Lee archivos grandes en chunks
+   - No carga todo el video en RAM a la vez
+
+3. **Memory Profiling**: Usa `memory_profiler` para identificar leaks
+   ```bash
+   pip install memory-profiler
+   python -m memory_profiler script.py
+   ```
+
+### Expectativas Realistas de Rendimiento
+
+#### Operaciones Rápidas (< 1 segundo)
+- ✅ Cargar archivo de audio/video
+- ✅ Reproducir audio/video
+- ✅ Mostrar waveform básico
+- ✅ Ajustar timings manualmente
+- ✅ Cambiar efectos de texto
+- ✅ Preview de sección corta (10-30s) a baja resolución
+
+#### Operaciones Moderadas (1-10 segundos)
+- ⏱️ Análisis de audio básico (waveform, duración)
+- ⏱️ Preview de sección media (30-60s) a 720p
+- ⏱️ Sincronización automática (Vosk) para audio corto (< 2 min)
+
+#### Operaciones Lentas (10+ segundos - esperado)
+- 🐌 Render de video completo a alta resolución (1080p/4K)
+- 🐌 Sincronización automática para audio largo (> 5 min)
+- 🐌 Análisis completo de audio muy largo
+
+**Nota**: Las operaciones lentas son normales y esperadas. La clave es:
+- Hacerlas en background (no bloquear UI)
+- Mostrar progress bars
+- Permitir cancelación
+- Optimizar preview para que sea rápido
+
+### Comparación con Alternativas
+
+| Aspecto | Python + MoviePy | C++ + FFmpeg | Node.js + ffmpeg.wasm |
+|---------|------------------|--------------|----------------------|
+| **Velocidad de Render** | ⭐⭐⭐⭐ (bueno) | ⭐⭐⭐⭐⭐ (excelente) | ⭐⭐ (lento) |
+| **Facilidad de Desarrollo** | ⭐⭐⭐⭐⭐ (muy fácil) | ⭐⭐ (difícil) | ⭐⭐⭐ (medio) |
+| **UI Desktop** | ⭐⭐⭐⭐⭐ (PyQt6 excelente) | ⭐⭐⭐ (Qt C++) | ⭐⭐ (Electron pesado) |
+| **Ecosistema** | ⭐⭐⭐⭐⭐ (muchas librerías) | ⭐⭐⭐ (menos) | ⭐⭐⭐⭐ (bueno) |
+
+**Conclusión**: Python + MoviePy es un buen balance entre velocidad y facilidad de desarrollo.
+
+### Checklist de Optimización
+
+- [ ] Render en background thread (QThread)
+- [ ] Preview a resolución baja (720p o menos)
+- [ ] Cache de análisis de audio
+- [ ] Downsampling para análisis (16kHz)
+- [ ] GPU acceleration si está disponible
+- [ ] Procesamiento en chunks para archivos grandes
+- [ ] Lazy loading de modelos STT
+- [ ] Debouncing en UI durante drag
+- [ ] Progress bars para operaciones largas
+- [ ] Limpieza explícita de memoria después de renders
+
+### Recomendaciones Finales
+
+1. **Empieza Simple**: Implementa funcionalidad primero, optimiza después
+2. **Mide Performance**: Usa `time.time()` o `cProfile` para identificar cuellos de botella
+3. **Optimiza lo que Importa**: Enfócate en operaciones que el usuario hace frecuentemente
+4. **Background Processing**: Siempre mueve operaciones pesadas fuera del thread principal
+5. **Feedback al Usuario**: Progress bars y mensajes claros hacen que la app "se sienta" más rápida
+
+**Veredicto Final**: ✅ **Sí, puede ser rápida y eficiente** con las optimizaciones adecuadas. El stack elegido es sólido y las librerías están optimizadas. La clave está en implementar threading, caching, y optimizaciones específicas.
+
+---
+
+## 🐛 Troubleshooting
+
+### Problemas Comunes
+
+#### FFmpeg no encontrado
+```
+Error: ffmpeg not found
+```
+**Solución**: Verifica que FFmpeg esté en PATH o especifica ruta completa.
+
+#### PyQt6 no se instala
+```
+Error: Failed building wheel for PyQt6
+```
+**Solución**: Instala build tools:
+```bash
+pip install --upgrade pip setuptools wheel
+```
+
+#### Audio no se reproduce
+**Solución**: Verifica codecs instalados. En Windows, instala codecs adicionales si es necesario.
+
+#### Vosk modelo no carga
+**Solución**: Verifica que el modelo esté en `resources/models/vosk/` y la ruta sea correcta.
+
+#### MoviePy render lento
+**Solución**:
+- Usa `threading` para render en background
+- Reduce resolución para preview
+- Considera usar FFmpeg directamente para más control (opcional)
+  - Puedes usar `subprocess` para llamar FFmpeg directamente
+  - O instalar `ffmpeg-python` como dependencia opcional para un wrapper más fácil
+
+#### Memory Error en procesamiento
+**Solución**:
+- Procesa audio en chunks
+- Reduce sample rate para análisis
+- Cierra archivos después de usar
+
+### Debugging Tips
+
+1. **Logging**: Usa niveles DEBUG, INFO, WARNING, ERROR
+2. **Breakpoints**: Usa debugger de Cursor/VSCode
+3. **Print Statements**: Temporalmente para inspeccionar valores
+4. **Qt Inspector**: Usa `pyqt6-tools` para inspeccionar UI en runtime
+
+---
+
+## 📚 Recursos Adicionales
+
+### Documentación Oficial
+
+- [PyQt6 Documentation](https://www.riverbankcomputing.com/static/Docs/PyQt6/)
+- [MoviePy Documentation](https://zulko.github.io/moviepy/)
+- [Librosa Documentation](https://librosa.org/doc/latest/index.html)
+- [Vosk API](https://alphacephei.com/vosk/)
+- [FFmpeg Documentation](https://ffmpeg.org/documentation.html)
+
+### Tutoriales Recomendados
+
+1. **PyQt6 Basics**: [Real Python - PyQt Tutorial](https://realpython.com/python-pyqt-gui-calculator/)
+2. **MoviePy**: [MoviePy Tutorials](https://zulko.github.io/moviepy/getting_started/videoclip.html)
+3. **Audio Processing**: [Librosa Tutorial](https://librosa.org/doc/latest/tutorial.html)
+4. **Timeline Widget**: Busca "PyQt timeline widget" en GitHub
+
+### Repositorios de Inspiración
+
+- [python-lyrics-transcriber](https://github.com/search?q=python+lyrics+transcriber)
+- [karaoke-video-generator](https://github.com/search?q=karaoke+video+generator)
+- [PyQt media player examples](https://github.com/search?q=pyqt+media+player)
+
+### Comunidades
+
+- [PyQt Discord](https://discord.gg/pyqt)
+- [Stack Overflow - PyQt tag](https://stackoverflow.com/questions/tagged/pyqt)
+- [Reddit r/Python](https://www.reddit.com/r/Python/)
+
+### Herramientas Útiles
+
+- **Qt Designer**: Diseña UI visualmente (opcional)
+- **Qt Linguist**: Para traducir la aplicación (Fase 12)
+- **PyInstaller**: Para empaquetar la aplicación (Fase 13)
+- **Inno Setup**: Para crear instalador Windows (Fase 13)
+- **QSS Editor**: Editores de texto con syntax highlighting para QSS (opcional)
+- **Audacity**: Para editar audio de prueba
+- **FFmpeg GUI**: Para entender comandos FFmpeg (opcional)
+
+---
+
+## 🎯 Próximos Pasos Inmediatos
+
+### Paso 1: Setup del Entorno
+1. Instala Python 3.12+ y FFmpeg (ver sección "Configuración del Entorno")
+2. Crea el entorno virtual: `python -m venv venv`
+3. Activa el entorno: `venv\Scripts\activate` (Windows) o `source venv/bin/activate` (macOS/Linux)
+4. Instala dependencias: `pip install -r requirements.txt`
+
+### Paso 2: Empezar con Fase 1
+1. Crea `src/main.py` (puedes pedirle a Cursor que te ayude)
+2. Crea `src/ui/main_window.py` (puedes pedirle a Cursor que te ayude)
+3. Ejecuta: `python src/main.py`
+4. Verifica que se abra una ventana básica
+
+### Paso 3: Ir Paso a Paso
+- Completa Fase 1 antes de pasar a Fase 2
+- Usa Cursor para generar código según lo necesites
+- Prueba cada feature antes de agregar la siguiente
+- No tengas miedo de refactorizar si algo no queda bien
+
+**Recuerda**: Construye poco a poco. No intentes hacer todo de una vez.
+
+### Paso 4: Preparación para Distribución (Fases 12-13)
+- **Fase 12**: Implementa multiidioma cuando la UI esté estable
+- **Fase 13**: Empaqueta la aplicación cuando todo funcione correctamente
+- Prueba los instaladores en sistemas limpios (sin Python instalado)
+
+---
+
+## 📝 Notas Finales
+
+- **Paciencia**: El desarrollo de software de media es complejo. Tómalo paso a paso.
+- **Iteración**: Construye MVP primero, luego agrega features.
+- **Testing**: Prueba con archivos pequeños primero (30s-1min).
+- **Backup**: Guarda versiones de tu código frecuentemente (Git).
+- **Documentación**: Documenta decisiones importantes y funciones complejas.
+
+### ¿Necesitas Ayuda?
+
+- Revisa la documentación oficial primero
+- Busca en Stack Overflow con tags específicos
+- Examina código de proyectos similares en GitHub
+- Usa Cursor AI para generar código base y explicaciones
+
+---
+
+**¡Buena suerte con tu proyecto EasyKaraoke! 🎤🎬**
+

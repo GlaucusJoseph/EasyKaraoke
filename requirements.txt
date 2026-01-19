@@ -1,0 +1,32 @@
+# UI Framework
+PyQt6
+PyQt6-Qt6
+PyQt6-sip
+
+# Procesamiento de Media
+moviepy
+librosa
+pydub
+soundfile
+
+# Análisis y Sincronización
+numpy
+scipy
+vosk
+
+# Playback
+python-vlc
+
+# Visualización
+PyQtGraph
+
+# Utilidades
+watchdog
+python-dotenv
+
+# Desarrollo
+pytest
+ruff
+
+# Empaquetado
+pyinstaller
