@@ -679,19 +679,19 @@ Contiene:
 5. **Agregar barra de menú básica**
    - Crea menús placeholder: File, Edit, View, Help
    - Agrega acciones básicas:
-     - **File**: Nuevo Proyecto, Abrir Proyecto, Guardar Proyecto, Guardar Proyecto Como, Exit
+     - **File**: Nuevo Proyecto, Abrir Proyecto, Guardar Proyecto, Exit
      - **Edit**: Undo, Redo (placeholders)
      - **View**: Zoom In, Zoom Out (placeholders)
      - **Help**: About (placeholder)
    - Conecta File > Exit para cerrar la aplicación
 
-6. **Implementar sistema básico de gestión de proyectos**
+6. **Implementar sistema básico de gestión de proyectos** (versión simplificada)
    - Crea módulo `src/core/project_manager.py`:
-     - Clase `ProjectManager` que maneja:
+     - Clase `ProjectManager` básica que maneja:
        - Estado del proyecto actual (abierto/cerrado, ruta)
-       - Crear nuevo proyecto (crea carpeta y `project.json`)
-       - Abrir proyecto existente (valida y carga `project.json`)
-       - Guardar proyecto (actualiza `project.json`)
+       - Crear nuevo proyecto (crea carpeta y `project.json` básico)
+       - Abrir proyecto existente (valida existencia de `project.json`)
+       - Guardar proyecto básico (actualiza `project.json` con estructura mínima)
        - Guardar último proyecto abierto en configuración de usuario
    - Crea módulo `src/utils/config.py`:
      - Funciones para leer/escribir configuración de usuario
@@ -706,6 +706,8 @@ Contiene:
      - Verifica si hay último proyecto guardado
      - Si existe y es válido, pregunta al usuario si desea abrirlo
      - Si no hay proyecto, la aplicación inicia sin proyecto abierto
+
+   **Nota**: Esta es una versión básica. La funcionalidad completa (validación, metadatos, autoguardado) se implementa en la Fase 1B.
 
 7. **Estado inicial sin proyecto**
    - Cuando no hay proyecto abierto:
@@ -724,6 +726,81 @@ Contiene:
    - Verifica que se guarde el último proyecto abierto
 
 **Checkpoint**: ✅ Ventana con layout completo, estructura de componentes visible, y sistema básico de gestión de proyectos funcionando.
+
+---
+
+### Fase 1B: Sistema Completo de Gestión de Proyectos y Autoguardado
+
+**Objetivo**: Completar el sistema de gestión de proyectos con validación, metadatos, manejo de cambios sin guardar y autoguardado.
+
+**Pasos a seguir**:
+
+1. **Extender ProjectManager con funcionalidad completa**
+   - Validación de proyectos al cargar (verificar formato, versión, integridad)
+   - Metadatos completos del proyecto:
+     - Versión del formato de proyecto
+     - Fecha de creación y última modificación
+     - Nombre del proyecto
+     - Configuraciones de la aplicación
+   - Manejo de cambios sin guardar:
+     - Rastrear si hay cambios pendientes
+     - Diálogo de confirmación antes de cerrar proyecto con cambios sin guardar
+   - Migraciones de versión de formato:
+     - Detectar versiones antiguas de proyectos
+     - Convertir automáticamente a formato actual
+   - Guardar datos completos:
+     - Ruta del archivo de audio/video (relativa a la carpeta del proyecto)
+     - Texto de letras completo
+     - Lista de bloques con timings, grupos y estilos (cuando estén disponibles)
+     - Configuraciones de la aplicación
+
+2. **Implementar sistema de autoguardado**
+   - Crear timer para guardar automáticamente cada X segundos (configurable, default: 30s)
+   - Guardar automáticamente al cerrar la aplicación (si hay cambios)
+   - Indicador visual de estado de guardado:
+     - Mostrar "Guardado" / "Guardando..." / "Cambios sin guardar" en la barra de estado o título
+     - Icono o texto que indique el estado actual
+   - Configuración de autoguardado:
+     - Opción para habilitar/deshabilitar autoguardado
+     - Configurar intervalo de autoguardado (en segundos)
+     - Guardar preferencias en configuración de usuario
+   - Implementación:
+     ```python
+     # En ProjectManager
+     class ProjectManager:
+         def __init__(self):
+             self.auto_save_enabled = True
+             self.auto_save_interval = 30  # segundos
+             self._auto_save_timer = QTimer()
+             self._auto_save_timer.timeout.connect(self._auto_save)
+             self._has_unsaved_changes = False
+
+         def start_auto_save(self):
+             if self.auto_save_enabled and self.current_project:
+                 self._auto_save_timer.start(self.auto_save_interval * 1000)
+
+         def _auto_save(self):
+             if self._has_unsaved_changes:
+                 self.save_project(silent=True)  # Guarda sin diálogo
+                 self._has_unsaved_changes = False
+                 self.auto_save_status_changed.emit("Guardado")
+     ```
+
+3. **Mejorar diálogos y manejo de errores**
+   - Diálogo de confirmación si hay cambios sin guardar:
+     - Al cerrar proyecto
+     - Al abrir nuevo proyecto
+     - Al cerrar la aplicación
+   - Diálogo de error si el proyecto está corrupto o incompleto
+   - Validación de formato de proyecto al cargar
+   - Mensajes de error claros y útiles
+
+4. **Integrar con componentes existentes**
+   - Conectar ProjectManager con componentes para detectar cambios
+   - Actualizar indicador de estado de guardado cuando hay cambios
+   - Guardar automáticamente cuando se modifican datos importantes
+
+**Checkpoint**: ✅ Sistema completo de gestión de proyectos con autoguardado funcionando. Los proyectos se guardan automáticamente y se valida su integridad.
 
 ---
 
@@ -841,6 +918,106 @@ Contiene:
    - Click en timeline para hacer seek (saltar a posición)
 
 **Checkpoint**: ✅ Línea temporal muestra bloques y permite selección.
+
+---
+
+### Fase 4.5: Sistema de Undo/Redo
+
+**Objetivo**: Implementar sistema de deshacer/rehacer para todas las acciones de edición usando Command Pattern.
+
+**Pasos a seguir**:
+
+1. **Crear sistema de comandos (Command Pattern)**
+   - Crea módulo `src/core/command_manager.py`:
+     - Clase base `Command` con métodos `execute()` y `undo()`
+     - Clase `CommandManager` que maneja:
+       - Stack de comandos para undo (historial)
+       - Stack de comandos para redo
+       - Límite de historial (ej: 50 acciones)
+       - Señales para notificar cambios en el historial
+   - Implementación básica:
+     ```python
+     class Command:
+         def execute(self):
+             """Ejecuta la acción"""
+             pass
+         def undo(self):
+             """Revierte la acción"""
+             pass
+
+     class CommandManager:
+         def __init__(self, max_history=50):
+             self.undo_stack = []
+             self.redo_stack = []
+             self.max_history = max_history
+             self.history_changed = pyqtSignal()  # Señal cuando cambia el historial
+
+         def execute_command(self, command: Command):
+             command.execute()
+             self.undo_stack.append(command)
+             self.redo_stack.clear()  # Limpiar redo al hacer nueva acción
+             if len(self.undo_stack) > self.max_history:
+                 self.undo_stack.pop(0)  # Eliminar comando más antiguo
+             self.history_changed.emit()
+
+         def undo(self):
+             if self.undo_stack:
+                 command = self.undo_stack.pop()
+                 command.undo()
+                 self.redo_stack.append(command)
+                 self.history_changed.emit()
+
+         def redo(self):
+             if self.redo_stack:
+                 command = self.redo_stack.pop()
+                 command.execute()
+                 self.undo_stack.append(command)
+                 self.history_changed.emit()
+
+         def can_undo(self) -> bool:
+             return len(self.undo_stack) > 0
+
+         def can_redo(self) -> bool:
+             return len(self.redo_stack) > 0
+     ```
+
+2. **Implementar comandos básicos**
+   - `EditLyricsCommand`: Cambios en el editor de letras
+     - Guarda texto anterior y nuevo
+     - Restaura texto al deshacer
+   - `MoveBlockCommand`: Movimiento de bloques en timeline
+     - Guarda posición anterior y nueva
+     - Restaura posición al deshacer
+   - `ChangeTimingCommand`: Cambios de timings (start_time/end_time)
+     - Guarda timings anteriores y nuevos
+     - Restaura timings al deshacer
+   - `ChangeStyleCommand`: Cambios de estilos de bloques
+     - Guarda estilos anteriores y nuevos
+     - Restaura estilos al deshacer
+
+3. **Conectar con UI**
+   - Integrar `CommandManager` en `MainWindow` o crear instancia global
+   - Conectar menú Edit > Undo/Redo con `CommandManager`:
+     - Habilitar/deshabilitar según disponibilidad de historial
+     - Actualizar texto del menú (ej: "Undo Editar letras")
+   - Implementar atajos de teclado:
+     - **Ctrl+Z**: Undo
+     - **Ctrl+Y** o **Ctrl+Shift+Z**: Redo
+   - Actualizar estado de menú dinámicamente cuando cambia el historial
+
+4. **Extender comandos según funcionalidad disponible**
+   - `GroupBlocksCommand`: Agrupación de bloques (cuando esté disponible)
+   - `DeleteBlockCommand`: Eliminación de bloques
+   - `AddBlockCommand`: Agregar nuevos bloques
+   - `ChangeBlockTextCommand`: Cambios de texto en bloques individuales
+
+5. **Integrar comandos en componentes**
+   - LyricsEditor: Envolver cambios de texto en `EditLyricsCommand`
+   - TimelineWidget: Envolver movimientos y cambios de timing en comandos
+   - StylePanel: Envolver cambios de estilos en `ChangeStyleCommand`
+   - Todos los cambios deben pasar por `CommandManager.execute_command()`
+
+**Checkpoint**: ✅ Sistema de undo/redo funcionando. Puedes deshacer/rehacer todas las acciones principales con Ctrl+Z / Ctrl+Y.
 
 ---
 
@@ -1223,14 +1400,16 @@ QTextEdit {
    - Manejar migraciones de versiones de formato de proyecto
    - Agregar diálogo de confirmación si hay cambios sin guardar
 
-2. **Implementar atajos de teclado**
+2. **Implementar atajos de teclado adicionales**
    - **Espacio**: Play/Pause
    - **Flechas izquierda/derecha**: Navegar entre bloques en timeline
    - **Flechas arriba/abajo**: Ajustar tiempo del bloque seleccionado (pequeños incrementos)
    - **Ctrl+S**: Guardar proyecto
    - **Ctrl+O**: Abrir proyecto
    - **Ctrl+E**: Exportar video
-   - **Ctrl+Z / Ctrl+Y**: Deshacer/Rehacer (si implementas historial)
+   - **Ctrl+Z / Ctrl+Y**: Deshacer/Rehacer (ya implementado en Fase 4.5)
+   - **Ctrl+N**: Nuevo proyecto
+   - **Ctrl+Shift+S**: Guardar proyecto como
 
 3. **Mejoras de UI**
    - Agrega iconos a botones principales
