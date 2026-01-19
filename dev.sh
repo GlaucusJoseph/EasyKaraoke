@@ -25,6 +25,13 @@ if ! python -c "import PyQt6" 2>/dev/null; then
     echo -e "${GREEN}✅ Dependencias instaladas${NC}"
 fi
 
+# Verifica argumentos para hot reload
+RELOAD_FLAG=""
+if [ "$1" == "--reload" ] || [ "$1" == "-r" ]; then
+    RELOAD_FLAG="--reload"
+    echo -e "${BLUE}🔥 Hot Reload activado${NC}"
+fi
+
 # Ejecuta la aplicación
 echo -e "${BLUE}🚀 Iniciando EasyKaraoke...${NC}"
 echo ""
@@ -32,7 +39,11 @@ echo ""
 # Verifica si existe main.py
 if [ -f "src/main.py" ]; then
     # Set PYTHONPATH to project root (best practice for imports)
-    PYTHONPATH="${PWD}" python src/main.py
+    if [ -n "$RELOAD_FLAG" ]; then
+        PYTHONPATH="${PWD}" python src/main.py "$RELOAD_FLAG"
+    else
+        PYTHONPATH="${PWD}" python src/main.py
+    fi
 else
     echo -e "${YELLOW}⚠️  src/main.py no encontrado. Aún no has creado el punto de entrada.${NC}"
     echo -e "${BLUE}💡 Crea src/main.py siguiendo la Fase 1 de la guía${NC}"

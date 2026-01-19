@@ -1,6 +1,7 @@
 """Main window for the EasyKaraoke application."""
 
 from PyQt6.QtWidgets import QGridLayout, QMainWindow, QWidget
+from src.ui.components import ControlPanel, LyricsEditor, TimelineWidget, StylePanel, VideoPreview
 
 
 class MainWindow(QMainWindow):
@@ -23,6 +24,11 @@ class MainWindow(QMainWindow):
         # Grid layout
         layout = QGridLayout()
         central_widget.setLayout(layout)
+
+        # Configurar proporciones de las columnas
+        layout.setColumnStretch(0, 2)  # Columna 0 (Preview) - 3 partes
+        layout.setColumnStretch(1, 1)  # Columna 1 (ControlPanel) - 1 parte
+        layout.setColumnStretch(2, 1)  # Columna 2 (LyricsEditor) - 1 parte
 
         # Create placeholder widgets for each component
         # Row 0: Preview (col 0), ControlPanel (col 1), LyricsEditor (col 2)

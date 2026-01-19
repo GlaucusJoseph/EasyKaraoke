@@ -7,10 +7,12 @@
     "editor.defaultFormatter": "charliermarsh.ruff",
     "editor.formatOnSave": true,
     "editor.codeActionsOnSave": {
-      "source.organizeImports": "explicit"
+      "source.organizeImports": "explicit",
+      "source.fixAll": "explicit"
     },
     "editor.rulers": [88, 120]
   },
+  "ruff.enable": true,
   "files.exclude": {
     "**/__pycache__": true,
     "**/*.pyc": true,
