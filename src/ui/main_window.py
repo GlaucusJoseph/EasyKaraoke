@@ -62,7 +62,7 @@ class MainWindow(QMainWindow):
         # Create and add components
         # Row 0: Preview (col 0), ControlPanel (col 1), LyricsEditor (col 2)
         self.preview = VideoPreview()
-        self.control_panel = ControlPanel()
+        self.control_panel = ControlPanel(project_manager=self.project_manager)
         self.lyrics_editor = LyricsEditor()
 
         layout.addWidget(self.preview, 0, 0)
@@ -99,7 +99,7 @@ class MainWindow(QMainWindow):
         else:
             self._update_save_status("")
 
-        # Update components
+        # Update components (this will also load media file if it exists in project)
         self.preview.set_project_state(has_project)
         self.control_panel.set_project_state(has_project)
         self.lyrics_editor.set_project_state(has_project)

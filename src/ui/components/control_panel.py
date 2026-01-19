@@ -1,15 +1,52 @@
 """Control panel component for the EasyKaraoke application."""
 
-from PyQt6.QtCore import Qt
-from PyQt6.QtWidgets import QLabel, QVBoxLayout, QWidget
+from pathlib import Path
+from typing import Optional
+
+from PyQt6.QtCore import Qt, pyqtSignal
+from PyQt6.QtWidgets import (
+    QFileDialog,
+    QLabel,
+    QPushButton,
+    QVBoxLayout,
+    QWidget,
+)
+
+try:
+    # MoviePy 2.x uses different import path
+    from moviepy import VideoFileClip  # type: ignore
+
+    MOVIEPY_AVAILABLE = True
+except ImportError:
+    # Fallback for older versions
+    try:
+        from moviepy.editor import VideoFileClip  # type: ignore
+
+        MOVIEPY_AVAILABLE = True
+    except ImportError:
+        VideoFileClip = None
+        MOVIEPY_AVAILABLE = False
+
+try:
+    from pydub import AudioSegment  # type: ignore
+
+    PYDUB_AVAILABLE = True
+except ImportError:
+    AudioSegment = None  # type: ignore
+    PYDUB_AVAILABLE = False
 
 
 class ControlPanel(QWidget):
-    """Widget placeholder for control panel."""
+    """Control panel for loading media files."""
 
-    def __init__(self, parent=None):
+    # Signal emitted when a file is loaded
+    file_loaded = pyqtSignal(str)  # Emits file path
+
+    def __init__(self, parent=None, project_manager=None):
         """Initialize the control panel widget."""
         super().__init__(parent)
+        self.project_manager = project_manager
+        self.current_file_path: Optional[str] = None
         self._setup_ui()
 
     def _setup_ui(self):
@@ -17,13 +54,177 @@ class ControlPanel(QWidget):
         layout = QVBoxLayout()
         self.setLayout(layout)
 
-        self.label = QLabel("Control Panel")
-        self.label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        layout.addWidget(self.label)
+        # Load file button
+        self.load_button = QPushButton("Cargar Archivo")
+        self.load_button.clicked.connect(self._load_file)
+        layout.addWidget(self.load_button)
+
+        # File information label
+        self.info_label = QLabel("No hay archivo cargado")
+        self.info_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.info_label.setWordWrap(True)
+        self.info_label.setStyleSheet("color: gray; padding: 10px;")
+        layout.addWidget(self.info_label)
+
+        # Add stretch to push content to top
+        layout.addStretch()
+
+    def _load_file(self):
+        """Open file dialog to select audio/video file."""
+        # File filters for audio and video formats
+        filters = (
+            "Media Files (*.mp3 *.wav *.m4a *.mp4 *.avi *.mkv);;"
+            "Audio Files (*.mp3 *.wav *.m4a);;"
+            "Video Files (*.mp4 *.avi *.mkv);;"
+            "All Files (*.*)"
+        )
+
+        file_path, _ = QFileDialog.getOpenFileName(
+            self, "Seleccionar Archivo de Audio/Video", "", filters
+        )
+
+        if not file_path:
+            return  # User cancelled
+
+        # Load and process the file
+        self._process_file(file_path)
+
+    def _process_file(self, file_path: str):
+        """Process the loaded file and update UI."""
+        try:
+            self.current_file_path = file_path
+            file_path_obj = Path(file_path)
+
+            # Get file information
+            file_name = file_path_obj.name
+            file_format = file_path_obj.suffix.upper().replace(".", "")
+            file_size = self._format_file_size(file_path_obj.stat().st_size)
+
+            # Get duration using MoviePy
+            duration = self._get_file_duration(file_path)
+            duration_str = self._format_duration(duration) if duration else "N/A"
+
+            # Update info label
+            info_text = (
+                f"<b>Archivo:</b> {file_name}<br>"
+                f"<b>Formato:</b> {file_format}<br>"
+                f"<b>Duración:</b> {duration_str}<br>"
+                f"<b>Tamaño:</b> {file_size}"
+            )
+            self.info_label.setText(info_text)
+            self.info_label.setStyleSheet("color: black; padding: 10px;")
+
+            # Update project data if project manager is available
+            if self.project_manager and self.project_manager.is_project_open:
+                # Save relative path to project
+                project_path = self.project_manager.get_project_path()
+                if project_path:
+                    try:
+                        relative_path = Path(file_path).relative_to(project_path)
+                    except ValueError:
+                        # File is outside project directory, use absolute path
+                        relative_path = Path(file_path)
+                else:
+                    relative_path = Path(file_path)
+
+                self.project_manager.update_project_data(
+                    {"media_file": str(relative_path)}
+                )
+
+            # Emit signal for other components
+            self.file_loaded.emit(file_path)
+
+        except Exception as e:
+            self.info_label.setText(f"Error al cargar archivo:\n{str(e)}")
+            self.info_label.setStyleSheet("color: red; padding: 10px;")
+
+    def _get_file_duration(self, file_path: str) -> Optional[float]:
+        """Get file duration in seconds using MoviePy."""
+        if not MOVIEPY_AVAILABLE or VideoFileClip is None:
+            print("Warning: MoviePy not available, trying pydub...")
+            return self._get_audio_duration_pydub(file_path)
+
+        try:
+            clip = VideoFileClip(file_path)
+            duration = clip.duration
+            clip.close()  # Release resources
+            return duration
+        except Exception as e:
+            # Log the error for debugging
+            print(f"Error getting file duration with MoviePy: {e}")
+            print(f"File path: {file_path}")
+            # Try alternative method with pydub for audio files
+            return self._get_audio_duration_pydub(file_path)
+
+    def _format_duration(self, seconds: float) -> str:
+        """Format duration in seconds to MM:SS format."""
+        minutes = int(seconds // 60)
+        secs = int(seconds % 60)
+        return f"{minutes:02d}:{secs:02d}"
+
+    def _get_audio_duration_pydub(self, file_path: str) -> Optional[float]:
+        """Get audio file duration using pydub as fallback."""
+        if not PYDUB_AVAILABLE or AudioSegment is None:
+            print("Warning: pydub not available, cannot get file duration")
+            return None
+
+        try:
+            audio = AudioSegment.from_file(file_path)
+            duration_seconds = (
+                len(audio) / 1000.0
+            )  # pydub returns duration in milliseconds
+            return duration_seconds
+        except Exception as e:
+            print(f"Error getting audio duration with pydub: {e}")
+            print(f"File path: {file_path}")
+            return None
+
+    def _format_file_size(self, size_bytes: int) -> str:
+        """Format file size in bytes to human-readable format."""
+        for unit in ["B", "KB", "MB", "GB"]:
+            if size_bytes < 1024.0:
+                return f"{size_bytes:.1f} {unit}"
+            size_bytes /= 1024.0
+        return f"{size_bytes:.1f} TB"
 
     def set_project_state(self, has_project: bool):
         """Update widget state based on project status."""
-        if has_project:
-            self.label.setText("Control Panel")
+        self.load_button.setEnabled(has_project)
+        if not has_project:
+            self.info_label.setText("Abre un proyecto para comenzar")
+            self.info_label.setStyleSheet("color: gray; padding: 10px;")
+            self.current_file_path = None
         else:
-            self.label.setText("Abre un proyecto para comenzar")
+            # Try to load media file from project if it exists
+            self._load_file_from_project()
+
+    def _load_file_from_project(self):
+        """Load media file from project data if it exists."""
+        if not self.project_manager or not self.project_manager.is_project_open:
+            return
+
+        project_data = self.project_manager.get_project_data()
+        if not project_data:
+            return
+
+        media_file = project_data.get("media_file")
+        if not media_file:
+            return  # No media file in project
+
+        # Resolve file path (could be relative or absolute)
+        project_path = self.project_manager.get_project_path()
+        if project_path:
+            # Try relative path first
+            relative_path = project_path / media_file
+            if relative_path.exists():
+                self._process_file(str(relative_path))
+                return
+
+        # Try absolute path
+        absolute_path = Path(media_file)
+        if absolute_path.exists():
+            self._process_file(str(absolute_path))
+
+    def get_current_file_path(self) -> Optional[str]:
+        """Get the path of the currently loaded file."""
+        return self.current_file_path
