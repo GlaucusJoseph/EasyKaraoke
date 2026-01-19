@@ -338,12 +338,18 @@ La ventana principal utiliza un layout de cuadrícula (grid) que divide la inter
 **Ubicación**: Parte superior de la ventana (barra estándar de QMainWindow)
 
 **Funcionalidad**:
-- **File**: Abrir/Cerrar proyecto, Exportar video, Salir
+- **File**:
+  - Nuevo Proyecto (crea nueva carpeta de proyecto)
+  - Abrir Proyecto (abre carpeta de proyecto existente)
+  - Guardar Proyecto (guarda estado actual)
+  - Guardar Proyecto Como (guarda en nueva ubicación)
+  - Exportar video (Fase 10)
+  - Salir (cierra la aplicación)
 - **Edit**: Deshacer/Rehacer, Preferencias
 - **View**: Zoom, Mostrar/Ocultar componentes
 - **Help**: Acerca de, Documentación
 
-**Estado inicial**: Placeholder con menús básicos (funcionalidad mínima)
+**Estado inicial**: Menús básicos con gestión de proyectos implementada (Fase 1)
 
 **Archivo**: `src/ui/components/menu_bar.py`
 
@@ -514,6 +520,123 @@ src/ui/
 
 ---
 
+## 📁 Sistema de Gestión de Proyectos
+
+EasyKaraoke utiliza un sistema de gestión de proyectos basado en **carpetas**. Cada proyecto es una carpeta que contiene todos los archivos y configuraciones relacionadas con un video de karaoke.
+
+### Concepto de Proyecto
+
+- **Cada proyecto es una carpeta**: Un proyecto de EasyKaraoke es una carpeta que contiene:
+  - Archivo de configuración del proyecto (`project.json`)
+  - Archivo de audio/video original (o referencia a él)
+  - Archivos temporales y cache (si es necesario)
+  - Videos exportados (opcional, pueden guardarse en otra ubicación)
+
+### Estructura de un Proyecto
+
+```
+MiProyectoKaraoke/
+├── project.json          # Configuración del proyecto (letras, timings, estilos)
+├── media/                # Carpeta para archivos de media
+│   └── video_original.mp4
+├── exports/              # Videos exportados (opcional)
+│   └── karaoke_final.mp4
+└── cache/                # Cache temporal (opcional)
+    └── audio_analysis.json
+```
+
+### Estados de la Aplicación
+
+1. **Estado inicial (sin proyecto)**:
+   - Al abrir la aplicación por primera vez, no hay proyecto abierto
+   - Los componentes están vacíos/deshabilitados
+   - Solo están disponibles: "Nuevo Proyecto", "Abrir Proyecto"
+
+2. **Con proyecto abierto**:
+   - Todos los componentes están habilitados
+   - Se puede trabajar con archivos, letras, timings, etc.
+   - Se puede guardar el proyecto (actualiza `project.json`)
+
+3. **Último proyecto al iniciar**:
+   - La aplicación recuerda el último proyecto abierto
+   - Al iniciar, si existe un último proyecto, se abre automáticamente
+   - Se guarda la ruta del último proyecto en configuración de usuario
+
+### Funcionalidades del Menú File
+
+- **Nuevo Proyecto**: Crea una nueva carpeta de proyecto
+  - Diálogo para seleccionar ubicación y nombre
+  - Crea la estructura de carpetas básica
+  - Inicializa `project.json` vacío
+  - Abre el nuevo proyecto
+
+- **Abrir Proyecto**: Abre una carpeta de proyecto existente
+  - Diálogo para seleccionar carpeta
+  - Valida que sea un proyecto válido (contiene `project.json`)
+  - Carga la configuración y archivos del proyecto
+  - Actualiza el último proyecto abierto
+
+- **Guardar Proyecto**: Guarda el estado actual del proyecto
+  - Actualiza `project.json` con:
+    - Ruta del archivo de audio/video
+    - Texto de letras completo
+    - Lista de bloques con timings, grupos y estilos
+    - Configuraciones de la aplicación
+  - Si no hay proyecto abierto, abre diálogo "Guardar Como"
+
+- **Guardar Proyecto Como**: Guarda el proyecto en una nueva ubicación
+  - Permite crear una copia del proyecto o guardar por primera vez
+  - Crea nueva carpeta si es necesario
+
+- **Salir**: Cierra la aplicación
+  - Si hay cambios sin guardar, pregunta al usuario
+
+### Formato de project.json
+
+```json
+{
+  "version": "1.0",
+  "name": "Mi Proyecto Karaoke",
+  "created": "2024-01-15T10:30:00",
+  "modified": "2024-01-15T15:45:00",
+  "media_file": "media/video_original.mp4",
+  "lyrics": {
+    "text": "Texto completo de las letras...",
+    "blocks": [
+      {
+        "id": 0,
+        "text": "Primera línea",
+        "start_time": 0.0,
+        "end_time": 5.0,
+        "group_id": 0,
+        "style": {...}
+      }
+    ]
+  },
+  "settings": {
+    "auto_save": true,
+    "export_quality": "high"
+  }
+}
+```
+
+### Configuración de Usuario
+
+La aplicación guarda configuración del usuario en:
+- **Windows**: `%APPDATA%/EasyKaraoke/config.json`
+- **Linux/macOS**: `~/.config/EasyKaraoke/config.json`
+
+Contiene:
+```json
+{
+  "last_project_path": "/ruta/al/ultimo/proyecto",
+  "window_geometry": {...},
+  "preferences": {...}
+}
+```
+
+---
+
 ## 🚀 Desarrollo por Fases - Plan Paso a Paso
 
 > **Importante**: Trabaja una fase a la vez. No pases a la siguiente hasta que la actual funcione correctamente. Las fases están diseñadas para construir la interfaz componente por componente, siguiendo la arquitectura descrita arriba.
@@ -555,14 +678,52 @@ src/ui/
 
 5. **Agregar barra de menú básica**
    - Crea menús placeholder: File, Edit, View, Help
-   - Agrega acciones básicas (File > Exit funciona)
+   - Agrega acciones básicas:
+     - **File**: Nuevo Proyecto, Abrir Proyecto, Guardar Proyecto, Guardar Proyecto Como, Exit
+     - **Edit**: Undo, Redo (placeholders)
+     - **View**: Zoom In, Zoom Out (placeholders)
+     - **Help**: About (placeholder)
+   - Conecta File > Exit para cerrar la aplicación
 
-6. **Verificar layout**
+6. **Implementar sistema básico de gestión de proyectos**
+   - Crea módulo `src/core/project_manager.py`:
+     - Clase `ProjectManager` que maneja:
+       - Estado del proyecto actual (abierto/cerrado, ruta)
+       - Crear nuevo proyecto (crea carpeta y `project.json`)
+       - Abrir proyecto existente (valida y carga `project.json`)
+       - Guardar proyecto (actualiza `project.json`)
+       - Guardar último proyecto abierto en configuración de usuario
+   - Crea módulo `src/utils/config.py`:
+     - Funciones para leer/escribir configuración de usuario
+     - Obtener ruta de configuración según OS
+     - Guardar/cargar último proyecto
+   - Conecta acciones del menú File con ProjectManager:
+     - Nuevo Proyecto → `QFileDialog.getExistingDirectory()` para seleccionar ubicación
+     - Abrir Proyecto → `QFileDialog.getExistingDirectory()` para seleccionar carpeta
+     - Guardar Proyecto → Llama a `ProjectManager.save_project()`
+     - Guardar Proyecto Como → Diálogo para nueva ubicación
+   - Al iniciar la aplicación:
+     - Verifica si hay último proyecto guardado
+     - Si existe y es válido, pregunta al usuario si desea abrirlo
+     - Si no hay proyecto, la aplicación inicia sin proyecto abierto
+
+7. **Estado inicial sin proyecto**
+   - Cuando no hay proyecto abierto:
+     - Los componentes principales están deshabilitados o muestran mensaje "Abre un proyecto para comenzar"
+     - Solo están habilitados: File > Nuevo Proyecto, File > Abrir Proyecto
+   - Cuando hay proyecto abierto:
+     - Todos los componentes están habilitados
+     - El título de la ventana muestra: "EasyKaraoke - [Nombre del Proyecto]"
+
+8. **Verificar layout y gestión de proyectos**
    - Ejecuta la aplicación
    - Debe mostrar una ventana con 6 áreas visibles (placeholders con bordes)
    - El layout debe ser responsive (se ajusta al redimensionar)
+   - Prueba crear un nuevo proyecto
+   - Prueba abrir un proyecto existente
+   - Verifica que se guarde el último proyecto abierto
 
-**Checkpoint**: ✅ Ventana con layout completo y estructura de componentes visible.
+**Checkpoint**: ✅ Ventana con layout completo, estructura de componentes visible, y sistema básico de gestión de proyectos funcionando.
 
 ---
 
@@ -1043,21 +1204,24 @@ QTextEdit {
 
 ---
 
-### Fase 11: Guardar/Cargar Proyectos y Atajos de Teclado
+### Fase 11: Mejoras de Proyectos y Atajos de Teclado
 
-**Objetivo**: Implementar persistencia de proyectos y mejoras de UX.
+**Objetivo**: Mejorar la gestión de proyectos y agregar atajos de teclado.
+
+**Nota**: El sistema básico de gestión de proyectos ya fue implementado en la Fase 1. Esta fase se enfoca en mejoras y funcionalidades avanzadas.
 
 **Pasos a seguir**:
 
-1. **Implementar guardar/cargar proyectos**
-   - Formato: JSON que guarda:
-     - Ruta del archivo de audio/video
+1. **Mejorar guardar/cargar proyectos**
+   - Extender `ProjectManager` para guardar:
+     - Ruta del archivo de audio/video (relativa a la carpeta del proyecto)
      - Texto de letras completo
-     - Lista de bloques con timings, grupos y estilos
-     - Configuraciones de la aplicación
-   - Menú File > Save Project / Open Project
-   - Diálogo para seleccionar ubicación
-   - Extensión sugerida: `.ekproj` (EasyKaraoke Project)
+     - Lista completa de bloques con timings, grupos y estilos
+     - Configuraciones avanzadas de la aplicación
+     - Metadatos del proyecto (versión, fecha de creación/modificación)
+   - Implementar validación de proyectos al cargar
+   - Manejar migraciones de versiones de formato de proyecto
+   - Agregar diálogo de confirmación si hay cambios sin guardar
 
 2. **Implementar atajos de teclado**
    - **Espacio**: Play/Pause
@@ -1079,11 +1243,7 @@ QTextEdit {
    - Mensajes de error claros y útiles
    - Manejo de excepciones en operaciones críticas
    - Validación de formato de proyecto al cargar
-
-4. **Guardar/Cargar proyectos**
-   - Permite guardar el estado del proyecto (archivo, letras, timings, efectos)
-   - Permite cargar proyectos guardados
-   - Formato: JSON o similar
+   - Manejo de proyectos corruptos o incompletos
 
 5. **Optimización de performance**
    - Si el render es lento, investiga optimizaciones

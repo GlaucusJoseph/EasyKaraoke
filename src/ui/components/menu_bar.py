@@ -1,6 +1,6 @@
 """Menu bar component for the EasyKaraoke application."""
 
-from PyQt6.QtWidgets import QMenuBar
+from PyQt6.QtWidgets import QApplication, QMenuBar
 
 
 class MenuBar(QMenuBar):
@@ -15,7 +15,12 @@ class MenuBar(QMenuBar):
         """Set up placeholder menus."""
         # File menu
         file_menu = self.addMenu("File")
-        file_menu.addAction("Exit")
+        file_menu.addAction("New Project")
+        file_menu.addAction("Open Project")
+        file_menu.addAction("Save Project")
+        file_menu.addSeparator()
+        exit_action = file_menu.addAction("Exit")
+        exit_action.triggered.connect(self._exit_application)
 
         # Edit menu
         edit_menu = self.addMenu("Edit")
@@ -30,3 +35,7 @@ class MenuBar(QMenuBar):
         # Help menu
         help_menu = self.addMenu("Help")
         help_menu.addAction("About")
+
+    def _exit_application(self):
+        """Close the application."""
+        QApplication.instance().quit()
