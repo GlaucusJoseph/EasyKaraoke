@@ -2,6 +2,7 @@
 
 from PyQt6.QtWidgets import QGridLayout, QMainWindow, QWidget
 
+from src.core.project_manager import ProjectManager
 from src.ui.components import (
     ControlPanel,
     LyricsEditor,
@@ -18,6 +19,7 @@ class MainWindow(QMainWindow):
     def __init__(self):
         """Initialize the main window."""
         super().__init__()
+        self.project_manager = ProjectManager()
         self._setup_ui()
 
     def _setup_ui(self):
@@ -26,7 +28,7 @@ class MainWindow(QMainWindow):
         self.setMinimumSize(1200, 800)
 
         # Add menu bar
-        menu_bar = MenuBar(self)
+        menu_bar = MenuBar(self, project_manager=self.project_manager)
         self.setMenuBar(menu_bar)
 
         # Central widget

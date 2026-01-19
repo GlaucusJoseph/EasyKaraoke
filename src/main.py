@@ -6,9 +6,11 @@ import sys
 import time
 from pathlib import Path
 
-from PyQt6.QtWidgets import QApplication
+from PyQt6.QtWidgets import QApplication, QMessageBox
 
+from src.core.project_manager import ProjectManager
 from src.ui.main_window import MainWindow
+from src.utils.config import get_last_project
 
 
 def main():
@@ -21,6 +23,37 @@ def main():
     app = QApplication(sys.argv)
 
     window = MainWindow()
+
+    # Check for last project and ask user if they want to open it
+    last_project_path = get_last_project()
+    if last_project_path:
+        project_path = Path(last_project_path)
+        if (
+            project_path.exists()
+            and (project_path / ProjectManager.PROJECT_FILE).exists()
+        ):
+            reply = QMessageBox.question(
+                window,
+                "Open Last Project",
+                f"Do you want to open the last project?\n\n{project_path}",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.Yes,
+            )
+
+            if reply == QMessageBox.StandardButton.Yes:
+                if window.project_manager.open_project(project_path):
+                    QMessageBox.information(
+                        window,
+                        "Success",
+                        f"Project opened successfully:\n{project_path}",
+                    )
+                else:
+                    QMessageBox.warning(
+                        window,
+                        "Error",
+                        "Failed to open the last project. The project may be corrupted.",
+                    )
+
     window.show()
 
     sys.exit(app.exec())
