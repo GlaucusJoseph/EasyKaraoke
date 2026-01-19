@@ -71,7 +71,13 @@
 - **PyDub**: Manipulación simple de audio (split, normalize, etc.)
 
 ### Sincronización Automática (Opcional)
-- **Vosk**: STT offline gratuito, ligero (~50MB), múltiples idiomas
+- **Librosa**: Detección de actividad vocal (VAD), onset detection, y análisis de energía
+  - ✅ **Recomendado para este caso**: No requiere modelos de idioma, detecta voz sobre música
+  - Detecta cuándo hay voz y cuándo empiezan los sonidos (onsets)
+  - Ideal para sincronizar letras con sonidos sin necesidad de transcripción precisa
+- **Vosk** (Opcional): STT offline gratuito, ligero (~50MB), múltiples idiomas
+  - Útil solo si necesitas alineación palabra por palabra más precisa
+  - Requiere modelos de idioma específicos
   - Alternativa: **Whisper.cpp** (más preciso, requiere más RAM)
 - **NumPy/SciPy**: Cálculos matemáticos para alineación y timings
 
@@ -225,7 +231,7 @@ soundfile>=0.12.1
 # Análisis y Sincronización
 numpy>=1.26.0
 scipy>=1.11.0
-vosk>=0.3.45
+# vosk>=0.3.45  # Opcional: Solo si necesitas alineación palabra por palabra más precisa
 
 # Playback
 python-vlc>=3.0.20123
@@ -256,9 +262,11 @@ pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-### Descargar Modelos STT (Opcional)
+### Descargar Modelos STT (Opcional - Solo si usas Vosk)
 
-**Vosk:**
+**Nota**: Si usas el enfoque recomendado con **Librosa** (detección de voz y onsets), **NO necesitas descargar modelos STT**. Librosa funciona directamente sin modelos adicionales.
+
+**Vosk (Solo si necesitas alineación palabra por palabra más precisa):**
 ```bash
 # Crea el directorio
 mkdir -p resources/models/vosk
@@ -268,14 +276,15 @@ mkdir -p resources/models/vosk
 # Descarga y extrae en resources/models/vosk/
 ```
 
-**Whisper (alternativa más precisa):**
+**Whisper (alternativa más precisa, pero más pesada):**
 ```bash
 # Whisper se descarga automáticamente al usarlo por primera vez
 # O descarga manualmente desde: https://github.com/openai/whisper
 ```
 
 **Nota para Distribución**:
-- Los modelos STT pueden incluirse en el instalador (aumenta el tamaño)
+- Si usas Librosa: No necesitas incluir modelos adicionales (ya viene con la librería)
+- Si usas Vosk/Whisper: Los modelos pueden incluirse en el instalador (aumenta el tamaño)
 - O pueden descargarse la primera vez que el usuario use la función de auto-sync
 - Para distribución offline completa, inclúyelos en el instalador
 
@@ -447,23 +456,33 @@ mkdir -p resources/models/vosk
 
 ### Fase 6: Sincronización Automática (Opcional)
 
-**Objetivo**: Detectar automáticamente cuándo se canta cada palabra usando STT offline.
+**Objetivo**: Detectar automáticamente cuándo se canta cada palabra/sonido usando detección de voz y onsets.
+
+**Enfoque Recomendado**: Usar **Librosa** para detectar actividad vocal y onsets (inicios de sonidos), en lugar de STT tradicional. Esto es ideal porque:
+- ✅ No requiere modelos de idioma
+- ✅ Funciona con cualquier idioma o mezcla de idiomas
+- ✅ Detecta voz sobre música
+- ✅ Identifica cuándo empiezan los sonidos (onsets)
+- ✅ No necesita transcripción precisa, solo sincronización de sonidos con letras
 
 **Pasos a seguir**:
 
-1. **Descargar e integrar Vosk**
-   - Descarga un modelo de Vosk (español, inglés, etc.)
-   - Crea una función que cargue el modelo
-   - Prueba la transcripción con un audio de prueba
+1. **Implementar detección de actividad vocal (VAD) con Librosa**
+   - Usa `librosa.effects.preemphasis()` y análisis espectral
+   - Detecta segmentos donde hay voz (filtra música de fondo)
+   - Usa análisis de energía en frecuencias vocales (300-3400 Hz)
+   - Guarda timestamps de segmentos con voz
 
-2. **Transcribir el audio**
-   - Usa Vosk para obtener las palabras y sus timings del audio
-   - Guarda esta información
+2. **Implementar detección de onsets (inicios de sonidos)**
+   - Usa `librosa.onset.onset_detect()` para detectar cuándo empiezan los sonidos
+   - Esto identifica los momentos donde empiezan palabras/sílabas
+   - Ajusta sensibilidad según el tipo de audio (más sensible para voz clara, menos para música fuerte)
 
-3. **Alinear letras con transcripción**
-   - Compara las palabras de la letra con las palabras transcritas
-   - Asigna timings aproximados a cada palabra de la letra
-   - Maneja discrepancias (palabras que no coinciden exactamente)
+3. **Alinear letras con onsets detectados**
+   - Divide las letras en palabras
+   - Asigna cada palabra a un onset detectado
+   - Usa algoritmo de alineación simple (ej: asignar palabras en orden a onsets en orden)
+   - Maneja casos donde hay más/menos onsets que palabras (interpolación o agrupación)
 
 4. **Agregar botón "Auto-Sync"**
    - Botón que ejecute la sincronización automática
@@ -474,7 +493,12 @@ mkdir -p resources/models/vosk
    - Los timings automáticos son una base
    - El usuario puede ajustar manualmente después
 
-**Checkpoint**: ✅ Puedes generar timings automáticos (aunque pueden necesitar ajuste manual).
+**Alternativa con Vosk (si necesitas más precisión palabra por palabra)**:
+- Si la detección con Librosa no es suficientemente precisa, puedes usar Vosk como alternativa
+- Vosk requiere modelos de idioma, pero puede dar timings más precisos por palabra
+- Útil solo si necesitas alineación muy precisa y tienes modelos de idioma disponibles
+
+**Checkpoint**: ✅ Puedes generar timings automáticos basados en detección de voz y onsets (aunque pueden necesitar ajuste manual).
 
 **Nota**: Si esta fase es muy compleja o no funciona bien, puedes saltarla y trabajar solo con ajuste manual.
 
@@ -1210,8 +1234,9 @@ Crea `.vscode/tasks.json`:
 2. **Análisis de Audio (Librosa)**: Puede ser pesado en archivos largos
    - **Solución**: Cache, downsampling, procesamiento en chunks
 
-3. **Sincronización Automática (Vosk)**: Requiere CPU/RAM
+3. **Sincronización Automática (Librosa/Vosk)**: Requiere CPU/RAM
    - **Solución**: Opcional, procesar en background thread
+   - Librosa es más ligero que Vosk (no requiere modelos grandes)
 
 4. **Python GIL**: Limita threading en CPU-bound tasks
    - **Solución**: Usa multiprocessing para tareas pesadas, o delega a FFmpeg
@@ -1416,6 +1441,181 @@ pip install --upgrade pip setuptools wheel
 
 ---
 
+## 🎯 Enfoque Recomendado: Detección de Voz con Librosa
+
+### ¿Por qué Librosa en lugar de Vosk/Whisper?
+
+Para tu caso de uso específico (detectar voz sobre música y sincronizar letras con sonidos, sin necesidad de transcripción precisa ni reconocimiento de idiomas), **Librosa es la mejor opción**:
+
+#### ✅ Ventajas de Librosa:
+1. **No requiere modelos de idioma**: Funciona con cualquier idioma o mezcla
+2. **Detección de voz sobre música**: Puede separar voz de música usando análisis espectral
+3. **Onset detection**: Detecta cuándo empiezan los sonidos (perfecto para sincronización)
+4. **Ligero**: No necesita descargar modelos grandes (50MB+)
+5. **Ya está en tu stack**: Ya lo tienes en requirements.txt para análisis de audio
+6. **Offline y gratis**: 100% offline, sin dependencias externas
+
+#### ⚠️ Cuándo usar Vosk/Whisper:
+- Solo si necesitas alineación palabra por palabra muy precisa
+- Si necesitas transcripción real del texto
+- Si tienes modelos de idioma específicos disponibles
+
+### Implementación con Librosa
+
+#### 1. Detección de Actividad Vocal (VAD)
+
+```python
+import librosa
+import numpy as np
+
+def detect_voice_activity(audio_path, sr=22050):
+    """
+    Detecta segmentos donde hay voz en el audio.
+    Filtra música de fondo usando análisis espectral.
+    """
+    # Cargar audio
+    y, sr = librosa.load(audio_path, sr=sr)
+
+    # Análisis espectral
+    S = librosa.stft(y)
+    magnitude = np.abs(S)
+
+    # Frecuencias vocales típicas: 300-3400 Hz
+    # Convertir frecuencias a índices de bins
+    freqs = librosa.fft_frequencies(sr=sr)
+    voice_mask = (freqs >= 300) & (freqs <= 3400)
+
+    # Energía en frecuencias vocales
+    voice_energy = np.sum(magnitude[voice_mask, :], axis=0)
+
+    # Normalizar y detectar umbral
+    voice_energy_norm = voice_energy / np.max(voice_energy)
+    threshold = 0.3  # Ajustable según el audio
+
+    # Detectar segmentos con voz
+    voice_segments = voice_energy_norm > threshold
+
+    # Convertir a timestamps
+    times = librosa.frames_to_time(np.arange(len(voice_segments)), sr=sr)
+
+    return times[voice_segments], voice_energy_norm
+```
+
+#### 2. Detección de Onsets (Inicios de Sonidos)
+
+```python
+def detect_onsets(audio_path, sr=22050):
+    """
+    Detecta cuándo empiezan los sonidos (onsets).
+    Perfecto para sincronizar palabras con letras.
+    """
+    y, sr = librosa.load(audio_path, sr=sr)
+
+    # Detectar onsets
+    onsets = librosa.onset.onset_detect(
+        y=y,
+        sr=sr,
+        units='time',
+        hop_length=512,
+        backtrack=True  # Retrocede al inicio real del sonido
+    )
+
+    return onsets
+```
+
+#### 3. Alineación de Letras con Onsets
+
+```python
+def align_lyrics_with_onsets(lyrics_text, onsets):
+    """
+    Alinea palabras de la letra con onsets detectados.
+    """
+    # Dividir letras en palabras
+    words = lyrics_text.split()
+
+    # Si hay más palabras que onsets, interpolar
+    if len(words) > len(onsets):
+        # Crear onsets adicionales interpolando
+        from scipy.interpolate import interp1d
+        if len(onsets) > 1:
+            f = interp1d(
+                np.arange(len(onsets)),
+                onsets,
+                kind='linear',
+                fill_value='extrapolate'
+            )
+            onsets = f(np.linspace(0, len(onsets)-1, len(words)))
+        else:
+            # Si solo hay un onset, distribuir uniformemente
+            duration = onsets[0] * 2  # Estimación
+            onsets = np.linspace(0, duration, len(words))
+
+    # Si hay más onsets que palabras, agrupar onsets
+    elif len(onsets) > len(words):
+        # Agrupar onsets cercanos
+        grouped_onsets = []
+        for i, word in enumerate(words):
+            start_idx = int(i * len(onsets) / len(words))
+            end_idx = int((i + 1) * len(onsets) / len(words))
+            word_onset = np.mean(onsets[start_idx:end_idx])
+            grouped_onsets.append(word_onset)
+        onsets = np.array(grouped_onsets)
+
+    # Crear diccionario palabra -> tiempo
+    word_timings = {}
+    for word, onset in zip(words, onsets):
+        word_timings[word] = float(onset)
+
+    return word_timings
+```
+
+#### 4. Función Completa de Auto-Sync
+
+```python
+def auto_sync_lyrics(audio_path, lyrics_text):
+    """
+    Función principal para sincronización automática.
+    """
+    # 1. Detectar onsets
+    onsets = detect_onsets(audio_path)
+
+    # 2. Alinear letras con onsets
+    word_timings = align_lyrics_with_onsets(lyrics_text, onsets)
+
+    # 3. Opcional: Filtrar usando VAD para mejorar precisión
+    voice_times, voice_energy = detect_voice_activity(audio_path)
+
+    # Filtrar onsets que están en segmentos sin voz
+    filtered_timings = {}
+    for word, time in word_timings.items():
+        # Verificar si el tiempo está en un segmento con voz
+        if any(abs(time - vt) < 0.1 for vt in voice_times):
+            filtered_timings[word] = time
+
+    return filtered_timings if filtered_timings else word_timings
+```
+
+### Ajustes y Parámetros
+
+- **Sensibilidad de onsets**: Ajusta `hop_length` y `backtrack` en `onset_detect()`
+- **Umbral de voz**: Ajusta `threshold` en `detect_voice_activity()` según el nivel de música
+- **Sample rate**: Usa 22050 Hz para balance entre calidad y velocidad
+
+### Ejemplo de Uso
+
+```python
+# Audio con música y voz
+audio_path = "cancion.mp3"
+lyrics = "Hola how are u tomodachi"
+
+# Sincronización automática
+timings = auto_sync_lyrics(audio_path, lyrics)
+
+# Resultado: {'Hola': 0.5, 'how': 1.2, 'are': 1.8, 'u': 2.3, 'tomodachi': 2.9}
+```
+
+---
+
 ## 📚 Recursos Adicionales
 
 ### Documentación Oficial
@@ -1423,7 +1623,8 @@ pip install --upgrade pip setuptools wheel
 - [PyQt6 Documentation](https://www.riverbankcomputing.com/static/Docs/PyQt6/)
 - [MoviePy Documentation](https://zulko.github.io/moviepy/)
 - [Librosa Documentation](https://librosa.org/doc/latest/index.html)
-- [Vosk API](https://alphacephei.com/vosk/)
+- [Librosa Onset Detection](https://librosa.org/doc/latest/generated/librosa.onset.onset_detect.html)
+- [Vosk API](https://alphacephei.com/vosk/) (Opcional)
 - [FFmpeg Documentation](https://ffmpeg.org/documentation.html)
 
 ### Tutoriales Recomendados

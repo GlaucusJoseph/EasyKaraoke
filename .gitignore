@@ -58,6 +58,9 @@ logs/
 .env
 .env.local
 
+# Lock files (opcional - descomenta si no quieres versionar)
+# requirements-lock.txt
+
 # Testing
 .pytest_cache/
 .coverage

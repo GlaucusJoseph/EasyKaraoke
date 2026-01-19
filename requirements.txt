@@ -12,7 +12,7 @@ soundfile
 # Análisis y Sincronización
 numpy
 scipy
-vosk
+# vosk  # Opcional: Solo si necesitas alineación palabra por palabra más precisa
 
 # Playback
 python-vlc

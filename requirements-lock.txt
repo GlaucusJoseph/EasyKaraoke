@@ -1,0 +1,3 @@
+# Este archivo contiene las versiones exactas instaladas
+# Generado con: pip freeze > requirements-lock.txt
+# Úsalo para reproducir el entorno exacto en otra máquina
