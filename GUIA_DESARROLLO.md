@@ -290,15 +290,239 @@ mkdir -p resources/models/vosk
 
 ---
 
-## 🚀 Desarrollo por Fases - Plan Paso a Paso
+## 🎨 Arquitectura de la Interfaz de Usuario
 
-> **Importante**: Trabaja una fase a la vez. No pases a la siguiente hasta que la actual funcione correctamente. Usa Cursor para generar el código según lo necesites, no copies código pre-escrito.
+La interfaz de EasyKaraoke está diseñada como una aplicación de ventana única con componentes organizados en un layout específico. Todos los componentes permanecen visibles y accesibles durante todo el flujo de trabajo.
+
+### Layout General
+
+La ventana principal utiliza un layout de cuadrícula (grid) que divide la interfaz en secciones funcionales:
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│  [Barra de Menú: File, Edit, View, Help, etc.]                 │
+├──────────────┬──────────────────────────┬───────────────────────┤
+│              │                          │                       │
+│   Preview    │   Configuración/         │   Letra               │
+│   de Video   │   Comienzo               │   (Editor de Texto)  │
+│              │                          │                       │
+│   (Izquierda)│   [Cargar Archivo]       │   (Derecha Superior) │
+│              │   [Auto-Sync] [Manual]   │                       │
+│              │                          │                       │
+├──────────────┴──────────────────────────┴───────────────────────┤
+│                                                                   │
+│   Línea Temporal                                                  │
+│   (Ocupa 2 columnas, parte inferior)                             │
+│   ────────────────────────────────────────────────────────────  │
+│   | 0:00 ──────|──────|──────|──────|──────|──────|──────> 3:45 │
+│   | Bloque 1: "Hola, como estas? Mi amor, mi vida."             │
+│   | Bloque 2: "Tengo hambre."                                   │
+│   | Bloque 3: ...                                                │
+│                                                                   │
+├───────────────────────────────────────────────────────────────────┤
+│   Estilos                                                         │
+│   ┌─────────────────────────┐  ┌─────────────────────────┐      │
+│   │ Estilos de Grupo        │  │ Estilos de Bloque       │      │
+│   │ (Superior)              │  │ (Inferior)              │      │
+│   │                         │  │ [Color] [Fuente] ...   │      │
+│   │ [Grupo 1] [Grupo 2] ... │  │ [Grupos: A, B, C]      │      │
+│   └─────────────────────────┘  └─────────────────────────┘      │
+│   (Derecha Inferior)                                              │
+└───────────────────────────────────────────────────────────────────┘
+```
+
+### Componentes Detallados
+
+#### 1. Componente Barra de Menú (`MenuBar`)
+
+**Ubicación**: Parte superior de la ventana (barra estándar de QMainWindow)
+
+**Funcionalidad**:
+- **File**: Abrir/Cerrar proyecto, Exportar video, Salir
+- **Edit**: Deshacer/Rehacer, Preferencias
+- **View**: Zoom, Mostrar/Ocultar componentes
+- **Help**: Acerca de, Documentación
+
+**Estado inicial**: Placeholder con menús básicos (funcionalidad mínima)
+
+**Archivo**: `src/ui/components/menu_bar.py`
 
 ---
 
-### Fase 1: Prototipo Básico - Ventana y Carga de Archivos
+#### 2. Componente Preview de Video (`VideoPreview`)
 
-**Objetivo**: Crear una ventana básica que pueda abrir y mostrar información de archivos de audio/video.
+**Ubicación**: Cuadro izquierdo (columna 0, filas 0-1)
+
+**Funcionalidad**:
+- Muestra preview del video/audio cargado
+- Si es video: usa `QVideoWidget` para mostrar el video
+- Si es solo audio: muestra waveform estático o placeholder visual
+- Sincronizado con la línea temporal (se actualiza según posición de reproducción)
+
+**Características**:
+- Tamaño fijo pero redimensionable
+- Mantiene aspect ratio del video
+- Muestra indicador de tiempo actual durante reproducción
+
+**Archivo**: `src/ui/components/video_preview.py`
+
+---
+
+#### 3. Componente Letra (`LyricsEditor`)
+
+**Ubicación**: Cuadro derecho superior (columna 2, fila 0)
+
+**Funcionalidad**:
+- Editor de texto libre (`QTextEdit`) para ingresar letras
+- El usuario escribe las letras manualmente
+- El texto se divide automáticamente en bloques según espacios en blanco:
+  - **Bloque**: Conjunto de líneas separadas por una línea vacía
+  - Ejemplo:
+    ```
+    "Hola, como estas?
+    Mi amor, mi vida.
+
+    Tengo hambre."
+    ```
+    - Bloque 1: "Hola, como estas?\nMi amor, mi vida."
+    - Bloque 2: "Tengo hambre."
+
+**Características**:
+- Editor de texto con formato básico
+- Guarda automáticamente cambios
+- Actualiza la línea temporal cuando cambia el texto
+
+**Archivo**: `src/ui/components/lyrics_editor.py`
+
+---
+
+#### 4. Componente Configuración/Comienzo (`ControlPanel`)
+
+**Ubicación**: Cuadro central (columna 1, fila 0)
+
+**Funcionalidad**:
+- **Cargar archivo**: Botón para seleccionar archivo de audio/video
+- **Configuraciones extras**: Área reservada para configuraciones futuras (por ahora placeholder)
+- **Botón Auto-Sync**: Inicia sincronización automática de música con letra
+- **Botón Manual**: Inicia modo de sincronización manual
+
+**Características**:
+- Panel de control principal
+- Muestra información del archivo cargado
+- Indica estado de sincronización
+
+**Archivo**: `src/ui/components/control_panel.py`
+
+---
+
+#### 5. Componente Línea Temporal (`TimelineWidget`)
+
+**Ubicación**: Sección inferior (ocupa columnas 0-1, fila 1)
+
+**Funcionalidad**:
+- **Eje X**: Línea temporal con duración total de la canción/video
+- **Eje Y**: Cada bloque de letra se muestra como una fila
+- **Bloques**: Cada bloque (separado por línea vacía en el editor) aparece como una fila
+- **Estado inicial**: Todos los bloques apilados verticalmente sin posicionamiento temporal
+- **Sincronización**:
+  - Al usar Auto-Sync: los bloques se posicionan automáticamente en el tiempo
+  - Al usar Manual: el usuario puede arrastrar bloques a posiciones temporales
+  - Los bloques pueden moverse arrastrándolos en la línea temporal
+
+**Características**:
+- Widget interactivo con `QGraphicsView` o `QWidget` personalizado
+- Selección de bloques (click para seleccionar, mantiene selección)
+- Visualización de posición actual del reproductor
+- Waveform opcional en el fondo para referencia
+- Drag & drop de bloques para ajustar timings
+
+**Archivo**: `src/ui/components/timeline_widget.py`
+
+**Estructura de datos**:
+```python
+# Cada bloque tiene:
+{
+    "id": 1,
+    "text": "Hola, como estas?\nMi amor, mi vida.",
+    "start_time": 0.0,  # En segundos
+    "end_time": 5.0,    # En segundos
+    "group": None,      # Grupo asignado (opcional)
+    "styles": {...}     # Estilos aplicados
+}
+```
+
+---
+
+#### 6. Componente Estilos (`StylePanel`)
+
+**Ubicación**: Cuadro derecho inferior (columna 2, fila 1)
+
+**Funcionalidad**:
+- **Panel Superior**: Estilos de Grupo
+  - Se activa cuando existen grupos definidos
+  - Permite aplicar estilos a todos los bloques de un grupo
+  - Muestra lista de grupos disponibles
+  - Configuración de estilos grupales (color, fuente, efectos, etc.)
+
+- **Panel Inferior**: Estilos de Bloque
+  - Edita estilos del bloque seleccionado en la línea temporal
+  - Si no hay selección, está deshabilitado
+  - Controles:
+    - Color de texto
+    - Fuente y tamaño
+    - Efectos (fade, slide, etc.)
+    - Posición en pantalla
+  - **Asignación a Grupos**: Permite asignar el bloque seleccionado a un grupo existente o crear uno nuevo
+
+**Características**:
+- Dos paneles separados (superior e inferior)
+- Panel superior solo visible cuando hay grupos
+- Panel inferior requiere bloque seleccionado
+- Cambios se aplican en tiempo real al preview
+
+**Archivo**: `src/ui/components/style_panel.py`
+
+---
+
+### Flujo de Trabajo
+
+1. **Cargar archivo** → Se muestra en Preview
+2. **Ingresar letras** → Se dividen en bloques automáticamente
+3. **Bloques aparecen en línea temporal** → Apilados verticalmente
+4. **Sincronizar** (Auto o Manual) → Bloques se posicionan en el tiempo
+5. **Seleccionar bloque** → Editar estilos en panel derecho
+6. **Asignar a grupos** → Aplicar estilos grupales
+7. **Exportar** → Generar video final
+
+---
+
+### Estructura de Archivos de Componentes
+
+```
+src/ui/
+├── __init__.py
+├── main_window.py          # Ventana principal con layout
+└── components/
+    ├── __init__.py
+    ├── menu_bar.py         # Componente 1: Barra de menú
+    ├── video_preview.py    # Componente 2: Preview de video
+    ├── lyrics_editor.py    # Componente 3: Editor de letras
+    ├── control_panel.py    # Componente 4: Panel de control
+    ├── timeline_widget.py  # Componente 5: Línea temporal
+    └── style_panel.py      # Componente 6: Panel de estilos
+```
+
+---
+
+## 🚀 Desarrollo por Fases - Plan Paso a Paso
+
+> **Importante**: Trabaja una fase a la vez. No pases a la siguiente hasta que la actual funcione correctamente. Las fases están diseñadas para construir la interfaz componente por componente, siguiendo la arquitectura descrita arriba.
+
+---
+
+### Fase 1: Estructura Base y Layout de Componentes
+
+**Objetivo**: Crear la ventana principal con el layout de componentes y la estructura básica de la interfaz.
 
 **Pasos a seguir**:
 
@@ -309,154 +533,193 @@ mkdir -p resources/models/vosk
 
 2. **Crear la ventana principal** (`src/ui/main_window.py`)
    - Hereda de `QMainWindow`
-   - Configura título y tamaño básico
-   - Crea un layout simple con algunos widgets de prueba
+   - Configura título "EasyKaraoke" y tamaño mínimo (1200x800)
+   - Crea el layout de cuadrícula (grid) para organizar componentes:
+     - Fila 0: Preview (col 0), ControlPanel (col 1), LyricsEditor (col 2)
+     - Fila 1: TimelineWidget (col 0-1), StylePanel (col 2)
+   - Crea placeholders vacíos para cada componente (QWidget con borde/color para visualizar)
 
-3. **Agregar selector de archivos**
-   - Agrega un botón "Cargar Archivo"
-   - Usa `QFileDialog` para abrir diálogo de selección
-   - Filtra por formatos de audio/video (mp3, mp4, wav, etc.)
-   - Muestra el nombre del archivo seleccionado en un label
+3. **Crear estructura de componentes** (archivos vacíos con clases básicas)
+   - `src/ui/components/__init__.py`
+   - `src/ui/components/menu_bar.py` - Barra de menú placeholder
+   - `src/ui/components/video_preview.py` - Widget placeholder
+   - `src/ui/components/lyrics_editor.py` - Widget placeholder
+   - `src/ui/components/control_panel.py` - Widget placeholder
+   - `src/ui/components/timeline_widget.py` - Widget placeholder
+   - `src/ui/components/style_panel.py` - Widget placeholder
 
-4. **Verificar que funciona**
+4. **Integrar componentes en MainWindow**
+   - Importa todos los componentes
+   - Agrega cada componente al layout en su posición correspondiente
+   - Configura proporciones de columnas/filas (ej: col 0: 30%, col 1: 40%, col 2: 30%)
+
+5. **Agregar barra de menú básica**
+   - Crea menús placeholder: File, Edit, View, Help
+   - Agrega acciones básicas (File > Exit funciona)
+
+6. **Verificar layout**
    - Ejecuta la aplicación
-   - Debe abrirse una ventana
-   - Debe poder seleccionar un archivo
-   - Debe mostrar el nombre del archivo
+   - Debe mostrar una ventana con 6 áreas visibles (placeholders con bordes)
+   - El layout debe ser responsive (se ajusta al redimensionar)
 
-**Checkpoint**: ✅ Ventana funcional que puede seleccionar archivos.
+**Checkpoint**: ✅ Ventana con layout completo y estructura de componentes visible.
 
 ---
 
-### Fase 2: Reproductor de Audio/Video Básico
+### Fase 2: Componente ControlPanel y VideoPreview
 
-**Objetivo**: Poder reproducir el archivo seleccionado dentro de la aplicación.
+**Objetivo**: Implementar la carga de archivos y el preview de video/audio.
 
 **Pasos a seguir**:
 
-1. **Integrar QMediaPlayer**
-   - Agrega `QMediaPlayer` a la ventana
-   - Conecta el archivo seleccionado al player
-   - Agrega controles básicos: botón Play/Pause
+1. **Implementar ControlPanel** (`src/ui/components/control_panel.py`)
+   - Agrega botón "Cargar Archivo"
+   - Usa `QFileDialog` para seleccionar archivos
+   - Filtra por formatos: audio (mp3, wav, m4a) y video (mp4, avi, mkv)
+   - Muestra información del archivo cargado (nombre, duración, formato)
+   - Emite señal cuando se carga un archivo (para conectar con otros componentes)
 
-2. **Agregar controles de reproducción**
-   - Botón Play/Pause
-   - Slider de posición (seek)
+2. **Implementar VideoPreview** (`src/ui/components/video_preview.py`)
+   - Si es video: usa `QVideoWidget` con `QMediaPlayer`
+   - Si es solo audio: muestra placeholder con waveform básico (usar PyQtGraph)
+   - Mantiene aspect ratio del video
+   - Muestra indicador de tiempo actual durante reproducción
+   - Conecta con ControlPanel para recibir archivo cargado
+
+3. **Agregar controles básicos de reproducción**
+   - Integra botones Play/Pause en ControlPanel o como overlay en VideoPreview
+   - Slider de posición (seek) - puede ir en ControlPanel o TimelineWidget
    - Label que muestre tiempo actual / tiempo total
-
-3. **Agregar área de preview**
-   - Si es video, usa `QVideoWidget` para mostrar el video
-   - Si es solo audio, muestra un placeholder o waveform básico
 
 4. **Probar con diferentes formatos**
    - Prueba con MP3, MP4, WAV
-   - Verifica que la reproducción funcione
+   - Verifica que el preview funcione correctamente
 
-**Checkpoint**: ✅ Puedes cargar y reproducir archivos de audio/video.
-
----
-
-### Fase 3: Input de Letras y Estructura Básica
-
-**Objetivo**: Permitir al usuario ingresar letras y estructurarlas.
-
-**Pasos a seguir**:
-
-1. **Agregar textarea para letras**
-   - Agrega un `QTextEdit` para ingresar letras
-   - Agrega un botón "Guardar Letras" o guarda automáticamente
-
-2. **Crear estructura de datos para letras**
-   - Crea una clase o diccionario que almacene:
-     - Líneas de texto
-     - Palabras por línea
-     - Timings (inicialmente vacíos)
-
-3. **Parser básico de letras**
-   - Divide el texto en líneas (por saltos de línea)
-   - Divide cada línea en palabras
-   - Guarda esta estructura
-
-4. **Mostrar letras estructuradas**
-   - Muestra las líneas en una lista o área de texto
-   - Numera las líneas
-
-**Checkpoint**: ✅ Puedes ingresar letras y se estructuran correctamente.
+**Checkpoint**: ✅ Puedes cargar archivos y ver preview de video/audio.
 
 ---
 
-### Fase 4: Generación de Video Básica (Sin Sincronización)
+### Fase 3: Componente LyricsEditor y Parser de Bloques
 
-**Objetivo**: Generar un video karaoke simple con texto overlay, sin sincronización automática.
+**Objetivo**: Implementar el editor de letras y el sistema de división en bloques.
 
 **Pasos a seguir**:
 
-1. **Instalar y probar MoviePy**
-   - Crea un script de prueba que genere un video simple con texto
-   - Verifica que MoviePy funcione correctamente
-   - **Nota**: MoviePy usa FFmpeg internamente, no necesitas `ffmpeg-python` a menos que quieras control directo
+1. **Implementar LyricsEditor** (`src/ui/components/lyrics_editor.py`)
+   - Usa `QTextEdit` para editor de texto libre
+   - Guarda automáticamente cambios (conecta señal `textChanged`)
+   - Emite señal cuando el texto cambia (para actualizar TimelineWidget)
 
-2. **Crear función de generación básica**
-   - Toma el archivo de audio/video
-   - Toma las letras (sin timings aún)
-   - Genera un video con texto estático en pantalla
-   - Usa MoviePy para crear y combinar clips
+2. **Crear estructura de datos para bloques**
+   - Crea clase `LyricBlock` en `src/core/models.py`:
+     ```python
+     class LyricBlock:
+         id: int
+         text: str
+         start_time: float
+         end_time: float
+         group: Optional[str]
+         styles: dict
+     ```
+   - Crea clase `LyricsModel` para manejar lista de bloques
 
-3. **Agregar botón "Generar Video"**
-   - Conecta el botón a la función de generación
-   - Muestra un diálogo de progreso (puede ser simple al inicio)
-   - Guarda el video en carpeta `output/`
+3. **Implementar parser de bloques**
+   - Función que divide texto por líneas vacías (doble salto de línea)
+   - Cada bloque contiene todas las líneas hasta la siguiente línea vacía
+   - Ejemplo:
+     ```
+     "Hola, como estas?
+     Mi amor, mi vida.
 
-4. **Probar generación**
-   - Genera un video de prueba
-   - Verifica que el video se cree correctamente
-   - Reproduce el video generado
+     Tengo hambre."
+     ```
+     → Bloque 1: "Hola, como estas?\nMi amor, mi vida."
+     → Bloque 2: "Tengo hambre."
 
-5. **Optimización opcional (si MoviePy es lento)**
-   - Si el render es muy lento, considera usar FFmpeg directamente
-   - **Opción A**: Usa `subprocess` para llamar FFmpeg con parámetros optimizados
-   - **Opción B**: Instala `ffmpeg-python` (dependencia opcional) para un wrapper más fácil
-   - **Nota**: Esto es avanzado, MoviePy debería ser suficiente para la mayoría de casos
+4. **Conectar LyricsEditor con parser**
+   - Al cambiar texto, parsea automáticamente en bloques
+   - Emite señal con lista de bloques actualizada
 
-**Checkpoint**: ✅ Puedes generar un video karaoke básico (aunque sin sincronización).
+5. **Mostrar información de bloques**
+   - Opcional: muestra contador de bloques en LyricsEditor
+   - Muestra preview de cómo se dividieron los bloques
+
+**Checkpoint**: ✅ Puedes ingresar letras y se dividen automáticamente en bloques.
 
 ---
 
-### Fase 5: Timeline Básica y Ajuste Manual de Timings
+### Fase 4: Componente TimelineWidget - Visualización Básica
 
-**Objetivo**: Crear una interfaz para ajustar manualmente cuándo aparece cada línea/palabra.
+**Objetivo**: Crear la línea temporal que muestra los bloques de letras.
 
 **Pasos a seguir**:
 
-1. **Crear widget de timeline**
-   - Usa `QWidget` o `QGraphicsView` para crear un área de timeline
-   - Dibuja una línea horizontal que represente el tiempo
-   - Muestra marcadores para el inicio de cada línea de letra
+1. **Implementar TimelineWidget básico** (`src/ui/components/timeline_widget.py`)
+   - Usa `QWidget` personalizado o `QGraphicsView` para dibujar
+   - Dibuja eje X (línea temporal) con duración total del audio/video
+   - Muestra marcadores de tiempo (0:00, 0:30, 1:00, etc.)
+
+2. **Visualizar bloques en timeline**
+   - Cada bloque se muestra como una fila (eje Y)
+   - Inicialmente todos apilados verticalmente sin posición temporal
+   - Muestra el texto del bloque en cada fila
+   - Usa colores diferentes para distinguir bloques
+
+3. **Implementar selección de bloques**
+   - Click en un bloque para seleccionarlo
+   - Bloque seleccionado se resalta visualmente
+   - Mantiene selección hasta que se seleccione otro
+   - Emite señal cuando cambia la selección (para StylePanel)
+
+4. **Conectar con LyricsEditor**
+   - Recibe actualizaciones cuando cambian los bloques
+   - Actualiza visualización automáticamente
+
+5. **Conectar con VideoPreview/ControlPanel**
+   - Muestra posición actual del reproductor en la timeline
+   - Click en timeline para hacer seek (saltar a posición)
+
+**Checkpoint**: ✅ Línea temporal muestra bloques y permite selección.
+
+---
+
+### Fase 5: TimelineWidget - Drag & Drop y Ajuste Manual
+
+**Objetivo**: Permitir arrastrar bloques en la timeline para ajustar timings manualmente.
+
+**Pasos a seguir**:
+
+1. **Implementar drag & drop de bloques**
+   - Permite arrastrar bloques horizontalmente en la timeline
+   - Actualiza `start_time` y `end_time` del bloque cuando se mueve
+   - Muestra feedback visual durante el arrastre
+   - Snap opcional a marcadores de tiempo (cada 0.5s o 1s)
 
 2. **Agregar waveform visual** (opcional pero recomendado)
-   - Usa PyQtGraph o Matplotlib para mostrar el waveform del audio
-   - Esto ayuda a ver dónde hay sonido y ajustar mejor
+   - Usa PyQtGraph para mostrar waveform del audio en el fondo de la timeline
+   - Ayuda a visualizar dónde hay sonido para mejor sincronización
+   - Se actualiza cuando se carga un archivo
 
-3. **Implementar arrastre de marcadores**
-   - Permite arrastrar los marcadores de tiempo
-   - Actualiza el tiempo de inicio de cada línea cuando se mueve
+3. **Implementar redimensionamiento de bloques**
+   - Permite ajustar duración del bloque (arrastrar extremos)
+   - Actualiza `end_time` cuando se redimensiona
+   - Muestra duración visual del bloque
 
-4. **Agregar controles de reproducción en timeline**
-   - Click en la timeline para hacer seek
-   - Reproducir desde un punto específico
-   - Ver la posición actual del reproductor en la timeline
+4. **Agregar controles de zoom en timeline**
+   - Zoom in/out para ver más detalle o más rango temporal
+   - Scroll horizontal para navegar por timeline larga
 
 5. **Guardar timings**
-   - Guarda los timings ajustados en la estructura de datos
-   - Permite guardar/cargar proyectos
+   - Guarda los timings ajustados en la estructura de datos de bloques
+   - Los timings persisten cuando se cambia el texto (si el bloque sigue existiendo)
 
-**Checkpoint**: ✅ Puedes ajustar manualmente cuándo aparece cada línea de letra.
+**Checkpoint**: ✅ Puedes arrastrar bloques en la timeline para ajustar timings manualmente.
 
 ---
 
-### Fase 6: Sincronización Automática (Opcional)
+### Fase 6: Sincronización Automática y Botón Auto-Sync
 
-**Objetivo**: Detectar automáticamente cuándo se canta cada palabra/sonido usando detección de voz y onsets.
+**Objetivo**: Implementar sincronización automática de bloques con el audio usando detección de voz.
 
 **Enfoque Recomendado**: Usar **Librosa** para detectar actividad vocal y onsets (inicios de sonidos), en lugar de STT tradicional. Esto es ideal porque:
 - ✅ No requiere modelos de idioma
@@ -468,6 +731,7 @@ mkdir -p resources/models/vosk
 **Pasos a seguir**:
 
 1. **Implementar detección de actividad vocal (VAD) con Librosa**
+   - Crea módulo `src/core/audio_analyzer.py`
    - Usa `librosa.effects.preemphasis()` y análisis espectral
    - Detecta segmentos donde hay voz (filtra música de fondo)
    - Usa análisis de energía en frecuencias vocales (300-3400 Hz)
@@ -476,76 +740,108 @@ mkdir -p resources/models/vosk
 2. **Implementar detección de onsets (inicios de sonidos)**
    - Usa `librosa.onset.onset_detect()` para detectar cuándo empiezan los sonidos
    - Esto identifica los momentos donde empiezan palabras/sílabas
-   - Ajusta sensibilidad según el tipo de audio (más sensible para voz clara, menos para música fuerte)
+   - Ajusta sensibilidad según el tipo de audio
+   - Retorna lista de timestamps de onsets
 
-3. **Alinear letras con onsets detectados**
-   - Divide las letras en palabras
-   - Asigna cada palabra a un onset detectado
-   - Usa algoritmo de alineación simple (ej: asignar palabras en orden a onsets en orden)
-   - Maneja casos donde hay más/menos onsets que palabras (interpolación o agrupación)
+3. **Alinear bloques con onsets detectados**
+   - Algoritmo de alineación: distribuye bloques en el tiempo según onsets
+   - Divide duración total entre número de bloques
+   - Ajusta posiciones basándose en densidad de onsets en cada región
+   - Maneja casos donde hay más/menos onsets que bloques (interpolación)
 
-4. **Agregar botón "Auto-Sync"**
-   - Botón que ejecute la sincronización automática
-   - Muestra progreso durante el proceso
-   - Actualiza la timeline con los timings calculados
+4. **Conectar botón Auto-Sync en ControlPanel**
+   - Botón "Auto-Sync" ejecuta la sincronización automática
+   - Muestra diálogo de progreso durante el proceso
+   - Actualiza TimelineWidget con los timings calculados
+   - Los bloques se reposicionan automáticamente en la timeline
 
 5. **Permitir ajuste manual después**
    - Los timings automáticos son una base
-   - El usuario puede ajustar manualmente después
+   - El usuario puede ajustar manualmente arrastrando bloques (Fase 5)
 
 **Alternativa con Vosk (si necesitas más precisión palabra por palabra)**:
 - Si la detección con Librosa no es suficientemente precisa, puedes usar Vosk como alternativa
 - Vosk requiere modelos de idioma, pero puede dar timings más precisos por palabra
 - Útil solo si necesitas alineación muy precisa y tienes modelos de idioma disponibles
 
-**Checkpoint**: ✅ Puedes generar timings automáticos basados en detección de voz y onsets (aunque pueden necesitar ajuste manual).
+**Checkpoint**: ✅ Botón Auto-Sync genera timings automáticos y actualiza la timeline.
 
 **Nota**: Si esta fase es muy compleja o no funciona bien, puedes saltarla y trabajar solo con ajuste manual.
 
 ---
 
-### Fase 7: Ajuste Fino por Palabra
+### Fase 7: Componente StylePanel - Estilos de Bloque
 
-**Objetivo**: Poder ajustar timings no solo por línea, sino por palabra individual.
+**Objetivo**: Implementar el panel de estilos para editar bloques seleccionados.
 
 **Pasos a seguir**:
 
-1. **Modo de edición "Palabra"**
-   - Agrega un toggle o botón para cambiar entre modo "Línea" y "Palabra"
-   - En modo palabra, muestra marcadores para cada palabra
+1. **Implementar panel inferior de StylePanel** (`src/ui/components/style_panel.py`)
+   - Panel se habilita solo cuando hay un bloque seleccionado en TimelineWidget
+   - Conecta con señal de selección de TimelineWidget
+   - Muestra información del bloque seleccionado
 
-2. **Ajuste de palabras individuales**
-   - Permite arrastrar marcadores de palabras
-   - Muestra la palabra actual al hacer hover o seleccionar
+2. **Agregar controles de estilo básicos**
+   - **Color de texto**: `QColorDialog` para seleccionar color
+   - **Fuente**: `QFontDialog` para seleccionar fuente y tamaño
+   - **Tamaño**: Slider o SpinBox para tamaño de fuente
+   - **Posición**: ComboBox con opciones (centro, arriba, abajo) o coordenadas X/Y
 
-3. **Atajos de teclado para ajuste fino**
-   - Flechas izquierda/derecha: mover marcador seleccionado
-   - Espacio: play/pause
-   - Teclas +/-: ajustar tiempo en pequeños incrementos
+3. **Agregar efectos básicos**
+   - Checkboxes o ComboBox para efectos:
+     - Fade in/out
+     - Slide (entrada desde lados)
+     - Highlight (resaltar palabra actual)
+   - Sliders para duración de efectos
 
-4. **Visualización mejorada**
-   - Resalta la palabra/línea actual durante la reproducción
-   - Muestra qué palabra se está cantando en tiempo real
+4. **Implementar asignación a grupos**
+   - ComboBox para seleccionar grupo existente o "Nuevo grupo"
+   - Botón para crear nuevo grupo
+   - Al asignar, actualiza el bloque con el grupo
 
-**Checkpoint**: ✅ Puedes ajustar timings con precisión por palabra.
+5. **Aplicar estilos en tiempo real**
+   - Los cambios se guardan inmediatamente en el bloque seleccionado
+   - Preview opcional: muestra cómo se verá el texto con los estilos
+
+6. **Guardar estilos en estructura de datos**
+   - Cada bloque tiene diccionario `styles` que se actualiza
+   - Los estilos persisten cuando se cambia selección
+
+**Checkpoint**: ✅ Puedes editar estilos de bloques seleccionados y asignarlos a grupos.
 
 ---
 
-### Fase 8: Efectos de Texto
+### Fase 8: Componente StylePanel - Estilos de Grupo
 
-**Objetivo**: Personalizar cómo se ve el texto en el video.
-
-> **Nota sobre Herramientas de Estilos**:
-> - **Para la UI de la aplicación**: Usa **QSS (Qt Style Sheets)** - similar a CSS, nativo de PyQt6
-> - **Para efectos de texto en videos**: Usa **MoviePy** con funciones de animación y efectos
+**Objetivo**: Implementar el panel superior para aplicar estilos a grupos de bloques.
 
 **Pasos a seguir**:
 
-1. **Panel de efectos básicos**
-   - Selector de color de texto (usa `QColorDialog` de PyQt6)
-   - Selector de tamaño de fuente (slider o spinbox)
-   - Selector de fuente (usa `QFontDialog` de PyQt6)
-   - Guarda estas configuraciones en una clase de configuración
+1. **Implementar panel superior de StylePanel**
+   - Panel solo visible cuando existen grupos definidos
+   - Muestra lista de grupos disponibles (ComboBox o ListWidget)
+   - Se actualiza automáticamente cuando se crean/asignan grupos
+
+2. **Agregar controles de estilo grupal**
+   - Mismos controles que panel inferior (color, fuente, efectos, posición)
+   - Al cambiar un estilo, se aplica a TODOS los bloques del grupo seleccionado
+   - Muestra preview de cuántos bloques pertenecen al grupo
+
+3. **Gestión de grupos**
+   - Botón para renombrar grupo
+   - Botón para eliminar grupo (los bloques quedan sin grupo)
+   - Visualización de bloques por grupo (opcional: lista expandible)
+
+4. **Sincronización de estilos**
+   - Si un bloque individual tiene estilos personalizados, puede sobrescribir estilos grupales
+   - Opción: "Aplicar estilo grupal" para resetear estilos individuales
+   - Opción: "Sincronizar con grupo" para que cambios grupales afecten al bloque
+
+5. **Guardar configuración de grupos**
+   - Los grupos y sus estilos se guardan en la estructura de datos
+   - Persisten al guardar/cargar proyecto
+
+**Checkpoint**: ✅ Puedes aplicar estilos a grupos de bloques y gestionar grupos.
 
 2. **Posicionamiento**
    - Opciones predefinidas: centro, arriba, abajo
@@ -672,75 +968,117 @@ QTextEdit {
 
 ---
 
-### Fase 9: Reproducción en Múltiples Velocidades
+### Fase 9: Generación de Video con Estilos Aplicados
 
-**Objetivo**: Poder revisar el video a diferentes velocidades para hacer ajustes.
+**Objetivo**: Generar el video karaoke final aplicando todos los estilos y sincronizaciones configuradas.
 
 **Pasos a seguir**:
 
-1. **Agregar controles de velocidad**
-   - Botones o dropdown para seleccionar velocidad: 0.5x, 0.75x, 1x, 1.25x, 1.5x, 2x
-   - Conecta estos controles al reproductor
+1. **Crear módulo de generación de video** (`src/core/video_generator.py`)
+   - Usa MoviePy para generar el video
+   - Toma el archivo de audio/video original
+   - Toma los bloques con sus timings y estilos
+   - Genera clips de texto con estilos aplicados
 
-2. **Implementar cambio de velocidad**
-   - Si usas QMediaPlayer, investiga cómo cambiar velocidad
-   - Si no es posible, considera usar VLC.py o mpv.py
+2. **Implementar aplicación de estilos con MoviePy**
+   - **Color y fuente**: Usa `TextClip` con parámetros `color` y `font`
+   - **Posición**: Usa `set_position()` para posicionar texto
+   - **Fade in/out**: Usa `fadein()` y `fadeout()` de MoviePy
+   - **Slide**: Anima posición con `fl_time()` o `make_frame()`
+   - **Highlight**: Cambia color dinámicamente según tiempo
 
-3. **Modo de revisión**
-   - Agrega un modo "Revisión" que facilite el proceso
-   - Permite pausar fácilmente para hacer ajustes
-   - Muestra información útil durante la revisión
+3. **Aplicar estilos grupales**
+   - Si un bloque pertenece a un grupo, aplica estilos del grupo
+   - Si el bloque tiene estilos individuales, estos sobrescriben los grupales
+   - Resuelve conflictos según configuración del usuario
 
-**Checkpoint**: ✅ Puedes reproducir a diferentes velocidades para revisar.
+4. **Combinar clips**
+   - Crea `TextClip` para cada bloque en su tiempo correspondiente
+   - Usa `CompositeVideoClip` para combinar video/audio con textos
+   - Maneja superposición de bloques si es necesario
+
+5. **Agregar botón "Exportar Video" en ControlPanel o menú File**
+   - Diálogo para seleccionar ubicación y nombre del archivo
+   - Muestra progreso durante la generación (QProgressDialog)
+   - Guarda el video en carpeta `output/`
+
+6. **Optimización opcional**
+   - Si el render es muy lento, considera usar FFmpeg directamente
+   - Usa `subprocess` para llamar FFmpeg con parámetros optimizados
+   - O instala `ffmpeg-python` para wrapper más fácil
+
+**Checkpoint**: ✅ Puedes generar video karaoke con todos los estilos y sincronizaciones aplicadas.
 
 ---
 
-### Fase 10: Preview Antes de Exportar
+### Fase 10: Reproducción en Múltiples Velocidades y Preview
 
-**Objetivo**: Ver cómo quedará el video antes de generar el archivo final completo.
+**Objetivo**: Agregar controles de velocidad y preview del video generado.
 
 **Pasos a seguir**:
 
-1. **Render rápido de sección**
-   - Selecciona una sección del video (ej: 10-20 segundos)
-   - Renderiza solo esa sección con MoviePy
-   - Muestra el resultado en el preview
+1. **Agregar controles de velocidad en ControlPanel**
+   - Slider o ComboBox para seleccionar velocidad (0.5x, 0.75x, 1x, 1.25x, 1.5x, 2x)
+   - Conecta con QMediaPlayer para cambiar velocidad de reproducción
+   - Útil para ajustar timings con más precisión
 
-2. **Botón "Preview"**
-   - Agrega un botón que renderice la sección actual o seleccionada
-   - Muestra progreso durante el render
-   - Reproduce el preview cuando termine
+2. **Actualizar timeline según velocidad**
+   - La timeline debe reflejar correctamente el tiempo según la velocidad
+   - Los marcadores y posiciones deben ajustarse visualmente
 
-3. **Optimización de preview**
-   - Render a resolución más baja para preview (más rápido)
-   - Cachea previews para no regenerar si no cambió nada
-   - Permite actualizar preview cuando cambias efectos o timings
+3. **Implementar preview del video generado**
+   - Botón "Preview" que genera video temporal de baja calidad
+   - Muestra preview en VideoPreview
+   - Permite comparar con video original (toggle)
+
+4. **Mejoras de preview**
+   - Muestra indicador de qué bloque está activo durante reproducción
+   - Resalta texto según timings configurados
+   - Sincroniza con timeline
+   - Render rápido de sección seleccionada (opcional)
+
+**Checkpoint**: ✅ Puedes reproducir a diferentes velocidades y ver preview del video generado.
 
 **Checkpoint**: ✅ Puedes ver un preview rápido antes de generar el video completo.
 
 ---
 
-### Fase 11: Pulido y Mejoras Finales
+### Fase 11: Guardar/Cargar Proyectos y Atajos de Teclado
 
-**Objetivo**: Mejorar la experiencia de usuario y estabilidad.
+**Objetivo**: Implementar persistencia de proyectos y mejoras de UX.
 
 **Pasos a seguir**:
 
-1. **Manejo de errores**
-   - Valida que los archivos existan antes de procesar
-   - Muestra mensajes de error claros
-   - Maneja casos edge (archivos corruptos, formatos no soportados, etc.)
+1. **Implementar guardar/cargar proyectos**
+   - Formato: JSON que guarda:
+     - Ruta del archivo de audio/video
+     - Texto de letras completo
+     - Lista de bloques con timings, grupos y estilos
+     - Configuraciones de la aplicación
+   - Menú File > Save Project / Open Project
+   - Diálogo para seleccionar ubicación
+   - Extensión sugerida: `.ekproj` (EasyKaraoke Project)
 
-2. **Mejoras de UI**
-   - Agrega iconos a los botones
-   - Mejora el layout y espaciado
-   - Agrega tooltips explicativos
-   - **Aplica estilos QSS**: Crea archivos `.qss` en `resources/styles/` para temas claro/oscuro
-   - Usa `QApplication.setStyleSheet()` para cargar estilos
+2. **Implementar atajos de teclado**
+   - **Espacio**: Play/Pause
+   - **Flechas izquierda/derecha**: Navegar entre bloques en timeline
+   - **Flechas arriba/abajo**: Ajustar tiempo del bloque seleccionado (pequeños incrementos)
+   - **Ctrl+S**: Guardar proyecto
+   - **Ctrl+O**: Abrir proyecto
+   - **Ctrl+E**: Exportar video
+   - **Ctrl+Z / Ctrl+Y**: Deshacer/Rehacer (si implementas historial)
 
-3. **Atajos de teclado**
-   - Documenta los atajos disponibles
-   - Agrega más atajos útiles
+3. **Mejoras de UI**
+   - Agrega iconos a botones principales
+   - Aplica estilos QSS para tema consistente (archivos `.qss` en `resources/styles/`)
+   - Agrega tooltips informativos
+   - Mejora feedback visual (cambios de estado, hover effects)
+
+4. **Manejo de errores y validación**
+   - Validación de archivos antes de cargar
+   - Mensajes de error claros y útiles
+   - Manejo de excepciones en operaciones críticas
+   - Validación de formato de proyecto al cargar
 
 4. **Guardar/Cargar proyectos**
    - Permite guardar el estado del proyecto (archivo, letras, timings, efectos)
@@ -774,7 +1112,40 @@ PyQt6 incluye soporte nativo para internacionalización usando **Qt Linguist**:
 - `.ts` files: Archivos de traducción (XML)
 - `.qm` files: Archivos compilados (binarios, más eficientes)
 
-### Fase 12: Implementar Multiidioma
+### Fase 12: Optimización y Pulido Final
+
+**Objetivo**: Optimizar rendimiento y pulir detalles finales.
+
+**Pasos a seguir**:
+
+1. **Optimización de rendimiento**
+   - Optimizar renderizado de timeline (usar QGraphicsView eficientemente)
+   - Optimizar generación de video (usar FFmpeg directamente si es necesario)
+   - Reducir uso de memoria (limpiar recursos no usados)
+   - Lazy loading de componentes pesados
+
+2. **Mejoras de sincronización**
+   - Ajuste fino de algoritmo de auto-sync
+   - Mejorar detección de onsets según tipo de audio
+   - Permitir ajustar sensibilidad de detección
+
+3. **Funcionalidades adicionales**
+   - Ajuste fino por palabra (opcional, extensión de Fase 5)
+   - Exportar solo audio con letras (subtítulos)
+   - Plantillas de estilos predefinidas
+   - Historial de deshacer/rehacer
+
+4. **Testing y depuración**
+   - Probar con diferentes formatos de audio/video
+   - Probar con letras en diferentes idiomas
+   - Verificar que todos los componentes funcionen correctamente
+   - Depurar problemas de sincronización
+
+**Checkpoint**: ✅ Aplicación optimizada y lista para distribución.
+
+---
+
+### Fase 13: Implementar Multiidioma
 
 **Cuándo implementarlo**: Después de Fase 11, cuando la UI esté estable.
 
