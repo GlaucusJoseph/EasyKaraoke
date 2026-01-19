@@ -809,7 +809,12 @@ Estos métodos:
 
 2. **Implementar sistema de autoguardado**
    - Crear timer para guardar automáticamente cada X segundos (configurable, default: 30s)
-   - Guardar automáticamente al cerrar la aplicación (si hay cambios)
+   - Preguntar al usuario si desea guardar al cerrar la aplicación (si hay cambios sin guardar):
+     - Implementar `closeEvent()` en `MainWindow` que detecte cambios sin guardar
+     - Mostrar diálogo con opciones: Guardar, Descartar cambios, Cancelar
+     - Si el usuario elige Guardar: guardar proyecto y cerrar
+     - Si el usuario elige Descartar: cerrar sin guardar
+     - Si el usuario elige Cancelar: prevenir el cierre de la aplicación
    - Indicador visual de estado de guardado:
      - Mostrar "Guardado" / "Guardando..." / "Cambios sin guardar" en la barra de estado o título
      - Icono o texto que indique el estado actual
@@ -837,6 +842,34 @@ Estos métodos:
                  self.save_project(silent=True)  # Guarda sin diálogo
                  self._has_unsaved_changes = False
                  self.auto_save_status_changed.emit("Guardado")
+     ```
+   - **Implementación de closeEvent en MainWindow**:
+     ```python
+     # En MainWindow
+     def closeEvent(self, event: QEvent):
+         """Handle window close event."""
+         # Check for unsaved changes
+         if self.project_manager.has_unsaved_changes():
+             reply = QMessageBox.question(
+                 self,
+                 "Unsaved Changes",
+                 "You have unsaved changes. Do you want to save before exiting?",
+                 QMessageBox.StandardButton.Save
+                 | QMessageBox.StandardButton.Discard
+                 | QMessageBox.StandardButton.Cancel,
+                 QMessageBox.StandardButton.Save,
+             )
+
+             if reply == QMessageBox.StandardButton.Cancel:
+                 event.ignore()  # Prevent closing
+                 return
+             elif reply == QMessageBox.StandardButton.Save:
+                 if not self.project_manager.save_project():
+                     QMessageBox.warning(self, "Error", "Failed to save project.")
+                     event.ignore()  # Prevent closing if save failed
+                     return
+
+         event.accept()  # Allow closing
      ```
    - **Nota**: El diálogo de preferencias para configurar estas opciones se implementa en Fase 11 (pasos finales). Por ahora, las configuraciones se pueden modificar directamente en `config.json` o mediante las funciones en `src/utils/config.py`.
 

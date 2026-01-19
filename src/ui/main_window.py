@@ -1,6 +1,7 @@
 """Main window for the EasyKaraoke application."""
 
-from PyQt6.QtWidgets import QGridLayout, QMainWindow, QWidget
+from PyQt6.QtCore import QEvent
+from PyQt6.QtWidgets import QGridLayout, QMainWindow, QMessageBox, QWidget
 
 from src.core.project_manager import ProjectManager
 from src.ui.components import (
@@ -122,3 +123,40 @@ class MainWindow(QMainWindow):
                 self.setWindowTitle(f"EasyKaraoke [{status}]")
             else:
                 self.setWindowTitle("EasyKaraoke")
+
+    def closeEvent(self, event: QEvent):
+        """
+        Handle window close event.
+
+        If there are unsaved changes, ask the user if they want to save,
+        discard changes, or cancel the close operation.
+        """
+        # Check for unsaved changes
+        if self.project_manager.has_unsaved_changes():
+            reply = QMessageBox.question(
+                self,
+                "Unsaved Changes",
+                "You have unsaved changes. Do you want to save before exiting?",
+                QMessageBox.StandardButton.Save
+                | QMessageBox.StandardButton.Discard
+                | QMessageBox.StandardButton.Cancel,
+                QMessageBox.StandardButton.Save,
+            )
+
+            if reply == QMessageBox.StandardButton.Cancel:
+                # Cancel closing
+                event.ignore()
+                return
+            elif reply == QMessageBox.StandardButton.Save:
+                # Save and close
+                if not self.project_manager.save_project():
+                    QMessageBox.warning(
+                        self,
+                        "Error",
+                        "Failed to save project. Cannot exit.",
+                    )
+                    event.ignore()
+                    return
+
+        # Allow closing
+        event.accept()
