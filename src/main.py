@@ -23,10 +23,10 @@ def main():
     app = QApplication(sys.argv)
 
     window = MainWindow()
-    
+
     # Show window first
     window.show()
-    
+
     # Process events to ensure window is rendered
     app.processEvents()
 

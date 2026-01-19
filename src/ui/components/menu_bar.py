@@ -6,6 +6,7 @@ from PyQt6.QtCore import pyqtSignal
 from PyQt6.QtWidgets import QApplication, QFileDialog, QMenuBar, QMessageBox
 
 from src.core.project_manager import ProjectManager
+from src.ui.components.preferences_dialog import PreferencesDialog
 
 
 class MenuBar(QMenuBar):
@@ -48,6 +49,11 @@ class MenuBar(QMenuBar):
         self.undo_action = edit_menu.addAction("Undo")
         self.redo_action = edit_menu.addAction("Redo")
 
+        edit_menu.addSeparator()
+
+        preferences_action = edit_menu.addAction("Preferences...")
+        preferences_action.triggered.connect(self._show_preferences)
+
         # View menu
         view_menu = self.addMenu("View")
         self.zoom_in_action = view_menu.addAction("Zoom In")
@@ -63,6 +69,29 @@ class MenuBar(QMenuBar):
 
     def _new_project(self):
         """Create a new project."""
+        # Check for unsaved changes
+        if self.project_manager.has_unsaved_changes():
+            reply = QMessageBox.question(
+                self,
+                "Unsaved Changes",
+                "You have unsaved changes. Do you want to save before creating a new project?",
+                QMessageBox.StandardButton.Save
+                | QMessageBox.StandardButton.Discard
+                | QMessageBox.StandardButton.Cancel,
+                QMessageBox.StandardButton.Save,
+            )
+
+            if reply == QMessageBox.StandardButton.Cancel:
+                return
+            elif reply == QMessageBox.StandardButton.Save:
+                if not self.project_manager.save_project():
+                    QMessageBox.warning(
+                        self,
+                        "Error",
+                        "Failed to save project. Cannot create new project.",
+                    )
+                    return
+
         project_dir = QFileDialog.getExistingDirectory(
             self, "Select Directory for New Project"
         )
@@ -74,19 +103,46 @@ class MenuBar(QMenuBar):
 
         if self.project_manager.create_new_project(project_path):
             QMessageBox.information(
-                self, "Success", f"Project created successfully at:\n{project_path}"
+                self,
+                "Project Created",
+                f"Project created successfully at:\n{project_path}",
             )
             self._update_menu_state()
             self.project_state_changed.emit()
         else:
             QMessageBox.warning(
                 self,
-                "Error",
-                "Failed to create project. The directory may already contain a project.",
+                "Cannot Create Project",
+                f"Failed to create project in:\n{project_path}\n\n"
+                "The directory may already contain a project file (project.json).\n"
+                "Please choose a different directory or remove the existing project file.",
             )
 
     def _open_project(self):
         """Open an existing project."""
+        # Check for unsaved changes
+        if self.project_manager.has_unsaved_changes():
+            reply = QMessageBox.question(
+                self,
+                "Unsaved Changes",
+                "You have unsaved changes. Do you want to save before opening another project?",
+                QMessageBox.StandardButton.Save
+                | QMessageBox.StandardButton.Discard
+                | QMessageBox.StandardButton.Cancel,
+                QMessageBox.StandardButton.Save,
+            )
+
+            if reply == QMessageBox.StandardButton.Cancel:
+                return
+            elif reply == QMessageBox.StandardButton.Save:
+                if not self.project_manager.save_project():
+                    QMessageBox.warning(
+                        self,
+                        "Error",
+                        "Failed to save project. Cannot open another project.",
+                    )
+                    return
+
         project_dir = QFileDialog.getExistingDirectory(self, "Select Project Directory")
 
         if not project_dir:
@@ -96,27 +152,48 @@ class MenuBar(QMenuBar):
 
         if self.project_manager.open_project(project_path):
             QMessageBox.information(
-                self, "Success", f"Project opened successfully:\n{project_path}"
+                self,
+                "Project Opened",
+                f"Project opened successfully:\n{project_path}",
             )
             self._update_menu_state()
             self.project_state_changed.emit()
         else:
-            QMessageBox.warning(
+            QMessageBox.critical(
                 self,
-                "Error",
-                "Failed to open project. Please ensure the directory contains a valid project.json file.",
+                "Cannot Open Project",
+                f"Failed to open project from:\n{project_path}\n\n"
+                "Possible causes:\n"
+                "- The directory does not contain a valid project.json file\n"
+                "- The project file is corrupted or has an invalid format\n"
+                "- The project version is not supported\n"
+                "- There was an error reading the project file",
             )
 
     def _save_project(self):
         """Save the current project."""
         if not self.project_manager.is_project_open:
-            QMessageBox.warning(self, "No Project", "No project is currently open.")
+            QMessageBox.warning(
+                self,
+                "No Project Open",
+                "No project is currently open.\n\nPlease create a new project or open an existing one.",
+            )
             return
 
         if self.project_manager.save_project():
-            QMessageBox.information(self, "Success", "Project saved successfully.")
+            QMessageBox.information(
+                self, "Project Saved", "The project has been saved successfully."
+            )
         else:
-            QMessageBox.warning(self, "Error", "Failed to save project.")
+            QMessageBox.critical(
+                self,
+                "Save Error",
+                "Failed to save the project.\n\n"
+                "Possible causes:\n"
+                "- The project file may be read-only\n"
+                "- There may be insufficient disk space\n"
+                "- The project directory may have been moved or deleted",
+            )
 
     def _save_project_as(self):
         """Save the current project to a new location."""
@@ -154,6 +231,32 @@ class MenuBar(QMenuBar):
         self.zoom_in_action.setEnabled(has_project)
         self.zoom_out_action.setEnabled(has_project)
 
+    def _show_preferences(self):
+        """Show preferences dialog."""
+        dialog = PreferencesDialog(self, project_manager=self.project_manager)
+        dialog.exec()
+
     def _exit_application(self):
         """Close the application."""
+        # Check for unsaved changes
+        if self.project_manager.has_unsaved_changes():
+            reply = QMessageBox.question(
+                self,
+                "Unsaved Changes",
+                "You have unsaved changes. Do you want to save before exiting?",
+                QMessageBox.StandardButton.Save
+                | QMessageBox.StandardButton.Discard
+                | QMessageBox.StandardButton.Cancel,
+                QMessageBox.StandardButton.Save,
+            )
+
+            if reply == QMessageBox.StandardButton.Cancel:
+                return
+            elif reply == QMessageBox.StandardButton.Save:
+                if not self.project_manager.save_project():
+                    QMessageBox.warning(
+                        self, "Error", "Failed to save project. Cannot exit."
+                    )
+                    return
+
         QApplication.instance().quit()

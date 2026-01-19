@@ -65,3 +65,29 @@ def save_last_project(project_path: str) -> None:
     config = load_config()
     config["last_project"] = project_path
     save_config(config)
+
+
+def get_auto_save_enabled() -> bool:
+    """Get whether auto-save is enabled."""
+    config = load_config()
+    return config.get("auto_save_enabled", True)  # Default: enabled
+
+
+def save_auto_save_enabled(enabled: bool) -> None:
+    """Save auto-save enabled setting."""
+    config = load_config()
+    config["auto_save_enabled"] = enabled
+    save_config(config)
+
+
+def get_auto_save_interval() -> int:
+    """Get auto-save interval in seconds."""
+    config = load_config()
+    return config.get("auto_save_interval", 30)  # Default: 30 seconds
+
+
+def save_auto_save_interval(interval: int) -> None:
+    """Save auto-save interval setting."""
+    config = load_config()
+    config["auto_save_interval"] = interval
+    save_config(config)

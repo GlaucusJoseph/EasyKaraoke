@@ -345,7 +345,7 @@ La ventana principal utiliza un layout de cuadrícula (grid) que divide la inter
   - Guardar Proyecto Como (guarda en nueva ubicación)
   - Exportar video (Fase 10)
   - Salir (cierra la aplicación)
-- **Edit**: Deshacer/Rehacer, Preferencias
+- **Edit**: Deshacer/Rehacer, Preferencias (implementado en Fase 11)
 - **View**: Zoom, Mostrar/Ocultar componentes
 - **Help**: Acerca de, Documentación
 
@@ -631,9 +631,62 @@ Contiene:
 {
   "last_project_path": "/ruta/al/ultimo/proyecto",
   "window_geometry": {...},
-  "preferences": {...}
+  "auto_save_enabled": true,
+  "auto_save_interval": 30
 }
 ```
+
+#### Separación de Configuraciones
+
+**Configuraciones del Programa (Preferences/Settings)**:
+- Ubicación: `config.json` del usuario
+- Acceso: Menú Edit → Preferences...
+- Contiene:
+  - **Autoguardado**: Habilitar/deshabilitar autoguardado automático
+  - **Intervalo de autoguardado**: Tiempo en segundos entre autoguardados (default: 30s, rango: 5-300s)
+  - **Futuro**: Tema (claro/oscuro), idioma, otras preferencias globales
+
+**Configuraciones del Proyecto**:
+- Ubicación: `project.json` dentro de cada proyecto
+- Acceso: Configuraciones específicas del proyecto (a implementar)
+- Contiene:
+  - Calidad de exportación
+  - Otras configuraciones específicas del proyecto
+
+**Nota importante**: El menú de preferencias/configuración debe implementarse en los pasos finales (Fase 11 o posterior), después de que las funcionalidades principales estén completas. Esto permite tener una mejor idea de qué configuraciones son realmente necesarias.
+
+#### Funciones de Configuración (`src/utils/config.py`)
+
+El módulo `config.py` proporciona funciones para leer y escribir configuraciones:
+
+```python
+# Obtener configuraciones
+get_auto_save_enabled() -> bool  # Default: True
+get_auto_save_interval() -> int  # Default: 30 segundos
+
+# Guardar configuraciones
+save_auto_save_enabled(enabled: bool) -> None
+save_auto_save_interval(interval: int) -> None
+
+# Gestión de proyectos
+get_last_project() -> Optional[str]
+save_last_project(project_path: str) -> None
+```
+
+#### Integración con ProjectManager
+
+El `ProjectManager` lee las configuraciones al inicializarse y proporciona métodos para actualizarlas:
+
+```python
+# En ProjectManager
+project_manager.set_auto_save_enabled(enabled: bool)
+project_manager.set_auto_save_interval(interval: int)
+```
+
+Estos métodos:
+- Actualizan el estado interno del ProjectManager
+- Guardan la configuración en `config.json`
+- Reinician el timer de autoguardado si es necesario
 
 ---
 
@@ -763,20 +816,20 @@ Contiene:
    - Configuración de autoguardado:
      - Opción para habilitar/deshabilitar autoguardado
      - Configurar intervalo de autoguardado (en segundos)
-     - Guardar preferencias en configuración de usuario
+     - Guardar preferencias en configuración de usuario usando `src/utils/config.py`
    - Implementación:
      ```python
      # En ProjectManager
      class ProjectManager:
          def __init__(self):
-             self.auto_save_enabled = True
-             self.auto_save_interval = 30  # segundos
+             self.auto_save_enabled = get_auto_save_enabled()  # Lee de config
+             self.auto_save_interval = get_auto_save_interval()  # Lee de config
              self._auto_save_timer = QTimer()
              self._auto_save_timer.timeout.connect(self._auto_save)
              self._has_unsaved_changes = False
 
          def start_auto_save(self):
-             if self.auto_save_enabled and self.current_project:
+             if self.auto_save_enabled and self.is_project_open:
                  self._auto_save_timer.start(self.auto_save_interval * 1000)
 
          def _auto_save(self):
@@ -785,6 +838,7 @@ Contiene:
                  self._has_unsaved_changes = False
                  self.auto_save_status_changed.emit("Guardado")
      ```
+   - **Nota**: El diálogo de preferencias para configurar estas opciones se implementa en Fase 11 (pasos finales). Por ahora, las configuraciones se pueden modificar directamente en `config.json` o mediante las funciones en `src/utils/config.py`.
 
 3. **Mejorar diálogos y manejo de errores**
    - Diálogo de confirmación si hay cambios sin guardar:
@@ -1411,20 +1465,56 @@ QTextEdit {
    - **Ctrl+N**: Nuevo proyecto
    - **Ctrl+Shift+S**: Guardar proyecto como
 
-3. **Mejoras de UI**
+3. **Implementar menú de Preferencias/Configuración**
+   - **Nota**: Este menú debe implementarse en los pasos finales, después de que las funcionalidades principales estén completas
+   - Crear diálogo de preferencias (`src/ui/components/preferences_dialog.py`):
+     - Diálogo modal con formulario de configuraciones
+     - Sección de Autoguardado:
+       - Checkbox para habilitar/deshabilitar autoguardado
+       - SpinBox para configurar intervalo (5-300 segundos)
+       - Label informativo sobre la funcionalidad
+     - Botones OK/Cancel
+     - Al aceptar, guarda configuraciones en `config.json` y actualiza `ProjectManager`
+   - Agregar opción "Preferences..." al menú Edit:
+     - Separador visual entre Undo/Redo y Preferences
+     - Conectar acción con el diálogo de preferencias
+   - Funciones de configuración en `src/utils/config.py`:
+     - `get_auto_save_enabled()` / `save_auto_save_enabled(enabled)`
+     - `get_auto_save_interval()` / `save_auto_save_interval(interval)`
+   - Integración con `ProjectManager`:
+     - `set_auto_save_enabled(enabled)` - Actualiza estado y reinicia timer si es necesario
+     - `set_auto_save_interval(interval)` - Actualiza intervalo y reinicia timer
+   - **Estructura del diálogo**:
+     ```python
+     class PreferencesDialog(QDialog):
+         def __init__(self, parent=None, project_manager=None):
+             # Cargar configuraciones actuales
+             # Crear UI con controles
+             # Conectar señales
+
+         def _load_settings(self):
+             # Cargar desde config.json
+
+         def _save_and_accept(self):
+             # Guardar en config.json
+             # Actualizar ProjectManager
+             # Aceptar diálogo
+     ```
+
+4. **Mejoras de UI**
    - Agrega iconos a botones principales
    - Aplica estilos QSS para tema consistente (archivos `.qss` en `resources/styles/`)
    - Agrega tooltips informativos
    - Mejora feedback visual (cambios de estado, hover effects)
 
-4. **Manejo de errores y validación**
+5. **Manejo de errores y validación**
    - Validación de archivos antes de cargar
    - Mensajes de error claros y útiles
    - Manejo de excepciones en operaciones críticas
    - Validación de formato de proyecto al cargar
    - Manejo de proyectos corruptos o incompletos
 
-5. **Optimización de performance**
+6. **Optimización de performance**
    - Si el render es lento, investiga optimizaciones
    - Usa threading para no bloquear la UI durante procesamiento pesado
    - Muestra progress bars durante operaciones largas

@@ -1,21 +1,48 @@
 """Project management for EasyKaraoke application."""
 
 import json
+from datetime import datetime
 from pathlib import Path
-from typing import Optional
+from typing import Any, Dict, Optional
 
-from src.utils.config import save_last_project
+from PyQt6.QtCore import QObject, QTimer, pyqtSignal
+
+from src.utils.config import (
+    get_auto_save_enabled,
+    get_auto_save_interval,
+    save_auto_save_enabled,
+    save_auto_save_interval,
+    save_last_project,
+)
 
 
-class ProjectManager:
+class ProjectManager(QObject):
     """Manages project state and operations."""
 
     PROJECT_FILE = "project.json"
+    CURRENT_VERSION = "1.0"
+    MIN_SUPPORTED_VERSION = "1.0"
+
+    # Signals
+    auto_save_status_changed = pyqtSignal(
+        str
+    )  # Emits status: "Guardado", "Guardando...", "Cambios sin guardar"
 
     def __init__(self):
         """Initialize the project manager."""
+        super().__init__()
         self.current_project_path: Optional[Path] = None
         self.is_project_open = False
+        self._has_unsaved_changes = False
+        self._project_data: Optional[Dict[str, Any]] = None
+
+        # Auto-save configuration
+        self.auto_save_enabled = get_auto_save_enabled()
+        self.auto_save_interval = get_auto_save_interval()
+
+        # Auto-save timer
+        self._auto_save_timer = QTimer()
+        self._auto_save_timer.timeout.connect(self._auto_save)
 
     def create_new_project(self, project_dir: Path) -> bool:
         """
@@ -36,12 +63,8 @@ class ProjectManager:
             if project_file.exists():
                 return False  # Project already exists
 
-            project_data = {
-                "version": "1.0",
-                "name": project_dir.name,
-                "created": None,  # Will be set by full implementation
-                "modified": None,  # Will be set by full implementation
-            }
+            now = datetime.now().isoformat()
+            project_data = self._create_default_project_data(project_dir.name, now)
 
             with open(project_file, "w", encoding="utf-8") as f:
                 json.dump(project_data, f, indent=2, ensure_ascii=False)
@@ -49,9 +72,14 @@ class ProjectManager:
             # Set as current project
             self.current_project_path = project_dir
             self.is_project_open = True
+            self._project_data = project_data
+            self._has_unsaved_changes = False
 
             # Save as last project
             save_last_project(str(project_dir))
+
+            # Start auto-save if enabled
+            self.start_auto_save()
 
             return True
 
@@ -74,25 +102,40 @@ class ProjectManager:
             if not project_file.exists():
                 return False  # Invalid project
 
-            # Validate project.json is valid JSON
+            # Load and validate project
             with open(project_file, "r", encoding="utf-8") as f:
-                json.load(f)  # Just validate, don't store yet
+                project_data = json.load(f)
+
+            # Validate project structure and version
+            if not self._validate_project(project_data):
+                return False
+
+            # Migrate if necessary
+            project_data = self._migrate_project(project_data)
 
             # Set as current project
             self.current_project_path = project_dir
             self.is_project_open = True
+            self._project_data = project_data
+            self._has_unsaved_changes = False
 
             # Save as last project
             save_last_project(str(project_dir))
+
+            # Start auto-save if enabled
+            self.start_auto_save()
 
             return True
 
         except (json.JSONDecodeError, IOError, OSError):
             return False
 
-    def save_project(self) -> bool:
+    def save_project(self, silent: bool = False) -> bool:
         """
         Save the current project.
+
+        Args:
+            silent: If True, don't update modified timestamp (for autosave).
 
         Returns:
             True if project was saved successfully, False otherwise.
@@ -100,25 +143,26 @@ class ProjectManager:
         if not self.is_project_open or self.current_project_path is None:
             return False
 
+        if self._project_data is None:
+            return False
+
         try:
             project_file = self.current_project_path / self.PROJECT_FILE
 
-            # Load existing project data or create new
-            if project_file.exists():
-                with open(project_file, "r", encoding="utf-8") as f:
-                    project_data = json.load(f)
-            else:
-                project_data = {
-                    "version": "1.0",
-                    "name": self.current_project_path.name,
-                }
+            # Update modified timestamp if not silent
+            if not silent:
+                self._project_data["modified"] = datetime.now().isoformat()
 
-            # Update project data (minimal for now)
-            # Full implementation will update modified date, etc.
+            # Ensure version is current
+            self._project_data["version"] = self.CURRENT_VERSION
 
+            # Save project data
             with open(project_file, "w", encoding="utf-8") as f:
-                json.dump(project_data, f, indent=2, ensure_ascii=False)
+                json.dump(self._project_data, f, indent=2, ensure_ascii=False)
 
+            self._has_unsaved_changes = False
+            if not silent:
+                self.auto_save_status_changed.emit("Guardado")
             return True
 
         except (json.JSONDecodeError, IOError, OSError):
@@ -137,23 +181,23 @@ class ProjectManager:
         if not self.is_project_open or self.current_project_path is None:
             return False
 
+        if self._project_data is None:
+            return False
+
         try:
             # Create new directory
             new_project_dir.mkdir(parents=True, exist_ok=True)
 
-            # Load current project data
-            old_project_file = self.current_project_path / self.PROJECT_FILE
-            if old_project_file.exists():
-                with open(old_project_file, "r", encoding="utf-8") as f:
-                    project_data = json.load(f)
-            else:
-                project_data = {
-                    "version": "1.0",
-                    "name": new_project_dir.name,
-                }
+            # Copy project data
+            project_data = self._project_data.copy()
 
-            # Update name
+            # Update name and modified timestamp
             project_data["name"] = new_project_dir.name
+            project_data["modified"] = datetime.now().isoformat()
+
+            # Preserve created date from original
+            if "created" not in project_data:
+                project_data["created"] = datetime.now().isoformat()
 
             # Save to new location
             new_project_file = new_project_dir / self.PROJECT_FILE
@@ -162,6 +206,8 @@ class ProjectManager:
 
             # Update current project
             self.current_project_path = new_project_dir
+            self._project_data = project_data
+            self._has_unsaved_changes = False
 
             # Save as last project
             save_last_project(str(new_project_dir))
@@ -171,10 +217,69 @@ class ProjectManager:
         except (json.JSONDecodeError, IOError, OSError):
             return False
 
-    def close_project(self) -> None:
-        """Close the current project."""
-        self.current_project_path = None
-        self.is_project_open = False
+    def close_project(self) -> bool:
+        """
+        Close the current project.
+
+        Returns:
+            True if project was closed, False if user cancelled.
+        """
+        if self.is_project_open:
+            # Check for unsaved changes (caller should handle confirmation dialog)
+            if self._has_unsaved_changes:
+                # Return False to indicate user should confirm
+                return False
+
+            self.current_project_path = None
+            self.is_project_open = False
+            self._project_data = None
+            self._has_unsaved_changes = False
+
+        # Stop auto-save timer
+        self.stop_auto_save()
+
+        return True
+
+    def start_auto_save(self) -> None:
+        """Start the auto-save timer if enabled and project is open."""
+        if self.auto_save_enabled and self.is_project_open:
+            self._auto_save_timer.start(
+                self.auto_save_interval * 1000
+            )  # Convert to milliseconds
+            self.auto_save_status_changed.emit("Guardado")
+
+    def stop_auto_save(self) -> None:
+        """Stop the auto-save timer."""
+        self._auto_save_timer.stop()
+
+    def set_auto_save_enabled(self, enabled: bool) -> None:
+        """Enable or disable auto-save."""
+        self.auto_save_enabled = enabled
+        save_auto_save_enabled(enabled)
+
+        if enabled and self.is_project_open:
+            self.start_auto_save()
+        else:
+            self.stop_auto_save()
+
+    def set_auto_save_interval(self, interval: int) -> None:
+        """Set auto-save interval in seconds."""
+        self.auto_save_interval = interval
+        save_auto_save_interval(interval)
+
+        # Restart timer if it's running
+        if self._auto_save_timer.isActive():
+            self.start_auto_save()
+
+    def _auto_save(self) -> None:
+        """Auto-save the project if there are unsaved changes."""
+        if self._has_unsaved_changes and self.is_project_open:
+            self.auto_save_status_changed.emit("Guardando...")
+            if self.save_project(silent=True):
+                self._has_unsaved_changes = False
+                self.auto_save_status_changed.emit("Guardado")
+            else:
+                self.auto_save_status_changed.emit("Error al guardar")
 
     def get_project_path(self) -> Optional[Path]:
         """Get the path of the current project."""
@@ -185,12 +290,105 @@ class ProjectManager:
         if not self.is_project_open or self.current_project_path is None:
             return None
 
+        if self._project_data:
+            return self._project_data.get("name", self.current_project_path.name)
+        return self.current_project_path.name
+
+    def has_unsaved_changes(self) -> bool:
+        """Check if there are unsaved changes."""
+        return self._has_unsaved_changes
+
+    def mark_as_changed(self) -> None:
+        """Mark the project as having unsaved changes."""
+        if not self._has_unsaved_changes:
+            self._has_unsaved_changes = True
+            self.auto_save_status_changed.emit("Cambios sin guardar")
+
+    def get_project_data(self) -> Optional[Dict[str, Any]]:
+        """Get the current project data."""
+        return self._project_data.copy() if self._project_data else None
+
+    def update_project_data(self, data: Dict[str, Any]) -> None:
+        """Update project data and mark as changed."""
+        if self._project_data:
+            self._project_data.update(data)
+            self.mark_as_changed()
+
+    def _create_default_project_data(
+        self, name: str, created_time: str
+    ) -> Dict[str, Any]:
+        """Create default project data structure."""
+        return {
+            "version": self.CURRENT_VERSION,
+            "name": name,
+            "created": created_time,
+            "modified": created_time,
+            "media_file": None,  # Path to audio/video file (relative to project)
+            "lyrics_text": "",  # Full lyrics text
+            "blocks": [],  # List of lyric blocks with timings, groups, styles
+            "groups": {},  # Group configurations
+            "settings": {},  # Application settings
+        }
+
+    def _validate_project(self, project_data: Dict[str, Any]) -> bool:
+        """Validate project structure and integrity."""
+        # Check required fields
+        if "version" not in project_data:
+            return False
+
+        # Check version compatibility
+        version = project_data.get("version", "0.0")
         try:
-            project_file = self.current_project_path / self.PROJECT_FILE
-            if project_file.exists():
-                with open(project_file, "r", encoding="utf-8") as f:
-                    project_data = json.load(f)
-                    return project_data.get("name", self.current_project_path.name)
-            return self.current_project_path.name
-        except (json.JSONDecodeError, IOError):
-            return self.current_project_path.name
+            # Simple version comparison (assumes semantic versioning)
+            version_parts = [int(x) for x in version.split(".")]
+            min_parts = [int(x) for x in self.MIN_SUPPORTED_VERSION.split(".")]
+
+            # Check if version is too old
+            if version_parts[0] < min_parts[0]:
+                return False
+            if version_parts[0] == min_parts[0] and version_parts[1] < min_parts[1]:
+                return False
+        except (ValueError, IndexError):
+            return False
+
+        # Check for required structure (basic validation)
+        if "name" not in project_data:
+            return False
+
+        return True
+
+    def _migrate_project(self, project_data: Dict[str, Any]) -> Dict[str, Any]:
+        """Migrate project to current version if necessary."""
+        version = project_data.get("version", "0.0")
+
+        # If already current version, return as is
+        if version == self.CURRENT_VERSION:
+            return project_data
+
+        # Migrate from older versions
+        if version == "0.0" or version < self.CURRENT_VERSION:
+            # Migration from version 0.0 or pre-1.0 to 1.0
+            migrated_data = self._create_default_project_data(
+                project_data.get("name", "Unnamed Project"),
+                project_data.get("created", datetime.now().isoformat()),
+            )
+
+            # Preserve existing data
+            if "media_file" in project_data:
+                migrated_data["media_file"] = project_data["media_file"]
+            if "lyrics_text" in project_data:
+                migrated_data["lyrics_text"] = project_data["lyrics_text"]
+            if "blocks" in project_data:
+                migrated_data["blocks"] = project_data["blocks"]
+            if "groups" in project_data:
+                migrated_data["groups"] = project_data["groups"]
+            if "settings" in project_data:
+                migrated_data["settings"] = project_data["settings"]
+
+            # Preserve modified date if exists
+            if "modified" in project_data:
+                migrated_data["modified"] = project_data["modified"]
+
+            return migrated_data
+
+        return project_data

@@ -21,7 +21,12 @@ class MainWindow(QMainWindow):
         super().__init__()
         self.project_manager = ProjectManager()
         self._setup_ui()
+        self._connect_signals()
         self._update_project_state()
+
+    def _connect_signals(self):
+        """Connect project manager signals."""
+        self.project_manager.auto_save_status_changed.connect(self._update_save_status)
 
     def _setup_ui(self):
         """Set up the user interface."""
@@ -84,6 +89,15 @@ class MainWindow(QMainWindow):
         else:
             self.setWindowTitle("EasyKaraoke")
 
+        # Update save status
+        if has_project:
+            if self.project_manager.has_unsaved_changes():
+                self._update_save_status("Cambios sin guardar")
+            else:
+                self._update_save_status("Guardado")
+        else:
+            self._update_save_status("")
+
         # Update components
         self.preview.set_project_state(has_project)
         self.control_panel.set_project_state(has_project)
@@ -91,11 +105,20 @@ class MainWindow(QMainWindow):
         self.timeline_widget.set_project_state(has_project)
         self.style_panel.set_project_state(has_project)
 
-    # def _create_placeholder(self, name: str, color: str) -> QWidget:
-    #    """Create a placeholder widget with border and color for visualization."""
-    #    widget = QWidget()
-    #    widget.setStyleSheet(
-    #        f"background-color: {color}; border: 2px solid black; border-radius: 4px;"
-    #    )
-    #    widget.setMinimumSize(200, 150)
-    #    return widget
+    def _update_save_status(self, status: str):
+        """Update save status indicator in window title."""
+        has_project = self.project_manager.is_project_open
+        if not has_project:
+            return
+
+        project_name = self.project_manager.get_project_name()
+        if project_name:
+            if status:
+                self.setWindowTitle(f"EasyKaraoke - {project_name} [{status}]")
+            else:
+                self.setWindowTitle(f"EasyKaraoke - {project_name}")
+        else:
+            if status:
+                self.setWindowTitle(f"EasyKaraoke [{status}]")
+            else:
+                self.setWindowTitle("EasyKaraoke")
