@@ -3,7 +3,7 @@
 from pathlib import Path
 from typing import Optional
 
-from PyQt6.QtCore import Qt, QTimer, QUrl, pyqtSignal
+from PyQt6.QtCore import Qt, QThread, QTimer, QUrl, pyqtSignal
 from PyQt6.QtMultimedia import QAudioOutput, QMediaPlayer
 from PyQt6.QtMultimediaWidgets import QVideoWidget
 from PyQt6.QtWidgets import (
@@ -45,6 +45,41 @@ try:
     LIBROSA_AVAILABLE = True
 except ImportError:
     LIBROSA_AVAILABLE = False
+    np = None
+
+
+class WaveformLoaderThread(QThread):
+    """Thread for loading waveform data without blocking the UI."""
+
+    # Signals
+    waveform_loaded = pyqtSignal(
+        object, float, object
+    )  # waveform_data, duration, time_axis
+    loading_failed = pyqtSignal(str)  # error_message
+
+    def __init__(self, file_path: str, parent=None):
+        """Initialize the waveform loader thread."""
+        super().__init__(parent)
+        self.file_path = file_path
+
+    def run(self):
+        """Load waveform data in background."""
+        if not LIBROSA_AVAILABLE:
+            self.loading_failed.emit("librosa no está disponible")
+            return
+
+        try:
+            # Load audio file (downsample to reduce processing time)
+            y, sr = librosa.load(self.file_path, sr=22050, mono=True)
+
+            # Calculate duration and time axis
+            duration = len(y) / sr
+            time_axis = np.linspace(0, duration, len(y))
+
+            # Emit the loaded data
+            self.waveform_loaded.emit(y, duration, time_axis)
+        except Exception as e:
+            self.loading_failed.emit(str(e))
 
 
 class VideoPreview(QWidget):
@@ -85,6 +120,9 @@ class VideoPreview(QWidget):
         self.time_timer = QTimer()
         self.time_timer.timeout.connect(self._update_time_indicator)
         self.time_timer.setInterval(100)  # Update every 100ms
+
+        # Waveform loader thread
+        self._waveform_loader: Optional[WaveformLoaderThread] = None
 
         self._setup_ui()
 
@@ -255,35 +293,67 @@ class VideoPreview(QWidget):
             self.duration_changed.emit(self.duration)
 
     def _load_waveform(self, file_path: str):
-        """Load audio waveform data using librosa."""
+        """Load audio waveform data using librosa in background thread."""
+        # Cancel any existing loader thread
+        if self._waveform_loader and self._waveform_loader.isRunning():
+            self._waveform_loader.quit()
+            self._waveform_loader.wait()
+            self._waveform_loader = None
+
         if not LIBROSA_AVAILABLE or not self.waveform_widget:
             return
 
-        try:
-            # Load audio file (downsample to reduce processing time)
-            y, sr = librosa.load(file_path, sr=22050, mono=True)
+        # Show loading message
+        self.waveform_widget.clear()
+        loading_text = pg.TextItem("Cargando waveform...", color=(100, 150, 200))
+        self.waveform_widget.addItem(loading_text)
 
-            # Store waveform data
-            self.waveform_data = y
+        # Load waveform in background thread
+        print("Loading waveform for video preview in background...")
+        self._waveform_loader = WaveformLoaderThread(file_path)
+        self._waveform_loader.waveform_loaded.connect(self._on_waveform_loaded)
+        self._waveform_loader.loading_failed.connect(self._on_waveform_failed)
+        self._waveform_loader.start()
 
-            # Calculate time axis
-            duration = len(y) / sr
-            time_axis = np.linspace(0, duration, len(y))
+    def _on_waveform_loaded(self, waveform_data, duration: float, time_axis):
+        """Handle waveform data loaded successfully."""
+        if not self.waveform_widget:
+            return
 
-            # Plot waveform
-            self.waveform_widget.clear()
-            self.waveform_widget.plot(time_axis, y, pen=pg.mkPen(color="b", width=1))
+        # Store waveform data
+        self.waveform_data = waveform_data
 
-            # Update duration
-            self.duration = duration
-            self.duration_changed.emit(duration)
+        # Plot waveform
+        self.waveform_widget.clear()
+        self.waveform_widget.plot(
+            time_axis, waveform_data, pen=pg.mkPen(color="b", width=1)
+        )
 
-        except Exception as e:
-            print(f"Error loading waveform: {e}")
+        # Update duration
+        self.duration = duration
+        self.duration_changed.emit(duration)
+
+        print(f"Waveform loaded for video preview ({len(waveform_data)} samples)")
+
+        # Clean up thread
+        if self._waveform_loader:
+            self._waveform_loader.deleteLater()
+            self._waveform_loader = None
+
+    def _on_waveform_failed(self, error_message: str):
+        """Handle waveform loading failure."""
+        print(f"Error loading waveform: {error_message}")
+
+        if self.waveform_widget:
             # Show error message
             self.waveform_widget.clear()
             error_text = pg.TextItem("Error al cargar waveform", color="r")
             self.waveform_widget.addItem(error_text)
+
+        # Clean up thread
+        if self._waveform_loader:
+            self._waveform_loader.deleteLater()
+            self._waveform_loader = None
 
     def _create_playback_controls(self, parent_layout: QVBoxLayout):
         """Create playback control widgets."""
@@ -422,6 +492,12 @@ class VideoPreview(QWidget):
 
     def _clear_widgets(self):
         """Clear all preview widgets."""
+        # Cancel any running waveform loader
+        if self._waveform_loader and self._waveform_loader.isRunning():
+            self._waveform_loader.quit()
+            self._waveform_loader.wait()
+            self._waveform_loader = None
+
         layout = self.layout()
 
         # Remove video widget

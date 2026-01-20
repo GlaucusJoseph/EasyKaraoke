@@ -3,7 +3,7 @@
 from pathlib import Path
 from typing import Optional
 
-from PyQt6.QtCore import Qt, pyqtSignal
+from PyQt6.QtCore import Qt, QThread, pyqtSignal
 from PyQt6.QtGui import QBrush, QColor, QFont, QPainter, QPen
 from PyQt6.QtWidgets import QScrollBar, QVBoxLayout, QWidget
 
@@ -19,6 +19,36 @@ try:
 except ImportError:
     LIBROSA_AVAILABLE = False
     np = None
+
+
+class TimelineWaveformLoaderThread(QThread):
+    """Thread for loading waveform data without blocking the UI."""
+
+    # Signals
+    waveform_loaded = pyqtSignal(list)  # waveform_data
+    loading_failed = pyqtSignal(str)  # error_message
+
+    def __init__(self, file_path: str, parent=None):
+        """Initialize the waveform loader thread."""
+        super().__init__(parent)
+        self.file_path = file_path
+
+    def run(self):
+        """Load waveform data in background."""
+        if not LIBROSA_AVAILABLE:
+            self.loading_failed.emit("librosa no está disponible")
+            return
+
+        try:
+            # Load audio file (downsample to reduce processing time)
+            y, sr = librosa.load(self.file_path, sr=22050, mono=True)
+            # Convert to list for easier handling
+            waveform = y.tolist()
+
+            # Emit the loaded data
+            self.waveform_loaded.emit(waveform)
+        except Exception as e:
+            self.loading_failed.emit(str(e))
 
 
 class TimelineWidget(QWidget):
@@ -72,6 +102,9 @@ class TimelineWidget(QWidget):
         self._max_zoom: float = 10.0  # Up to 10x zoom
         self._view_start: float = 0.0  # Start time (in seconds) of visible window
         self._updating_scrollbar: bool = False  # Flag to prevent feedback loops
+
+        # Waveform loader thread
+        self._waveform_loader: Optional[TimelineWaveformLoaderThread] = None
 
         self._setup_ui()
 
@@ -766,6 +799,12 @@ class TimelineWidget(QWidget):
         Args:
             file_path: Path to the audio/video file
         """
+        # Cancel any existing loader thread
+        if self._waveform_loader and self._waveform_loader.isRunning():
+            self._waveform_loader.quit()
+            self._waveform_loader.wait()
+            self._waveform_loader = None
+
         if not file_path or not Path(file_path).exists():
             self._waveform_data = None
             self._current_file_path = None
@@ -781,22 +820,46 @@ class TimelineWidget(QWidget):
             self.update()
             return
 
-        try:
-            # Load audio file (downsample to reduce processing time)
-            y, sr = librosa.load(file_path, sr=22050, mono=True)
-            # Convert to list for easier handling
-            self._waveform_data = y.tolist()
-            self._waveform_max_amplitude = None  # Invalidate cache to recalculate
-            self.update()
-        except Exception as e:
-            print(f"Error loading waveform for timeline: {e}")
-            self._waveform_data = None
-            self._waveform_max_amplitude = None  # Invalidate cache
-            self.update()
+        # Load waveform in background thread (slow operation)
+        print("Loading waveform for timeline in background...")
+        self._waveform_loader = TimelineWaveformLoaderThread(file_path)
+        self._waveform_loader.waveform_loaded.connect(self._on_waveform_loaded)
+        self._waveform_loader.loading_failed.connect(self._on_waveform_failed)
+        self._waveform_loader.start()
+
+    def _on_waveform_loaded(self, waveform_data: list):
+        """Handle waveform data loaded successfully."""
+        self._waveform_data = waveform_data
+        self._waveform_max_amplitude = None  # Invalidate cache to recalculate
+        print(f"Waveform loaded for timeline ({len(waveform_data)} samples)")
+        self.update()
+
+        # Clean up thread
+        if self._waveform_loader:
+            self._waveform_loader.deleteLater()
+            self._waveform_loader = None
+
+    def _on_waveform_failed(self, error_message: str):
+        """Handle waveform loading failure."""
+        print(f"Error loading waveform for timeline: {error_message}")
+        self._waveform_data = None
+        self._waveform_max_amplitude = None  # Invalidate cache
+        self.update()
+
+        # Clean up thread
+        if self._waveform_loader:
+            self._waveform_loader.deleteLater()
+            self._waveform_loader = None
 
     def set_project_state(self, has_project: bool):
         """Update widget state based on project status."""
         if not has_project:
+            # Cancel any running waveform loader
+            if self._waveform_loader and self._waveform_loader.isRunning():
+                self._waveform_loader.quit()
+                self._waveform_loader.wait()
+                self._waveform_loader = None
+
             self._duration = 0.0
             self._current_position = 0.0
             self._blocks_model = None

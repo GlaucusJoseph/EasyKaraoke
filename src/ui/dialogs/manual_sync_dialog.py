@@ -2,7 +2,7 @@
 
 from typing import Optional
 
-from PyQt6.QtCore import Qt, QTimer, QUrl, pyqtSignal
+from PyQt6.QtCore import Qt, QThread, QTimer, QUrl, pyqtSignal
 from PyQt6.QtGui import QColor, QKeyEvent, QPainter, QPen
 from PyQt6.QtMultimedia import QAudioOutput, QMediaPlayer
 from PyQt6.QtWidgets import (
@@ -27,6 +27,43 @@ try:
 except ImportError:
     LIBROSA_AVAILABLE = False
     np = None
+
+
+class WaveformLoaderThread(QThread):
+    """Thread for loading waveform data without blocking the UI."""
+
+    # Signals
+    waveform_loaded = pyqtSignal(list, float)  # waveform_data, duration
+    loading_failed = pyqtSignal(str)  # error_message
+
+    def __init__(self, file_path: str, parent=None):
+        """Initialize the waveform loader thread."""
+        super().__init__(parent)
+        self.file_path = file_path
+
+    def run(self):
+        """Load waveform data in background."""
+        if not LIBROSA_AVAILABLE:
+            self.loading_failed.emit("librosa no está disponible")
+            return
+
+        try:
+            # Load audio file
+            y, sr = librosa.load(self.file_path, sr=22050, mono=True)
+
+            # Downsample for visualization
+            downsample_factor = len(y) // 2000
+            if downsample_factor > 1:
+                waveform = y[::downsample_factor].tolist()
+            else:
+                waveform = y.tolist()
+
+            duration = len(y) / sr
+
+            # Emit the loaded data
+            self.waveform_loaded.emit(waveform, duration)
+        except Exception as e:
+            self.loading_failed.emit(str(e))
 
 
 class WaveformWidget(QWidget):
@@ -321,6 +358,9 @@ class ManualSyncDialog(QDialog):
         self.position_timer.timeout.connect(self._update_position)
         self.position_timer.setInterval(50)  # Update every 50ms
 
+        # Waveform loader thread
+        self.waveform_loader: Optional[WaveformLoaderThread] = None
+
         self._setup_ui()
         self._connect_signals()
 
@@ -512,27 +552,108 @@ class ManualSyncDialog(QDialog):
 
     def _load_audio(self, file_path: str):
         """Load audio file."""
+        # Load audio for playback (fast operation)
         self.media_player.setSource(QUrl.fromLocalFile(file_path))
 
-        # Load waveform data
+        # Load waveform data in background thread (slow operation)
         if LIBROSA_AVAILABLE:
-            try:
-                y, sr = librosa.load(file_path, sr=22050, mono=True)
-                # Downsample for visualization
-                downsample_factor = len(y) // 2000
-                if downsample_factor > 1:
-                    waveform = y[::downsample_factor].tolist()
-                else:
-                    waveform = y.tolist()
+            # Show loading message
+            self.status_label.setText("⏳ Cargando waveform...")
+            self.status_label.setStyleSheet(
+                "font-size: 12px; padding: 10px; color: #5af; font-weight: bold;"
+            )
 
-                duration = len(y) / sr
-                self.waveform_widget.set_waveform_data(waveform, duration)
-            except Exception as e:
-                print(f"Error loading waveform: {e}")
+            # Create and start the loader thread
+            self.waveform_loader = WaveformLoaderThread(file_path)
+            self.waveform_loader.waveform_loaded.connect(self._on_waveform_loaded)
+            self.waveform_loader.loading_failed.connect(self._on_waveform_failed)
+            self.waveform_loader.start()
+        else:
+            # librosa not available
+            self.status_label.setText(
+                "⚠ Librosa no disponible - Waveform no se mostrará"
+            )
+            self.status_label.setStyleSheet(
+                "font-size: 12px; padding: 10px; color: #fa0;"
+            )
 
     def _on_duration_changed(self, duration_ms: int):
         """Handle duration change."""
         pass  # Duration is already set from waveform
+
+    def _on_waveform_loaded(self, waveform_data: list[float], duration: float):
+        """Handle waveform data loaded successfully."""
+        # Set waveform data to widget
+        self.waveform_widget.set_waveform_data(waveform_data, duration)
+
+        # Update status message
+        self.status_label.setText("✓ Waveform cargado correctamente")
+        self.status_label.setStyleSheet(
+            "font-size: 12px; padding: 10px; color: #5f5; font-weight: bold;"
+        )
+
+        # Clear the status after 2 seconds
+        QTimer.singleShot(2000, self._update_initial_status)
+
+        # Clean up thread
+        if self.waveform_loader:
+            self.waveform_loader.deleteLater()
+            self.waveform_loader = None
+
+    def _on_waveform_failed(self, error_message: str):
+        """Handle waveform loading failure."""
+        print(f"Error loading waveform: {error_message}")
+
+        # Show error message
+        self.status_label.setText(f"⚠ Error al cargar waveform: {error_message}")
+        self.status_label.setStyleSheet(
+            "font-size: 12px; padding: 10px; color: #f55; font-weight: bold;"
+        )
+
+        # Clear the status after 3 seconds
+        QTimer.singleShot(3000, self._update_initial_status)
+
+        # Clean up thread
+        if self.waveform_loader:
+            self.waveform_loader.deleteLater()
+            self.waveform_loader = None
+
+    def _update_initial_status(self):
+        """Update status to initial message based on current block state."""
+        if not self.blocks or self.current_block_index >= len(self.blocks):
+            return
+
+        block = self.blocks[self.current_block_index]
+
+        # Check if block has timing
+        if block.is_positioned():
+            duration = block.end_time - block.start_time
+            self.status_label.setText(
+                f"ℹ️ Este bloque ya tiene timing ({self._format_time(block.start_time)} - "
+                f"{self._format_time(block.end_time)}, {duration:.2f}s) - "
+                "Presiona 'Reiniciar' para re-sincronizar o 'Guardar y Avanzar' para continuar"
+            )
+            self.status_label.setStyleSheet(
+                "font-size: 12px; padding: 10px; color: #fa0; font-weight: bold;"
+            )
+        else:
+            # Check if we're continuing from a previous session
+            synced_count = sum(1 for b in self.blocks if b.is_positioned())
+            if self.current_block_index > 0 and synced_count > 0:
+                self.status_label.setText(
+                    f"ℹ️ Continuando desde bloque {self.current_block_index + 1} - "
+                    f"{synced_count} bloques ya sincronizados"
+                )
+                self.status_label.setStyleSheet(
+                    "font-size: 12px; padding: 10px; color: #5af; font-weight: bold;"
+                )
+            else:
+                self.status_label.setText(
+                    "Presiona ESPACIO para marcar el inicio cuando escuches la voz"
+                )
+                self.status_label.setStyleSheet(
+                    "font-size: 12px; padding: 10px; color: #888;"
+                )
 
     def _update_position(self):
         """Update current position."""
@@ -584,24 +705,8 @@ class ManualSyncDialog(QDialog):
                     block.start_time, block.end_time
                 )
 
-        # Show helpful message about existing progress
-        synced_count = sum(1 for b in self.blocks if b.is_positioned())
-        if synced_count > 0:
-            if self.current_block_index == 0:
-                # All blocks are synced
-                self.status_label.setText(
-                    f"✅ Todos los bloques ya están sincronizados ({synced_count}/{len(self.blocks)}) - "
-                    "Puedes revisar o re-sincronizar bloques"
-                )
-            else:
-                # Some blocks are synced
-                self.status_label.setText(
-                    f"ℹ️ Continuando desde bloque {self.current_block_index + 1} - "
-                    f"{synced_count} bloques ya sincronizados"
-                )
-            self.status_label.setStyleSheet(
-                "font-size: 12px; padding: 10px; color: #5af; font-weight: bold;"
-            )
+        # Note: Status messages are now handled by _update_initial_status
+        # which is called after waveform loading completes
 
     def _flash_block_text(self):
         """Flash the block text to give visual feedback."""
@@ -654,30 +759,32 @@ class ManualSyncDialog(QDialog):
             self.current_end_time = block.end_time
             self.waveform_widget.set_markers(block.start_time, block.end_time)
 
-            # Show message about existing timing
-            duration = block.end_time - block.start_time
-            self.status_label.setText(
-                f"ℹ️ Este bloque ya tiene timing ({self._format_time(block.start_time)} - "
-                f"{self._format_time(block.end_time)}, {duration:.2f}s) - "
-                "Presiona 'Reiniciar' para re-sincronizar o 'Guardar y Avanzar' para continuar"
-            )
-            self.status_label.setStyleSheet(
-                "font-size: 12px; padding: 10px; color: #fa0; font-weight: bold;"
-            )
+            # Show message about existing timing (only if not loading waveform)
+            if not (self.waveform_loader and self.waveform_loader.isRunning()):
+                duration = block.end_time - block.start_time
+                self.status_label.setText(
+                    f"ℹ️ Este bloque ya tiene timing ({self._format_time(block.start_time)} - "
+                    f"{self._format_time(block.end_time)}, {duration:.2f}s) - "
+                    "Presiona 'Reiniciar' para re-sincronizar o 'Guardar y Avanzar' para continuar"
+                )
+                self.status_label.setStyleSheet(
+                    "font-size: 12px; padding: 10px; color: #fa0; font-weight: bold;"
+                )
         else:
             # Reset timing state for new block
             self.current_start_time = None
             self.current_end_time = None
             self.waveform_widget.set_markers(None, None)
 
-            # Update status (unless we just loaded and showed a continuation message)
-            if not (self.current_block_index > 0 and synced_count > 0):
-                self.status_label.setText(
-                    "Presiona ESPACIO para marcar el inicio cuando escuches la voz"
-                )
-                self.status_label.setStyleSheet(
-                    "font-size: 12px; padding: 10px; color: #888;"
-                )
+            # Update status (only if not loading waveform)
+            if not (self.waveform_loader and self.waveform_loader.isRunning()):
+                if not (self.current_block_index > 0 and synced_count > 0):
+                    self.status_label.setText(
+                        "Presiona ESPACIO para marcar el inicio cuando escuches la voz"
+                    )
+                    self.status_label.setStyleSheet(
+                        "font-size: 12px; padding: 10px; color: #888;"
+                    )
 
         # Update button states
         self._update_button_states()
@@ -1216,4 +1323,10 @@ class ManualSyncDialog(QDialog):
         """Handle dialog close event."""
         self.media_player.stop()
         self.position_timer.stop()
+
+        # Stop waveform loader thread if still running
+        if self.waveform_loader and self.waveform_loader.isRunning():
+            self.waveform_loader.quit()
+            self.waveform_loader.wait()
+
         super().closeEvent(event)
