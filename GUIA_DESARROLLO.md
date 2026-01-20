@@ -182,7 +182,7 @@ EasyKaraoke/
 │   └── utils/                  # Utilidades (los crearás si los necesitas)
 │       └── __init__.py
 ├── resources/                  # Recursos (iconos, modelos, etc.)
-│   ├── translations/           # Traducciones (Fase 12)
+│   ├── translations/           # Traducciones (Fase 16)
 │   │   ├── easykaraoke_es.qm
 │   │   ├── easykaraoke_en.qm
 │   │   └── ...
@@ -197,8 +197,8 @@ EasyKaraoke/
 ├── temp/                       # Archivos temporales (gitignore)
 ├── .gitignore
 ├── requirements.txt
-├── easykaraoke.spec            # Configuración PyInstaller (Fase 13)
-├── build.py                    # Script de empaquetado (Fase 13)
+├── easykaraoke.spec            # Configuración PyInstaller (Fase 17)
+├── build.py                    # Script de empaquetado (Fase 17)
 ├── README.md
 └── GUIA_DESARROLLO.md         # Este archivo
 ```
@@ -345,7 +345,7 @@ La ventana principal utiliza un layout de cuadrícula (grid) que divide la inter
   - Guardar Proyecto Como (guarda en nueva ubicación)
   - Exportar video (Fase 10)
   - Salir (cierra la aplicación)
-- **Edit**: Deshacer/Rehacer, Preferencias (implementado en Fase 11)
+- **Edit**: Deshacer/Rehacer, Preferencias (implementado en Fase 14)
 - **View**: Zoom, Mostrar/Ocultar componentes
 - **Help**: Acerca de, Documentación
 
@@ -653,7 +653,7 @@ Contiene:
   - Calidad de exportación
   - Otras configuraciones específicas del proyecto
 
-**Nota importante**: El menú de preferencias/configuración debe implementarse en los pasos finales (Fase 11 o posterior), después de que las funcionalidades principales estén completas. Esto permite tener una mejor idea de qué configuraciones son realmente necesarias.
+**Nota importante**: El menú de preferencias/configuración debe implementarse en los pasos finales (Fase 14 o posterior), después de que las funcionalidades principales estén completas. Esto permite tener una mejor idea de qué configuraciones son realmente necesarias.
 
 #### Funciones de Configuración (`src/utils/config.py`)
 
@@ -871,7 +871,7 @@ Estos métodos:
 
          event.accept()  # Allow closing
      ```
-   - **Nota**: El diálogo de preferencias para configurar estas opciones se implementa en Fase 11 (pasos finales). Por ahora, las configuraciones se pueden modificar directamente en `config.json` o mediante las funciones en `src/utils/config.py`.
+   - **Nota**: El diálogo de preferencias para configurar estas opciones se implementa en Fase 14 (pasos finales). Por ahora, las configuraciones se pueden modificar directamente en `config.json` o mediante las funciones en `src/utils/config.py`.
 
 3. **Mejorar diálogos y manejo de errores**
    - Diálogo de confirmación si hay cambios sin guardar:
@@ -1243,7 +1243,50 @@ Estos métodos:
 
 ---
 
-### Fase 7: Componente StylePanel - Estilos de Bloque
+### Fase 7: Preview Básico con Subtítulos Sincronizados
+
+**Objetivo**: Mostrar los subtítulos de karaoke en el preview del video/audio después de sincronizar, permitiendo al usuario verificar que la sincronización es correcta antes de aplicar estilos.
+
+**Por qué esta fase antes de estilos**: Es importante que el usuario pueda verificar que la sincronización funciona correctamente antes de invertir tiempo en personalizar estilos. Si la sincronización está mal, necesita corregirla primero.
+
+**Pasos a seguir**:
+
+1. **Extender VideoPreview para mostrar subtítulos**
+   - Cuando hay bloques sincronizados (con `start_time` y `end_time`), muestra los subtítulos en el preview
+   - Los subtítulos aparecen y desaparecen según los timings configurados
+   - Usa `QLabel` o widget personalizado para renderizar texto sobre el video/audio
+
+2. **Implementar renderizado de subtítulos en tiempo real**
+   - Durante la reproducción, muestra el bloque activo según el tiempo actual
+   - El texto aparece cuando `start_time <= tiempo_actual <= end_time`
+   - El texto desaparece cuando el tiempo sale del rango del bloque
+   - Muestra solo el bloque activo (el que corresponde al tiempo actual)
+
+3. **Estilos básicos para preview inicial**
+   - Usa estilos por defecto simples (texto blanco, fuente estándar, posición centrada)
+   - No requiere configuración de estilos avanzados todavía
+   - El objetivo es verificar sincronización, no estética
+
+4. **Sincronización con timeline**
+   - El preview se actualiza cuando el usuario hace seek en la timeline
+   - Los subtítulos aparecen/desaparecen correctamente al saltar a diferentes tiempos
+   - Indicador visual en timeline muestra qué bloque está activo
+
+5. **Controles de reproducción integrados**
+   - Play/Pause desde el preview
+   - Seek desde timeline actualiza preview y subtítulos
+   - Muestra tiempo actual y bloque activo
+
+6. **Feedback visual**
+   - Resalta el bloque activo en la timeline
+   - Muestra texto del bloque actual en el preview
+   - Opcional: muestra siguiente bloque que aparecerá
+
+**Checkpoint**: ✅ Puedes ver los subtítulos de karaoke apareciendo en el preview sincronizados con el audio/video, permitiendo verificar que la sincronización es correcta.
+
+---
+
+### Fase 8: Componente StylePanel - Estilos de Bloque
 
 **Objetivo**: Implementar el panel de estilos para editar bloques seleccionados.
 
@@ -1284,7 +1327,7 @@ Estos métodos:
 
 ---
 
-### Fase 8: Componente StylePanel - Estilos de Grupo
+### Fase 9: Componente StylePanel - Estilos de Grupo
 
 **Objetivo**: Implementar el panel superior para aplicar estilos a grupos de bloques.
 
@@ -1318,7 +1361,55 @@ Estos métodos:
 
 ---
 
-### Fase 9: Sincronización Automática con Detección de Voz (Opcional)
+### Fase 10: Preview con Estilos Aplicados
+
+**Objetivo**: Actualizar el preview para mostrar los subtítulos con los estilos personalizados aplicados, permitiendo al usuario ver cómo se verá el video final antes de generarlo.
+
+**Por qué esta fase antes de generación**: El usuario necesita poder ver y ajustar los estilos en tiempo real antes de invertir tiempo en generar el video completo. Esto permite iterar rápidamente en el diseño.
+
+**Pasos a seguir**:
+
+1. **Actualizar VideoPreview para aplicar estilos**
+   - Cuando se cambian estilos en StylePanel, actualiza el preview en tiempo real
+   - Aplica color, fuente, tamaño, posición y efectos configurados
+   - Los cambios se reflejan inmediatamente sin necesidad de regenerar
+
+2. **Implementar renderizado de estilos en preview**
+   - **Color**: Aplica color de texto configurado
+   - **Fuente y tamaño**: Usa fuente y tamaño seleccionados
+   - **Posición**: Posiciona texto según configuración (centro, arriba, abajo, personalizado)
+   - **Efectos básicos**:
+     - Fade in/out: Transición de opacidad al aparecer/desaparecer
+     - Slide: Animación de entrada desde los lados (si está configurado)
+     - Highlight: Resaltado de palabra actual (si está configurado)
+
+3. **Aplicar estilos grupales**
+   - Si un bloque pertenece a un grupo, aplica estilos del grupo
+   - Si tiene estilos individuales, estos sobrescriben los grupales
+   - Preview muestra el resultado final combinado
+
+4. **Sincronización con cambios de estilos**
+   - Al cambiar estilos en StylePanel, el preview se actualiza automáticamente
+   - No requiere regenerar video, solo actualizar renderizado de texto
+   - Cambios instantáneos para mejor experiencia de usuario
+
+5. **Toggle entre preview original y preview con estilos**
+   - Botón o opción para alternar entre:
+     - Preview original (solo video/audio sin subtítulos)
+     - Preview con subtítulos básicos (Fase 7)
+     - Preview con estilos aplicados (esta fase)
+   - Permite comparar y verificar cambios
+
+6. **Optimización de rendimiento**
+   - Renderizado ligero para preview (no requiere MoviePy completo)
+   - Usa QPainter o widgets Qt para renderizar texto con estilos
+   - Solo renderiza el bloque activo, no todos los bloques a la vez
+
+**Checkpoint**: ✅ Puedes ver los subtítulos con todos los estilos personalizados aplicados en el preview, permitiendo ajustar y verificar el diseño antes de generar el video final.
+
+---
+
+### Fase 11: Sincronización Automática con Detección de Voz (Opcional)
 
 **Objetivo**: Implementar sincronización automática de bloques con el audio usando detección de voz como mejora/optimización.
 
@@ -1374,7 +1465,100 @@ Estos métodos:
 
 ---
 
-2. **Posicionamiento**
+### Fase 12: Generación de Video con Estilos Aplicados
+
+**Objetivo**: Generar el video karaoke final aplicando todos los estilos y sincronizaciones configuradas.
+
+**Nota**: Esta fase viene después del preview con estilos (Fase 10), permitiendo al usuario verificar todo antes de generar el video completo.
+
+**Pasos a seguir**:
+
+1. **Crear módulo de generación de video** (`src/core/video_generator.py`)
+   - Usa MoviePy para generar el video
+   - Toma el archivo de audio/video original
+   - Toma los bloques con sus timings y estilos
+   - Genera clips de texto con estilos aplicados
+
+2. **Implementar aplicación de estilos con MoviePy**
+   - **Color y fuente**: Usa `TextClip` con parámetros `color` y `font`
+   - **Posición**: Usa `set_position()` para posicionar texto
+   - **Fade in/out**: Usa `fadein()` y `fadeout()` de MoviePy
+   - **Slide**: Anima posición con `fl_time()` o `make_frame()`
+   - **Highlight**: Cambia color dinámicamente según tiempo
+
+3. **Aplicar estilos grupales**
+   - Si un bloque pertenece a un grupo, aplica estilos del grupo
+   - Si el bloque tiene estilos individuales, estos sobrescriben los grupales
+   - Resuelve conflictos según configuración del usuario
+
+4. **Combinar clips**
+   - Crea `TextClip` para cada bloque en su tiempo correspondiente
+   - Usa `CompositeVideoClip` para combinar video/audio con textos
+   - Maneja superposición de bloques si es necesario
+
+5. **Agregar botón "Exportar Video" en ControlPanel o menú File**
+   - Diálogo para seleccionar ubicación y nombre del archivo
+   - Muestra progreso durante la generación (QProgressDialog)
+   - Guarda el video en carpeta `output/`
+
+6. **Optimización opcional**
+   - Si el render es muy lento, considera usar FFmpeg directamente
+   - Usa `subprocess` para llamar FFmpeg con parámetros optimizados
+   - O instala `ffmpeg-python` para wrapper más fácil
+
+**Checkpoint**: ✅ Puedes generar video karaoke con todos los estilos y sincronizaciones aplicadas.
+
+---
+
+### Fase 13: Reproducción en Múltiples Velocidades y Mejoras de Preview
+
+**Objetivo**: Agregar controles de velocidad y mejoras adicionales al preview.
+
+**Pasos a seguir**:
+
+1. **Agregar controles de velocidad en ControlPanel**
+   - Slider o ComboBox para seleccionar velocidad (0.5x, 0.75x, 1x, 1.25x, 1.5x, 2x)
+   - Conecta con QMediaPlayer para cambiar velocidad de reproducción
+   - Útil para ajustar timings con más precisión
+
+2. **Actualizar timeline según velocidad**
+   - La timeline debe reflejar correctamente el tiempo según la velocidad
+   - Los marcadores y posiciones deben ajustarse visualmente
+
+3. **Mejoras adicionales de preview**
+   - Muestra indicador de qué bloque está activo durante reproducción
+   - Resalta texto según timings configurados
+   - Sincroniza con timeline
+   - Render rápido de sección seleccionada (opcional)
+   - Comparación lado a lado: video original vs preview con subtítulos
+
+4. **Preview de sección específica**
+   - Permite seleccionar un rango de tiempo en la timeline
+   - Genera preview rápido solo de esa sección
+   - Útil para verificar estilos en partes específicas sin renderizar todo
+
+**Checkpoint**: ✅ Puedes reproducir a diferentes velocidades y ver preview mejorado del video con subtítulos y estilos.
+
+---
+
+### Notas sobre Efectos y Estilos
+
+**Herramientas Específicas**:
+
+- **MoviePy para efectos de video**:
+  - `TextClip`: Crea clips de texto con estilos
+  - `CompositeVideoClip`: Combina múltiples clips (video + texto)
+  - `fadein()`, `fadeout()`: Transiciones de opacidad
+  - `fl_time()`: Anima propiedades a lo largo del tiempo
+  - `make_frame()`: Crea frames personalizados para animaciones complejas
+
+- **PyQt6 para el panel de configuración**:
+  - `QColorDialog`: Selector de color
+  - `QFontDialog`: Selector de fuente
+  - `QSlider` / `QSpinBox`: Para valores numéricos (tamaño, posición)
+  - `QComboBox`: Para opciones predefinidas (posiciones, tipos de transición)
+
+**Posicionamiento**
    - Opciones predefinidas: centro, arriba, abajo
    - Opción de posición personalizada (coordenadas X, Y con spinboxes)
    - Usa MoviePy para posicionar texto: `TextClip.set_position()`
@@ -1499,82 +1683,7 @@ QTextEdit {
 
 ---
 
-### Fase 10: Generación de Video con Estilos Aplicados
-
-**Objetivo**: Generar el video karaoke final aplicando todos los estilos y sincronizaciones configuradas.
-
-**Pasos a seguir**:
-
-1. **Crear módulo de generación de video** (`src/core/video_generator.py`)
-   - Usa MoviePy para generar el video
-   - Toma el archivo de audio/video original
-   - Toma los bloques con sus timings y estilos
-   - Genera clips de texto con estilos aplicados
-
-2. **Implementar aplicación de estilos con MoviePy**
-   - **Color y fuente**: Usa `TextClip` con parámetros `color` y `font`
-   - **Posición**: Usa `set_position()` para posicionar texto
-   - **Fade in/out**: Usa `fadein()` y `fadeout()` de MoviePy
-   - **Slide**: Anima posición con `fl_time()` o `make_frame()`
-   - **Highlight**: Cambia color dinámicamente según tiempo
-
-3. **Aplicar estilos grupales**
-   - Si un bloque pertenece a un grupo, aplica estilos del grupo
-   - Si el bloque tiene estilos individuales, estos sobrescriben los grupales
-   - Resuelve conflictos según configuración del usuario
-
-4. **Combinar clips**
-   - Crea `TextClip` para cada bloque en su tiempo correspondiente
-   - Usa `CompositeVideoClip` para combinar video/audio con textos
-   - Maneja superposición de bloques si es necesario
-
-5. **Agregar botón "Exportar Video" en ControlPanel o menú File**
-   - Diálogo para seleccionar ubicación y nombre del archivo
-   - Muestra progreso durante la generación (QProgressDialog)
-   - Guarda el video en carpeta `output/`
-
-6. **Optimización opcional**
-   - Si el render es muy lento, considera usar FFmpeg directamente
-   - Usa `subprocess` para llamar FFmpeg con parámetros optimizados
-   - O instala `ffmpeg-python` para wrapper más fácil
-
-**Checkpoint**: ✅ Puedes generar video karaoke con todos los estilos y sincronizaciones aplicadas.
-
----
-
-### Fase 11: Reproducción en Múltiples Velocidades y Preview
-
-**Objetivo**: Agregar controles de velocidad y preview del video generado.
-
-**Pasos a seguir**:
-
-1. **Agregar controles de velocidad en ControlPanel**
-   - Slider o ComboBox para seleccionar velocidad (0.5x, 0.75x, 1x, 1.25x, 1.5x, 2x)
-   - Conecta con QMediaPlayer para cambiar velocidad de reproducción
-   - Útil para ajustar timings con más precisión
-
-2. **Actualizar timeline según velocidad**
-   - La timeline debe reflejar correctamente el tiempo según la velocidad
-   - Los marcadores y posiciones deben ajustarse visualmente
-
-3. **Implementar preview del video generado**
-   - Botón "Preview" que genera video temporal de baja calidad
-   - Muestra preview en VideoPreview
-   - Permite comparar con video original (toggle)
-
-4. **Mejoras de preview**
-   - Muestra indicador de qué bloque está activo durante reproducción
-   - Resalta texto según timings configurados
-   - Sincroniza con timeline
-   - Render rápido de sección seleccionada (opcional)
-
-**Checkpoint**: ✅ Puedes reproducir a diferentes velocidades y ver preview del video generado.
-
-**Checkpoint**: ✅ Puedes ver un preview rápido antes de generar el video completo.
-
----
-
-### Fase 12: Mejoras de Proyectos y Atajos de Teclado
+### Fase 14: Mejoras de Proyectos y Atajos de Teclado
 
 **Objetivo**: Mejorar la gestión de proyectos y agregar atajos de teclado.
 
@@ -1680,7 +1789,7 @@ PyQt6 incluye soporte nativo para internacionalización usando **Qt Linguist**:
 - `.ts` files: Archivos de traducción (XML)
 - `.qm` files: Archivos compilados (binarios, más eficientes)
 
-### Fase 13: Optimización y Pulido Final
+### Fase 15: Optimización y Pulido Final
 
 **Objetivo**: Optimizar rendimiento y pulir detalles finales.
 
@@ -1713,9 +1822,9 @@ PyQt6 incluye soporte nativo para internacionalización usando **Qt Linguist**:
 
 ---
 
-### Fase 14: Implementar Multiidioma
+### Fase 16: Implementar Multiidioma
 
-**Cuándo implementarlo**: Después de Fase 12, cuando la UI esté estable.
+**Cuándo implementarlo**: Después de Fase 14, cuando la UI esté estable.
 
 **Pasos a seguir**:
 
@@ -1848,7 +1957,7 @@ lrelease resources/translations/easykaraoke_es.ts -qm resources/translations/eas
 - ✅ Ejecutables más pequeños
 - ⚠️ Requiere compilador C++
 
-### Fase 15: Empaquetado
+### Fase 17: Empaquetado
 
 **Cuándo implementarlo**: Después de completar todas las fases funcionales.
 
@@ -2584,9 +2693,9 @@ timings = auto_sync_lyrics(audio_path, lyrics)
 ### Herramientas Útiles
 
 - **Qt Designer**: Diseña UI visualmente (opcional)
-- **Qt Linguist**: Para traducir la aplicación (Fase 12)
-- **PyInstaller**: Para empaquetar la aplicación (Fase 13)
-- **Inno Setup**: Para crear instalador Windows (Fase 13)
+- **Qt Linguist**: Para traducir la aplicación (Fase 16)
+- **PyInstaller**: Para empaquetar la aplicación (Fase 17)
+- **Inno Setup**: Para crear instalador Windows (Fase 17)
 - **QSS Editor**: Editores de texto con syntax highlighting para QSS (opcional)
 - **Audacity**: Para editar audio de prueba
 - **FFmpeg GUI**: Para entender comandos FFmpeg (opcional)
@@ -2615,9 +2724,9 @@ timings = auto_sync_lyrics(audio_path, lyrics)
 
 **Recuerda**: Construye poco a poco. No intentes hacer todo de una vez.
 
-### Paso 4: Preparación para Distribución (Fases 12-13)
-- **Fase 12**: Implementa multiidioma cuando la UI esté estable
-- **Fase 13**: Empaqueta la aplicación cuando todo funcione correctamente
+### Paso 4: Preparación para Distribución (Fases 16-17)
+- **Fase 16**: Implementa multiidioma cuando la UI esté estable
+- **Fase 17**: Empaqueta la aplicación cuando todo funcione correctamente
 - Prueba los instaladores en sistemas limpios (sin Python instalado)
 
 ---
