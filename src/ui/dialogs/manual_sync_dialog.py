@@ -82,6 +82,9 @@ class WaveformWidget(QWidget):
         self.start_marker: Optional[float] = None
         self.end_marker: Optional[float] = None
         self.completed_blocks: list[tuple[float, float]] = []
+        self.current_block: Optional[tuple[float, float]] = (
+            None  # (start, end) for current block being edited
+        )
         self._is_dragging: bool = False
         self._was_playing_before_drag: bool = False
 
@@ -118,6 +121,14 @@ class WaveformWidget(QWidget):
         self.completed_blocks.clear()
         self.update()
 
+    def set_current_block(self, start: Optional[float], end: Optional[float]):
+        """Set the current block being edited (for highlighting)."""
+        if start is not None and end is not None:
+            self.current_block = (start, end)
+        else:
+            self.current_block = None
+        self.update()
+
     def paintEvent(self, event):
         """Paint the waveform."""
         painter = QPainter(self)
@@ -151,6 +162,25 @@ class WaveformWidget(QWidget):
             # Draw border
             painter.setPen(QPen(QColor(100, 255, 100, 180), 2))
             painter.drawRect(start_x, 0, end_x - start_x, height - 1)
+
+        # Draw current block highlight (if it has timing)
+        if self.current_block is not None:
+            start, end = self.current_block
+            start_x = int((start / self.duration) * width)
+            end_x = int((end / self.duration) * width)
+
+            # Fill with semi-transparent yellow/orange to highlight
+            painter.fillRect(
+                start_x, 0, end_x - start_x, height, QColor(255, 200, 0, 80)
+            )
+
+            # Draw bright border to make it stand out
+            painter.setPen(QPen(QColor(255, 220, 0, 255), 3))
+            painter.drawRect(start_x, 0, end_x - start_x, height - 1)
+
+            # Draw additional outer glow
+            painter.setPen(QPen(QColor(255, 220, 0, 120), 5))
+            painter.drawRect(start_x - 2, -2, end_x - start_x + 4, height + 3)
 
         # Draw shaded area between markers
         if self.start_marker is not None and self.end_marker is not None:
@@ -758,6 +788,8 @@ class ManualSyncDialog(QDialog):
             self.current_start_time = block.start_time
             self.current_end_time = block.end_time
             self.waveform_widget.set_markers(block.start_time, block.end_time)
+            # Highlight current block in waveform
+            self.waveform_widget.set_current_block(block.start_time, block.end_time)
 
             # Show message about existing timing (only if not loading waveform)
             if not (self.waveform_loader and self.waveform_loader.isRunning()):
@@ -775,6 +807,8 @@ class ManualSyncDialog(QDialog):
             self.current_start_time = None
             self.current_end_time = None
             self.waveform_widget.set_markers(None, None)
+            # Clear current block highlight
+            self.waveform_widget.set_current_block(None, None)
 
             # Update status (only if not loading waveform)
             if not (self.waveform_loader and self.waveform_loader.isRunning()):
@@ -827,9 +861,15 @@ class ManualSyncDialog(QDialog):
         # Update status based on state
         if has_start and has_end:
             self.status_label.setText("✓ Bloque listo - Presiona ENTER para continuar")
+            self.status_label.setStyleSheet(
+                "font-size: 12px; padding: 10px; color: #5f5; font-weight: bold;"
+            )
         elif has_start:
             self.status_label.setText(
                 "Presiona ESPACIO para marcar el fin cuando termine la voz"
+            )
+            self.status_label.setStyleSheet(
+                "font-size: 12px; padding: 10px; color: #888;"
             )
 
     def _toggle_playback(self):
@@ -933,6 +973,11 @@ class ManualSyncDialog(QDialog):
             return
 
         self.waveform_widget.set_markers(self.current_start_time, self.current_end_time)
+        # Highlight current block when both markers are set
+        if self.current_start_time is not None and self.current_end_time is not None:
+            self.waveform_widget.set_current_block(
+                self.current_start_time, self.current_end_time
+            )
         self._update_button_states()
 
         # Pause playback and rewind 3 seconds for convenience
@@ -1012,6 +1057,8 @@ class ManualSyncDialog(QDialog):
             # Reset marker state before showing next block
             self.current_start_time = None
             self.current_end_time = None
+            # Clear current block highlight (will be set by _show_current_block if needed)
+            self.waveform_widget.set_current_block(None, None)
 
             # Show next block
             self._show_current_block()
@@ -1067,6 +1114,8 @@ class ManualSyncDialog(QDialog):
             # Remove end marker
             self.current_end_time = None
             self.waveform_widget.set_markers(self.current_start_time, None)
+            # Clear current block highlight (no longer has both markers)
+            self.waveform_widget.set_current_block(None, None)
             self._update_button_states()
             self.status_label.setText(
                 "⚠ Marca de fin eliminada - Presiona ESPACIO para marcar nuevamente"
@@ -1078,6 +1127,8 @@ class ManualSyncDialog(QDialog):
             # Remove start marker
             self.current_start_time = None
             self.waveform_widget.set_markers(None, None)
+            # Clear current block highlight
+            self.waveform_widget.set_current_block(None, None)
             self._update_button_states()
             self.status_label.setText(
                 "⚠ Marca de inicio eliminada - Presiona ESPACIO para marcar nuevamente"
@@ -1126,6 +1177,8 @@ class ManualSyncDialog(QDialog):
         self.current_start_time = None
         self.current_end_time = None
         self.waveform_widget.set_markers(None, None)
+        # Clear current block highlight
+        self.waveform_widget.set_current_block(None, None)
 
         # If block had timing, remove it from completed blocks visualization
         if had_timing:
@@ -1254,11 +1307,13 @@ class ManualSyncDialog(QDialog):
     def _close_dialog(self):
         """Close the dialog with confirmation."""
         if self.current_block_index < len(self.blocks):
+            # Count actually synced blocks (not just current index)
+            synced_count = sum(1 for block in self.blocks if block.is_positioned())
             reply = QMessageBox.question(
                 self,
                 "Cerrar Sincronización",
                 "¿Estás seguro de que quieres cerrar?\n\n"
-                f"Has sincronizado {self.current_block_index} de {len(self.blocks)} bloques.\n"
+                f"Has sincronizado {synced_count} de {len(self.blocks)} bloques.\n"
                 "El progreso se guardará.",
                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             )
@@ -1269,7 +1324,12 @@ class ManualSyncDialog(QDialog):
         self.media_player.stop()
         self.position_timer.stop()
 
-        # Emit signal with current state
+        # Stop waveform loader thread if still running
+        if self.waveform_loader and self.waveform_loader.isRunning():
+            self.waveform_loader.quit()
+            self.waveform_loader.wait()
+
+        # Emit signal with current state to save progress
         self.sync_completed.emit(self.blocks_model)
 
         self.reject()
@@ -1321,6 +1381,48 @@ class ManualSyncDialog(QDialog):
 
     def closeEvent(self, event):
         """Handle dialog close event."""
+        # Check if there's unsaved progress
+        has_unsaved_progress = False
+        if self.current_start_time is not None or self.current_end_time is not None:
+            # User has marked start or end but hasn't saved
+            has_unsaved_progress = True
+        elif self.current_block_index < len(self.blocks):
+            # Not all blocks are synced
+            synced_count = sum(1 for block in self.blocks if block.is_positioned())
+            if synced_count > 0:
+                has_unsaved_progress = True
+
+        if has_unsaved_progress:
+            # Ask user if they want to save progress
+            reply = QMessageBox.question(
+                self,
+                "Cerrar Sincronización",
+                "¿Deseas guardar el progreso antes de cerrar?\n\n"
+                f"Has sincronizado {sum(1 for b in self.blocks if b.is_positioned())} de {len(self.blocks)} bloques.",
+                QMessageBox.StandardButton.Yes
+                | QMessageBox.StandardButton.No
+                | QMessageBox.StandardButton.Cancel,
+                QMessageBox.StandardButton.Yes,
+            )
+
+            if reply == QMessageBox.StandardButton.Cancel:
+                # User cancelled, don't close
+                event.ignore()
+                return
+            elif reply == QMessageBox.StandardButton.Yes:
+                # Save progress before closing
+                self.media_player.stop()
+                self.position_timer.stop()
+
+                # Stop waveform loader thread if still running
+                if self.waveform_loader and self.waveform_loader.isRunning():
+                    self.waveform_loader.quit()
+                    self.waveform_loader.wait()
+
+                # Emit signal to save progress
+                self.sync_completed.emit(self.blocks_model)
+
+        # Clean up resources
         self.media_player.stop()
         self.position_timer.stop()
 
