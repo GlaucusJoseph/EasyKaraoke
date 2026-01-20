@@ -62,7 +62,9 @@ class TimelineWidget(QWidget):
         self._drag_start_time: float = 0.0  # Time position where drag started
         self._resize_edge: Optional[str] = None  # "left", "right" or None
         self._snap_to_markers = True  # Enable snap to time markers
-        self._snap_interval = 0.5  # Snap interval in seconds (0.5s or 1s)
+        self._snap_interval = (
+            0.01  # Snap interval in seconds (10ms for millisecond precision)
+        )
 
         # Zoom and scroll state
         self._zoom_factor: float = 1.0  # 1.0 = entire duration visible
@@ -516,6 +518,10 @@ class TimelineWidget(QWidget):
         if not blocks:
             return
 
+        # Set clipping region to prevent drawing outside timeline area
+        painter.save()  # Save current painter state
+        painter.setClipRect(x, 0, width, self.height())  # Clip to timeline width
+
         # Get view parameters for zoom/scroll
         view_start, visible_duration, pixels_per_second = self._get_view_params(width)
 
@@ -550,6 +556,11 @@ class TimelineWidget(QWidget):
                     # Block has timing - position it on timeline
                     block_start_x = self._time_to_x(block.start_time, x, width)
                     block_end_x = self._time_to_x(block.end_time, x, width)
+
+                    # Clip block to timeline boundaries (respect margins)
+                    block_start_x = max(x, block_start_x)
+                    block_end_x = min(x + width, block_end_x)
+
                     block_width = max(20, block_end_x - block_start_x)  # Min 20px width
                 else:
                     # Block has no timing - show at start with default width
@@ -612,7 +623,8 @@ class TimelineWidget(QWidget):
                     time_font = QFont()
                     time_font.setPointSize(7)
                     painter.setFont(time_font)
-                    painter.setPen(QPen(Qt.GlobalColor.lightGray, 1))
+                    # Use bright yellow/white for better visibility
+                    painter.setPen(QPen(QColor(255, 255, 200), 1))
 
                     # Draw start time on left
                     start_time_str = self._format_time(block.start_time)
@@ -631,7 +643,8 @@ class TimelineWidget(QWidget):
                 id_font = QFont()
                 id_font.setPointSize(7)
                 painter.setFont(id_font)
-                painter.setPen(QPen(Qt.GlobalColor.lightGray, 1))
+                # Use bright cyan/white for block ID
+                painter.setPen(QPen(QColor(200, 255, 255), 1))
                 id_text = f"#{block.id}"
                 id_rect = metrics.boundingRect(id_text)
                 painter.drawText(
@@ -646,6 +659,9 @@ class TimelineWidget(QWidget):
                     painter.drawRect(
                         block_start_x, row_y, block_width, self._block_row_height
                     )
+
+        # Restore painter state (remove clipping)
+        painter.restore()
 
     def _calculate_block_rows(
         self, blocks: list[LyricBlock]

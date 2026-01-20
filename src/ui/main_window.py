@@ -31,8 +31,13 @@ class MainWindow(QMainWindow):
         # Connect ControlPanel file_loaded signal to VideoPreview and TimelineWidget
         self.control_panel.file_loaded.connect(self.preview.load_file)
         self.control_panel.file_loaded.connect(self.timeline_widget.load_waveform)
-        # Connect LyricsEditor blocks_parsed signal to TimelineWidget
+        # Connect LyricsEditor blocks_parsed signal to TimelineWidget and ControlPanel
         self.lyrics_editor.blocks_parsed.connect(self.timeline_widget.update_blocks)
+        self.lyrics_editor.blocks_parsed.connect(
+            lambda model: self.control_panel.set_has_blocks(model.count() > 0)
+        )
+        # Connect ControlPanel manual_sync_requested signal
+        self.control_panel.manual_sync_requested.connect(self._on_manual_sync_requested)
         # Connect VideoPreview signals to TimelineWidget
         self.preview.duration_changed.connect(self.timeline_widget.set_duration)
         self.preview.position_changed.connect(self.timeline_widget.set_position)
@@ -133,6 +138,16 @@ class MainWindow(QMainWindow):
                 self.setWindowTitle(f"EasyKaraoke [{status}]")
             else:
                 self.setWindowTitle("EasyKaraoke")
+
+    def _on_manual_sync_requested(self):
+        """Handle manual synchronization request from control panel."""
+        # TODO: Open manual sync dialog/window (Fase 6, step 2)
+        # For now, just show a placeholder message
+        QMessageBox.information(
+            self,
+            "Sincronización Manual",
+            "La ventana de sincronización manual se implementará en el siguiente paso.",
+        )
 
     def closeEvent(self, event: QEvent):
         """

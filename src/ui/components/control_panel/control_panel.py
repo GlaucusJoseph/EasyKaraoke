@@ -12,6 +12,8 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+from src.ui.dialogs.manual_sync_info_dialog import ManualSyncInfoDialog
+
 try:
     # MoviePy 2.x uses different import path
     from moviepy import VideoFileClip  # type: ignore
@@ -42,11 +44,16 @@ class ControlPanel(QWidget):
     # Signal emitted when a file is loaded
     file_loaded = pyqtSignal(str)  # Emits file path
 
+    # Signal emitted when manual synchronization is requested
+    manual_sync_requested = pyqtSignal()
+
     def __init__(self, parent=None, project_manager=None):
         """Initialize the control panel widget."""
         super().__init__(parent)
         self.project_manager = project_manager
         self.current_file_path: Optional[str] = None
+        self._has_audio = False
+        self._has_blocks = False
         self._setup_ui()
 
     def _setup_ui(self):
@@ -65,6 +72,13 @@ class ControlPanel(QWidget):
         self.info_label.setWordWrap(True)
         self.info_label.setStyleSheet("color: gray; padding: 10px;")
         layout.addWidget(self.info_label)
+
+        # Manual sync button (initially hidden)
+        self.manual_sync_button = QPushButton("Configuración Manual")
+        self.manual_sync_button.clicked.connect(self._on_manual_sync_clicked)
+        self.manual_sync_button.setVisible(False)
+        self.manual_sync_button.setToolTip("Sincronizar letra con audio manualmente")
+        layout.addWidget(self.manual_sync_button)
 
         # Add stretch to push content to top
         layout.addStretch()
@@ -131,12 +145,20 @@ class ControlPanel(QWidget):
                     {"media_file": str(relative_path)}
                 )
 
+            # Mark that we have audio loaded
+            self._has_audio = True
+            print(f"[ControlPanel] Audio file loaded successfully: {file_name}")
+            self._update_manual_sync_button_visibility()
+
             # Emit signal for other components
             self.file_loaded.emit(file_path)
 
         except Exception as e:
             self.info_label.setText(f"Error al cargar archivo:\n{str(e)}")
             self.info_label.setStyleSheet("color: red; padding: 10px;")
+            self._has_audio = False
+            print("[ControlPanel] Error loading audio file")
+            self._update_manual_sync_button_visibility()
 
     def _get_file_duration(self, file_path: str) -> Optional[float]:
         """Get file duration in seconds using MoviePy."""
@@ -194,6 +216,9 @@ class ControlPanel(QWidget):
             self.info_label.setText("Abre un proyecto para comenzar")
             self.info_label.setStyleSheet("color: gray; padding: 10px;")
             self.current_file_path = None
+            self._has_audio = False
+            self._has_blocks = False
+            self._update_manual_sync_button_visibility()
         else:
             # Try to load media file from project if it exists
             self._load_file_from_project()
@@ -228,3 +253,40 @@ class ControlPanel(QWidget):
     def get_current_file_path(self) -> Optional[str]:
         """Get the path of the currently loaded file."""
         return self.current_file_path
+
+    def set_has_blocks(self, has_blocks: bool):
+        """Update whether blocks have been parsed.
+
+        Args:
+            has_blocks: True if lyrics have been parsed into blocks
+        """
+        self._has_blocks = has_blocks
+        print(f"[ControlPanel] set_has_blocks: {has_blocks}")
+        self._update_manual_sync_button_visibility()
+
+    def _update_manual_sync_button_visibility(self):
+        """Update visibility of manual sync button based on current state."""
+        # Button should be visible only when:
+        # 1. Project is open
+        # 2. Audio is loaded
+        # 3. Blocks have been parsed
+        has_project = self.project_manager and self.project_manager.is_project_open
+        should_show = has_project and self._has_audio and self._has_blocks
+
+        print("[ControlPanel] Updating manual sync button visibility:")
+        print(f"  - has_project: {has_project}")
+        print(f"  - _has_audio: {self._has_audio}")
+        print(f"  - _has_blocks: {self._has_blocks}")
+        print(f"  - should_show: {should_show}")
+
+        self.manual_sync_button.setVisible(should_show)
+
+    def _on_manual_sync_clicked(self):
+        """Handle manual sync button click."""
+        # Show info dialog
+        dialog = ManualSyncInfoDialog(self)
+        result = dialog.exec()
+
+        if result == dialog.DialogCode.Accepted:
+            # User clicked "Comenzar" - emit signal to start manual sync
+            self.manual_sync_requested.emit()
