@@ -33,6 +33,8 @@ class WaveformWidget(QWidget):
     """Widget for displaying audio waveform with markers."""
 
     seek_requested = pyqtSignal(float)  # Emits position in seconds
+    drag_started = pyqtSignal()  # Emits when dragging starts
+    drag_ended = pyqtSignal()  # Emits when dragging ends
 
     def __init__(self, parent=None):
         """Initialize the waveform widget."""
@@ -44,6 +46,7 @@ class WaveformWidget(QWidget):
         self.end_marker: Optional[float] = None
         self.completed_blocks: list[tuple[float, float]] = []
         self._is_dragging: bool = False
+        self._was_playing_before_drag: bool = False
 
         self.setMinimumHeight(150)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
@@ -243,6 +246,10 @@ class WaveformWidget(QWidget):
         if event.button() == Qt.MouseButton.LeftButton and self.duration > 0:
             self._is_dragging = True
             self.setCursor(Qt.CursorShape.ClosedHandCursor)
+
+            # Emit signal to pause playback if playing
+            self.drag_started.emit()
+
             x = event.position().x()
             position = (x / self.width()) * self.duration
             self.seek_requested.emit(position)
@@ -270,6 +277,9 @@ class WaveformWidget(QWidget):
             self._is_dragging = False
             self.setCursor(Qt.CursorShape.PointingHandCursor)
 
+            # Emit signal that dragging ended
+            self.drag_ended.emit()
+
 
 class ManualSyncDialog(QDialog):
     """Dialog for manual synchronization of lyrics with audio."""
@@ -292,7 +302,9 @@ class ManualSyncDialog(QDialog):
         self.blocks_model = blocks_model
         self.audio_file = audio_file
         self.blocks = blocks_model.get_blocks() if blocks_model else []
-        self.current_block_index = 0
+
+        # Find the first block without timing, or start at the beginning
+        self.current_block_index = self._find_first_unsynced_block()
 
         # Timing state
         self.current_start_time: Optional[float] = None
@@ -316,7 +328,10 @@ class ManualSyncDialog(QDialog):
         if audio_file:
             self._load_audio(audio_file)
 
-        # Show first block
+        # Load previously synced blocks into waveform
+        self._load_existing_timings()
+
+        # Show current block (might not be the first one)
         self._show_current_block()
 
     def _setup_ui(self):
@@ -492,6 +507,8 @@ class ManualSyncDialog(QDialog):
         """Connect signals."""
         self.media_player.durationChanged.connect(self._on_duration_changed)
         self.waveform_widget.seek_requested.connect(self._seek_to)
+        self.waveform_widget.drag_started.connect(self._on_drag_started)
+        self.waveform_widget.drag_ended.connect(self._on_drag_ended)
 
     def _load_audio(self, file_path: str):
         """Load audio file."""
@@ -539,6 +556,53 @@ class ManualSyncDialog(QDialog):
         milliseconds = int((seconds % 1) * 1000)
         return f"{minutes}:{secs:02d}.{milliseconds:03d}"
 
+    def _find_first_unsynced_block(self) -> int:
+        """Find the index of the first block without timing.
+
+        Returns:
+            Index of first unsynced block, or 0 if all are synced or no blocks exist.
+        """
+        if not self.blocks:
+            return 0
+
+        for index, block in enumerate(self.blocks):
+            if not block.is_positioned():
+                return index
+
+        # All blocks are synced, start from beginning
+        return 0
+
+    def _load_existing_timings(self):
+        """Load previously synced blocks into the waveform visualization."""
+        if not self.blocks:
+            return
+
+        # Add all positioned blocks to the waveform as completed
+        for block in self.blocks:
+            if block.is_positioned():
+                self.waveform_widget.add_completed_block(
+                    block.start_time, block.end_time
+                )
+
+        # Show helpful message about existing progress
+        synced_count = sum(1 for b in self.blocks if b.is_positioned())
+        if synced_count > 0:
+            if self.current_block_index == 0:
+                # All blocks are synced
+                self.status_label.setText(
+                    f"✅ Todos los bloques ya están sincronizados ({synced_count}/{len(self.blocks)}) - "
+                    "Puedes revisar o re-sincronizar bloques"
+                )
+            else:
+                # Some blocks are synced
+                self.status_label.setText(
+                    f"ℹ️ Continuando desde bloque {self.current_block_index + 1} - "
+                    f"{synced_count} bloques ya sincronizados"
+                )
+            self.status_label.setStyleSheet(
+                "font-size: 12px; padding: 10px; color: #5af; font-weight: bold;"
+            )
+
     def _flash_block_text(self):
         """Flash the block text to give visual feedback."""
         # Store original style
@@ -564,26 +628,59 @@ class ManualSyncDialog(QDialog):
         block = self.blocks[self.current_block_index]
 
         # Update progress label
-        self.progress_label.setText(
-            f"Bloque {self.current_block_index + 1} de {len(self.blocks)}"
-        )
+        synced_count = sum(1 for b in self.blocks if b.is_positioned())
+        total_blocks = len(self.blocks)
+
+        if synced_count == total_blocks:
+            # All blocks are synced
+            self.progress_label.setText(
+                f"Bloque {self.current_block_index + 1} de {total_blocks} "
+                f"(✓ Todos sincronizados)"
+            )
+        else:
+            # Some blocks are not synced
+            self.progress_label.setText(
+                f"Bloque {self.current_block_index + 1} de {total_blocks} "
+                f"({synced_count} sincronizados)"
+            )
 
         # Update block text
         self.block_text_label.setText(block.text)
 
-        # Reset timing state
-        self.current_start_time = None
-        self.current_end_time = None
-        self.waveform_widget.set_markers(None, None)
+        # Check if this block already has timing
+        if block.is_positioned():
+            # Show existing timing
+            self.current_start_time = block.start_time
+            self.current_end_time = block.end_time
+            self.waveform_widget.set_markers(block.start_time, block.end_time)
+
+            # Show message about existing timing
+            duration = block.end_time - block.start_time
+            self.status_label.setText(
+                f"ℹ️ Este bloque ya tiene timing ({self._format_time(block.start_time)} - "
+                f"{self._format_time(block.end_time)}, {duration:.2f}s) - "
+                "Presiona 'Reiniciar' para re-sincronizar o 'Guardar y Avanzar' para continuar"
+            )
+            self.status_label.setStyleSheet(
+                "font-size: 12px; padding: 10px; color: #fa0; font-weight: bold;"
+            )
+        else:
+            # Reset timing state for new block
+            self.current_start_time = None
+            self.current_end_time = None
+            self.waveform_widget.set_markers(None, None)
+
+            # Update status (unless we just loaded and showed a continuation message)
+            if not (self.current_block_index > 0 and synced_count > 0):
+                self.status_label.setText(
+                    "Presiona ESPACIO para marcar el inicio cuando escuches la voz"
+                )
+                self.status_label.setStyleSheet(
+                    "font-size: 12px; padding: 10px; color: #888;"
+                )
 
         # Update button states
         self._update_button_states()
-
-        # Update status
-        self.status_label.setText(
-            "Presiona ESPACIO para marcar el inicio cuando escuches la voz"
-        )
-        self.status_label.setStyleSheet("font-size: 12px; padding: 10px; color: #888;")
 
     def _update_button_states(self):
         """Update button enabled/disabled states."""
@@ -644,6 +741,36 @@ class ManualSyncDialog(QDialog):
     def _seek_to(self, position: float):
         """Seek to position in seconds."""
         self.media_player.setPosition(int(position * 1000))
+
+        # Update waveform position immediately (even if paused)
+        self.waveform_widget.set_position(position)
+
+        # Update time label immediately
+        duration_ms = self.media_player.duration()
+        duration_sec = duration_ms / 1000.0
+        self.time_label.setText(
+            f"{self._format_time(position)} / {self._format_time(duration_sec)}"
+        )
+
+    def _on_drag_started(self):
+        """Handle when user starts dragging the waveform."""
+        # Check if currently playing
+        if self.media_player.playbackState() == QMediaPlayer.PlaybackState.PlayingState:
+            # Pause playback
+            self.media_player.pause()
+            self.position_timer.stop()
+            self.play_button.setText("▶ Reproducir")
+            self.play_button.setStyleSheet("")
+            # Remember that we were playing
+            self.waveform_widget._was_playing_before_drag = True
+        else:
+            self.waveform_widget._was_playing_before_drag = False
+
+    def _on_drag_ended(self):
+        """Handle when user stops dragging the waveform."""
+        # Don't auto-resume - let user decide when to play again
+        # This gives them time to listen to the exact position they selected
+        pass
 
     def _mark_start(self):
         """Mark start time."""
@@ -742,6 +869,16 @@ class ManualSyncDialog(QDialog):
 
         # Save timing to current block
         block = self.blocks[self.current_block_index]
+        was_already_synced = block.is_positioned()
+
+        # If the block already had timing, remove it from completed blocks first
+        if was_already_synced:
+            # Clear and reload all completed blocks
+            self.waveform_widget.clear_completed_blocks()
+            for idx, b in enumerate(self.blocks):
+                if idx != self.current_block_index and b.is_positioned():
+                    self.waveform_widget.add_completed_block(b.start_time, b.end_time)
+
         block.start_time = self.current_start_time
         block.end_time = self.current_end_time
 
@@ -763,10 +900,18 @@ class ManualSyncDialog(QDialog):
         else:
             # Show next block
             self._show_current_block()
+
             # Briefly show progress message
-            self.status_label.setText(
-                f"✓ Bloque {saved_index}/{total} guardado - Ahora: Bloque {saved_index + 1}/{total}"
-            )
+            action = "actualizado" if was_already_synced else "guardado"
+            new_synced_count = sum(1 for b in self.blocks if b.is_positioned())
+
+            # Custom message based on sync state
+            if new_synced_count == total:
+                status_msg = f"✓ Bloque {saved_index}/{total} {action} - Todos los bloques sincronizados"
+            else:
+                status_msg = f"✓ Bloque {saved_index}/{total} {action} - Ahora: Bloque {saved_index + 1}/{total}"
+
+            self.status_label.setText(status_msg)
             self.status_label.setStyleSheet(
                 "font-size: 12px; padding: 10px; color: #5f5; font-weight: bold;"
             )
@@ -798,11 +943,27 @@ class ManualSyncDialog(QDialog):
         elif self.current_block_index > 0:
             # Go to previous block
             self.current_block_index -= 1
+
+            # Remove current block from completed if it was positioned
+            current_block = self.blocks[self.current_block_index]
+            if current_block.is_positioned():
+                # Rebuild completed blocks without current one
+                self.waveform_widget.clear_completed_blocks()
+                for idx, b in enumerate(self.blocks):
+                    if idx != self.current_block_index and b.is_positioned():
+                        self.waveform_widget.add_completed_block(
+                            b.start_time, b.end_time
+                        )
+
             self._show_current_block()
-            self.status_label.setText("⬅ Regresaste al bloque anterior")
-            self.status_label.setStyleSheet(
-                "font-size: 12px; padding: 10px; color: #5af;"
-            )
+
+            # If the previous block doesn't have timing message from _show_current_block
+            # show a navigation message
+            if not current_block.is_positioned():
+                self.status_label.setText("⬅ Regresaste al bloque anterior")
+                self.status_label.setStyleSheet(
+                    "font-size: 12px; padding: 10px; color: #5af;"
+                )
         else:
             # Already at first block
             self.status_label.setText("⚠ Ya estás en el primer bloque")
@@ -812,9 +973,22 @@ class ManualSyncDialog(QDialog):
 
     def _restart_block(self):
         """Restart current block."""
+        # Check if block had timing before
+        current_block = self.blocks[self.current_block_index]
+        had_timing = current_block.is_positioned()
+
+        # Clear timing
         self.current_start_time = None
         self.current_end_time = None
         self.waveform_widget.set_markers(None, None)
+
+        # If block had timing, remove it from completed blocks visualization
+        if had_timing:
+            self.waveform_widget.clear_completed_blocks()
+            for idx, b in enumerate(self.blocks):
+                if idx != self.current_block_index and b.is_positioned():
+                    self.waveform_widget.add_completed_block(b.start_time, b.end_time)
+
         self._update_button_states()
 
         # Move playhead to the start of current block
@@ -829,6 +1003,17 @@ class ManualSyncDialog(QDialog):
             else:
                 # Previous block has no timing, go to beginning
                 self._seek_to(0.0)
+
+        # Update progress label to reflect current state
+        synced_count = sum(1 for b in self.blocks if b.is_positioned())
+        total_blocks = len(self.blocks)
+
+        if synced_count == total_blocks - 1 and had_timing:
+            # Was all synced, now one less
+            self.progress_label.setText(
+                f"Bloque {self.current_block_index + 1} de {total_blocks} "
+                f"({synced_count} sincronizados)"
+            )
 
         self.status_label.setText(
             "Bloque reiniciado - Presiona ESPACIO para marcar el inicio"
