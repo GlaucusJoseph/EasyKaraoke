@@ -30,6 +30,13 @@ class MainWindow(QMainWindow):
         self.project_manager.auto_save_status_changed.connect(self._update_save_status)
         # Connect ControlPanel file_loaded signal to VideoPreview
         self.control_panel.file_loaded.connect(self.preview.load_file)
+        # Connect LyricsEditor blocks_parsed signal to TimelineWidget
+        self.lyrics_editor.blocks_parsed.connect(self.timeline_widget.update_blocks)
+        # Connect VideoPreview signals to TimelineWidget
+        self.preview.duration_changed.connect(self.timeline_widget.set_duration)
+        self.preview.position_changed.connect(self.timeline_widget.set_position)
+        # Connect TimelineWidget seek signal to VideoPreview
+        self.timeline_widget.seek_requested.connect(self.preview.set_position)
 
     def _setup_ui(self):
         """Set up the user interface."""

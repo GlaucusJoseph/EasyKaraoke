@@ -5,7 +5,9 @@ from typing import Optional
 from PyQt6.QtCore import pyqtSignal
 from PyQt6.QtWidgets import QLabel, QTextEdit, QVBoxLayout, QWidget
 
+from src.core.parser import parse_lyrics_to_model
 from src.core.project_manager import ProjectManager
+from src.models import LyricsModel
 
 
 class LyricsEditor(QWidget):
@@ -13,6 +15,8 @@ class LyricsEditor(QWidget):
 
     # Signal emitted when text changes (for updating TimelineWidget)
     text_changed = pyqtSignal(str)  # Emits the new text content
+    # Signal emitted when blocks are parsed from text
+    blocks_parsed = pyqtSignal(LyricsModel)  # Emits the parsed blocks model
 
     def __init__(self, parent=None, project_manager: Optional[ProjectManager] = None):
         """Initialize the lyrics editor widget."""
@@ -48,7 +52,7 @@ class LyricsEditor(QWidget):
         self.text_edit.textChanged.connect(self._on_text_changed)
 
     def _on_text_changed(self):
-        """Handle text changes - save to project and emit signal."""
+        """Handle text changes - save to project, parse blocks, and emit signals."""
         if self._is_loading:
             return  # Don't save or emit during loading
 
@@ -58,8 +62,15 @@ class LyricsEditor(QWidget):
         if self.project_manager and self.project_manager.is_project_open:
             self.project_manager.update_project_data({"lyrics_text": text})
 
-        # Emit signal for other components (e.g., TimelineWidget)
+        # Parse text into blocks
+        blocks_model = parse_lyrics_to_model(text)
+
+        # Print blocks for debugging (since timeline doesn't exist yet)
+        self._print_parsed_blocks(blocks_model)
+
+        # Emit signals for other components (e.g., TimelineWidget)
         self.text_changed.emit(text)
+        self.blocks_parsed.emit(blocks_model)
 
     def set_project_state(self, has_project: bool):
         """Update widget state based on project status."""
@@ -88,8 +99,11 @@ class LyricsEditor(QWidget):
         self.text_edit.setPlainText(lyrics_text)
         self._is_loading = False
 
-        # Emit signal with loaded text
+        # Parse and emit signals with loaded text
+        blocks_model = parse_lyrics_to_model(lyrics_text)
+        self._print_parsed_blocks(blocks_model)
         self.text_changed.emit(lyrics_text)
+        self.blocks_parsed.emit(blocks_model)
 
     def get_text(self) -> str:
         """Get the current lyrics text."""
@@ -102,3 +116,22 @@ class LyricsEditor(QWidget):
         self._is_loading = False
         # Emit signal and save
         self._on_text_changed()
+
+    def _print_parsed_blocks(self, blocks_model: LyricsModel):
+        """Print parsed blocks for debugging purposes."""
+        blocks = blocks_model.get_blocks()
+        print(f"\n{'=' * 60}")
+        print(f"Bloques parseados: {blocks_model.count()}")
+        print(f"{'=' * 60}")
+
+        if blocks:
+            for i, block in enumerate(blocks, 1):
+                print(f"\nBloque {i} (ID: {block.id}):")
+                print(f"  Texto: {repr(block.text)}")
+                print(f"  Tiempo: {block.start_time:.2f}s - {block.end_time:.2f}s")
+                if block.group:
+                    print(f"  Grupo: {block.group}")
+        else:
+            print("  (No hay bloques)")
+
+        print(f"{'=' * 60}\n")
