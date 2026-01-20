@@ -1,5 +1,6 @@
 """Timeline widget component for the EasyKaraoke application."""
 
+from pathlib import Path
 from typing import Optional
 
 from PyQt6.QtCore import Qt, pyqtSignal
@@ -7,6 +8,16 @@ from PyQt6.QtGui import QBrush, QColor, QFont, QPainter, QPen
 from PyQt6.QtWidgets import QVBoxLayout, QWidget
 
 from src.models import LyricBlock, LyricsModel
+
+# Try to import librosa for waveform loading
+try:
+    import librosa
+    import numpy as np
+
+    LIBROSA_AVAILABLE = True
+except ImportError:
+    LIBROSA_AVAILABLE = False
+    np = None
 
 
 class TimelineWidget(QWidget):
@@ -25,6 +36,10 @@ class TimelineWidget(QWidget):
         self._blocks_model: Optional[LyricsModel] = None
         self._duration: float = 0.0  # Duration in seconds
         self._current_position: float = 0.0  # Current playback position in seconds
+        self._waveform_data: Optional[list[float]] = (
+            None  # Waveform data for visualization
+        )
+        self._current_file_path: Optional[str] = None  # Current audio/video file path
 
         # Timeline drawing parameters
         self._timeline_height = 60  # Height of the timeline area
@@ -95,6 +110,10 @@ class TimelineWidget(QWidget):
         axis_y = height // 2
         painter.drawLine(timeline_x, axis_y, timeline_x + timeline_width, axis_y)
 
+        # Draw waveform in background (if available)
+        if self._waveform_data and self._duration > 0:
+            self._draw_waveform(painter, timeline_x, timeline_width, height)
+
         # Draw time markers (using full widget height for centering)
         self._draw_time_markers(
             painter, timeline_x, timeline_y, timeline_width, timeline_height, height
@@ -162,12 +181,68 @@ class TimelineWidget(QWidget):
             )
 
             # Draw time label (only for minute markers or if there's space)
+            # Position text below the marker, aligned to bottom
             if int(time) % 60 == 0 or interval < 60:
                 time_str = self._format_time(time)
                 text_rect = painter.fontMetrics().boundingRect(time_str)
-                painter.drawText(x_pos - text_rect.width() // 2, y - 5, time_str)
+                # Position text below the marker, with some spacing
+                text_y = axis_y + marker_height // 2 + text_rect.height() + 5
+                # Ensure text doesn't go outside widget bounds
+                text_y = min(text_y, widget_height - 5)
+                # Center text horizontally on marker
+                text_x = x_pos - text_rect.width() // 2
+                # Ensure text doesn't go outside timeline bounds
+                if text_x < x:
+                    text_x = x
+                elif text_x + text_rect.width() > x + width:
+                    text_x = x + width - text_rect.width()
+                painter.drawText(text_x, text_y, time_str)
 
             time += interval
+
+    def _draw_waveform(self, painter: QPainter, x: int, width: int, height: int):
+        """Draw audio waveform in the background of the timeline."""
+        if not self._waveform_data or self._duration <= 0:
+            return
+
+        pixels_per_second = width / self._duration
+        axis_y = height // 2
+
+        # Calculate how many samples to show (downsample if needed)
+        num_samples = len(self._waveform_data)
+        max_samples = int(width)  # One sample per pixel max
+        step = max(1, num_samples // max_samples)
+
+        # Draw waveform as vertical bars (waveform visualization)
+        waveform_color = QColor(100, 150, 200, 120)  # Semi-transparent blue
+        painter.setPen(QPen(waveform_color, 1))
+
+        # Calculate max amplitude for normalization
+        max_amplitude = (
+            max(abs(sample) for sample in self._waveform_data)
+            if self._waveform_data
+            else 1.0
+        )
+        if max_amplitude == 0:
+            max_amplitude = 1.0
+
+        # Draw waveform bars
+        for i in range(0, num_samples, step):
+            time_pos = (i / num_samples) * self._duration
+            x_pos = x + int(time_pos * pixels_per_second)
+            if x_pos > x + width:
+                break
+
+            # Normalize amplitude to fit in timeline area
+            amplitude = abs(self._waveform_data[i]) / max_amplitude
+            # Scale to fit in available space (leave some margin)
+            wave_height = int(amplitude * (height // 2 - 10))
+
+            # Draw vertical line representing amplitude at this point
+            if wave_height > 0:
+                painter.drawLine(
+                    x_pos, axis_y - wave_height, x_pos, axis_y + wave_height
+                )
 
     def _draw_position_indicator(
         self, painter: QPainter, x: int, y: int, width: int, height: int
@@ -407,12 +482,45 @@ class TimelineWidget(QWidget):
         self._current_position = max(0.0, min(position, self._duration))
         self.update()  # Trigger repaint
 
+    def load_waveform(self, file_path: str):
+        """
+        Load waveform data from audio/video file.
+
+        Args:
+            file_path: Path to the audio/video file
+        """
+        if not file_path or not Path(file_path).exists():
+            self._waveform_data = None
+            self._current_file_path = None
+            self.update()
+            return
+
+        self._current_file_path = file_path
+
+        if not LIBROSA_AVAILABLE:
+            self._waveform_data = None
+            self.update()
+            return
+
+        try:
+            # Load audio file (downsample to reduce processing time)
+            y, sr = librosa.load(file_path, sr=22050, mono=True)
+            # Convert to list for easier handling
+            self._waveform_data = y.tolist()
+            self.update()
+        except Exception as e:
+            print(f"Error loading waveform for timeline: {e}")
+            self._waveform_data = None
+            self.update()
+
     def set_project_state(self, has_project: bool):
         """Update widget state based on project status."""
         if not has_project:
             self._duration = 0.0
             self._current_position = 0.0
             self._blocks_model = None
+            self._waveform_data = None
+            self._current_file_path = None
             self.update()
 
     def update_blocks(self, blocks_model: LyricsModel):

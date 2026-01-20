@@ -28,8 +28,9 @@ class MainWindow(QMainWindow):
     def _connect_signals(self):
         """Connect project manager signals."""
         self.project_manager.auto_save_status_changed.connect(self._update_save_status)
-        # Connect ControlPanel file_loaded signal to VideoPreview
+        # Connect ControlPanel file_loaded signal to VideoPreview and TimelineWidget
         self.control_panel.file_loaded.connect(self.preview.load_file)
+        self.control_panel.file_loaded.connect(self.timeline_widget.load_waveform)
         # Connect LyricsEditor blocks_parsed signal to TimelineWidget
         self.lyrics_editor.blocks_parsed.connect(self.timeline_widget.update_blocks)
         # Connect VideoPreview signals to TimelineWidget
