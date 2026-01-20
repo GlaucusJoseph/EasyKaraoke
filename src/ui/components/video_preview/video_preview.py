@@ -5,13 +5,18 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING, Optional
 
-from PyQt6.QtCore import Qt, QThread, QTimer, QUrl, pyqtSignal
+from PyQt6.QtCore import QPointF, QRectF, Qt, QThread, QTimer, QUrl, pyqtSignal
+from PyQt6.QtGui import QBrush, QColor, QFont, QPainter, QPen
 
 if TYPE_CHECKING:
     from src.models import LyricsModel
 from PyQt6.QtMultimedia import QAudioOutput, QMediaPlayer
-from PyQt6.QtMultimediaWidgets import QVideoWidget
+from PyQt6.QtMultimediaWidgets import QGraphicsVideoItem
 from PyQt6.QtWidgets import (
+    QGraphicsProxyWidget,
+    QGraphicsScene,
+    QGraphicsTextItem,
+    QGraphicsView,
     QHBoxLayout,
     QLabel,
     QPushButton,
@@ -22,39 +27,134 @@ from PyQt6.QtWidgets import (
 )
 
 
-class OverlayContainer(QWidget):
-    """Container widget that allows overlaying a label on top of another widget."""
+class SubtitleGraphicsItem(QGraphicsTextItem):
+    """Custom graphics item for rendering subtitles with background."""
 
     def __init__(self, parent=None):
-        """Initialize the overlay container."""
+        """Initialize subtitle graphics item."""
         super().__init__(parent)
-        self.base_widget: Optional[QWidget] = None
-        self.overlay_label: Optional[QLabel] = None
 
-    def set_base_widget(self, widget: QWidget):
-        """Set the base widget (video or waveform)."""
-        self.base_widget = widget
-        widget.setParent(self)
-        widget.show()
+        # Set font and color
+        font = QFont("Arial", 32, QFont.Weight.Bold)
+        self.setFont(font)
+        self.setDefaultTextColor(QColor(255, 255, 255))  # White text
 
-    def set_overlay_label(self, label: QLabel):
-        """Set the overlay label (subtitles)."""
-        self.overlay_label = label
-        label.setParent(self)
-        label.hide()
+        # High z-value to ensure it's on top
+        self.setZValue(1000)
+
+        # Enable word wrap
+        self.setTextWidth(-1)  # Auto width
+
+    def paint(self, painter, option, widget):
+        """Paint subtitle with background."""
+        if not self.toPlainText():
+            return
+
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+
+        # Get bounding rect
+        rect = self.boundingRect()
+
+        # Draw semi-transparent black background with padding
+        padding = 15
+        bg_rect = rect.adjusted(-padding, -10, padding, 10)
+        painter.setBrush(QBrush(QColor(0, 0, 0, 200)))
+        painter.setPen(QPen(QColor(0, 0, 0, 255), 3))
+        painter.drawRoundedRect(bg_rect, 10, 10)
+
+        # Draw text
+        super().paint(painter, option, widget)
+
+
+class VideoGraphicsView(QGraphicsView):
+    """Graphics view for video with subtitle overlay."""
+
+    def __init__(self, parent=None):
+        """Initialize graphics view."""
+        super().__init__(parent)
+
+        # Create scene
+        self.scene = QGraphicsScene(self)
+        self.setScene(self.scene)
+
+        # Configure view
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.setFrameStyle(0)
+        self.setStyleSheet("background: black;")
+
+        # Video and subtitle items
+        self.video_item: Optional[QGraphicsVideoItem] = None
+        self.subtitle_item: Optional[SubtitleGraphicsItem] = None
+
+    def set_video_item(self, video_item: QGraphicsVideoItem):
+        """Set video item in scene."""
+        if self.video_item:
+            self.scene.removeItem(self.video_item)
+
+        self.video_item = video_item
+        self.scene.addItem(video_item)
+        video_item.setZValue(0)  # Video in background
+
+    def create_subtitle_item(self):
+        """Create subtitle graphics item."""
+        if self.subtitle_item:
+            self.scene.removeItem(self.subtitle_item)
+
+        self.subtitle_item = SubtitleGraphicsItem()
+        self.scene.addItem(self.subtitle_item)
+        self.subtitle_item.hide()
+
+    def update_subtitle(self, text: str):
+        """Update subtitle text and position."""
+        if not self.subtitle_item:
+            return
+
+        if text:
+            self.subtitle_item.setPlainText(text)
+            self._position_subtitle()
+            self.subtitle_item.show()
+        else:
+            self.subtitle_item.hide()
+
+    def _position_subtitle(self):
+        """Position subtitle at bottom center of view."""
+        if not self.subtitle_item:
+            return
+
+        # Get subtitle dimensions
+        subtitle_rect = self.subtitle_item.boundingRect()
+
+        # Get scene dimensions
+        scene_rect = self.sceneRect()
+        if scene_rect.isEmpty():
+            scene_rect = QRectF(0, 0, self.width(), self.height())
+
+        # Calculate centered position at bottom
+        x = (scene_rect.width() - subtitle_rect.width()) / 2
+        y = scene_rect.height() - subtitle_rect.height() - 30  # 30px from bottom
+
+        self.subtitle_item.setPos(QPointF(x, y))
 
     def resizeEvent(self, event):
-        """Handle resize to position base widget and overlay."""
+        """Handle resize to update scene and video size."""
         super().resizeEvent(event)
-        if self.base_widget:
-            self.base_widget.setGeometry(0, 0, self.width(), self.height())
-        if self.overlay_label:
-            # Position overlay at bottom center
-            label_width = min(self.width() - 40, 600)  # Max width with margins
-            label_height = self.overlay_label.sizeHint().height()
-            x = (self.width() - label_width) // 2
-            y = self.height() - label_height - 20  # 20px from bottom
-            self.overlay_label.setGeometry(x, y, label_width, label_height)
+
+        # Update scene rect to match view
+        self.setSceneRect(0, 0, self.width(), self.height())
+
+        # Resize video to fit
+        if self.video_item:
+            self.video_item.setSize(self.sceneRect().size())
+
+        # Resize all proxy widgets (waveform, etc.)
+        for item in self.scene.items():
+            if isinstance(item, QGraphicsProxyWidget) and item.widget():
+                item.widget().setGeometry(0, 0, self.width(), self.height())
+
+        # Reposition subtitle
+        if self.subtitle_item and self.subtitle_item.isVisible():
+            self._position_subtitle()
 
 
 try:
@@ -140,7 +240,7 @@ class VideoPreview(QWidget):
 
         # Media player for video playback
         self.media_player: Optional[QMediaPlayer] = None
-        self.video_widget: Optional[QVideoWidget] = None
+        self.video_item: Optional[QGraphicsVideoItem] = None
         self.audio_output: Optional[QAudioOutput] = None
 
         # Audio waveform widget
@@ -170,9 +270,8 @@ class VideoPreview(QWidget):
         # Cached sorted blocks for faster lookup
         self._sorted_blocks: list = []
 
-        # Subtitle label widget
-        self.subtitle_label: Optional[QLabel] = None
-        self.subtitle_container: Optional[QWidget] = None
+        # Graphics view for video/subtitle stacking
+        self.graphics_view: Optional[VideoGraphicsView] = None
 
         self._setup_ui()
 
@@ -257,48 +356,34 @@ class VideoPreview(QWidget):
                 self.duration = 0.0
 
     def _setup_video_preview(self, file_path: str):
-        """Set up video preview with QVideoWidget."""
+        """Set up video preview with QGraphicsVideoItem."""
         # Clear existing widgets
         self._clear_widgets()
 
         layout = self.layout()
 
-        # Create overlay container for video and subtitles
-        self.subtitle_container = OverlayContainer()
-        self.subtitle_container.setSizePolicy(
+        # Create graphics view
+        self.graphics_view = VideoGraphicsView()
+        self.graphics_view.setSizePolicy(
             QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding
         )
 
-        # Create video widget
-        self.video_widget = QVideoWidget()
-        self.video_widget.setSizePolicy(
-            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding
-        )
-        self.video_widget.setAspectRatioMode(Qt.AspectRatioMode.KeepAspectRatio)
+        # Create video item for graphics scene
+        self.video_item = QGraphicsVideoItem()
+        self.video_item.setAspectRatioMode(Qt.AspectRatioMode.KeepAspectRatio)
 
-        # Create subtitle label (overlay on video)
-        self.subtitle_label = QLabel("")
-        self.subtitle_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.subtitle_label.setStyleSheet(
-            "background-color: rgba(0, 0, 0, 0.6); "
-            "color: white; "
-            "font-size: 24px; "
-            "font-weight: bold; "
-            "padding: 15px 20px; "
-            "border-radius: 5px;"
-        )
-        self.subtitle_label.setWordWrap(True)
-        self.subtitle_label.hide()  # Initially hidden
+        # Add video item to graphics view
+        self.graphics_view.set_video_item(self.video_item)
 
-        # Set widgets in overlay container
-        self.subtitle_container.set_base_widget(self.video_widget)
-        self.subtitle_container.set_overlay_label(self.subtitle_label)
+        # Create subtitle item
+        self.graphics_view.create_subtitle_item()
+        print("[VideoPreview] Video preview setup: QGraphicsVideoItem created")
 
         # Create media player
         self.audio_output = QAudioOutput()
         self.media_player = QMediaPlayer()
         self.media_player.setAudioOutput(self.audio_output)
-        self.media_player.setVideoOutput(self.video_widget)
+        self.media_player.setVideoOutput(self.video_item)
 
         # Connect signals
         self.media_player.positionChanged.connect(self._on_position_changed)
@@ -309,8 +394,8 @@ class VideoPreview(QWidget):
         url = QUrl.fromLocalFile(file_path)
         self.media_player.setSource(url)
 
-        # Add container to main layout
-        layout.addWidget(self.subtitle_container)
+        # Add graphics view to main layout
+        layout.addWidget(self.graphics_view)
 
         # Create playback controls
         self._create_playback_controls(layout)
@@ -326,9 +411,9 @@ class VideoPreview(QWidget):
 
         layout = self.layout()
 
-        # Create overlay container for waveform and subtitles
-        self.subtitle_container = OverlayContainer()
-        self.subtitle_container.setSizePolicy(
+        # Create graphics view
+        self.graphics_view = VideoGraphicsView()
+        self.graphics_view.setSizePolicy(
             QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding
         )
 
@@ -343,34 +428,23 @@ class VideoPreview(QWidget):
             # Load and display waveform
             self._load_waveform(file_path)
 
-            # Set waveform as base widget
-            self.subtitle_container.set_base_widget(self.waveform_widget)
+            # Add waveform to scene as proxy widget
+            waveform_proxy = self.graphics_view.scene.addWidget(self.waveform_widget)
+            waveform_proxy.setZValue(0)  # Behind subtitles
         else:
             # Fallback: show placeholder if PyQtGraph is not available
             placeholder = QLabel("Waveform no disponible\n(PyQtGraph no instalado)")
             placeholder.setAlignment(Qt.AlignmentFlag.AlignCenter)
             placeholder.setStyleSheet("color: gray; padding: 20px;")
-            self.subtitle_container.set_base_widget(placeholder)
+            placeholder_proxy = self.graphics_view.scene.addWidget(placeholder)
+            placeholder_proxy.setZValue(0)
 
-        # Create subtitle label (overlay on waveform)
-        self.subtitle_label = QLabel("")
-        self.subtitle_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.subtitle_label.setStyleSheet(
-            "background-color: rgba(0, 0, 0, 0.6); "
-            "color: white; "
-            "font-size: 24px; "
-            "font-weight: bold; "
-            "padding: 15px 20px; "
-            "border-radius: 5px;"
-        )
-        self.subtitle_label.setWordWrap(True)
-        self.subtitle_label.hide()  # Initially hidden
+        # Create subtitle item
+        self.graphics_view.create_subtitle_item()
+        print("[VideoPreview] Audio preview setup: Graphics view created")
 
-        # Set subtitle label as overlay
-        self.subtitle_container.set_overlay_label(self.subtitle_label)
-
-        # Add container to main layout
-        layout.addWidget(self.subtitle_container)
+        # Add graphics view to main layout
+        layout.addWidget(self.graphics_view)
 
         # Create media player for audio playback (without video output)
         self.audio_output = QAudioOutput()
@@ -517,6 +591,17 @@ class VideoPreview(QWidget):
             else self.duration
         )
 
+        # Debug: Log if position is stuck at 0
+        if (
+            current_pos == 0.0
+            and hasattr(self, "_last_position")
+            and self._last_position > 0
+        ):
+            print(
+                f"[VideoPreview] WARNING: Position reset to 0.0 (was {self._last_position:.2f}s)"
+            )
+        self._last_position = current_pos
+
         current_str = self._format_time(current_pos)
         duration_str = self._format_time(duration)
 
@@ -544,6 +629,16 @@ class VideoPreview(QWidget):
         position_seconds = position / 1000.0
         self.position_changed.emit(position_seconds)
 
+        # Debug: Log position changes (only occasionally to avoid spam)
+        if (
+            not hasattr(self, "_last_position_log")
+            or abs(position_seconds - self._last_position_log) >= 0.5
+        ):
+            print(
+                f"[VideoPreview] Position changed: {position_seconds:.2f}s (raw: {position}ms)"
+            )
+            self._last_position_log = position_seconds
+
         # Update subtitle display on position change
         self._update_subtitle_display(position_seconds)
 
@@ -555,8 +650,8 @@ class VideoPreview(QWidget):
         ):
             duration = len(self.waveform_data) / 22050.0  # librosa default sr
             if duration > 0:
-                cursor_pos = (position_seconds / duration) * len(self.waveform_data)
-                # Update cursor position (could add visual cursor here)
+                # Could add visual cursor here
+                pass
 
     def _on_slider_pressed(self):
         """Handle slider press (user starts seeking)."""
@@ -609,24 +704,20 @@ class VideoPreview(QWidget):
 
         layout = self.layout()
 
-        # Remove video widget
-        if self.video_widget:
-            layout.removeWidget(self.video_widget)
-            self.video_widget.setParent(None)
-            self.video_widget = None
+        # Remove video item
+        if self.video_item:
+            self.video_item = None
 
         # Remove waveform widget
         if self.waveform_widget:
-            layout.removeWidget(self.waveform_widget)
             self.waveform_widget.setParent(None)
             self.waveform_widget = None
 
-        # Remove subtitle container
-        if self.subtitle_container:
-            layout.removeWidget(self.subtitle_container)
-            self.subtitle_container.setParent(None)
-            self.subtitle_container = None
-            self.subtitle_label = None
+        # Remove graphics view
+        if self.graphics_view:
+            layout.removeWidget(self.graphics_view)
+            self.graphics_view.setParent(None)
+            self.graphics_view = None
 
         # Remove playback controls
         if self.play_button:
@@ -680,7 +771,11 @@ class VideoPreview(QWidget):
     def play(self):
         """Start playback."""
         if self.media_player:
+            print(
+                f"[VideoPreview] Play called - current position: {self.media_player.position() / 1000.0:.2f}s"
+            )
             self.media_player.play()
+            print(f"[VideoPreview] Playback state: {self.media_player.playbackState()}")
             if self.play_button and self.pause_button:
                 self.play_button.setEnabled(False)
                 self.pause_button.setEnabled(True)
@@ -706,8 +801,8 @@ class VideoPreview(QWidget):
             if self.time_label:
                 self.time_label.setText("00:00 / " + self._format_time(self.duration))
             # Hide subtitles when stopped
-            if self.subtitle_label:
-                self.subtitle_label.hide()
+            if self.graphics_view:
+                self.graphics_view.update_subtitle("")
 
     def _enable_playback_controls(self, enabled: bool):
         """Enable or disable playback controls."""
@@ -735,17 +830,38 @@ class VideoPreview(QWidget):
 
     def update_blocks(self, blocks_model: LyricsModel):
         """Update the lyrics model for subtitle display."""
+        print("\n[VideoPreview] ===== update_blocks called =====")
+        print(
+            f"[VideoPreview] Total blocks: {blocks_model.count() if blocks_model else 0}"
+        )
         self.blocks_model = blocks_model
         # Cache sorted blocks for faster lookup (sorted by start_time)
         if blocks_model:
             positioned_blocks = blocks_model.get_positioned_blocks()
             self._sorted_blocks = sorted(positioned_blocks, key=lambda b: b.start_time)
+            print(
+                f"[VideoPreview] Cached {len(self._sorted_blocks)} positioned blocks:"
+            )
+            for i, block in enumerate(self._sorted_blocks, 1):
+                print(
+                    f"  Block {i} (ID: {block.id}): {block.start_time:.2f}s - {block.end_time:.2f}s"
+                )
+                print(f"    Text: {repr(block.text[:50])}...")
         else:
             self._sorted_blocks = []
+            print("[VideoPreview] No blocks model provided")
+
         # Update subtitle display if media is playing
         if self.media_player:
             current_pos = self.media_player.position() / 1000.0
+            print(f"[VideoPreview] Media player position: {current_pos:.2f}s")
+            print(
+                f"[VideoPreview] Media player state: {self.media_player.playbackState()}"
+            )
             self._update_subtitle_display(current_pos)
+        else:
+            print("[VideoPreview] No media player available")
+        print("[VideoPreview] ====================================\n")
 
     def _update_subtitle_display(self, current_time: float):
         """
@@ -754,30 +870,57 @@ class VideoPreview(QWidget):
         Shows the active block (the one whose time range contains current_time).
         Only one block is shown at a time - the first matching block if there are overlaps.
         """
-        if not self.subtitle_label or not self.subtitle_container:
+        if not self.graphics_view:
             return
 
         # Find the active block using cached sorted blocks for faster lookup
         active_block = None
+
+        # Only log every 0.5 seconds to avoid spam
+        should_log = (
+            not hasattr(self, "_last_log_time")
+            or current_time - self._last_log_time >= 0.5
+        )
+
+        if should_log:
+            print(
+                f"[VideoPreview] Checking {len(self._sorted_blocks)} blocks at time {current_time:.2f}s"
+            )
+            if self._sorted_blocks:
+                ranges = [
+                    (f"{b.start_time:.2f}", f"{b.end_time:.2f}")
+                    for b in self._sorted_blocks
+                ]
+                print(f"[VideoPreview] Block ranges: {ranges}")
+            self._last_log_time = current_time
 
         # Use cached sorted blocks for better performance
         for block in self._sorted_blocks:
             # Check if current time is within the block's time range
             if block.start_time <= current_time <= block.end_time:
                 active_block = block
+                if (
+                    not hasattr(self, "_last_active_block")
+                    or self._last_active_block != block.id
+                ):
+                    print(
+                        f"[VideoPreview] ✓ Found active block #{block.id}: {block.start_time:.2f}s - {block.end_time:.2f}s"
+                    )
+                    print(f"[VideoPreview] Block text: {repr(block.text[:60])}")
+                    self._last_active_block = block.id
                 break  # Show first matching block (handles overlaps by showing earliest)
 
-        # Update subtitle label
+        # Update subtitle in graphics view
         if active_block:
-            # Only update text if it changed to avoid unnecessary repaints
-            if self.subtitle_label.text() != active_block.text:
-                self.subtitle_label.setText(active_block.text)
-            if not self.subtitle_label.isVisible():
-                self.subtitle_label.show()
-                # Update geometry when showing (in case text changed)
-                if self.subtitle_container:
-                    self.subtitle_container.resizeEvent(None)
+            self.graphics_view.update_subtitle(active_block.text)
         else:
             # Hide subtitle when no block is active
-            if self.subtitle_label.isVisible():
-                self.subtitle_label.hide()
+            if (
+                not hasattr(self, "_last_active_block")
+                or self._last_active_block is not None
+            ):
+                print(
+                    f"[VideoPreview] Hiding subtitle (no block at {current_time:.2f}s)"
+                )
+                self._last_active_block = None
+            self.graphics_view.update_subtitle("")
