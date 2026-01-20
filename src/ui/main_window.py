@@ -65,7 +65,7 @@ class MainWindow(QMainWindow):
         # Row 0: Preview (col 0), ControlPanel (col 1), LyricsEditor (col 2)
         self.preview = VideoPreview()
         self.control_panel = ControlPanel(project_manager=self.project_manager)
-        self.lyrics_editor = LyricsEditor()
+        self.lyrics_editor = LyricsEditor(project_manager=self.project_manager)
 
         layout.addWidget(self.preview, 0, 0)
         layout.addWidget(self.control_panel, 0, 1)
