@@ -860,6 +860,9 @@ class ManualSyncDialog(QDialog):
         # Flash the block text to indicate marking
         self._flash_block_text()
 
+        # After 2 seconds, show the "ready to continue" message
+        QTimer.singleShot(2000, lambda: self._update_button_states())
+
         print(f"End marked at {time_str}, rewound to {self._format_time(rewind_time)}")
 
     def _save_and_next(self):
@@ -890,6 +893,7 @@ class ManualSyncDialog(QDialog):
         # Show save confirmation
         saved_index = self.current_block_index + 1
         total = len(self.blocks)
+        action = "actualizado" if was_already_synced else "guardado"
 
         # Move to next block
         self.current_block_index += 1
@@ -898,11 +902,14 @@ class ManualSyncDialog(QDialog):
             # All blocks completed
             self._finish_sync()
         else:
+            # Reset marker state before showing next block
+            self.current_start_time = None
+            self.current_end_time = None
+
             # Show next block
             self._show_current_block()
 
-            # Briefly show progress message
-            action = "actualizado" if was_already_synced else "guardado"
+            # Show progress message after a brief delay to allow _show_current_block to set initial state
             new_synced_count = sum(1 for b in self.blocks if b.is_positioned())
 
             # Custom message based on sync state
@@ -911,9 +918,40 @@ class ManualSyncDialog(QDialog):
             else:
                 status_msg = f"✓ Bloque {saved_index}/{total} {action} - Ahora: Bloque {saved_index + 1}/{total}"
 
+            # Show confirmation message temporarily, then update to appropriate message for next block
             self.status_label.setText(status_msg)
             self.status_label.setStyleSheet(
                 "font-size: 12px; padding: 10px; color: #5f5; font-weight: bold;"
+            )
+
+            # After 2 seconds, update to the appropriate message for the next block
+            QTimer.singleShot(2000, self._update_status_after_save)
+
+    def _update_status_after_save(self):
+        """Update status message after saving a block."""
+        if not self.blocks or self.current_block_index >= len(self.blocks):
+            return
+
+        block = self.blocks[self.current_block_index]
+
+        # If block already has timing, show that message
+        if block.is_positioned():
+            duration = block.end_time - block.start_time
+            self.status_label.setText(
+                f"ℹ️ Este bloque ya tiene timing ({self._format_time(block.start_time)} - "
+                f"{self._format_time(block.end_time)}, {duration:.2f}s) - "
+                "Presiona 'Reiniciar' para re-sincronizar o 'Guardar y Avanzar' para continuar"
+            )
+            self.status_label.setStyleSheet(
+                "font-size: 12px; padding: 10px; color: #fa0; font-weight: bold;"
+            )
+        else:
+            # Block doesn't have timing, show initial message
+            self.status_label.setText(
+                "Presiona ESPACIO para marcar el inicio cuando escuches la voz"
+            )
+            self.status_label.setStyleSheet(
+                "font-size: 12px; padding: 10px; color: #888;"
             )
 
     def _go_back(self):
