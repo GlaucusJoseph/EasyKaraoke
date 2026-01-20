@@ -7,8 +7,11 @@ from PyQt6.QtCore import Qt, QTimer, QUrl, pyqtSignal
 from PyQt6.QtMultimedia import QAudioOutput, QMediaPlayer
 from PyQt6.QtMultimediaWidgets import QVideoWidget
 from PyQt6.QtWidgets import (
+    QHBoxLayout,
     QLabel,
+    QPushButton,
     QSizePolicy,
+    QSlider,
     QVBoxLayout,
     QWidget,
 )
@@ -70,6 +73,13 @@ class VideoPreview(QWidget):
 
         # Time indicator label
         self.time_label: Optional[QLabel] = None
+
+        # Playback controls
+        self.play_button: Optional[QPushButton] = None
+        self.pause_button: Optional[QPushButton] = None
+        self.stop_button: Optional[QPushButton] = None
+        self.position_slider: Optional[QSlider] = None
+        self._is_seeking = False  # Flag to prevent feedback loop during seek
 
         # Timer for updating time indicator
         self.time_timer = QTimer()
@@ -190,9 +200,8 @@ class VideoPreview(QWidget):
         # Add video widget to layout
         layout.addWidget(self.video_widget)
 
-        # Create time indicator
-        self._create_time_indicator()
-        layout.addWidget(self.time_label)
+        # Create playback controls
+        self._create_playback_controls(layout)
 
         # Emit duration if available
         if self.duration > 0:
@@ -238,9 +247,8 @@ class VideoPreview(QWidget):
         url = QUrl.fromLocalFile(file_path)
         self.media_player.setSource(url)
 
-        # Create time indicator
-        self._create_time_indicator()
-        layout.addWidget(self.time_label)
+        # Create playback controls
+        self._create_playback_controls(layout)
 
         # Emit duration if available
         if self.duration > 0:
@@ -277,14 +285,53 @@ class VideoPreview(QWidget):
             error_text = pg.TextItem("Error al cargar waveform", color="r")
             self.waveform_widget.addItem(error_text)
 
-    def _create_time_indicator(self):
-        """Create time indicator label."""
+    def _create_playback_controls(self, parent_layout: QVBoxLayout):
+        """Create playback control widgets."""
+        # Playback buttons
+        buttons_layout = QHBoxLayout()
+        buttons_layout.setContentsMargins(5, 5, 5, 5)
+
+        self.play_button = QPushButton("▶ Play")
+        self.play_button.clicked.connect(self.play)
+        self.play_button.setEnabled(False)
+        buttons_layout.addWidget(self.play_button)
+
+        self.pause_button = QPushButton("⏸ Pause")
+        self.pause_button.clicked.connect(self.pause)
+        self.pause_button.setEnabled(False)
+        buttons_layout.addWidget(self.pause_button)
+
+        self.stop_button = QPushButton("⏹ Stop")
+        self.stop_button.clicked.connect(self.stop)
+        self.stop_button.setEnabled(False)
+        buttons_layout.addWidget(self.stop_button)
+
+        parent_layout.addLayout(buttons_layout)
+
+        # Position slider (seek)
+        self.position_slider = QSlider(Qt.Orientation.Horizontal)
+        self.position_slider.setMinimum(0)
+        self.position_slider.setMaximum(1000)  # Will be updated based on duration
+        self.position_slider.setValue(0)
+        self.position_slider.setEnabled(False)
+        self.position_slider.sliderPressed.connect(self._on_slider_pressed)
+        self.position_slider.sliderReleased.connect(self._on_slider_released)
+        self.position_slider.valueChanged.connect(self._on_slider_value_changed)
+        parent_layout.addWidget(self.position_slider)
+
+        # Time label
         self.time_label = QLabel("00:00 / 00:00")
         self.time_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.time_label.setStyleSheet(
             "background-color: rgba(0, 0, 0, 0.7); "
             "color: white; padding: 5px; font-weight: bold;"
         )
+        parent_layout.addWidget(self.time_label)
+
+        # Enable controls if we have a file
+        if self.current_file_path:
+            self._enable_playback_controls(True)
+
         self.time_timer.start()
 
     def _update_time_indicator(self):
@@ -303,6 +350,12 @@ class VideoPreview(QWidget):
         duration_str = self._format_time(duration)
 
         self.time_label.setText(f"{current_str} / {duration_str}")
+
+        # Update slider position (if not seeking)
+        if not self._is_seeking and self.position_slider and duration > 0:
+            position_ratio = current_pos / duration
+            slider_value = int(position_ratio * 1000)
+            self.position_slider.setValue(slider_value)
 
     def _format_time(self, seconds: float) -> str:
         """Format time in seconds to MM:SS format."""
@@ -328,12 +381,39 @@ class VideoPreview(QWidget):
                 cursor_pos = (position_seconds / duration) * len(self.waveform_data)
                 # Update cursor position (could add visual cursor here)
 
+    def _on_slider_pressed(self):
+        """Handle slider press (user starts seeking)."""
+        self._is_seeking = True
+
+    def _on_slider_released(self):
+        """Handle slider release (user finishes seeking)."""
+        if self._is_seeking and self.media_player:
+            # Calculate position in seconds
+            position_ratio = self.position_slider.value() / 1000.0
+            position_seconds = position_ratio * self.duration
+            # Seek to position
+            self.set_position(position_seconds)
+        self._is_seeking = False
+
+    def _on_slider_value_changed(self, value: int):
+        """Handle slider value change during drag."""
+        if self._is_seeking and self.time_label:
+            # Update time display while dragging
+            position_ratio = value / 1000.0
+            position_seconds = position_ratio * self.duration
+            current_str = self._format_time(position_seconds)
+            duration_str = self._format_time(self.duration)
+            self.time_label.setText(f"{current_str} / {duration_str}")
+
     def _on_duration_changed(self, duration: int):
         """Handle media player duration changes."""
         duration_seconds = duration / 1000.0
         if duration_seconds > 0:
             self.duration = duration_seconds
             self.duration_changed.emit(duration_seconds)
+            # Enable controls if we have a valid file
+            if self.current_file_path:
+                self._enable_playback_controls(True)
 
     def _on_media_error(self, error, error_string):
         """Handle media player errors."""
@@ -356,10 +436,13 @@ class VideoPreview(QWidget):
             self.waveform_widget.setParent(None)
             self.waveform_widget = None
 
-        # Remove time label
-        if self.time_label:
-            layout.removeWidget(self.time_label)
-            self.time_label.setParent(None)
+        # Remove playback controls
+        if self.play_button:
+            layout.removeWidget(self.play_button.parent())
+            self.play_button = None
+            self.pause_button = None
+            self.stop_button = None
+            self.position_slider = None
             self.time_label = None
 
         # Remove placeholder
@@ -400,21 +483,49 @@ class VideoPreview(QWidget):
         if not has_project:
             self._show_placeholder("Abre un proyecto para comenzar")
             self.current_file_path = None
+            self._enable_playback_controls(False)
 
     def play(self):
         """Start playback."""
         if self.media_player:
             self.media_player.play()
+            if self.play_button and self.pause_button:
+                self.play_button.setEnabled(False)
+                self.pause_button.setEnabled(True)
 
     def pause(self):
         """Pause playback."""
         if self.media_player:
             self.media_player.pause()
+            if self.play_button and self.pause_button:
+                self.play_button.setEnabled(True)
+                self.pause_button.setEnabled(False)
 
     def stop(self):
         """Stop playback."""
         if self.media_player:
             self.media_player.stop()
+            if self.play_button and self.pause_button:
+                self.play_button.setEnabled(True)
+                self.pause_button.setEnabled(False)
+            # Reset position
+            if self.position_slider:
+                self.position_slider.setValue(0)
+            if self.time_label:
+                self.time_label.setText("00:00 / " + self._format_time(self.duration))
+
+    def _enable_playback_controls(self, enabled: bool):
+        """Enable or disable playback controls."""
+        if self.play_button:
+            self.play_button.setEnabled(enabled and self.current_file_path is not None)
+        if self.pause_button:
+            self.pause_button.setEnabled(False)
+        if self.stop_button:
+            self.stop_button.setEnabled(enabled and self.current_file_path is not None)
+        if self.position_slider:
+            self.position_slider.setEnabled(
+                enabled and self.current_file_path is not None
+            )
 
     def set_position(self, position: float):
         """Set playback position in seconds."""
