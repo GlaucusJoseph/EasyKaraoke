@@ -23,7 +23,9 @@ class LyricsEditor(QWidget):
         super().__init__(parent)
         self.project_manager = project_manager
         self._is_loading = False  # Flag to prevent feedback loop during loading
-        self._previous_blocks_model: Optional[LyricsModel] = None  # For preserving timings
+        self._previous_blocks_model: Optional[LyricsModel] = (
+            None  # For preserving timings
+        )
         self._setup_ui()
         self._connect_signals()
 

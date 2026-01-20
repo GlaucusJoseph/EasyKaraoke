@@ -1142,56 +1142,104 @@ Estos métodos:
 
 ---
 
-### Fase 6: Sincronización Automática y Botón Auto-Sync
+### Fase 6: Sincronización Manual Guiada
 
-**Objetivo**: Implementar sincronización automática de bloques con el audio usando detección de voz.
+**Objetivo**: Implementar un sistema de sincronización manual guiada donde el usuario marca el inicio y fin de cada bloque mientras escucha el audio.
 
-**Enfoque Recomendado**: Usar **Librosa** para detectar actividad vocal y onsets (inicios de sonidos), en lugar de STT tradicional. Esto es ideal porque:
-- ✅ No requiere modelos de idioma
-- ✅ Funciona con cualquier idioma o mezcla de idiomas
-- ✅ Detecta voz sobre música
-- ✅ Identifica cuándo empiezan los sonidos (onsets)
-- ✅ No necesita transcripción precisa, solo sincronización de sonidos con letras
+**Por qué esta fase antes que la automática**: La sincronización manual es la funcionalidad principal y más confiable. La automática (Fase 9) es una mejora/optimización opcional.
 
 **Pasos a seguir**:
 
-1. **Implementar detección de actividad vocal (VAD) con Librosa**
-   - Crea módulo `src/core/audio_analyzer.py`
-   - Usa `librosa.effects.preemphasis()` y análisis espectral
-   - Detecta segmentos donde hay voz (filtra música de fondo)
-   - Usa análisis de energía en frecuencias vocales (300-3400 Hz)
-   - Guarda timestamps de segmentos con voz
+1. **Agregar botón "Configuración Manual" en ControlPanel**
+   - Botón visible solo cuando hay proyecto, audio y bloques parseados
+   - Al presionar, muestra un diálogo explicativo antes de comenzar
+   - El diálogo explica el proceso: "Vas a marcar el inicio y fin de cada bloque de texto presionando ESPACIO mientras escuchas el audio"
 
-2. **Implementar detección de onsets (inicios de sonidos)**
-   - Usa `librosa.onset.onset_detect()` para detectar cuándo empiezan los sonidos
-   - Esto identifica los momentos donde empiezan palabras/sílabas
-   - Ajusta sensibilidad según el tipo de audio
-   - Retorna lista de timestamps de onsets
+2. **Crear ventana de sincronización manual** (`src/ui/dialogs/manual_sync_dialog.py`)
+   - Ventana modal o widget embebido en la ventana principal
+   - Componentes principales:
+     - **Reproductor de audio** con controles de play/pausa
+     - **Visualización de waveform** del audio completo
+     - **Bloque de texto actual** mostrado de forma destacada
+     - **Indicador de progreso**: "Bloque 1 de 10"
+     - **Marcadores visuales** en el waveform para inicio y fin
 
-3. **Alinear bloques con onsets detectados**
-   - Algoritmo de alineación: distribuye bloques en el tiempo según onsets
-   - Divide duración total entre número de bloques
-   - Ajusta posiciones basándose en densidad de onsets en cada región
-   - Maneja casos donde hay más/menos onsets que bloques (interpolación)
+3. **Implementar controles de reproducción**
+   - **Botón "Iniciar" (o Play)**: Inicia reproducción del audio
+   - **Botón "Pausa"**: Pausa la reproducción
+   - **Botón "Regresar"**: Deshace la última acción
+     - Si ya marcó inicio y fin → Elimina el fin
+     - Si solo marcó inicio → Elimina el inicio
+     - Si no hay marcas → Retrocede al bloque anterior
+   - **Botón "Reiniciar"**: Reinicia el proceso desde el bloque actual (limpia marcas)
+   - **Control de velocidad**:
+     - Botón "Más lento" (0.75x, 0.5x, 0.25x)
+     - Botón "Más rápido" (1.25x, 1.5x, 2.0x)
+     - Display que muestra velocidad actual
 
-4. **Conectar botón Auto-Sync en ControlPanel**
-   - Botón "Auto-Sync" ejecuta la sincronización automática
-   - Muestra diálogo de progreso durante el proceso
-   - Actualiza TimelineWidget con los timings calculados
-   - Los bloques se reposicionan automáticamente en la timeline
+4. **Implementar marcado de timings**
+   - **Tecla ESPACIO** o **Botón "Marcar Inicio"**:
+     - Marca el tiempo actual como `start_time` del bloque
+     - Muestra indicador visual en el waveform (línea verde)
+     - Habilita el botón "Marcar Final"
+   - **Botón "Marcar Final"** (habilitado solo después de marcar inicio):
+     - Marca el tiempo actual como `end_time` del bloque
+     - Muestra indicador visual en el waveform (línea roja)
+     - Habilita el botón "Guardar y Avanzar"
+   - **Feedback visual**: Área sombreada entre inicio y fin
 
-5. **Permitir ajuste manual después**
-   - Los timings automáticos son una base
-   - El usuario puede ajustar manualmente arrastrando bloques (Fase 5)
+5. **Implementar avance al siguiente bloque**
+   - **Tecla ENTER** o **Botón "Guardar y Avanzar"**:
+     - Solo habilitado cuando inicio y fin están marcados
+     - Guarda los timings en el bloque actual
+     - Avanza al siguiente bloque
+     - Reinicia el estado de marcadores
+     - Muestra mensaje en la parte inferior: "Presiona ENTER para continuar" (cuando esté listo)
+   - Si es el último bloque, muestra diálogo de finalización
 
-**Alternativa con Vosk (si necesitas más precisión palabra por palabra)**:
-- Si la detección con Librosa no es suficientemente precisa, puedes usar Vosk como alternativa
-- Vosk requiere modelos de idioma, pero puede dar timings más precisos por palabra
-- Útil solo si necesitas alineación muy precisa y tienes modelos de idioma disponibles
+6. **Visualización y feedback**
+   - **Waveform interactivo**:
+     - Muestra forma de onda del audio completo
+     - Indicador de posición actual (línea vertical que se mueve)
+     - Bloques ya configurados mostrados como rectángulos de colores
+     - Bloque actual resaltado
+   - **Texto del bloque actual**:
+     - Mostrado en grande y centrado
+     - Resaltado para fácil lectura
+   - **Indicadores visuales**:
+     - Inicio marcado: Línea verde vertical
+     - Fin marcado: Línea roja vertical
+     - Área entre inicio y fin: Sombreado semi-transparente
 
-**Checkpoint**: ✅ Botón Auto-Sync genera timings automáticos y actualiza la timeline.
+7. **Manejo de casos especiales**
+   - Validación: `end_time` debe ser mayor que `start_time` (mínimo 0.1s de diferencia)
+   - Si el usuario marca mal, puede usar "Regresar" para corregir
+   - Opción para saltar bloques (botón "Saltar" que deja el bloque sin timing)
+   - Al cerrar la ventana, pregunta si quiere guardar el progreso parcial
 
-**Nota**: Si esta fase es muy compleja o no funciona bien, puedes saltarla y trabajar solo con ajuste manual.
+8. **Integración con el proyecto**
+   - Los timings se guardan automáticamente en el modelo de bloques
+   - Al finalizar, actualiza TimelineWidget con los nuevos timings
+   - Los bloques se guardan en `project_data["blocks"]` (persistencia)
+
+**Flujo de trabajo del usuario**:
+
+```
+1. Usuario hace clic en "Configuración Manual"
+2. Ve diálogo explicativo → OK
+3. Ventana de sincronización se abre
+4. Ve el primer bloque de texto
+5. Presiona "Iniciar" para reproducir audio
+6. Escucha y cuando empieza la voz → presiona ESPACIO (marca inicio)
+7. Escucha y cuando termina la voz → presiona ESPACIO de nuevo (marca fin)
+8. Ve mensaje "Presiona ENTER para continuar"
+9. Presiona ENTER → Avanza al siguiente bloque
+10. Repite pasos 6-9 para todos los bloques
+11. Al terminar, ve diálogo de confirmación
+12. Cierra ventana → TimelineWidget muestra bloques sincronizados
+```
+
+**Checkpoint**: ✅ Puedes sincronizar manualmente todos los bloques con el audio usando el sistema guiado.
 
 ---
 
@@ -1267,6 +1315,64 @@ Estos métodos:
    - Persisten al guardar/cargar proyecto
 
 **Checkpoint**: ✅ Puedes aplicar estilos a grupos de bloques y gestionar grupos.
+
+---
+
+### Fase 9: Sincronización Automática con Detección de Voz (Opcional)
+
+**Objetivo**: Implementar sincronización automática de bloques con el audio usando detección de voz como mejora/optimización.
+
+**Nota**: Esta fase es **opcional** y puede implementarse más adelante. La sincronización manual (Fase 6) es suficiente para la funcionalidad básica de la aplicación.
+
+**Enfoque Recomendado**: Usar **Librosa** para detectar actividad vocal y onsets (inicios de sonidos), en lugar de STT tradicional. Esto es ideal porque:
+- ✅ No requiere modelos de idioma
+- ✅ Funciona con cualquier idioma o mezcla de idiomas
+- ✅ Detecta voz sobre música
+- ✅ Identifica cuándo empiezan los sonidos (onsets)
+- ✅ No necesita transcripción precisa, solo sincronización de sonidos con letras
+
+**Pasos a seguir**:
+
+1. **Implementar detección de actividad vocal (VAD) con Librosa**
+   - Crea módulo `src/core/audio_analyzer.py`
+   - Usa `librosa.effects.preemphasis()` y análisis espectral
+   - Detecta segmentos donde hay voz (filtra música de fondo)
+   - Usa análisis de energía en frecuencias vocales (300-3400 Hz)
+   - Guarda timestamps de segmentos con voz
+
+2. **Implementar detección de onsets (inicios de sonidos)**
+   - Usa `librosa.onset.onset_detect()` para detectar cuándo empiezan los sonidos
+   - Esto identifica los momentos donde empiezan palabras/sílabas
+   - Ajusta sensibilidad según el tipo de audio
+   - Retorna lista de timestamps de onsets
+
+3. **Alinear bloques con onsets detectados**
+   - Algoritmo de alineación: distribuye bloques en el tiempo según onsets
+   - Divide duración total entre número de bloques
+   - Ajusta posiciones basándose en densidad de onsets en cada región
+   - Maneja casos donde hay más/menos onsets que bloques (interpolación)
+
+4. **Conectar botón Auto-Sync en ControlPanel**
+   - Botón "Auto-Sync" ejecuta la sincronización automática
+   - Muestra diálogo de progreso durante el proceso
+   - Actualiza TimelineWidget con los timings calculados
+   - Los bloques se reposicionan automáticamente en la timeline
+
+5. **Permitir ajuste manual después**
+   - Los timings automáticos son una base inicial
+   - El usuario puede ajustar manualmente arrastrando bloques (Fase 5)
+   - O usar sincronización manual guiada (Fase 6) para refinar
+
+**Alternativa con Vosk (si necesitas más precisión palabra por palabra)**:
+- Si la detección con Librosa no es suficientemente precisa, puedes usar Vosk como alternativa
+- Vosk requiere modelos de idioma, pero puede dar timings más precisos por palabra
+- Útil solo si necesitas alineación muy precisa y tienes modelos de idioma disponibles
+
+**Checkpoint**: ✅ Botón Auto-Sync genera timings automáticos y actualiza la timeline.
+
+**Nota**: Si esta fase es muy compleja o no funciona bien, puedes omitirla. Las fases 5 y 6 son suficientes para sincronización completa.
+
+---
 
 2. **Posicionamiento**
    - Opciones predefinidas: centro, arriba, abajo
@@ -1393,7 +1499,7 @@ QTextEdit {
 
 ---
 
-### Fase 9: Generación de Video con Estilos Aplicados
+### Fase 10: Generación de Video con Estilos Aplicados
 
 **Objetivo**: Generar el video karaoke final aplicando todos los estilos y sincronizaciones configuradas.
 
@@ -1436,7 +1542,7 @@ QTextEdit {
 
 ---
 
-### Fase 10: Reproducción en Múltiples Velocidades y Preview
+### Fase 11: Reproducción en Múltiples Velocidades y Preview
 
 **Objetivo**: Agregar controles de velocidad y preview del video generado.
 
@@ -1468,7 +1574,7 @@ QTextEdit {
 
 ---
 
-### Fase 11: Mejoras de Proyectos y Atajos de Teclado
+### Fase 12: Mejoras de Proyectos y Atajos de Teclado
 
 **Objetivo**: Mejorar la gestión de proyectos y agregar atajos de teclado.
 
@@ -1574,7 +1680,7 @@ PyQt6 incluye soporte nativo para internacionalización usando **Qt Linguist**:
 - `.ts` files: Archivos de traducción (XML)
 - `.qm` files: Archivos compilados (binarios, más eficientes)
 
-### Fase 12: Optimización y Pulido Final
+### Fase 13: Optimización y Pulido Final
 
 **Objetivo**: Optimizar rendimiento y pulir detalles finales.
 
@@ -1607,9 +1713,9 @@ PyQt6 incluye soporte nativo para internacionalización usando **Qt Linguist**:
 
 ---
 
-### Fase 13: Implementar Multiidioma
+### Fase 14: Implementar Multiidioma
 
-**Cuándo implementarlo**: Después de Fase 11, cuando la UI esté estable.
+**Cuándo implementarlo**: Después de Fase 12, cuando la UI esté estable.
 
 **Pasos a seguir**:
 
@@ -1742,7 +1848,7 @@ lrelease resources/translations/easykaraoke_es.ts -qm resources/translations/eas
 - ✅ Ejecutables más pequeños
 - ⚠️ Requiere compilador C++
 
-### Fase 13: Empaquetado
+### Fase 15: Empaquetado
 
 **Cuándo implementarlo**: Después de completar todas las fases funcionales.
 
