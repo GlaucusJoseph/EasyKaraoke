@@ -80,7 +80,7 @@ class MainWindow(QMainWindow):
         layout.addWidget(self.lyrics_editor, 0, 2)
 
         # Row 1: TimelineWidget (col 0-1, span 2), StylePanel (col 2)
-        self.timeline_widget = TimelineWidget()
+        self.timeline_widget = TimelineWidget(project_manager=self.project_manager)
         self.style_panel = StylePanel()
 
         layout.addWidget(self.timeline_widget, 1, 0, 1, 2)  # span 2 columns

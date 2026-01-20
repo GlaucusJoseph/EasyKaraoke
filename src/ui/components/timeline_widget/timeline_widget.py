@@ -5,8 +5,9 @@ from typing import Optional
 
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QBrush, QColor, QFont, QPainter, QPen
-from PyQt6.QtWidgets import QVBoxLayout, QWidget
+from PyQt6.QtWidgets import QScrollBar, QVBoxLayout, QWidget
 
+from src.core.project_manager import ProjectManager
 from src.models import LyricBlock, LyricsModel
 
 # Try to import librosa for waveform loading
@@ -30,9 +31,10 @@ class TimelineWidget(QWidget):
         int, float, float
     )  # Emits block_id, start_time, end_time
 
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, project_manager: Optional[ProjectManager] = None):
         """Initialize the timeline widget."""
         super().__init__(parent)
+        self.project_manager = project_manager
         self._blocks_model: Optional[LyricsModel] = None
         self._duration: float = 0.0  # Duration in seconds
         self._current_position: float = 0.0  # Current playback position in seconds
@@ -62,6 +64,13 @@ class TimelineWidget(QWidget):
         self._snap_to_markers = True  # Enable snap to time markers
         self._snap_interval = 0.5  # Snap interval in seconds (0.5s or 1s)
 
+        # Zoom and scroll state
+        self._zoom_factor: float = 1.0  # 1.0 = entire duration visible
+        self._min_zoom: float = 1.0
+        self._max_zoom: float = 10.0  # Up to 10x zoom
+        self._view_start: float = 0.0  # Start time (in seconds) of visible window
+        self._updating_scrollbar: bool = False  # Flag to prevent feedback loops
+
         self._setup_ui()
 
     def _setup_ui(self):
@@ -69,6 +78,15 @@ class TimelineWidget(QWidget):
         layout = QVBoxLayout()
         layout.setContentsMargins(0, 0, 0, 0)
         self.setLayout(layout)
+
+        # Create horizontal scrollbar (will be drawn manually, not in layout)
+        self._scrollbar = QScrollBar(Qt.Orientation.Horizontal, self)
+        self._scrollbar.setMinimum(0)
+        self._scrollbar.setMaximum(1000)  # Will be updated based on zoom
+        self._scrollbar.setValue(0)
+        self._scrollbar.setPageStep(100)  # 10% of range per page
+        self._scrollbar.valueChanged.connect(self._on_scrollbar_changed)
+        # Scrollbar will be positioned and shown in _update_scrollbar()
 
         # Set minimum height for timeline (will adjust based on blocks)
         self._update_minimum_height()
@@ -89,6 +107,132 @@ class TimelineWidget(QWidget):
         margin = (width - timeline_width) // 2  # Equal margins on both sides
         timeline_x = margin
         return timeline_x, timeline_width
+
+    def _get_view_params(self, timeline_width: int) -> tuple[float, float, float]:
+        """
+        Calculate visible window and current scale factor.
+
+        Returns:
+            Tuple of (view_start, visible_duration, pixels_per_second)
+        """
+        if self._duration <= 0 or timeline_width <= 0:
+            return 0.0, 1.0, 1.0
+
+        # Visible duration based on zoom
+        visible_duration = max(self._duration / self._zoom_factor, 0.001)
+        visible_duration = min(visible_duration, self._duration)
+
+        # Ensure view_start is within valid bounds
+        max_view_start = max(0.0, self._duration - visible_duration)
+        self._view_start = max(0.0, min(self._view_start, max_view_start))
+
+        pixels_per_second = timeline_width / visible_duration
+        return self._view_start, visible_duration, pixels_per_second
+
+    def _update_scrollbar(self):
+        """Update scrollbar position, size, and range based on current zoom and view."""
+        # Position scrollbar at the bottom, aligned with timeline area
+        scrollbar_height = 20  # Height of scrollbar
+        scrollbar_y = self.height() - scrollbar_height
+        timeline_x, timeline_width = self._get_timeline_area()
+
+        # Set scrollbar geometry to match timeline area (90% width with margins)
+        self._scrollbar.setGeometry(
+            timeline_x, scrollbar_y, timeline_width, scrollbar_height
+        )
+        self._scrollbar.show()  # Always visible
+
+        if self._duration <= 0:
+            self._scrollbar.setEnabled(False)
+            return
+
+        # Calculate visible duration
+        _, visible_duration, _ = self._get_view_params(timeline_width)
+
+        # Enable scrollbar only if zoomed in (visible duration < total duration)
+        if self._zoom_factor <= 1.0 or visible_duration >= self._duration:
+            self._scrollbar.setEnabled(False)
+            return
+
+        self._scrollbar.setEnabled(True)
+
+        # Set scrollbar range: use a fixed range (0-10000) for smooth scrolling
+        # Map view_start to scrollbar value
+        max_view_start = max(0.0, self._duration - visible_duration)
+        scrollbar_max = 10000
+
+        if max_view_start > 0:
+            # Map view_start (0 to max_view_start) to scrollbar (0 to scrollbar_max)
+            scrollbar_value = int((self._view_start / max_view_start) * scrollbar_max)
+            scrollbar_value = max(0, min(scrollbar_value, scrollbar_max))
+        else:
+            scrollbar_value = 0
+
+        # Update scrollbar without triggering valueChanged signal
+        self._updating_scrollbar = True
+        self._scrollbar.setMaximum(scrollbar_max)
+        self._scrollbar.setValue(scrollbar_value)
+        # Set page step proportional to visible duration
+        page_step = int((visible_duration / self._duration) * scrollbar_max)
+        self._scrollbar.setPageStep(max(1, page_step))
+        self._updating_scrollbar = False
+
+    def _on_scrollbar_changed(self, value: int):
+        """Handle scrollbar value change to update view_start."""
+        if self._updating_scrollbar or self._duration <= 0:
+            return
+
+        timeline_x, timeline_width = self._get_timeline_area()
+        _, visible_duration, _ = self._get_view_params(timeline_width)
+
+        max_view_start = max(0.0, self._duration - visible_duration)
+        if max_view_start <= 0:
+            self._view_start = 0.0
+        else:
+            # Map scrollbar value (0 to max) to view_start (0 to max_view_start)
+            scrollbar_max = self._scrollbar.maximum()
+            if scrollbar_max > 0:
+                self._view_start = (value / scrollbar_max) * max_view_start
+            else:
+                self._view_start = 0.0
+
+        self.update()
+
+    def _time_to_x(self, time_sec: float, timeline_x: int, timeline_width: int) -> int:
+        """
+        Convert time in seconds to X pixel position considering zoom and scroll.
+
+        Args:
+            time_sec: Time in seconds
+            timeline_x: X position of timeline start
+            timeline_width: Width of timeline area
+
+        Returns:
+            X pixel position
+        """
+        view_start, visible_duration, pixels_per_second = self._get_view_params(
+            timeline_width
+        )
+        clamped_time = max(0.0, min(time_sec, self._duration))
+        return int(timeline_x + (clamped_time - view_start) * pixels_per_second)
+
+    def _x_to_time(self, x_pos: float, timeline_x: int, timeline_width: int) -> float:
+        """
+        Convert X pixel position to time in seconds considering zoom and scroll.
+
+        Args:
+            x_pos: X pixel position
+            timeline_x: X position of timeline start
+            timeline_width: Width of timeline area
+
+        Returns:
+            Time in seconds
+        """
+        view_start, visible_duration, pixels_per_second = self._get_view_params(
+            timeline_width
+        )
+        relative_x = max(0.0, min(x_pos - timeline_x, timeline_width))
+        return view_start + relative_x / pixels_per_second
 
     def paintEvent(self, event):
         """Paint the timeline widget."""
@@ -125,8 +269,9 @@ class TimelineWidget(QWidget):
         # Darken background for elapsed time region (behind the current time line)
         # Only darken within the timeline area, not the margins
         if self._duration > 0 and timeline_width > 0:
-            pixels_per_second = timeline_width / self._duration
-            elapsed_x = timeline_x + int(self._current_position * pixels_per_second)
+            elapsed_x = self._time_to_x(
+                self._current_position, timeline_x, timeline_width
+            )
             elapsed_x = max(timeline_x, min(elapsed_x, timeline_x + timeline_width))
             past_rect_color = QColor(0, 0, 0, 100)  # Semi-transparent dark overlay
             # Only darken the timeline area, not the margins
@@ -155,6 +300,14 @@ class TimelineWidget(QWidget):
             blocks_start_y = timeline_y + timeline_height + self._block_spacing
             self._draw_blocks(painter, timeline_x, blocks_start_y, timeline_width)
 
+        # Update scrollbar after painting
+        self._update_scrollbar()
+
+    def resizeEvent(self, event):
+        """Handle widget resize to update scrollbar position."""
+        super().resizeEvent(event)
+        self._update_scrollbar()
+
     def _draw_time_markers(
         self,
         painter: QPainter,
@@ -168,8 +321,8 @@ class TimelineWidget(QWidget):
         if self._duration <= 0:
             return
 
-        # Calculate how many markers we can fit
-        pixels_per_second = width / self._duration
+        # Get view parameters for zoom/scroll
+        view_start, visible_duration, pixels_per_second = self._get_view_params(width)
         seconds_per_marker = self._time_marker_spacing / pixels_per_second
 
         # Round to nice intervals (30s, 1min, 2min, 5min, etc.)
@@ -193,9 +346,14 @@ class TimelineWidget(QWidget):
         # Use widget center for axis alignment
         axis_y = widget_height // 2
 
-        time = 0.0
-        while time <= self._duration:
-            x_pos = x + int(time * pixels_per_second)
+        # Draw markers only for visible time range
+        start_time = max(0.0, view_start)
+        end_time = min(self._duration, view_start + visible_duration)
+
+        last_drawn_time = None
+        time = start_time
+        while time <= end_time:
+            x_pos = self._time_to_x(time, x, width)
 
             # Draw vertical line
             marker_height = (
@@ -223,27 +381,28 @@ class TimelineWidget(QWidget):
                     text_x = x + width - text_rect.width()
                 painter.drawText(text_x, text_y, time_str)
 
+            last_drawn_time = time
             time += interval
 
-        # Ensure final time marker and label at the end of the timeline
-        end_time = self._duration
-        end_x = x + int(end_time * pixels_per_second)
-        if end_x > x + width:
-            end_x = x + width
+        # Ensure final time marker and label at the end of the timeline (if visible)
+        final_time = self._duration
+        if view_start <= final_time <= view_start + visible_duration:
+            end_x = self._time_to_x(final_time, x, width)
+            if end_x > x + width:
+                end_x = x + width
 
-        # Only draw if the last loop marker was not already at the exact end time
-        last_time = max(0.0, time - interval)
-        if abs(end_time - last_time) > 1e-3:
-            marker_height = 10 if int(end_time) % 60 == 0 else 5
-            painter.drawLine(
-                end_x,
-                axis_y - marker_height // 2,
-                end_x,
-                axis_y + marker_height // 2,
-            )
+            # Only draw if the last loop marker was not already at the exact end time
+            if last_drawn_time is None or abs(final_time - last_drawn_time) > 1e-3:
+                marker_height = 10 if int(final_time) % 60 == 0 else 5
+                painter.drawLine(
+                    end_x,
+                    axis_y - marker_height // 2,
+                    end_x,
+                    axis_y + marker_height // 2,
+                )
 
-            # Draw label for final time (always useful)
-            time_str = self._format_time(end_time)
+                # Draw label for final time (always useful)
+                time_str = self._format_time(final_time)
             text_rect = painter.fontMetrics().boundingRect(time_str)
             text_y = axis_y + marker_height // 2 + text_rect.height() + 5
             text_y = min(text_y, widget_height - 5)
@@ -259,37 +418,72 @@ class TimelineWidget(QWidget):
         if not self._waveform_data or self._duration <= 0:
             return
 
-        pixels_per_second = width / self._duration
+        view_start, visible_duration, pixels_per_second = self._get_view_params(width)
         axis_y = height // 2
 
         # Calculate how many samples to show (downsample if needed)
         num_samples = len(self._waveform_data)
-        max_samples = int(width)  # One sample per pixel max
-        step = max(1, num_samples // max_samples)
+
+        # Calculate step based ONLY on zoom factor and width, NOT on scroll position
+        # This ensures consistent waveform appearance regardless of scroll position
+        # The step should be the same for a given zoom level
+        # Formula: step = num_samples / (width * zoom_factor)
+        # This ensures that for a given zoom level, we always show the same
+        # level of detail regardless of where we're scrolled to
+        if width > 0 and self._zoom_factor > 0:
+            step = max(1, int(num_samples / (width * self._zoom_factor)))
+        else:
+            step = 1
 
         # Draw waveform as vertical bars (waveform visualization)
         waveform_color = QColor(100, 150, 200, 120)  # Semi-transparent blue
         painter.setPen(QPen(waveform_color, 1))
 
-        # Calculate max amplitude for normalization
-        max_amplitude = (
-            max(abs(sample) for sample in self._waveform_data)
-            if self._waveform_data
-            else 1.0
-        )
-        if max_amplitude == 0:
-            max_amplitude = 1.0
+        # Calculate max amplitude for normalization (use entire waveform, not just visible)
+        # This ensures consistent scaling regardless of zoom/scroll
+        # Cache this if it doesn't change (it shouldn't unless waveform data changes)
+        if (
+            not hasattr(self, "_waveform_max_amplitude")
+            or self._waveform_max_amplitude is None
+        ):
+            self._waveform_max_amplitude = (
+                max(abs(sample) for sample in self._waveform_data)
+                if self._waveform_data
+                else 1.0
+            )
+            if self._waveform_max_amplitude == 0:
+                self._waveform_max_amplitude = 1.0
 
-        # Draw waveform bars
-        for i in range(0, num_samples, step):
+        max_amplitude = self._waveform_max_amplitude
+
+        # Draw waveform bars only for visible time range
+        start_sample = int((view_start / self._duration) * num_samples)
+        end_sample = int(
+            ((view_start + visible_duration) / self._duration) * num_samples
+        )
+        start_sample = max(0, min(start_sample, num_samples))
+        end_sample = max(0, min(end_sample, num_samples))
+
+        # Draw waveform with consistent positioning
+        # Use a fixed step that only depends on zoom, not scroll position
+        # IMPORTANT: Align start_sample to step boundary to ensure we always
+        # sample the same positions regardless of scroll position
+        # This prevents the waveform from "shifting" when scrolling
+        aligned_start = (start_sample // step) * step
+
+        for i in range(aligned_start, end_sample, step):
             time_pos = (i / num_samples) * self._duration
-            x_pos = x + int(time_pos * pixels_per_second)
-            if x_pos > x + width:
-                break
+            x_pos = self._time_to_x(time_pos, x, width)
+
+            # Skip if outside visible area
+            if x_pos < x or x_pos > x + width:
+                continue
 
             # Normalize amplitude to fit in timeline area
+            # Use the same max_amplitude for all samples to maintain consistency
             amplitude = abs(self._waveform_data[i]) / max_amplitude
             # Scale to fit in available space (leave some margin)
+            # Use a fixed scale factor that doesn't depend on visible duration
             wave_height = int(amplitude * (height // 2 - 10))
 
             # Draw vertical line representing amplitude at this point
@@ -305,8 +499,7 @@ class TimelineWidget(QWidget):
         if self._duration <= 0:
             return
 
-        pixels_per_second = width / self._duration
-        x_pos = x + int(self._current_position * pixels_per_second)
+        x_pos = self._time_to_x(self._current_position, x, width)
 
         # Draw vertical line for current position - white with 70% opacity
         white_color = QColor(255, 255, 255, 178)  # 70% opacity (255 * 0.7 ≈ 178)
@@ -323,8 +516,8 @@ class TimelineWidget(QWidget):
         if not blocks:
             return
 
-        # Calculate pixels per second for positioning
-        pixels_per_second = width / self._duration
+        # Get view parameters for zoom/scroll
+        view_start, visible_duration, pixels_per_second = self._get_view_params(width)
 
         # Define colors for blocks (cycling through a palette)
         block_colors = [
@@ -345,14 +538,19 @@ class TimelineWidget(QWidget):
             row_y = start_y + row_index * (self._block_row_height + self._block_spacing)
 
             for block in row_blocks:
-                # Calculate block position and width based on timing
+                # Only draw blocks that are visible in current view
                 if block.is_positioned():
+                    # Check if block overlaps with visible time range
+                    if (
+                        block.end_time < view_start
+                        or block.start_time > view_start + visible_duration
+                    ):
+                        continue  # Skip blocks outside visible range
+
                     # Block has timing - position it on timeline
-                    block_start_x = x + int(block.start_time * pixels_per_second)
-                    block_duration = block.end_time - block.start_time
-                    block_width = max(
-                        20, int(block_duration * pixels_per_second)
-                    )  # Min 20px width
+                    block_start_x = self._time_to_x(block.start_time, x, width)
+                    block_end_x = self._time_to_x(block.end_time, x, width)
+                    block_width = max(20, block_end_x - block_start_x)  # Min 20px width
                 else:
                     # Block has no timing - show at start with default width
                     block_start_x = x
@@ -511,10 +709,11 @@ class TimelineWidget(QWidget):
         self.setMinimumHeight(base_height)
 
     def _format_time(self, seconds: float) -> str:
-        """Format time in seconds to MM:SS format."""
+        """Format time in seconds to MM:SS.mmm format (with milliseconds)."""
         minutes = int(seconds // 60)
         secs = int(seconds % 60)
-        return f"{minutes:01d}:{secs:02d}"
+        milliseconds = int((seconds % 1) * 1000)
+        return f"{minutes:01d}:{secs:02d}.{milliseconds:03d}"
 
     def set_duration(self, duration: float):
         """
@@ -523,7 +722,15 @@ class TimelineWidget(QWidget):
         Args:
             duration: Duration in seconds
         """
+        old_duration = self._duration
         self._duration = max(0.0, duration)
+
+        # Reset zoom and scroll when duration changes significantly
+        if abs(old_duration - self._duration) > 0.1:
+            self._zoom_factor = 1.0
+            self._view_start = 0.0
+
+        self._update_scrollbar()
         self.update()  # Trigger repaint
 
     def set_position(self, position: float):
@@ -546,6 +753,7 @@ class TimelineWidget(QWidget):
         if not file_path or not Path(file_path).exists():
             self._waveform_data = None
             self._current_file_path = None
+            self._waveform_max_amplitude = None  # Invalidate cache
             self.update()
             return
 
@@ -553,6 +761,7 @@ class TimelineWidget(QWidget):
 
         if not LIBROSA_AVAILABLE:
             self._waveform_data = None
+            self._waveform_max_amplitude = None  # Invalidate cache
             self.update()
             return
 
@@ -561,10 +770,12 @@ class TimelineWidget(QWidget):
             y, sr = librosa.load(file_path, sr=22050, mono=True)
             # Convert to list for easier handling
             self._waveform_data = y.tolist()
+            self._waveform_max_amplitude = None  # Invalidate cache to recalculate
             self.update()
         except Exception as e:
             print(f"Error loading waveform for timeline: {e}")
             self._waveform_data = None
+            self._waveform_max_amplitude = None  # Invalidate cache
             self.update()
 
     def set_project_state(self, has_project: bool):
@@ -575,6 +786,7 @@ class TimelineWidget(QWidget):
             self._blocks_model = None
             self._waveform_data = None
             self._current_file_path = None
+            self._waveform_max_amplitude = None  # Invalidate cache
             self.update()
 
     def update_blocks(self, blocks_model: LyricsModel):
@@ -614,7 +826,9 @@ class TimelineWidget(QWidget):
         if x < timeline_x or x > timeline_x + timeline_width:
             return None
 
-        pixels_per_second = timeline_width / self._duration
+        view_start, visible_duration, pixels_per_second = self._get_view_params(
+            timeline_width
+        )
         block_rows = self._calculate_block_rows(blocks)
 
         for row_index, row_blocks in block_rows.items():
@@ -626,11 +840,13 @@ class TimelineWidget(QWidget):
             if row_y <= y <= row_y + self._block_row_height:
                 for block in row_blocks:
                     if block.is_positioned():
-                        block_start_x = timeline_x + int(
-                            block.start_time * pixels_per_second
+                        block_start_x = self._time_to_x(
+                            block.start_time, timeline_x, timeline_width
                         )
-                        block_duration = block.end_time - block.start_time
-                        block_width = max(20, int(block_duration * pixels_per_second))
+                        block_end_x = self._time_to_x(
+                            block.end_time, timeline_x, timeline_width
+                        )
+                        block_width = max(20, block_end_x - block_start_x)
                     else:
                         block_start_x = timeline_x
                         block_width = max(20, int(2.0 * pixels_per_second))
@@ -696,8 +912,7 @@ class TimelineWidget(QWidget):
 
             # If click is in timeline area, do seek
             if is_in_timeline_area and timeline_width > 0:
-                relative_x = max(0, min(x - timeline_x, timeline_width))
-                position = (relative_x / timeline_width) * self._duration
+                position = self._x_to_time(x, timeline_x, timeline_width)
                 position = self._snap_to_marker(position)
                 self.set_position(position)
                 self.seek_requested.emit(position)
@@ -716,7 +931,6 @@ class TimelineWidget(QWidget):
 
         x = event.position().x()
         timeline_x, timeline_width = self._get_timeline_area()
-        pixels_per_second = timeline_width / self._duration
 
         # Minimum duration for a block to avoid zero-length
         min_duration = 0.1
@@ -724,8 +938,7 @@ class TimelineWidget(QWidget):
         if self._resize_edge:
             # RESIZE MODE (adjust left or right edge)
             # Map cursor position to time
-            relative_x = max(0, min(x - timeline_x, timeline_width))
-            cursor_time = relative_x / pixels_per_second
+            cursor_time = self._x_to_time(x, timeline_x, timeline_width)
             cursor_time = self._snap_to_marker(cursor_time)
 
             if self._resize_edge == "left":
@@ -740,8 +953,14 @@ class TimelineWidget(QWidget):
                 new_start_time = block.start_time
         else:
             # DRAG MODE (move whole block keeping its duration)
-            delta_x = x - self._drag_start_x
-            delta_time = delta_x / pixels_per_second
+            # Get current time at cursor position
+            cursor_time = self._x_to_time(x, timeline_x, timeline_width)
+            # Get time at drag start position
+            start_time_at_drag = self._x_to_time(
+                self._drag_start_x, timeline_x, timeline_width
+            )
+            # Calculate delta in time
+            delta_time = cursor_time - start_time_at_drag
 
             # Calculate new start time
             new_start_time = self._drag_start_time + delta_time
@@ -767,6 +986,9 @@ class TimelineWidget(QWidget):
             self._dragging_block_id, new_start_time, new_end_time
         )
 
+        # Save blocks to project when timing changes
+        self._save_blocks_to_project()
+
         # Update display
         self.update()
 
@@ -777,3 +999,83 @@ class TimelineWidget(QWidget):
             self._resize_edge = None
             self.setCursor(Qt.CursorShape.ArrowCursor)
             self.update()
+
+    def wheelEvent(self, event):
+        """Handle mouse wheel for zoom and scroll."""
+        if self._duration <= 0:
+            return
+
+        # Ctrl + wheel => zoom in/out
+        if event.modifiers() & Qt.KeyboardModifier.ControlModifier:
+            delta = event.angleDelta().y()
+            if delta == 0:
+                return
+
+            factor = 1.1 if delta > 0 else 1.0 / 1.1
+            new_zoom = max(
+                self._min_zoom, min(self._zoom_factor * factor, self._max_zoom)
+            )
+
+            # Keep the point under cursor as "anchor" during zoom
+            timeline_x, timeline_width = self._get_timeline_area()
+            cursor_x = event.position().x()
+
+            if timeline_x <= cursor_x <= timeline_x + timeline_width:
+                anchor_time = self._x_to_time(cursor_x, timeline_x, timeline_width)
+            else:
+                # If cursor is outside timeline, use center as anchor
+                anchor_time = (
+                    self._view_start + (self._duration / self._zoom_factor) / 2.0
+                )
+
+            self._zoom_factor = new_zoom
+            new_visible = self._duration / self._zoom_factor
+
+            # Recalculate view_start so anchor_time stays at same relative position
+            if timeline_x <= cursor_x <= timeline_x + timeline_width:
+                relative_pos = (cursor_x - timeline_x) / timeline_width
+                self._view_start = anchor_time - relative_pos * new_visible
+            else:
+                self._view_start = anchor_time - new_visible / 2.0
+
+            # Clamp view_start to valid bounds
+            max_view_start = max(0.0, self._duration - new_visible)
+            self._view_start = max(0.0, min(self._view_start, max_view_start))
+
+            self._update_scrollbar()
+            self.update()
+            return
+
+        # Wheel without Ctrl => horizontal scroll
+        delta_y = event.angleDelta().y()
+        if delta_y != 0 and self._zoom_factor > 1.0:
+            timeline_x, timeline_width = self._get_timeline_area()
+            _, visible_duration, _ = self._get_view_params(timeline_width)
+            scroll_seconds = visible_duration * 0.1  # 10% of visible window per "tick"
+
+            if delta_y > 0:
+                # Scroll left (earlier in time)
+                self._view_start = max(0.0, self._view_start - scroll_seconds)
+            else:
+                # Scroll right (later in time)
+                max_view_start = max(0.0, self._duration - visible_duration)
+                self._view_start = min(
+                    self._view_start + scroll_seconds, max_view_start
+                )
+
+            self._update_scrollbar()
+            self.update()
+
+    def _save_blocks_to_project(self):
+        """Save current blocks (with timings) to project data."""
+        if not self.project_manager or not self.project_manager.is_project_open:
+            return
+
+        if not self._blocks_model:
+            return
+
+        # Convert blocks to dictionary list for serialization
+        blocks_data = self._blocks_model.to_dict_list()
+
+        # Update project data with blocks
+        self.project_manager.update_project_data({"blocks": blocks_data})

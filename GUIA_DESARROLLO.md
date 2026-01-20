@@ -1134,7 +1134,7 @@ Estos métodos:
    - Zoom in/out para ver más detalle o más rango temporal
    - Scroll horizontal para navegar por timeline larga
 
-5. **Guardar timings**
+5. **Guardar timings** ✅
    - Guarda los timings ajustados en la estructura de datos de bloques
    - Los timings persisten cuando se cambia el texto (si el bloque sigue existiendo)
 

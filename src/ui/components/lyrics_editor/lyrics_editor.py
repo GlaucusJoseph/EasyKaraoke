@@ -5,7 +5,7 @@ from typing import Optional
 from PyQt6.QtCore import pyqtSignal
 from PyQt6.QtWidgets import QLabel, QTextEdit, QVBoxLayout, QWidget
 
-from src.core.parser import parse_lyrics_to_model
+from src.core.parser import parse_lyrics_to_model, parse_lyrics_with_preserved_timings
 from src.core.project_manager import ProjectManager
 from src.models import LyricsModel
 
@@ -23,6 +23,7 @@ class LyricsEditor(QWidget):
         super().__init__(parent)
         self.project_manager = project_manager
         self._is_loading = False  # Flag to prevent feedback loop during loading
+        self._previous_blocks_model: Optional[LyricsModel] = None  # For preserving timings
         self._setup_ui()
         self._connect_signals()
 
@@ -62,8 +63,23 @@ class LyricsEditor(QWidget):
         if self.project_manager and self.project_manager.is_project_open:
             self.project_manager.update_project_data({"lyrics_text": text})
 
-        # Parse text into blocks
-        blocks_model = parse_lyrics_to_model(text)
+        # Parse text into blocks, preserving timings from previous blocks
+        if self._previous_blocks_model:
+            # Use preserved timings if we have a previous model
+            blocks_model = parse_lyrics_with_preserved_timings(
+                text, self._previous_blocks_model
+            )
+        else:
+            # No previous model, parse normally
+            blocks_model = parse_lyrics_to_model(text)
+
+        # Store this model for next time
+        self._previous_blocks_model = blocks_model
+
+        # Save blocks to project (including timings)
+        if self.project_manager and self.project_manager.is_project_open:
+            blocks_data = blocks_model.to_dict_list()
+            self.project_manager.update_project_data({"blocks": blocks_data})
 
         # Print blocks for debugging (since timeline doesn't exist yet)
         self._print_parsed_blocks(blocks_model)
@@ -84,7 +100,7 @@ class LyricsEditor(QWidget):
             self.text_edit.setPlaceholderText("Abre un proyecto para comenzar")
 
     def _load_lyrics_from_project(self):
-        """Load lyrics text from project data."""
+        """Load lyrics text and blocks from project data."""
         if not self.project_manager or not self.project_manager.is_project_open:
             return
 
@@ -99,9 +115,23 @@ class LyricsEditor(QWidget):
         self.text_edit.setPlainText(lyrics_text)
         self._is_loading = False
 
-        # Parse and emit signals with loaded text
-        blocks_model = parse_lyrics_to_model(lyrics_text)
+        # Try to load blocks from project data (includes timings)
+        blocks_data = project_data.get("blocks", [])
+        if blocks_data:
+            # Load blocks from saved data
+            blocks_model = LyricsModel()
+            blocks_model.from_dict_list(blocks_data)
+        else:
+            # No saved blocks, parse from text
+            blocks_model = parse_lyrics_to_model(lyrics_text)
+
+        # Store this model for future edits
+        self._previous_blocks_model = blocks_model
+
+        # Print blocks for debugging
         self._print_parsed_blocks(blocks_model)
+
+        # Emit signals with loaded data
         self.text_changed.emit(lyrics_text)
         self.blocks_parsed.emit(blocks_model)
 
