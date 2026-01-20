@@ -32,8 +32,9 @@ class MainWindow(QMainWindow):
         # Connect ControlPanel file_loaded signal to VideoPreview and TimelineWidget
         self.control_panel.file_loaded.connect(self.preview.load_file)
         self.control_panel.file_loaded.connect(self.timeline_widget.load_waveform)
-        # Connect LyricsEditor blocks_parsed signal to TimelineWidget and ControlPanel
+        # Connect LyricsEditor blocks_parsed signal to TimelineWidget, ControlPanel, and VideoPreview
         self.lyrics_editor.blocks_parsed.connect(self.timeline_widget.update_blocks)
+        self.lyrics_editor.blocks_parsed.connect(self.preview.update_blocks)
         self.lyrics_editor.blocks_parsed.connect(
             lambda model: self.control_panel.set_has_blocks(model.count() > 0)
         )
@@ -190,8 +191,9 @@ class MainWindow(QMainWindow):
         blocks_data = blocks_model.to_dict_list()
         self.project_manager.update_project_data({"blocks": blocks_data})
 
-        # Update timeline widget
+        # Update timeline widget and video preview
         self.timeline_widget.update_blocks(blocks_model)
+        self.preview.update_blocks(blocks_model)
 
         # Show success message
         synced_count = len(blocks_model.get_positioned_blocks())
