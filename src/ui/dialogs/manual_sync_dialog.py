@@ -43,10 +43,13 @@ class WaveformWidget(QWidget):
         self.start_marker: Optional[float] = None
         self.end_marker: Optional[float] = None
         self.completed_blocks: list[tuple[float, float]] = []
+        self._is_dragging: bool = False
 
         self.setMinimumHeight(150)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.setStyleSheet("background-color: #1e1e1e;")
+        self.setMouseTracking(True)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
 
     def set_waveform_data(self, data: list[float], duration: float):
         """Set waveform data."""
@@ -99,41 +102,97 @@ class WaveformWidget(QWidget):
         for start, end in self.completed_blocks:
             start_x = int((start / self.duration) * width)
             end_x = int((end / self.duration) * width)
+
+            # Fill with semi-transparent green
             painter.fillRect(
-                start_x, 0, end_x - start_x, height, QColor(100, 150, 100, 80)
+                start_x, 0, end_x - start_x, height, QColor(100, 200, 100, 100)
             )
+
+            # Draw border
+            painter.setPen(QPen(QColor(100, 255, 100, 180), 2))
+            painter.drawRect(start_x, 0, end_x - start_x, height - 1)
 
         # Draw shaded area between markers
         if self.start_marker is not None and self.end_marker is not None:
             start_x = int((self.start_marker / self.duration) * width)
             end_x = int((self.end_marker / self.duration) * width)
+
+            # Fill area with semi-transparent blue
             painter.fillRect(
                 start_x, 0, end_x - start_x, height, QColor(100, 200, 255, 60)
             )
 
+            # Draw border around the area
+            painter.setPen(QPen(QColor(100, 200, 255, 150), 2, Qt.PenStyle.DashLine))
+            painter.drawRect(start_x, 0, end_x - start_x, height - 1)
+
         # Draw start marker (green line)
         if self.start_marker is not None:
             x = int((self.start_marker / self.duration) * width)
-            painter.setPen(QPen(QColor(0, 255, 0), 3))
+
+            # Draw thick green line
+            painter.setPen(QPen(QColor(0, 255, 0), 4))
             painter.drawLine(x, 0, x, height)
 
-            # Draw label
+            # Draw semi-transparent glow effect
+            painter.setPen(QPen(QColor(0, 255, 0, 100), 8))
+            painter.drawLine(x, 0, x, height)
+
+            # Draw label with background
+            label_text = "INICIO"
+            painter.setFont(painter.font())
+            painter.setPen(QPen(QColor(0, 0, 0), 1))
+            painter.drawText(x + 6, 21, label_text)
             painter.setPen(QPen(QColor(0, 255, 0), 1))
-            painter.drawText(x + 5, 20, "Inicio")
+            painter.drawText(x + 5, 20, label_text)
+
+            # Draw time below
+            time_str = self._format_marker_time(self.start_marker)
+            painter.setPen(QPen(QColor(0, 0, 0), 1))
+            painter.drawText(x + 6, 36, time_str)
+            painter.setPen(QPen(QColor(200, 255, 200), 1))
+            painter.drawText(x + 5, 35, time_str)
 
         # Draw end marker (red line)
         if self.end_marker is not None:
             x = int((self.end_marker / self.duration) * width)
-            painter.setPen(QPen(QColor(255, 0, 0), 3))
+
+            # Draw thick red line
+            painter.setPen(QPen(QColor(255, 0, 0), 4))
             painter.drawLine(x, 0, x, height)
 
-            # Draw label
-            painter.setPen(QPen(QColor(255, 0, 0), 1))
-            painter.drawText(x + 5, 40, "Fin")
+            # Draw semi-transparent glow effect
+            painter.setPen(QPen(QColor(255, 0, 0, 100), 8))
+            painter.drawLine(x, 0, x, height)
 
-        # Draw current position indicator (white line)
+            # Draw label with background
+            label_text = "FIN"
+            painter.setFont(painter.font())
+            painter.setPen(QPen(QColor(0, 0, 0), 1))
+            painter.drawText(x + 6, 21, label_text)
+            painter.setPen(QPen(QColor(255, 0, 0), 1))
+            painter.drawText(x + 5, 20, label_text)
+
+            # Draw time below
+            time_str = self._format_marker_time(self.end_marker)
+            painter.setPen(QPen(QColor(0, 0, 0), 1))
+            painter.drawText(x + 6, 36, time_str)
+            painter.setPen(QPen(QColor(255, 200, 200), 1))
+            painter.drawText(x + 5, 35, time_str)
+
+        # Draw darkened area for already played region
         if self.duration > 0:
             x = int((self.current_position / self.duration) * width)
+            # Darken the area from start to current position
+            painter.fillRect(0, 0, x, height, QColor(0, 0, 0, 100))
+
+        # Draw current position indicator (white line only, no arrow)
+        if self.duration > 0:
+            x = int((self.current_position / self.duration) * width)
+
+            # Draw thick white line with glow
+            painter.setPen(QPen(QColor(255, 255, 255, 100), 6))
+            painter.drawLine(x, 0, x, height)
             painter.setPen(QPen(Qt.GlobalColor.white, 2))
             painter.drawLine(x, 0, x, height)
 
@@ -172,12 +231,44 @@ class WaveformWidget(QWidget):
 
                 painter.drawLine(x, y1, x, y2)
 
+    def _format_marker_time(self, seconds: float) -> str:
+        """Format time for marker labels."""
+        minutes = int(seconds // 60)
+        secs = int(seconds % 60)
+        milliseconds = int((seconds % 1) * 1000)
+        return f"{minutes}:{secs:02d}.{milliseconds:03d}"
+
     def mousePressEvent(self, event):
-        """Handle mouse click to seek."""
+        """Handle mouse click to seek (works whether playing or paused)."""
         if event.button() == Qt.MouseButton.LeftButton and self.duration > 0:
+            self._is_dragging = True
+            self.setCursor(Qt.CursorShape.ClosedHandCursor)
             x = event.position().x()
             position = (x / self.width()) * self.duration
             self.seek_requested.emit(position)
+
+    def mouseMoveEvent(self, event):
+        """Handle mouse drag to seek (works whether playing or paused)."""
+        if self._is_dragging and self.duration > 0:
+            x = max(0, min(event.position().x(), self.width()))
+            position = (x / self.width()) * self.duration
+            self.seek_requested.emit(position)
+
+            # Show tooltip with current time
+            time_str = self._format_marker_time(position)
+            self.setToolTip(f"Posición: {time_str}")
+        elif self.duration > 0:
+            # Show tooltip on hover even when not dragging
+            x = event.position().x()
+            position = (x / self.width()) * self.duration
+            time_str = self._format_marker_time(position)
+            self.setToolTip(f"Click para ir a: {time_str}")
+
+    def mouseReleaseEvent(self, event):
+        """Handle mouse release to stop dragging."""
+        if event.button() == Qt.MouseButton.LeftButton:
+            self._is_dragging = False
+            self.setCursor(Qt.CursorShape.PointingHandCursor)
 
 
 class ManualSyncDialog(QDialog):
@@ -269,6 +360,7 @@ class ManualSyncDialog(QDialog):
         # Play/Pause button
         self.play_button = QPushButton("▶ Reproducir")
         self.play_button.setMinimumHeight(40)
+        self.play_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.play_button.clicked.connect(self._toggle_playback)
         controls_layout.addWidget(self.play_button)
 
@@ -280,6 +372,7 @@ class ManualSyncDialog(QDialog):
 
         speed_buttons = QHBoxLayout()
         self.slower_button = QPushButton("◀ Lento")
+        self.slower_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.slower_button.clicked.connect(self._decrease_speed)
         speed_buttons.addWidget(self.slower_button)
 
@@ -289,6 +382,7 @@ class ManualSyncDialog(QDialog):
         speed_buttons.addWidget(self.speed_label)
 
         self.faster_button = QPushButton("Rápido ▶")
+        self.faster_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.faster_button.clicked.connect(self._increase_speed)
         speed_buttons.addWidget(self.faster_button)
 
@@ -302,6 +396,7 @@ class ManualSyncDialog(QDialog):
 
         self.mark_start_button = QPushButton("⬤ Marcar Inicio (ESPACIO)")
         self.mark_start_button.setMinimumHeight(50)
+        self.mark_start_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.mark_start_button.setStyleSheet(
             "background-color: #2d5f2d; font-size: 14px; font-weight: bold;"
         )
@@ -311,6 +406,7 @@ class ManualSyncDialog(QDialog):
         self.mark_end_button = QPushButton("⬤ Marcar Fin (ESPACIO)")
         self.mark_end_button.setMinimumHeight(50)
         self.mark_end_button.setEnabled(False)
+        self.mark_end_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.mark_end_button.setStyleSheet(
             "background-color: #5f2d2d; font-size: 14px; font-weight: bold;"
         )
@@ -324,22 +420,26 @@ class ManualSyncDialog(QDialog):
 
         self.back_button = QPushButton("← Regresar")
         self.back_button.setMinimumHeight(40)
+        self.back_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.back_button.clicked.connect(self._go_back)
         action_layout.addWidget(self.back_button)
 
         self.restart_button = QPushButton("⟲ Reiniciar Bloque")
         self.restart_button.setMinimumHeight(40)
+        self.restart_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.restart_button.clicked.connect(self._restart_block)
         action_layout.addWidget(self.restart_button)
 
         self.skip_button = QPushButton("⤭ Saltar Bloque")
         self.skip_button.setMinimumHeight(40)
+        self.skip_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.skip_button.clicked.connect(self._skip_block)
         action_layout.addWidget(self.skip_button)
 
         self.next_button = QPushButton("Guardar y Avanzar (ENTER) →")
         self.next_button.setMinimumHeight(40)
         self.next_button.setEnabled(False)
+        self.next_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.next_button.setStyleSheet("font-size: 14px; font-weight: bold;")
         self.next_button.clicked.connect(self._save_and_next)
         action_layout.addWidget(self.next_button)
@@ -352,12 +452,37 @@ class ManualSyncDialog(QDialog):
         self.status_label.setStyleSheet("font-size: 12px; padding: 10px; color: #888;")
         layout.addWidget(self.status_label)
 
-        # Close button
+        # Keyboard shortcuts help
+        shortcuts_label = QLabel(
+            "<b>Atajos de teclado:</b> "
+            "ESPACIO: Marcar | ENTER: Avanzar | P/K: Play/Pausa | "
+            "Backspace/Z: Regresar | R: Reiniciar | ←/→: Retroceder/Avanzar 5s | "
+            "[/-: Más lento | ]/+: Más rápido"
+        )
+        shortcuts_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        shortcuts_label.setWordWrap(True)
+        shortcuts_label.setStyleSheet(
+            "font-size: 10px; padding: 5px; color: #666; background-color: #1e1e1e; border-radius: 5px;"
+        )
+        layout.addWidget(shortcuts_label)
+
+        # Close buttons
         close_layout = QHBoxLayout()
+
+        self.cancel_button = QPushButton("✖ Cancelar")
+        self.cancel_button.setMinimumWidth(100)
+        self.cancel_button.setMinimumHeight(35)
+        self.cancel_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.cancel_button.setStyleSheet("background-color: #5f2d2d;")
+        self.cancel_button.clicked.connect(self._cancel_sync)
+        close_layout.addWidget(self.cancel_button)
+
         close_layout.addStretch()
 
-        self.close_button = QPushButton("✖ Cerrar")
-        self.close_button.setMinimumWidth(100)
+        self.close_button = QPushButton("💾 Guardar y Cerrar")
+        self.close_button.setMinimumWidth(150)
+        self.close_button.setMinimumHeight(35)
+        self.close_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.close_button.clicked.connect(self._close_dialog)
         close_layout.addWidget(self.close_button)
 
@@ -414,6 +539,23 @@ class ManualSyncDialog(QDialog):
         milliseconds = int((seconds % 1) * 1000)
         return f"{minutes}:{secs:02d}.{milliseconds:03d}"
 
+    def _flash_block_text(self):
+        """Flash the block text to give visual feedback."""
+        # Store original style
+        original_style = self.block_text_label.styleSheet()
+
+        # Flash to bright color
+        self.block_text_label.setStyleSheet(
+            "font-size: 24px; font-weight: bold; padding: 20px; "
+            "background-color: #4d6d6d; border-radius: 10px; min-height: 100px; "
+            "border: 3px solid #0f0;"
+        )
+
+        # Reset after 200ms
+        QTimer.singleShot(
+            200, lambda: self.block_text_label.setStyleSheet(original_style)
+        )
+
     def _show_current_block(self):
         """Show the current block."""
         if not self.blocks or self.current_block_index >= len(self.blocks):
@@ -441,6 +583,7 @@ class ManualSyncDialog(QDialog):
         self.status_label.setText(
             "Presiona ESPACIO para marcar el inicio cuando escuches la voz"
         )
+        self.status_label.setStyleSheet("font-size: 12px; padding: 10px; color: #888;")
 
     def _update_button_states(self):
         """Update button enabled/disabled states."""
@@ -450,6 +593,32 @@ class ManualSyncDialog(QDialog):
         self.mark_start_button.setEnabled(not has_start)
         self.mark_end_button.setEnabled(has_start and not has_end)
         self.next_button.setEnabled(has_start and has_end)
+
+        # Update button styles based on state
+        if has_start:
+            self.mark_start_button.setStyleSheet(
+                "background-color: #1e5f1e; font-size: 14px; font-weight: bold; color: #888;"
+            )
+        else:
+            self.mark_start_button.setStyleSheet(
+                "background-color: #2d5f2d; font-size: 14px; font-weight: bold;"
+            )
+
+        if has_end:
+            self.mark_end_button.setStyleSheet(
+                "background-color: #5f1e1e; font-size: 14px; font-weight: bold; color: #888;"
+            )
+        else:
+            self.mark_end_button.setStyleSheet(
+                "background-color: #5f2d2d; font-size: 14px; font-weight: bold;"
+            )
+
+        if has_start and has_end:
+            self.next_button.setStyleSheet(
+                "font-size: 14px; font-weight: bold; background-color: #2d5f2d;"
+            )
+        else:
+            self.next_button.setStyleSheet("font-size: 14px; font-weight: bold;")
 
         # Update status based on state
         if has_start and has_end:
@@ -465,10 +634,12 @@ class ManualSyncDialog(QDialog):
             self.media_player.pause()
             self.position_timer.stop()
             self.play_button.setText("▶ Reproducir")
+            self.play_button.setStyleSheet("")
         else:
             self.media_player.play()
             self.position_timer.start()
             self.play_button.setText("⏸ Pausa")
+            self.play_button.setStyleSheet("background-color: #2d5f2d;")
 
     def _seek_to(self, position: float):
         """Seek to position in seconds."""
@@ -482,7 +653,17 @@ class ManualSyncDialog(QDialog):
         self.waveform_widget.set_markers(self.current_start_time, None)
         self._update_button_states()
 
-        print(f"Start marked at {self._format_time(self.current_start_time)}")
+        # Show feedback in status with green color
+        time_str = self._format_time(self.current_start_time)
+        self.status_label.setText(f"✓ Inicio marcado en {time_str}")
+        self.status_label.setStyleSheet(
+            "font-size: 12px; padding: 10px; color: #0f0; font-weight: bold;"
+        )
+
+        # Flash the block text to indicate marking
+        self._flash_block_text()
+
+        print(f"Start marked at {time_str}")
 
     def _mark_end(self):
         """Mark end time."""
@@ -495,6 +676,12 @@ class ManualSyncDialog(QDialog):
                 self, "Error", "El tiempo final debe ser mayor que el tiempo inicial."
             )
             self.current_end_time = None
+            self.status_label.setText(
+                "⚠ Error: El tiempo final debe ser después del inicial"
+            )
+            self.status_label.setStyleSheet(
+                "font-size: 12px; padding: 10px; color: #f55; font-weight: bold;"
+            )
             return
 
         # Validate: minimum duration
@@ -503,12 +690,50 @@ class ManualSyncDialog(QDialog):
                 self, "Error", "El bloque debe tener al menos 0.1 segundos de duración."
             )
             self.current_end_time = None
+            self.status_label.setText(
+                "⚠ Error: El bloque debe durar al menos 0.1 segundos"
+            )
+            self.status_label.setStyleSheet(
+                "font-size: 12px; padding: 10px; color: #f55; font-weight: bold;"
+            )
             return
 
         self.waveform_widget.set_markers(self.current_start_time, self.current_end_time)
         self._update_button_states()
 
-        print(f"End marked at {self._format_time(self.current_end_time)}")
+        # Pause playback and rewind 3 seconds for convenience
+        was_playing = (
+            self.media_player.playbackState() == QMediaPlayer.PlaybackState.PlayingState
+        )
+        if was_playing:
+            self.media_player.pause()
+            self.position_timer.stop()
+            self.play_button.setText("▶ Reproducir")
+            self.play_button.setStyleSheet("")
+
+        # Rewind 3 seconds
+        rewind_time = max(0.0, self.current_end_time - 3.0)
+        self._seek_to(rewind_time)
+
+        # Show feedback with duration in red color
+        duration = self.current_end_time - self.current_start_time
+        time_str = self._format_time(self.current_end_time)
+        if was_playing:
+            self.status_label.setText(
+                f"✓ Fin marcado en {time_str} (duración: {duration:.2f}s) - Pausado y retrocedido 3s"
+            )
+        else:
+            self.status_label.setText(
+                f"✓ Fin marcado en {time_str} (duración: {duration:.2f}s) - Retrocedido 3s"
+            )
+        self.status_label.setStyleSheet(
+            "font-size: 12px; padding: 10px; color: #f55; font-weight: bold;"
+        )
+
+        # Flash the block text to indicate marking
+        self._flash_block_text()
+
+        print(f"End marked at {time_str}, rewound to {self._format_time(rewind_time)}")
 
     def _save_and_next(self):
         """Save current block and advance to next."""
@@ -525,6 +750,10 @@ class ManualSyncDialog(QDialog):
             self.current_start_time, self.current_end_time
         )
 
+        # Show save confirmation
+        saved_index = self.current_block_index + 1
+        total = len(self.blocks)
+
         # Move to next block
         self.current_block_index += 1
 
@@ -534,6 +763,13 @@ class ManualSyncDialog(QDialog):
         else:
             # Show next block
             self._show_current_block()
+            # Briefly show progress message
+            self.status_label.setText(
+                f"✓ Bloque {saved_index}/{total} guardado - Ahora: Bloque {saved_index + 1}/{total}"
+            )
+            self.status_label.setStyleSheet(
+                "font-size: 12px; padding: 10px; color: #5f5; font-weight: bold;"
+            )
 
     def _go_back(self):
         """Go back to previous action."""
@@ -542,15 +778,37 @@ class ManualSyncDialog(QDialog):
             self.current_end_time = None
             self.waveform_widget.set_markers(self.current_start_time, None)
             self._update_button_states()
+            self.status_label.setText(
+                "⚠ Marca de fin eliminada - Presiona ESPACIO para marcar nuevamente"
+            )
+            self.status_label.setStyleSheet(
+                "font-size: 12px; padding: 10px; color: #fa0;"
+            )
         elif self.current_start_time is not None:
             # Remove start marker
             self.current_start_time = None
             self.waveform_widget.set_markers(None, None)
             self._update_button_states()
+            self.status_label.setText(
+                "⚠ Marca de inicio eliminada - Presiona ESPACIO para marcar nuevamente"
+            )
+            self.status_label.setStyleSheet(
+                "font-size: 12px; padding: 10px; color: #fa0;"
+            )
         elif self.current_block_index > 0:
             # Go to previous block
             self.current_block_index -= 1
             self._show_current_block()
+            self.status_label.setText("⬅ Regresaste al bloque anterior")
+            self.status_label.setStyleSheet(
+                "font-size: 12px; padding: 10px; color: #5af;"
+            )
+        else:
+            # Already at first block
+            self.status_label.setText("⚠ Ya estás en el primer bloque")
+            self.status_label.setStyleSheet(
+                "font-size: 12px; padding: 10px; color: #f55;"
+            )
 
     def _restart_block(self):
         """Restart current block."""
@@ -558,9 +816,24 @@ class ManualSyncDialog(QDialog):
         self.current_end_time = None
         self.waveform_widget.set_markers(None, None)
         self._update_button_states()
+
+        # Move playhead to the start of current block
+        if self.current_block_index == 0:
+            # First block: go to beginning of song
+            self._seek_to(0.0)
+        else:
+            # Other blocks: go to end of previous block
+            previous_block = self.blocks[self.current_block_index - 1]
+            if previous_block.is_positioned():
+                self._seek_to(previous_block.end_time)
+            else:
+                # Previous block has no timing, go to beginning
+                self._seek_to(0.0)
+
         self.status_label.setText(
             "Bloque reiniciado - Presiona ESPACIO para marcar el inicio"
         )
+        self.status_label.setStyleSheet("font-size: 12px; padding: 10px; color: #fa0;")
 
     def _skip_block(self):
         """Skip current block without timing."""
@@ -591,6 +864,14 @@ class ManualSyncDialog(QDialog):
             self.playback_rate = speeds[current_idx + 1]
             self.media_player.setPlaybackRate(self.playback_rate)
             self.speed_label.setText(f"{self.playback_rate}x")
+            # Disable button if at max speed
+            self.faster_button.setEnabled(current_idx + 1 < len(speeds) - 1)
+            self.slower_button.setEnabled(True)
+        else:
+            self.status_label.setText("⚠ Ya estás a la velocidad máxima (2.0x)")
+            self.status_label.setStyleSheet(
+                "font-size: 12px; padding: 10px; color: #fa0;"
+            )
 
     def _decrease_speed(self):
         """Decrease playback speed."""
@@ -603,6 +884,14 @@ class ManualSyncDialog(QDialog):
             self.playback_rate = speeds[current_idx - 1]
             self.media_player.setPlaybackRate(self.playback_rate)
             self.speed_label.setText(f"{self.playback_rate}x")
+            # Disable button if at min speed
+            self.slower_button.setEnabled(current_idx - 1 > 0)
+            self.faster_button.setEnabled(True)
+        else:
+            self.status_label.setText("⚠ Ya estás a la velocidad mínima (0.25x)")
+            self.status_label.setStyleSheet(
+                "font-size: 12px; padding: 10px; color: #fa0;"
+            )
 
     def _finish_sync(self):
         """Finish synchronization process."""
@@ -623,6 +912,14 @@ class ManualSyncDialog(QDialog):
         self.sync_completed.emit(self.blocks_model)
 
         self.accept()
+
+    def _cancel_sync(self):
+        """Cancel synchronization without saving."""
+        self.media_player.stop()
+        self.position_timer.stop()
+
+        # Don't emit signal - just close
+        self.reject()
 
     def _close_dialog(self):
         """Close the dialog with confirmation."""
@@ -662,6 +959,33 @@ class ManualSyncDialog(QDialog):
         elif event.key() == Qt.Key.Key_Escape:
             # Escape key - close
             self._close_dialog()
+        elif event.key() == Qt.Key.Key_P or event.key() == Qt.Key.Key_K:
+            # P or K key - toggle playback
+            self._toggle_playback()
+        elif event.key() == Qt.Key.Key_Backspace or event.key() == Qt.Key.Key_Z:
+            # Backspace or Z key - go back
+            self._go_back()
+        elif event.key() == Qt.Key.Key_R:
+            # R key - restart block
+            self._restart_block()
+        elif event.key() == Qt.Key.Key_S:
+            # S key - skip block
+            self._skip_block()
+        elif event.key() == Qt.Key.Key_BracketLeft or event.key() == Qt.Key.Key_Minus:
+            # [ or - key - decrease speed
+            self._decrease_speed()
+        elif event.key() == Qt.Key.Key_BracketRight or event.key() == Qt.Key.Key_Plus:
+            # ] or + key - increase speed
+            self._increase_speed()
+        elif event.key() == Qt.Key.Key_Left:
+            # Left arrow - seek backward 5 seconds
+            current_pos = self.media_player.position() / 1000.0
+            self._seek_to(max(0, current_pos - 5.0))
+        elif event.key() == Qt.Key.Key_Right:
+            # Right arrow - seek forward 5 seconds
+            current_pos = self.media_player.position() / 1000.0
+            duration = self.media_player.duration() / 1000.0
+            self._seek_to(min(duration, current_pos + 5.0))
         else:
             super().keyPressEvent(event)
 
