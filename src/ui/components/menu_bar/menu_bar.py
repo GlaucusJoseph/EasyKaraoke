@@ -6,7 +6,7 @@ from PyQt6.QtCore import pyqtSignal
 from PyQt6.QtWidgets import QApplication, QFileDialog, QMenuBar, QMessageBox
 
 from src.core.project_manager import ProjectManager
-from src.ui.components.preferences_dialog import PreferencesDialog
+from src.ui.components.menu_bar.preferences_dialog import PreferencesDialog
 
 
 class MenuBar(QMenuBar):

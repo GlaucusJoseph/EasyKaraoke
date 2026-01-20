@@ -28,6 +28,8 @@ class MainWindow(QMainWindow):
     def _connect_signals(self):
         """Connect project manager signals."""
         self.project_manager.auto_save_status_changed.connect(self._update_save_status)
+        # Connect ControlPanel file_loaded signal to VideoPreview
+        self.control_panel.file_loaded.connect(self.preview.load_file)
 
     def _setup_ui(self):
         """Set up the user interface."""
