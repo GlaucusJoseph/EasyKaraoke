@@ -105,14 +105,22 @@ class TimelineWidget(QWidget):
             )
             return
 
+        # Draw waveform in background (if available)
+        if self._waveform_data and self._duration > 0:
+            self._draw_waveform(painter, timeline_x, timeline_width, height)
+
+        # Darken background for elapsed time region (behind the current time line)
+        if self._current_position > 0 and self._duration > 0 and timeline_width > 0:
+            pixels_per_second = timeline_width / self._duration
+            elapsed_x = timeline_x + int(self._current_position * pixels_per_second)
+            elapsed_x = max(timeline_x, min(elapsed_x, timeline_x + timeline_width))
+            past_rect_color = QColor(0, 0, 0, 100)  # Semi-transparent dark overlay
+            painter.fillRect(0, 0, elapsed_x, height, past_rect_color)
+
         # Draw timeline axis (horizontal line) - centered in entire widget
         painter.setPen(QPen(Qt.GlobalColor.white, 2))
         axis_y = height // 2
         painter.drawLine(timeline_x, axis_y, timeline_x + timeline_width, axis_y)
-
-        # Draw waveform in background (if available)
-        if self._waveform_data and self._duration > 0:
-            self._draw_waveform(painter, timeline_x, timeline_width, height)
 
         # Draw time markers (using full widget height for centering)
         self._draw_time_markers(
@@ -199,6 +207,35 @@ class TimelineWidget(QWidget):
                 painter.drawText(text_x, text_y, time_str)
 
             time += interval
+
+        # Ensure final time marker and label at the end of the timeline
+        end_time = self._duration
+        end_x = x + int(end_time * pixels_per_second)
+        if end_x > x + width:
+            end_x = x + width
+
+        # Only draw if the last loop marker was not already at the exact end time
+        last_time = max(0.0, time - interval)
+        if abs(end_time - last_time) > 1e-3:
+            marker_height = 10 if int(end_time) % 60 == 0 else 5
+            painter.drawLine(
+                end_x,
+                axis_y - marker_height // 2,
+                end_x,
+                axis_y + marker_height // 2,
+            )
+
+            # Draw label for final time (always useful)
+            time_str = self._format_time(end_time)
+            text_rect = painter.fontMetrics().boundingRect(time_str)
+            text_y = axis_y + marker_height // 2 + text_rect.height() + 5
+            text_y = min(text_y, widget_height - 5)
+            text_x = end_x - text_rect.width() // 2
+            if text_x < x:
+                text_x = x
+            elif text_x + text_rect.width() > x + width:
+                text_x = x + width - text_rect.width()
+            painter.drawText(text_x, text_y, time_str)
 
     def _draw_waveform(self, painter: QPainter, x: int, width: int, height: int):
         """Draw audio waveform in the background of the timeline."""
