@@ -12,6 +12,7 @@ from src.ui.components import (
     TimelineWidget,
     VideoPreview,
 )
+from src.ui.dialogs import ManualSyncDialog
 
 
 class MainWindow(QMainWindow):
@@ -141,12 +142,66 @@ class MainWindow(QMainWindow):
 
     def _on_manual_sync_requested(self):
         """Handle manual synchronization request from control panel."""
-        # TODO: Open manual sync dialog/window (Fase 6, step 2)
-        # For now, just show a placeholder message
+        # Get blocks model from lyrics editor
+        project_data = self.project_manager.get_project_data()
+        if not project_data:
+            QMessageBox.warning(
+                self,
+                "Error",
+                "No hay datos de proyecto disponibles.",
+            )
+            return
+
+        # Get blocks from project
+        blocks_data = project_data.get("blocks", [])
+        if not blocks_data:
+            QMessageBox.warning(
+                self,
+                "Error",
+                "No hay bloques de letra para sincronizar.\n"
+                "Primero escribe la letra en el editor.",
+            )
+            return
+
+        # Get audio file path
+        audio_file = self.control_panel.get_current_file_path()
+        if not audio_file:
+            QMessageBox.warning(
+                self,
+                "Error",
+                "No hay archivo de audio cargado.",
+            )
+            return
+
+        # Create blocks model from project data
+        from src.models import LyricsModel
+
+        blocks_model = LyricsModel()
+        blocks_model.from_dict_list(blocks_data)
+
+        # Open manual sync dialog
+        dialog = ManualSyncDialog(self, blocks_model, audio_file)
+        dialog.sync_completed.connect(self._on_sync_completed)
+        dialog.exec()
+
+    def _on_sync_completed(self, blocks_model):
+        """Handle synchronization completion."""
+        # Save blocks back to project
+        blocks_data = blocks_model.to_dict_list()
+        self.project_manager.update_project_data({"blocks": blocks_data})
+
+        # Update timeline widget
+        self.timeline_widget.update_blocks(blocks_model)
+
+        # Show success message
+        synced_count = len(blocks_model.get_positioned_blocks())
+        total_count = blocks_model.count()
+
         QMessageBox.information(
             self,
-            "Sincronización Manual",
-            "La ventana de sincronización manual se implementará en el siguiente paso.",
+            "Sincronización Guardada",
+            f"Se han sincronizado {synced_count} de {total_count} bloques.\n"
+            "Los timings se han guardado en el proyecto.",
         )
 
     def closeEvent(self, event: QEvent):

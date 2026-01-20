@@ -111,8 +111,6 @@ class ControlPanel(QWidget):
 
             # Get file information
             file_name = file_path_obj.name
-            file_format = file_path_obj.suffix.upper().replace(".", "")
-            file_size = self._format_file_size(file_path_obj.stat().st_size)
 
             # Get duration using MoviePy
             duration = self._get_file_duration(file_path)
@@ -120,10 +118,7 @@ class ControlPanel(QWidget):
 
             # Update info label
             info_text = (
-                f"<b>Archivo:</b> {file_name}<br>"
-                f"<b>Formato:</b> {file_format}<br>"
-                f"<b>Duración:</b> {duration_str}<br>"
-                f"<b>Tamaño:</b> {file_size}"
+                f"<b>Archivo:</b> {file_name}<br><b>Duración:</b> {duration_str}<br>"
             )
             self.info_label.setText(info_text)
             self.info_label.setStyleSheet("color: black; padding: 10px;")
@@ -147,7 +142,6 @@ class ControlPanel(QWidget):
 
             # Mark that we have audio loaded
             self._has_audio = True
-            print(f"[ControlPanel] Audio file loaded successfully: {file_name}")
             self._update_manual_sync_button_visibility()
 
             # Emit signal for other components
@@ -157,7 +151,6 @@ class ControlPanel(QWidget):
             self.info_label.setText(f"Error al cargar archivo:\n{str(e)}")
             self.info_label.setStyleSheet("color: red; padding: 10px;")
             self._has_audio = False
-            print("[ControlPanel] Error loading audio file")
             self._update_manual_sync_button_visibility()
 
     def _get_file_duration(self, file_path: str) -> Optional[float]:
@@ -261,7 +254,6 @@ class ControlPanel(QWidget):
             has_blocks: True if lyrics have been parsed into blocks
         """
         self._has_blocks = has_blocks
-        print(f"[ControlPanel] set_has_blocks: {has_blocks}")
         self._update_manual_sync_button_visibility()
 
     def _update_manual_sync_button_visibility(self):
@@ -272,13 +264,6 @@ class ControlPanel(QWidget):
         # 3. Blocks have been parsed
         has_project = self.project_manager and self.project_manager.is_project_open
         should_show = has_project and self._has_audio and self._has_blocks
-
-        print("[ControlPanel] Updating manual sync button visibility:")
-        print(f"  - has_project: {has_project}")
-        print(f"  - _has_audio: {self._has_audio}")
-        print(f"  - _has_blocks: {self._has_blocks}")
-        print(f"  - should_show: {should_show}")
-
         self.manual_sync_button.setVisible(should_show)
 
     def _on_manual_sync_clicked(self):
