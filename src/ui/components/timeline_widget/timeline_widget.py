@@ -76,6 +76,20 @@ class TimelineWidget(QWidget):
         # Set background color
         self.setStyleSheet("background-color: #2b2b2b;")
 
+    def _get_timeline_area(self) -> tuple[int, int]:
+        """
+        Calculate timeline drawing area (x position and width).
+
+        Returns:
+            Tuple of (timeline_x, timeline_width) using 90% of widget width
+            with equal margins on both sides.
+        """
+        width = self.width()
+        timeline_width = int(width * 0.9)  # 90% of total width
+        margin = (width - timeline_width) // 2  # Equal margins on both sides
+        timeline_x = margin
+        return timeline_x, timeline_width
+
     def paintEvent(self, event):
         """Paint the timeline widget."""
         painter = QPainter(self)
@@ -84,11 +98,10 @@ class TimelineWidget(QWidget):
         width = self.width()
         height = self.height()
 
-        # Calculate timeline drawing area
+        # Calculate timeline drawing area - use 90% of width with equal margins
         timeline_y = self._top_margin
         timeline_height = self._timeline_height
-        timeline_x = self._left_margin
-        timeline_width = width - self._left_margin - self._right_margin
+        timeline_x, timeline_width = self._get_timeline_area()
 
         # Draw background
         painter.fillRect(
@@ -110,12 +123,16 @@ class TimelineWidget(QWidget):
             self._draw_waveform(painter, timeline_x, timeline_width, height)
 
         # Darken background for elapsed time region (behind the current time line)
-        if self._current_position > 0 and self._duration > 0 and timeline_width > 0:
+        # Only darken within the timeline area, not the margins
+        if self._duration > 0 and timeline_width > 0:
             pixels_per_second = timeline_width / self._duration
             elapsed_x = timeline_x + int(self._current_position * pixels_per_second)
             elapsed_x = max(timeline_x, min(elapsed_x, timeline_x + timeline_width))
             past_rect_color = QColor(0, 0, 0, 100)  # Semi-transparent dark overlay
-            painter.fillRect(0, 0, elapsed_x, height, past_rect_color)
+            # Only darken the timeline area, not the margins
+            painter.fillRect(
+                timeline_x, 0, elapsed_x - timeline_x, height, past_rect_color
+            )
 
         # Draw timeline axis (horizontal line) - centered in entire widget
         painter.setPen(QPen(Qt.GlobalColor.white, 2))
@@ -127,8 +144,8 @@ class TimelineWidget(QWidget):
             painter, timeline_x, timeline_y, timeline_width, timeline_height, height
         )
 
-        # Draw current position indicator
-        if self._current_position > 0:
+        # Draw current position indicator (always show, even at 0:00)
+        if self._duration > 0:
             self._draw_position_indicator(
                 painter, timeline_x, 0, timeline_width, height
             )
@@ -589,8 +606,7 @@ class TimelineWidget(QWidget):
         if not blocks:
             return None
 
-        timeline_x = self._left_margin
-        timeline_width = self.width() - self._left_margin - self._right_margin
+        timeline_x, timeline_width = self._get_timeline_area()
         timeline_y = self._top_margin
         timeline_height = self._timeline_height
         blocks_start_y = timeline_y + timeline_height + self._block_spacing
@@ -638,8 +654,7 @@ class TimelineWidget(QWidget):
         if event.button() == Qt.MouseButton.LeftButton and self._duration > 0:
             x = event.position().x()
             y = event.position().y()
-            timeline_x = self._left_margin
-            timeline_width = self.width() - self._left_margin - self._right_margin
+            timeline_x, timeline_width = self._get_timeline_area()
             timeline_y = self._top_margin
             timeline_height = self._timeline_height
 
@@ -700,8 +715,7 @@ class TimelineWidget(QWidget):
             return
 
         x = event.position().x()
-        timeline_x = self._left_margin
-        timeline_width = self.width() - self._left_margin - self._right_margin
+        timeline_x, timeline_width = self._get_timeline_area()
         pixels_per_second = timeline_width / self._duration
 
         # Minimum duration for a block to avoid zero-length
