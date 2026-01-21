@@ -47,6 +47,8 @@ class MainWindow(QMainWindow):
         self.timeline_widget.seek_requested.connect(self.preview.set_position)
         # Connect TimelineWidget block_selected signal to StylePanel
         self.timeline_widget.block_selected.connect(self.style_panel.set_selected_block)
+        # Connect StylePanel style_changed signal to save styles
+        self.style_panel.style_changed.connect(self._on_style_changed)
 
     def _setup_ui(self):
         """Set up the user interface."""
@@ -207,6 +209,17 @@ class MainWindow(QMainWindow):
             f"Se han sincronizado {synced_count} de {total_count} bloques.\n"
             "Los timings se han guardado en el proyecto.",
         )
+
+    def _on_style_changed(self, block_id: int):
+        """Handle style change in a block."""
+        # Get the blocks model from timeline widget
+        blocks_model = self.timeline_widget._blocks_model
+        if not blocks_model:
+            return
+
+        # Save blocks back to project
+        blocks_data = blocks_model.to_dict_list()
+        self.project_manager.update_project_data({"blocks": blocks_data})
 
     def closeEvent(self, event: QEvent):
         """
