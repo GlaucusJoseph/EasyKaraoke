@@ -34,16 +34,46 @@ class SubtitleGraphicsItem(QGraphicsTextItem):
         """Initialize subtitle graphics item."""
         super().__init__(parent)
 
-        # Set font and color (initial size, will be updated based on view size)
-        font = QFont("Arial", 32, QFont.Weight.Bold)
+        # Set default font and color (will be updated based on block styles)
+        self._base_font_family = "Arial"
+        self._base_font_size = 48
+        self._text_color = QColor(255, 255, 255)  # Default white text
+        self._position = "Centro"  # Default position
+
+        font = QFont(self._base_font_family, 32, QFont.Weight.Bold)
         self.setFont(font)
-        self.setDefaultTextColor(QColor(255, 255, 255))  # White text
+        self.setDefaultTextColor(self._text_color)
 
         # High z-value to ensure it's on top
         self.setZValue(1000)
 
         # Enable word wrap
         self.setTextWidth(-1)  # Auto width
+
+    def apply_block_styles(self, block_styles: dict):
+        """
+        Apply styles from a lyric block.
+
+        Args:
+            block_styles: Dictionary containing style information from the block
+        """
+        # Get style values with defaults
+        self._text_color = QColor(block_styles.get("text_color", "#FFFFFF"))
+        self._base_font_family = block_styles.get("font_family", "Arial")
+        self._base_font_size = block_styles.get("font_size", 48)
+        self._position = block_styles.get("position", "Centro")
+
+        # Apply text color
+        self.setDefaultTextColor(self._text_color)
+
+        # Update font with new family
+        font = self.font()
+        font.setFamily(self._base_font_family)
+        self.setFont(font)
+
+    def get_position(self) -> str:
+        """Get the desired position for the subtitle."""
+        return self._position
 
     def update_font_size(self, view_height: int):
         """
@@ -53,7 +83,9 @@ class SubtitleGraphicsItem(QGraphicsTextItem):
             view_height: Height of the view in pixels
         """
         # Calculate font size as 5% of view height (minimum 16pt, maximum 64pt)
-        font_size = max(16, min(64, int(view_height * 0.05)))
+        # But also consider the base font size from styles
+        default_size = int(view_height * 0.05)
+        font_size = max(16, min(64, default_size))
 
         font = self.font()
         font.setPointSize(font_size)
@@ -125,12 +157,16 @@ class VideoGraphicsView(QGraphicsView):
         self.scene.addItem(self.subtitle_item)
         self.subtitle_item.hide()
 
-    def update_subtitle(self, text: str):
-        """Update subtitle text and position."""
+    def update_subtitle(self, text: str, block_styles: dict = None):
+        """Update subtitle text, styles, and position."""
         if not self.subtitle_item:
             return
 
         if text:
+            # Apply block styles if provided
+            if block_styles:
+                self.subtitle_item.apply_block_styles(block_styles)
+
             # Update font size based on current view height
             self.subtitle_item.update_font_size(self.height())
             self.subtitle_item.setPlainText(text)
@@ -140,7 +176,7 @@ class VideoGraphicsView(QGraphicsView):
             self.subtitle_item.hide()
 
     def _position_subtitle(self):
-        """Position subtitle at bottom center of view."""
+        """Position subtitle based on block style preferences."""
         if not self.subtitle_item:
             return
 
@@ -152,9 +188,22 @@ class VideoGraphicsView(QGraphicsView):
         if scene_rect.isEmpty():
             scene_rect = QRectF(0, 0, self.width(), self.height())
 
-        # Calculate centered position at bottom
+        # Get position preference from subtitle
+        position = self.subtitle_item.get_position()
+
+        # Calculate centered X position (always center horizontally)
         x = (scene_rect.width() - subtitle_rect.width()) / 2
-        y = scene_rect.height() - subtitle_rect.height() - 30  # 30px from bottom
+
+        # Calculate Y position based on preference
+        margin = 30  # Margin from edges
+        if position == "Arriba":
+            y = margin  # Near top
+        elif position == "Abajo":
+            y = scene_rect.height() - subtitle_rect.height() - margin  # Near bottom
+        else:  # Centro (default)
+            y = (
+                scene_rect.height() - subtitle_rect.height()
+            ) / 2  # Centered vertically
 
         self.subtitle_item.setPos(QPointF(x, y))
 
@@ -849,7 +898,7 @@ class VideoPreview(QWidget):
 
         # Update subtitle in graphics view
         if active_block:
-            self.graphics_view.update_subtitle(active_block.text)
+            self.graphics_view.update_subtitle(active_block.text, active_block.styles)
         else:
             # Hide subtitle when no block is active
             self._last_active_block = None

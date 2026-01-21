@@ -15,6 +15,7 @@ from PyQt6.QtWidgets import (
     QGroupBox,
     QHBoxLayout,
     QLabel,
+    QLineEdit,
     QPushButton,
     QScrollArea,
     QSpinBox,
@@ -22,7 +23,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from src.models import LyricBlock
+from src.models import LyricBlock, LyricsModel
 
 
 class StylePanel(QWidget):
@@ -36,6 +37,7 @@ class StylePanel(QWidget):
         super().__init__(parent)
         self._current_block: Optional[LyricBlock] = None
         self._has_project = False
+        self._blocks_model: Optional[LyricsModel] = None
         self._setup_ui()
 
     def _setup_ui(self):
@@ -98,6 +100,37 @@ class StylePanel(QWidget):
         block_info_layout.addRow("Fin:", self.block_end_label)
         block_info_layout.addRow("Duración:", self.block_duration_label)
         block_info_layout.addRow("Grupo:", self.block_group_label)
+
+        # Style preview group
+        self.style_preview_group = QGroupBox("Vista Previa de Estilos")
+        preview_layout = QVBoxLayout()
+        self.style_preview_group.setLayout(preview_layout)
+
+        # Preview label with styled text
+        self.preview_label = QLabel("Texto de ejemplo")
+        self.preview_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.preview_label.setMinimumHeight(60)
+        self.preview_label.setWordWrap(True)
+        self.preview_label.setStyleSheet(
+            "QLabel { "
+            "background-color: #000000; "
+            "padding: 10px; "
+            "border: 1px solid #555555; "
+            "border-radius: 5px; "
+            "}"
+        )
+        preview_layout.addWidget(self.preview_label)
+
+        # Info text
+        preview_info = QLabel(
+            "Los estilos se aplican en tiempo real al bloque seleccionado"
+        )
+        preview_info.setStyleSheet("color: gray; font-size: 10pt; font-style: italic;")
+        preview_info.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        preview_info.setWordWrap(True)
+        preview_layout.addWidget(preview_info)
+
+        content_layout.addWidget(self.style_preview_group)
 
         # Style controls group
         self.style_controls_group = QGroupBox("Estilos")
@@ -190,7 +223,9 @@ class StylePanel(QWidget):
         self.slide_direction = QComboBox()
         self.slide_direction.addItems(["Izquierda", "Derecha", "Arriba", "Abajo"])
         self.slide_direction.setEnabled(False)
-        self.slide_direction.currentTextChanged.connect(self._on_slide_direction_changed)
+        self.slide_direction.currentTextChanged.connect(
+            self._on_slide_direction_changed
+        )
         self.slide_duration = QDoubleSpinBox()
         self.slide_duration.setMinimum(0.1)
         self.slide_duration.setMaximum(5.0)
@@ -226,6 +261,46 @@ class StylePanel(QWidget):
 
         content_layout.addWidget(self.effects_group)
 
+        # Group assignment
+        self.group_assignment_group = QGroupBox("Asignación a Grupos")
+        group_assignment_layout = QFormLayout()
+        self.group_assignment_group.setLayout(group_assignment_layout)
+
+        # Group selector
+        group_selector_layout = QVBoxLayout()
+
+        # ComboBox for selecting group
+        self.group_combo = QComboBox()
+        self.group_combo.currentTextChanged.connect(self._on_group_combo_changed)
+        group_selector_layout.addWidget(self.group_combo)
+
+        # New group name input (hidden by default)
+        self.new_group_layout = QHBoxLayout()
+        self.new_group_input = QLineEdit()
+        self.new_group_input.setPlaceholderText("Nombre del nuevo grupo")
+        self.new_group_input.setVisible(False)
+        self.create_group_button = QPushButton("Crear Grupo")
+        self.create_group_button.setVisible(False)
+        self.create_group_button.clicked.connect(self._on_create_group_clicked)
+        self.new_group_layout.addWidget(self.new_group_input)
+        self.new_group_layout.addWidget(self.create_group_button)
+        group_selector_layout.addLayout(self.new_group_layout)
+
+        group_assignment_layout.addRow("Grupo:", group_selector_layout)
+
+        # Apply/Remove buttons
+        buttons_layout = QHBoxLayout()
+        self.apply_group_button = QPushButton("Aplicar Grupo")
+        self.apply_group_button.clicked.connect(self._on_apply_group_clicked)
+        self.remove_group_button = QPushButton("Quitar Grupo")
+        self.remove_group_button.clicked.connect(self._on_remove_group_clicked)
+        buttons_layout.addWidget(self.apply_group_button)
+        buttons_layout.addWidget(self.remove_group_button)
+        buttons_layout.addStretch()
+        group_assignment_layout.addRow("", buttons_layout)
+
+        content_layout.addWidget(self.group_assignment_group)
+
         # Add stretch at the end
         content_layout.addStretch()
 
@@ -238,8 +313,10 @@ class StylePanel(QWidget):
 
         self.no_selection_label.setVisible(not has_block and self._has_project)
         self.block_info_group.setVisible(has_block)
+        self.style_preview_group.setVisible(has_block)
         self.style_controls_group.setVisible(has_block)
         self.effects_group.setVisible(has_block)
+        self.group_assignment_group.setVisible(has_block)
 
         # Show different message if no project
         if not self._has_project:
@@ -251,7 +328,13 @@ class StylePanel(QWidget):
         self._has_project = has_project
         if not has_project:
             self._current_block = None
+            self._blocks_model = None
         self._update_visibility()
+
+    def set_blocks_model(self, blocks_model: Optional[LyricsModel]):
+        """Set the blocks model for accessing group information."""
+        self._blocks_model = blocks_model
+        self._update_group_list()
 
     def set_selected_block(self, block: Optional[LyricBlock]):
         """Update the panel with information from the selected block."""
@@ -284,6 +367,10 @@ class StylePanel(QWidget):
         # Load styles from block
         self._load_block_styles()
 
+        # Update group list and selection
+        self._update_group_list()
+        self._update_group_selection()
+
     def _load_block_styles(self):
         """Load style values from the current block."""
         if not self._current_block:
@@ -315,6 +402,9 @@ class StylePanel(QWidget):
         if index >= 0:
             self.position_combo.setCurrentIndex(index)
         self.position_combo.blockSignals(False)
+
+        # Update preview
+        self._update_style_preview()
 
         # Load effects
         effects = styles.get("effects", {})
@@ -374,6 +464,57 @@ class StylePanel(QWidget):
         )
         self.highlight_color_button.setEnabled(highlight_enabled)
 
+    def _update_style_preview(self):
+        """Update the style preview with current block's styles."""
+        if not self._current_block:
+            return
+
+        styles = self._current_block.styles
+
+        # Get style values
+        text_color = styles.get("text_color", "#FFFFFF")
+        font_family = styles.get("font_family", "Arial")
+        font_size = styles.get("font_size", 48)
+        position = styles.get("position", "Centro")
+
+        # Scale font size for preview (divide by 2 for better fit)
+        preview_font_size = max(12, int(font_size / 3))
+
+        # Set preview text
+        preview_text = (
+            self._current_block.text if self._current_block.text else "Texto de ejemplo"
+        )
+
+        # Build style string
+        style_parts = [
+            f"color: {text_color}",
+            f"font-family: '{font_family}'",  # Add quotes around font family
+            f"font-size: {preview_font_size}pt",
+            "background-color: #000000",
+            "padding: 10px",
+            "border: 1px solid #555555",
+            "border-radius: 5px",
+        ]
+
+        # Apply alignment based on position
+        if position == "Arriba":
+            alignment = Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignHCenter
+        elif position == "Abajo":
+            alignment = Qt.AlignmentFlag.AlignBottom | Qt.AlignmentFlag.AlignHCenter
+        else:  # Centro
+            alignment = Qt.AlignmentFlag.AlignCenter
+
+        # Build final stylesheet
+        final_stylesheet = "QLabel { " + "; ".join(style_parts) + "; }"
+
+        # Update preview label
+        self.preview_label.setText(preview_text)
+        self.preview_label.setAlignment(alignment)
+        self.preview_label.setStyleSheet(final_stylesheet)
+
+        # Force update
+        self.preview_label.update()
+
     def _on_color_button_clicked(self):
         """Handle color button click."""
         if not self._current_block:
@@ -393,6 +534,8 @@ class StylePanel(QWidget):
             )
             # Save to block
             self._current_block.styles["text_color"] = color.name()
+            # Update preview
+            self._update_style_preview()
             # Emit signal
             self.style_changed.emit(self._current_block.id)
 
@@ -419,6 +562,8 @@ class StylePanel(QWidget):
             # Save to block
             self._current_block.styles["font_family"] = font.family()
             self._current_block.styles["font_size"] = font.pointSize()
+            # Update preview
+            self._update_style_preview()
             # Emit signal
             self.style_changed.emit(self._current_block.id)
 
@@ -429,6 +574,8 @@ class StylePanel(QWidget):
 
         # Save to block
         self._current_block.styles["font_size"] = value
+        # Update preview
+        self._update_style_preview()
         # Emit signal
         self.style_changed.emit(self._current_block.id)
 
@@ -439,6 +586,8 @@ class StylePanel(QWidget):
 
         # Save to block
         self._current_block.styles["position"] = position
+        # Update preview
+        self._update_style_preview()
         # Emit signal
         self.style_changed.emit(self._current_block.id)
 
@@ -610,9 +759,9 @@ class StylePanel(QWidget):
         current_color_str = "#FFFF00"  # Default
         if "effects" in self._current_block.styles:
             if "highlight" in self._current_block.styles["effects"]:
-                current_color_str = self._current_block.styles["effects"]["highlight"].get(
-                    "color", "#FFFF00"
-                )
+                current_color_str = self._current_block.styles["effects"][
+                    "highlight"
+                ].get("color", "#FFFF00")
         current_color = QColor(current_color_str)
 
         # Open color dialog
@@ -636,3 +785,121 @@ class StylePanel(QWidget):
             self._current_block.styles["effects"]["highlight"]["color"] = color.name()
             # Emit signal
             self.style_changed.emit(self._current_block.id)
+
+    def _update_group_list(self):
+        """Update the list of available groups in the ComboBox."""
+        if not self._blocks_model:
+            return
+
+        # Block signals to avoid triggering events
+        self.group_combo.blockSignals(True)
+
+        # Save current selection
+        current_text = self.group_combo.currentText()
+
+        # Clear and repopulate
+        self.group_combo.clear()
+        self.group_combo.addItem("(Sin grupo)")
+
+        # Add existing groups
+        groups = self._blocks_model.get_groups()
+        for group in groups:
+            self.group_combo.addItem(group)
+
+        # Add "Nuevo grupo" option
+        self.group_combo.addItem("+ Nuevo grupo")
+
+        # Restore selection if it still exists
+        index = self.group_combo.findText(current_text)
+        if index >= 0:
+            self.group_combo.setCurrentIndex(index)
+
+        self.group_combo.blockSignals(False)
+
+    def _update_group_selection(self):
+        """Update the selected group in the ComboBox based on current block."""
+        if not self._current_block:
+            return
+
+        self.group_combo.blockSignals(True)
+
+        if self._current_block.group:
+            # Find and select the block's group
+            index = self.group_combo.findText(self._current_block.group)
+            if index >= 0:
+                self.group_combo.setCurrentIndex(index)
+            else:
+                self.group_combo.setCurrentIndex(0)  # "(Sin grupo)"
+        else:
+            self.group_combo.setCurrentIndex(0)  # "(Sin grupo)"
+
+        self.group_combo.blockSignals(False)
+
+    def _on_group_combo_changed(self, text: str):
+        """Handle group combo box selection change."""
+        # Show/hide new group input based on selection
+        is_new_group = text == "+ Nuevo grupo"
+        self.new_group_input.setVisible(is_new_group)
+        self.create_group_button.setVisible(is_new_group)
+
+        # Clear input when showing
+        if is_new_group:
+            self.new_group_input.clear()
+            self.new_group_input.setFocus()
+
+    def _on_create_group_clicked(self):
+        """Handle create group button click."""
+        group_name = self.new_group_input.text().strip()
+
+        if not group_name:
+            return
+
+        # Add the new group to the combo (before "+ Nuevo grupo")
+        count = self.group_combo.count()
+        self.group_combo.insertItem(count - 1, group_name)
+
+        # Select the new group
+        self.group_combo.setCurrentText(group_name)
+
+        # Hide the input fields
+        self.new_group_input.setVisible(False)
+        self.create_group_button.setVisible(False)
+
+    def _on_apply_group_clicked(self):
+        """Handle apply group button click."""
+        if not self._current_block:
+            return
+
+        selected_text = self.group_combo.currentText()
+
+        # Don't allow applying "Nuevo grupo" option
+        if selected_text == "+ Nuevo grupo":
+            return
+
+        # Apply group (or remove if "(Sin grupo)" is selected)
+        if selected_text == "(Sin grupo)":
+            self._current_block.group = None
+            self.block_group_label.setText("Sin grupo")
+        else:
+            self._current_block.group = selected_text
+            self.block_group_label.setText(selected_text)
+
+        # Emit signal to save changes
+        self.style_changed.emit(self._current_block.id)
+
+    def _on_remove_group_clicked(self):
+        """Handle remove group button click."""
+        if not self._current_block:
+            return
+
+        # Remove group from block
+        self._current_block.group = None
+        self.block_group_label.setText("Sin grupo")
+
+        # Update combo selection
+        self.group_combo.blockSignals(True)
+        self.group_combo.setCurrentIndex(0)  # "(Sin grupo)"
+        self.group_combo.blockSignals(False)
+
+        # Emit signal to save changes
+        self.style_changed.emit(self._current_block.id)
