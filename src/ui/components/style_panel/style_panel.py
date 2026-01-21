@@ -1,6 +1,6 @@
 """Style panel component for the EasyKaraoke application."""
 
-from typing import Optional
+from typing import Any, Dict, Optional
 
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QFont
@@ -38,6 +38,7 @@ class StylePanel(QWidget):
         self._current_block: Optional[LyricBlock] = None
         self._has_project = False
         self._blocks_model: Optional[LyricsModel] = None
+        self._current_group: Optional[str] = None
         self._setup_ui()
 
     def _setup_ui(self):
@@ -71,6 +72,61 @@ class StylePanel(QWidget):
         content_widget.setLayout(content_layout)
         scroll_area.setWidget(content_widget)
 
+        # Group styles editor (shown when groups exist)
+        self.group_styles_group = QGroupBox("Estilos de Grupo")
+        group_styles_layout = QFormLayout()
+        self.group_styles_group.setLayout(group_styles_layout)
+
+        self.group_styles_combo = QComboBox()
+        self.group_styles_combo.currentTextChanged.connect(
+            self._on_group_styles_selected
+        )
+        self.group_blocks_count_label = QLabel("0 bloques")
+        group_header_layout = QHBoxLayout()
+        group_header_layout.addWidget(self.group_styles_combo)
+        group_header_layout.addWidget(self.group_blocks_count_label)
+        group_header_layout.addStretch()
+        group_styles_layout.addRow("Grupo:", group_header_layout)
+
+        # Group style controls (subset mirrors block controls)
+        group_color_layout = QHBoxLayout()
+        self.group_color_button = QPushButton()
+        self.group_color_button.setFixedSize(60, 30)
+        self.group_color_button.setStyleSheet(
+            "background-color: white; border: 1px solid gray;"
+        )
+        self.group_color_button.clicked.connect(self._on_group_color_clicked)
+        group_color_layout.addWidget(self.group_color_button)
+        group_color_layout.addStretch()
+        group_styles_layout.addRow("Color:", group_color_layout)
+
+        group_font_layout = QHBoxLayout()
+        self.group_font_label = QLabel("Sin definir")
+        self.group_font_button = QPushButton("Seleccionar fuente")
+        self.group_font_button.clicked.connect(self._on_group_font_clicked)
+        group_font_layout.addWidget(self.group_font_label)
+        group_font_layout.addWidget(self.group_font_button)
+        group_styles_layout.addRow("Fuente:", group_font_layout)
+
+        self.group_font_size_spinbox = QSpinBox()
+        self.group_font_size_spinbox.setMinimum(8)
+        self.group_font_size_spinbox.setMaximum(200)
+        self.group_font_size_spinbox.setValue(48)
+        self.group_font_size_spinbox.setSuffix(" pt")
+        self.group_font_size_spinbox.valueChanged.connect(
+            self._on_group_font_size_changed
+        )
+        group_styles_layout.addRow("Tamaño:", self.group_font_size_spinbox)
+
+        self.group_position_combo = QComboBox()
+        self.group_position_combo.addItems(["Centro", "Arriba", "Abajo"])
+        self.group_position_combo.currentTextChanged.connect(
+            self._on_group_position_changed
+        )
+        group_styles_layout.addRow("Posición:", self.group_position_combo)
+
+        content_layout.addWidget(self.group_styles_group)
+
         # No selection message (shown when no block is selected)
         self.no_selection_label = QLabel(
             "Selecciona un bloque en la línea de tiempo\npara editar sus estilos"
@@ -100,6 +156,12 @@ class StylePanel(QWidget):
         block_info_layout.addRow("Fin:", self.block_end_label)
         block_info_layout.addRow("Duración:", self.block_duration_label)
         block_info_layout.addRow("Grupo:", self.block_group_label)
+
+        # Style mode selector (global/group/individual)
+        self.style_mode_combo = QComboBox()
+        self.style_mode_combo.addItems(["Global", "Grupo", "Individual"])
+        self.style_mode_combo.currentTextChanged.connect(self._on_style_mode_changed)
+        block_info_layout.addRow("Fuente de estilo:", self.style_mode_combo)
 
         # Style preview group
         self.style_preview_group = QGroupBox("Vista Previa de Estilos")
@@ -299,6 +361,19 @@ class StylePanel(QWidget):
         buttons_layout.addStretch()
         group_assignment_layout.addRow("", buttons_layout)
 
+        # Style synchronization actions
+        sync_buttons_layout = QHBoxLayout()
+        self.apply_group_style_button = QPushButton("Aplicar estilo grupal")
+        self.apply_group_style_button.clicked.connect(
+            self._on_apply_group_style_clicked
+        )
+        self.sync_with_group_button = QPushButton("Sincronizar con grupo")
+        self.sync_with_group_button.clicked.connect(self._on_sync_with_group_clicked)
+        sync_buttons_layout.addWidget(self.apply_group_style_button)
+        sync_buttons_layout.addWidget(self.sync_with_group_button)
+        sync_buttons_layout.addStretch()
+        group_assignment_layout.addRow("", sync_buttons_layout)
+
         content_layout.addWidget(self.group_assignment_group)
 
         # Add stretch at the end
@@ -312,6 +387,8 @@ class StylePanel(QWidget):
         has_block = self._current_block is not None
 
         self.no_selection_label.setVisible(not has_block and self._has_project)
+        if not self._has_project:
+            self.group_styles_group.setVisible(False)
         self.block_info_group.setVisible(has_block)
         self.style_preview_group.setVisible(has_block)
         self.style_controls_group.setVisible(has_block)
@@ -329,12 +406,16 @@ class StylePanel(QWidget):
         if not has_project:
             self._current_block = None
             self._blocks_model = None
+            self._current_group = None
+            self.group_styles_combo.clear()
+            self.group_blocks_count_label.setText("0 bloques")
         self._update_visibility()
 
     def set_blocks_model(self, blocks_model: Optional[LyricsModel]):
         """Set the blocks model for accessing group information."""
         self._blocks_model = blocks_model
         self._update_group_list()
+        self._update_group_styles_list()
 
     def set_selected_block(self, block: Optional[LyricBlock]):
         """Update the panel with information from the selected block."""
@@ -370,13 +451,15 @@ class StylePanel(QWidget):
         # Update group list and selection
         self._update_group_list()
         self._update_group_selection()
+        self._update_style_mode_selection()
+        self._update_sync_buttons_state()
 
     def _load_block_styles(self):
         """Load style values from the current block."""
         if not self._current_block:
             return
 
-        styles = self._current_block.styles
+        styles = self._get_effective_block_styles(self._current_block)
 
         # Load text color
         color_str = styles.get("text_color", "#FFFFFF")
@@ -463,13 +546,14 @@ class StylePanel(QWidget):
             f"background-color: {highlight_color}; border: 1px solid gray;"
         )
         self.highlight_color_button.setEnabled(highlight_enabled)
+        self._update_editability()
 
     def _update_style_preview(self):
         """Update the style preview with current block's styles."""
         if not self._current_block:
             return
 
-        styles = self._current_block.styles
+        styles = self._get_effective_block_styles(self._current_block)
 
         # Get style values
         text_color = styles.get("text_color", "#FFFFFF")
@@ -515,9 +599,84 @@ class StylePanel(QWidget):
         # Force update
         self.preview_label.update()
 
+    def _get_effective_block_styles(self, block: LyricBlock) -> Dict[str, Any]:
+        """Get the effective styles for a block, using the model hierarchy if available."""
+        if self._blocks_model and hasattr(self._blocks_model, "resolve_block_styles"):
+            return self._blocks_model.resolve_block_styles(block)
+        return block.styles or {}
+
+    def _update_style_mode_selection(self):
+        """Sync the style mode ComboBox from the current block."""
+        if not self._current_block:
+            return
+        mode = (self._current_block.style_mode or "global").lower()
+        text = "Global"
+        if mode == "group":
+            text = "Grupo"
+        elif mode == "individual":
+            text = "Individual"
+        self.style_mode_combo.blockSignals(True)
+        idx = self.style_mode_combo.findText(text)
+        if idx >= 0:
+            self.style_mode_combo.setCurrentIndex(idx)
+        self.style_mode_combo.blockSignals(False)
+
+    def _on_style_mode_changed(self, text: str):
+        """Handle user changing the style source for the selected block."""
+        if not self._current_block:
+            return
+
+        desired = "global"
+        if text == "Grupo":
+            desired = "group"
+        elif text == "Individual":
+            desired = "individual"
+
+        # If user selects "Grupo" but the block has no group, fallback to global
+        if desired == "group" and not self._current_block.group:
+            desired = "global"
+            self.style_mode_combo.blockSignals(True)
+            self.style_mode_combo.setCurrentText("Global")
+            self.style_mode_combo.blockSignals(False)
+
+        self._current_block.style_mode = desired
+        self._load_block_styles()
+        self._update_style_preview()
+        self._update_sync_buttons_state()
+        self.style_changed.emit(self._current_block.id)
+
+    def _update_editability(self):
+        """Enable editing controls only when block mode is Individual."""
+        if not self._current_block:
+            return
+        editable = (self._current_block.style_mode or "global").lower() == "individual"
+
+        # Base style controls
+        self.color_button.setEnabled(editable)
+        self.font_button.setEnabled(editable)
+        self.font_size_spinbox.setEnabled(editable)
+        self.position_combo.setEnabled(editable)
+
+        # Effects controls
+        self.fade_in_checkbox.setEnabled(editable)
+        self.fade_in_duration.setEnabled(editable and self.fade_in_checkbox.isChecked())
+        self.fade_out_checkbox.setEnabled(editable)
+        self.fade_out_duration.setEnabled(
+            editable and self.fade_out_checkbox.isChecked()
+        )
+        self.slide_checkbox.setEnabled(editable)
+        self.slide_direction.setEnabled(editable and self.slide_checkbox.isChecked())
+        self.slide_duration.setEnabled(editable and self.slide_checkbox.isChecked())
+        self.highlight_checkbox.setEnabled(editable)
+        self.highlight_color_button.setEnabled(
+            editable and self.highlight_checkbox.isChecked()
+        )
+
     def _on_color_button_clicked(self):
         """Handle color button click."""
         if not self._current_block:
+            return
+        if (self._current_block.style_mode or "global").lower() != "individual":
             return
 
         # Get current color
@@ -542,6 +701,8 @@ class StylePanel(QWidget):
     def _on_font_button_clicked(self):
         """Handle font button click."""
         if not self._current_block:
+            return
+        if (self._current_block.style_mode or "global").lower() != "individual":
             return
 
         # Get current font
@@ -571,6 +732,8 @@ class StylePanel(QWidget):
         """Handle font size change."""
         if not self._current_block:
             return
+        if (self._current_block.style_mode or "global").lower() != "individual":
+            return
 
         # Save to block
         self._current_block.styles["font_size"] = value
@@ -583,6 +746,8 @@ class StylePanel(QWidget):
         """Handle position change."""
         if not self._current_block:
             return
+        if (self._current_block.style_mode or "global").lower() != "individual":
+            return
 
         # Save to block
         self._current_block.styles["position"] = position
@@ -594,6 +759,8 @@ class StylePanel(QWidget):
     def _on_fade_in_changed(self, state: int):
         """Handle fade in checkbox change."""
         if not self._current_block:
+            return
+        if (self._current_block.style_mode or "global").lower() != "individual":
             return
 
         enabled = state == Qt.CheckState.Checked.value
@@ -617,6 +784,8 @@ class StylePanel(QWidget):
         """Handle fade in duration change."""
         if not self._current_block:
             return
+        if (self._current_block.style_mode or "global").lower() != "individual":
+            return
 
         # Initialize effects dict if needed
         if "effects" not in self._current_block.styles:
@@ -632,6 +801,8 @@ class StylePanel(QWidget):
     def _on_fade_out_changed(self, state: int):
         """Handle fade out checkbox change."""
         if not self._current_block:
+            return
+        if (self._current_block.style_mode or "global").lower() != "individual":
             return
 
         enabled = state == Qt.CheckState.Checked.value
@@ -655,6 +826,8 @@ class StylePanel(QWidget):
         """Handle fade out duration change."""
         if not self._current_block:
             return
+        if (self._current_block.style_mode or "global").lower() != "individual":
+            return
 
         # Initialize effects dict if needed
         if "effects" not in self._current_block.styles:
@@ -670,6 +843,8 @@ class StylePanel(QWidget):
     def _on_slide_changed(self, state: int):
         """Handle slide checkbox change."""
         if not self._current_block:
+            return
+        if (self._current_block.style_mode or "global").lower() != "individual":
             return
 
         enabled = state == Qt.CheckState.Checked.value
@@ -697,6 +872,8 @@ class StylePanel(QWidget):
         """Handle slide direction change."""
         if not self._current_block:
             return
+        if (self._current_block.style_mode or "global").lower() != "individual":
+            return
 
         # Initialize effects dict if needed
         if "effects" not in self._current_block.styles:
@@ -713,6 +890,8 @@ class StylePanel(QWidget):
         """Handle slide duration change."""
         if not self._current_block:
             return
+        if (self._current_block.style_mode or "global").lower() != "individual":
+            return
 
         # Initialize effects dict if needed
         if "effects" not in self._current_block.styles:
@@ -728,6 +907,8 @@ class StylePanel(QWidget):
     def _on_highlight_changed(self, state: int):
         """Handle highlight checkbox change."""
         if not self._current_block:
+            return
+        if (self._current_block.style_mode or "global").lower() != "individual":
             return
 
         enabled = state == Qt.CheckState.Checked.value
@@ -753,6 +934,8 @@ class StylePanel(QWidget):
     def _on_highlight_color_clicked(self):
         """Handle highlight color button click."""
         if not self._current_block:
+            return
+        if (self._current_block.style_mode or "global").lower() != "individual":
             return
 
         # Get current color
@@ -816,6 +999,35 @@ class StylePanel(QWidget):
 
         self.group_combo.blockSignals(False)
 
+    def _update_group_styles_list(self):
+        """Update group styles selector based on available groups."""
+        if not self._blocks_model:
+            self.group_styles_combo.clear()
+            self._current_group = None
+            self.group_styles_group.setVisible(False)
+            return
+
+        groups = self._blocks_model.get_groups()
+        self.group_styles_combo.blockSignals(True)
+        current = self.group_styles_combo.currentText()
+        self.group_styles_combo.clear()
+        if not groups:
+            self.group_styles_combo.addItem("(Sin grupos)")
+            self._current_group = None
+            self.group_styles_group.setVisible(False)
+        else:
+            for g in groups:
+                self.group_styles_combo.addItem(g)
+            # Restore selection
+            idx = self.group_styles_combo.findText(current)
+            if idx >= 0:
+                self.group_styles_combo.setCurrentIndex(idx)
+            self.group_styles_group.setVisible(True)
+        self.group_styles_combo.blockSignals(False)
+
+        # Load selected group styles
+        self._on_group_styles_selected(self.group_styles_combo.currentText())
+
     def _update_group_selection(self):
         """Update the selected group in the ComboBox based on current block."""
         if not self._current_block:
@@ -865,6 +1077,11 @@ class StylePanel(QWidget):
         self.new_group_input.setVisible(False)
         self.create_group_button.setVisible(False)
 
+        # Ensure group config exists for styles
+        if self._blocks_model:
+            self._blocks_model.ensure_group(group_name)
+            self._update_group_styles_list()
+
     def _on_apply_group_clicked(self):
         """Handle apply group button click."""
         if not self._current_block:
@@ -883,6 +1100,9 @@ class StylePanel(QWidget):
         else:
             self._current_block.group = selected_text
             self.block_group_label.setText(selected_text)
+            if self._blocks_model:
+                self._blocks_model.ensure_group(selected_text)
+                self._update_group_styles_list()
 
         # Emit signal to save changes
         self.style_changed.emit(self._current_block.id)
@@ -903,3 +1123,149 @@ class StylePanel(QWidget):
 
         # Emit signal to save changes
         self.style_changed.emit(self._current_block.id)
+
+    def _update_sync_buttons_state(self):
+        """Enable/disable sync buttons based on current block and group."""
+        if not self._current_block:
+            self.apply_group_style_button.setEnabled(False)
+            self.sync_with_group_button.setEnabled(False)
+            return
+        has_group = bool(self._current_block.group)
+        self.apply_group_style_button.setEnabled(has_group)
+        self.sync_with_group_button.setEnabled(has_group)
+
+    def _on_apply_group_style_clicked(self):
+        """Reset individual styles and switch block to Group mode."""
+        if not self._current_block or not self._current_block.group:
+            return
+        # Clear individual overrides
+        self._current_block.styles = {}
+        self._current_block.style_mode = "group"
+        self._update_style_mode_selection()
+        self._load_block_styles()
+        self._update_style_preview()
+        self._update_sync_buttons_state()
+        self.style_changed.emit(self._current_block.id)
+
+    def _on_sync_with_group_clicked(self):
+        """Switch block to Group mode without deleting saved individual overrides."""
+        if not self._current_block or not self._current_block.group:
+            return
+        self._current_block.style_mode = "group"
+        self._update_style_mode_selection()
+        self._load_block_styles()
+        self._update_style_preview()
+        self._update_sync_buttons_state()
+        self.style_changed.emit(self._current_block.id)
+
+    def _on_group_styles_selected(self, group_name: str):
+        """Handle selecting a group in the group styles editor."""
+        if not self._blocks_model:
+            return
+        if not group_name or group_name == "(Sin grupos)":
+            self._current_group = None
+            return
+        self._current_group = group_name
+        self._blocks_model.ensure_group(group_name)
+        self._load_group_styles()
+
+    def _load_group_styles(self):
+        """Load current group's style values into the group editor controls."""
+        if not self._blocks_model or not self._current_group:
+            return
+        styles = self._blocks_model.get_group_styles(self._current_group)
+
+        # Update count label
+        blocks_in_group = (
+            len(self._blocks_model.get_blocks_by_group(self._current_group))
+            if self._blocks_model
+            else 0
+        )
+        self.group_blocks_count_label.setText(f"{blocks_in_group} bloques")
+
+        # Color
+        color_str = styles.get("text_color", "#FFFFFF")
+        self.group_color_button.setStyleSheet(
+            f"background-color: {QColor(color_str).name()}; border: 1px solid gray;"
+        )
+
+        # Font
+        font_family = styles.get("font_family", "Arial")
+        font_size = styles.get("font_size", 48)
+        self.group_font_label.setText(font_family)
+        self.group_font_size_spinbox.blockSignals(True)
+        self.group_font_size_spinbox.setValue(font_size)
+        self.group_font_size_spinbox.blockSignals(False)
+
+        # Position
+        position = styles.get("position", "Centro")
+        self.group_position_combo.blockSignals(True)
+        idx = self.group_position_combo.findText(position)
+        if idx >= 0:
+            self.group_position_combo.setCurrentIndex(idx)
+        self.group_position_combo.blockSignals(False)
+
+    def _get_current_group_styles_dict(self) -> Optional[Dict[str, Any]]:
+        if not self._blocks_model or not self._current_group:
+            return None
+        self._blocks_model.ensure_group(self._current_group)
+        return self._blocks_model.get_group_styles(self._current_group)
+
+    def _on_group_color_clicked(self):
+        styles = self._get_current_group_styles_dict()
+        if styles is None:
+            return
+        current_color_str = styles.get("text_color", "#FFFFFF")
+        current_color = QColor(current_color_str)
+        color = QColorDialog.getColor(current_color, self, "Seleccionar Color de Grupo")
+        if color.isValid():
+            styles["text_color"] = color.name()
+            self.group_color_button.setStyleSheet(
+                f"background-color: {color.name()}; border: 1px solid gray;"
+            )
+            self.style_changed.emit(-1)
+            # Refresh block preview if it depends on this group
+            if self._current_block and self._current_block.group == self._current_group:
+                self._load_block_styles()
+                self._update_style_preview()
+
+    def _on_group_font_clicked(self):
+        styles = self._get_current_group_styles_dict()
+        if styles is None:
+            return
+        font_family = styles.get("font_family", "Arial")
+        font_size = styles.get("font_size", 48)
+        ok, font = QFontDialog.getFont(
+            QFont(font_family, font_size), self, "Seleccionar Fuente de Grupo"
+        )
+        if ok:
+            styles["font_family"] = font.family()
+            styles["font_size"] = font.pointSize()
+            self.group_font_label.setText(font.family())
+            self.group_font_size_spinbox.blockSignals(True)
+            self.group_font_size_spinbox.setValue(font.pointSize())
+            self.group_font_size_spinbox.blockSignals(False)
+            self.style_changed.emit(-1)
+            if self._current_block and self._current_block.group == self._current_group:
+                self._load_block_styles()
+                self._update_style_preview()
+
+    def _on_group_font_size_changed(self, value: int):
+        styles = self._get_current_group_styles_dict()
+        if styles is None:
+            return
+        styles["font_size"] = value
+        self.style_changed.emit(-1)
+        if self._current_block and self._current_block.group == self._current_group:
+            self._load_block_styles()
+            self._update_style_preview()
+
+    def _on_group_position_changed(self, position: str):
+        styles = self._get_current_group_styles_dict()
+        if styles is None:
+            return
+        styles["position"] = position
+        self.style_changed.emit(-1)
+        if self._current_block and self._current_block.group == self._current_group:
+            self._load_block_styles()
+            self._update_style_preview()

@@ -1,7 +1,10 @@
 """Lyrics-related data models."""
 
+from copy import deepcopy
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
+
+from src.utils.style_utils import deep_merge
 
 
 @dataclass
@@ -14,6 +17,11 @@ class LyricBlock:
     end_time: float = 0.0
     group: Optional[str] = None
     styles: Dict = field(default_factory=dict)
+    # Style source for this block:
+    # - "global": use project global styles
+    # - "group": use global + group styles (if group exists)
+    # - "individual": use global + group (if any) + block overrides (styles)
+    style_mode: str = "global"
 
     def to_dict(self) -> Dict:
         """Convert block to dictionary for serialization."""
@@ -24,6 +32,7 @@ class LyricBlock:
             "end_time": self.end_time,
             "group": self.group,
             "styles": self.styles,
+            "style_mode": self.style_mode,
         }
 
     @classmethod
@@ -36,6 +45,7 @@ class LyricBlock:
             end_time=data.get("end_time", 0.0),
             group=data.get("group"),
             styles=data.get("styles", {}),
+            style_mode=data.get("style_mode", "global"),
         )
 
     def duration(self) -> float:
@@ -54,6 +64,10 @@ class LyricsModel:
         """Initialize the lyrics model with optional initial blocks."""
         self._blocks: List[LyricBlock] = blocks if blocks else []
         self._next_id = 1
+        self.global_styles: Dict[str, Any] = {}
+        # Project group configuration, stored as:
+        # { "GroupName": { "styles": {..} } }
+        self._groups: Dict[str, Dict[str, Any]] = {}
 
     def add_block(
         self,
@@ -62,6 +76,7 @@ class LyricsModel:
         end_time: float = 0.0,
         group: Optional[str] = None,
         styles: Optional[Dict] = None,
+        style_mode: str = "global",
     ) -> LyricBlock:
         """Add a new block to the model."""
         block = LyricBlock(
@@ -71,6 +86,7 @@ class LyricsModel:
             end_time=end_time,
             group=group,
             styles=styles or {},
+            style_mode=style_mode,
         )
         self._blocks.append(block)
         self._next_id += 1
@@ -99,6 +115,7 @@ class LyricsModel:
         end_time: Optional[float] = None,
         group: Optional[str] = None,
         styles: Optional[Dict] = None,
+        style_mode: Optional[str] = None,
     ) -> bool:
         """Update a block's properties. Returns True if block was found and updated."""
         block = self.get_block(block_id)
@@ -115,6 +132,8 @@ class LyricsModel:
             block.group = group
         if styles is not None:
             block.styles = styles
+        if style_mode is not None:
+            block.style_mode = style_mode
 
         return True
 
@@ -149,6 +168,53 @@ class LyricsModel:
             max_id = max(max_id, block.id)
         self._next_id = max_id + 1
 
+    def set_groups(self, groups: Dict[str, Any]) -> None:
+        """Set project group configuration (including group styles)."""
+        normalized: Dict[str, Dict[str, Any]] = {}
+        for name, cfg in (groups or {}).items():
+            if isinstance(cfg, dict):
+                new_cfg: Dict[str, Any] = deepcopy(cfg)
+                styles = new_cfg.get("styles", {})
+                new_cfg["styles"] = styles if isinstance(styles, dict) else {}
+                normalized[name] = new_cfg
+            else:
+                normalized[name] = {"styles": {}}
+        self._groups = normalized
+
+    def get_groups_config(self) -> Dict[str, Dict[str, Any]]:
+        """Get full groups configuration for serialization."""
+        return deepcopy(self._groups)
+
+    def ensure_group(self, group_name: str) -> None:
+        """Ensure a group exists in the config."""
+        if not group_name:
+            return
+        if group_name not in self._groups or not isinstance(
+            self._groups.get(group_name), dict
+        ):
+            self._groups[group_name] = {"styles": {}}
+            return
+
+        if "styles" not in self._groups[group_name] or not isinstance(
+            self._groups[group_name].get("styles"), dict
+        ):
+            self._groups[group_name]["styles"] = {}
+
+    def get_group_styles(self, group_name: str) -> Dict[str, Any]:
+        """Get the styles dict for a group (always returns a dict)."""
+        if not group_name:
+            return {}
+        cfg = self._groups.get(group_name, {})
+        styles = cfg.get("styles", {})
+        return styles if isinstance(styles, dict) else {}
+
+    def set_group_styles(self, group_name: str, styles: Dict[str, Any]) -> None:
+        """Set the styles dict for a group."""
+        if not group_name:
+            return
+        self.ensure_group(group_name)
+        self._groups[group_name]["styles"] = styles if isinstance(styles, dict) else {}
+
     def get_positioned_blocks(self) -> List[LyricBlock]:
         """Get all blocks that have been positioned in time."""
         return [block for block in self._blocks if block.is_positioned()]
@@ -159,8 +225,29 @@ class LyricsModel:
 
     def get_groups(self) -> List[str]:
         """Get a list of all unique group names."""
-        groups = set()
+        groups = set(self._groups.keys())
         for block in self._blocks:
             if block.group:
                 groups.add(block.group)
-        return sorted(list(groups))
+        return sorted(groups)
+
+    def resolve_block_styles(self, block: LyricBlock) -> Dict[str, Any]:
+        """
+        Resolve the effective styles for a block using the hierarchy:
+        global -> group -> individual.
+        """
+        global_styles = self.global_styles or {}
+        group_styles = self.get_group_styles(block.group) if block.group else {}
+
+        mode = (block.style_mode or "global").lower()
+        if mode == "group":
+            if block.group:
+                return deep_merge(global_styles, group_styles)
+            return deep_merge(global_styles)
+        if mode == "individual":
+            if block.group:
+                return deep_merge(global_styles, group_styles, block.styles or {})
+            return deep_merge(global_styles, block.styles or {})
+
+        # Default: global
+        return deep_merge(global_styles)

@@ -184,6 +184,9 @@ class MainWindow(QMainWindow):
 
         blocks_model = LyricsModel()
         blocks_model.from_dict_list(blocks_data)
+        # Load style configuration so preview remains consistent during sync
+        blocks_model.global_styles = project_data.get("global_styles", {}) or {}
+        blocks_model.set_groups(project_data.get("groups", {}) or {})
 
         # Open manual sync dialog
         dialog = ManualSyncDialog(self, blocks_model, audio_file)
@@ -192,9 +195,14 @@ class MainWindow(QMainWindow):
 
     def _on_sync_completed(self, blocks_model):
         """Handle synchronization completion."""
-        # Save blocks back to project
+        # Save blocks back to project (preserve existing style configuration)
         blocks_data = blocks_model.to_dict_list()
         self.project_manager.update_project_data({"blocks": blocks_data})
+
+        # Ensure the returned model has the project's style configuration loaded
+        project_data = self.project_manager.get_project_data() or {}
+        blocks_model.global_styles = project_data.get("global_styles", {}) or {}
+        blocks_model.set_groups(project_data.get("groups", {}) or {})
 
         # Update timeline widget, video preview, and style panel
         self.timeline_widget.update_blocks(blocks_model)
@@ -219,9 +227,20 @@ class MainWindow(QMainWindow):
         if not blocks_model:
             return
 
-        # Save blocks back to project
+        # Save blocks + style configuration back to project
         blocks_data = blocks_model.to_dict_list()
-        self.project_manager.update_project_data({"blocks": blocks_data})
+        update: dict = {"blocks": blocks_data}
+
+        # Persist group styles + global styles if present on the model
+        if hasattr(blocks_model, "get_groups_config"):
+            update["groups"] = blocks_model.get_groups_config()
+        if hasattr(blocks_model, "global_styles"):
+            update["global_styles"] = blocks_model.global_styles or {}
+
+        self.project_manager.update_project_data(update)
+
+        # Refresh preview so group/global changes are visible immediately
+        self.preview.update_blocks(blocks_model)
 
     def closeEvent(self, event: QEvent):
         """

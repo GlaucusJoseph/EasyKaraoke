@@ -128,6 +128,7 @@ def parse_lyrics_with_preserved_timings(
         end_time = 0.0
         group = None
         styles = {}
+        style_mode = "global"
 
         if normalized_text in text_to_blocks:
             # Find first unmatched block with this text
@@ -138,6 +139,7 @@ def parse_lyrics_with_preserved_timings(
                     end_time = prev_block.end_time
                     group = prev_block.group
                     styles = prev_block.styles.copy()
+                    style_mode = getattr(prev_block, "style_mode", "global")
                     matched_block_ids.add(prev_block.id)
                     break
 
@@ -148,6 +150,7 @@ def parse_lyrics_with_preserved_timings(
             end_time=end_time,
             group=group,
             styles=styles,
+            style_mode=style_mode,
         )
 
     return new_model

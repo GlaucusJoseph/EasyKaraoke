@@ -326,7 +326,8 @@ class ProjectManager(QObject):
             "media_file": None,  # Path to audio/video file (relative to project)
             "lyrics_text": "",  # Full lyrics text
             "blocks": [],  # List of lyric blocks with timings, groups, styles
-            "groups": {},  # Group configurations
+            "global_styles": {},  # Default styles for the project
+            "groups": {},  # Group configurations (includes group styles)
             "settings": {},  # Application settings
         }
 

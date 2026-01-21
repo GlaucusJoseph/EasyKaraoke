@@ -898,7 +898,12 @@ class VideoPreview(QWidget):
 
         # Update subtitle in graphics view
         if active_block:
-            self.graphics_view.update_subtitle(active_block.text, active_block.styles)
+            # Render using effective styles (global/group/individual hierarchy)
+            if self.blocks_model and hasattr(self.blocks_model, "resolve_block_styles"):
+                styles = self.blocks_model.resolve_block_styles(active_block)
+            else:
+                styles = active_block.styles
+            self.graphics_view.update_subtitle(active_block.text, styles)
         else:
             # Hide subtitle when no block is active
             self._last_active_block = None
