@@ -1342,7 +1342,7 @@ Estos métodos:
 
 ### Fase 8: Componente StylePanel - Estilos de Bloque
 
-**Objetivo**: Implementar el panel de estilos para editar bloques seleccionados.
+**Objetivo**: Implementar el panel de estilos para editar bloques seleccionados (**estilos individuales por bloque**).
 
 **Pasos a seguir**:
 
@@ -1403,7 +1403,7 @@ Estos métodos:
    - Visualización de bloques por grupo (opcional: lista expandible)
 
 4. **Sincronización de estilos**
-   - Si un bloque individual tiene estilos personalizados, puede sobrescribir estilos grupales
+   - Si un bloque está en modo "Individual", sus estilos pueden sobrescribir estilos grupales
    - Opción: "Aplicar estilo grupal" para resetear estilos individuales
    - Opción: "Sincronizar con grupo" para que cambios grupales afecten al bloque
 
@@ -1412,6 +1412,81 @@ Estos métodos:
    - Persisten al guardar/cargar proyecto
 
 **Checkpoint**: ✅ Puedes aplicar estilos a grupos de bloques y gestionar grupos.
+
+---
+
+### Fase 9.5: Sistema de Estilos - Jerarquía Global / Grupo / Individual
+
+**Objetivo**: Definir (y luego implementar) un sistema de estilos con **3 niveles** y una **resolución determinística** para que los subtítulos puedan estilizarse de forma consistente en preview y generación final.
+
+**Niveles de configuración**:
+
+1. **Global (predeterminado)**
+   - Estilo base del proyecto (aplica a todos los bloques por defecto).
+2. **Por grupo**
+   - Estilo asociado a un grupo (aplica a todos los bloques que pertenecen a ese grupo cuando el bloque está en modo "Grupo").
+3. **Por bloque (Individual)**
+   - Estilo propio del bloque, editable en `StylePanel` cuando el bloque está en modo "Individual".
+
+**Regla clave**:
+- **El predeterminado es Global**.
+- Al seleccionar un bloque individual, el usuario puede elegir la **fuente de estilo** del bloque: **Global**, **Grupo** o **Individual**.
+
+**Modelo de datos propuesto**:
+
+- En cada `LyricBlock`:
+  - `style_mode`: `"global" | "group" | "individual"`
+    - Default: `"global"`.
+  - `group`: `str | None` (ya existe)
+  - `styles`: `dict` (ya existe; se usa principalmente cuando `style_mode == "individual"`)
+- En el proyecto (`project.json`):
+  - `global_styles`: `dict` (nuevo) → estilos por defecto del proyecto
+  - `groups`: `dict` (ya existe) → se extenderá para guardar `group_styles` por grupo
+
+**Resolución de estilos (cómo obtener el estilo efectivo)**:
+
+- **Modo Global**:
+  - Estilo efectivo = `global_styles`
+- **Modo Grupo**:
+  - Si `block.group` existe:
+    - Estilo efectivo = `merge(global_styles, groups[block.group].styles)`
+  - Si `block.group` NO existe:
+    - Estilo efectivo = `global_styles` (fallback)
+- **Modo Individual**:
+  - Si `block.group` existe:
+    - Estilo efectivo = `merge(global_styles, groups[block.group].styles, block.styles)`
+  - Si `block.group` NO existe:
+    - Estilo efectivo = `merge(global_styles, block.styles)`
+
+> Nota: `merge(...)` significa “heredar y sobrescribir”: si una clave existe en el nivel superior, sobrescribe al nivel inferior.
+> Esto permite que grupos/individuales definan solo algunas propiedades sin “romper” defaults.
+
+**UI (a implementar en fases siguientes)**:
+
+- En `StylePanel` (cuando hay bloque seleccionado):
+  - Selector: **Fuente de estilo**: Global / Grupo / Individual
+  - Si el usuario elige:
+    - **Global**: controles del bloque quedan en “solo lectura” o muestran defaults globales (según UX)
+    - **Grupo**: controles del bloque pueden ocultarse y se muestra un acceso al editor de grupo (Fase 9)
+    - **Individual**: se habilitan controles actuales del panel inferior (Fase 8)
+- En `StylePanel` superior (Fase 9):
+  - Editor de estilos del grupo seleccionado
+- Configuración global:
+  - Se recomienda una sección dedicada (p.ej. Preferencias del proyecto o un panel “Global Styles”)
+
+**Impacto en preview y generación**:
+
+- `VideoPreview` y el pipeline de generación deben renderizar siempre usando el **estilo efectivo** resuelto por esta jerarquía, no valores hardcodeados.
+
+**Compatibilidad / migración sugerida**:
+
+- Proyectos antiguos sin `global_styles`:
+  - Crear `global_styles` con defaults (p.ej. blanco, Arial, tamaño 48, posición Abajo, etc.)
+- Bloques antiguos sin `style_mode`:
+  - Si `block.styles` tiene valores → asumir `"individual"`
+  - Si `block.styles` está vacío → asumir `"global"`
+
+**Checkpoint**: ✅ Existe una definición clara de jerarquía, estructura de datos y reglas de resolución para implementar estilos Global/Grupo/Individual sin ambigüedades.
 
 ---
 
@@ -1438,9 +1513,8 @@ Estos métodos:
      - Highlight: Resaltado de palabra actual (si está configurado)
 
 3. **Aplicar estilos grupales**
-   - Si un bloque pertenece a un grupo, aplica estilos del grupo
-   - Si tiene estilos individuales, estos sobrescriben los grupales
-   - Preview muestra el resultado final combinado
+   - Resolver estilos con jerarquía **Global / Grupo / Individual** (ver Fase 9.5)
+   - Preview muestra el resultado final combinado (estilo efectivo)
 
 4. **Sincronización con cambios de estilos**
    - Al cambiar estilos en StylePanel, el preview se actualiza automáticamente
