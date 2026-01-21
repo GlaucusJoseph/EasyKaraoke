@@ -14,6 +14,7 @@ from src.utils.config import (
     save_auto_save_interval,
     save_last_project,
 )
+from src.utils.style_utils import DEFAULT_GLOBAL_STYLES
 
 
 class ProjectManager(QObject):
@@ -362,10 +363,6 @@ class ProjectManager(QObject):
         """Migrate project to current version if necessary."""
         version = project_data.get("version", "0.0")
 
-        # If already current version, return as is
-        if version == self.CURRENT_VERSION:
-            return project_data
-
         # Migrate from older versions
         if version == "0.0" or version < self.CURRENT_VERSION:
             # Migration from version 0.0 or pre-1.0 to 1.0
@@ -390,6 +387,54 @@ class ProjectManager(QObject):
             if "modified" in project_data:
                 migrated_data["modified"] = project_data["modified"]
 
-            return migrated_data
+            project_data = migrated_data
+
+        # Even if version is current, ensure style fields exist / are normalized
+        return self._ensure_style_fields(project_data)
+
+    def _ensure_style_fields(self, project_data: Dict[str, Any]) -> Dict[str, Any]:
+        """
+        Ensure style-related fields exist and are compatible with the
+        Global/Group/Individual hierarchy.
+
+        - Adds `global_styles` with defaults if missing/empty.
+        - Normalizes `groups` so each group is a dict with a `styles` dict.
+        - Infers `style_mode` on blocks when missing (compatibility rule).
+        """
+        # global_styles defaults
+        gs = project_data.get("global_styles")
+        if not isinstance(gs, dict) or not gs:
+            project_data["global_styles"] = DEFAULT_GLOBAL_STYLES.copy()
+
+        # groups normalization
+        groups = project_data.get("groups", {})
+        if not isinstance(groups, dict):
+            groups = {}
+        normalized_groups: Dict[str, Any] = {}
+        for name, cfg in groups.items():
+            if isinstance(cfg, dict):
+                if "styles" in cfg:
+                    styles = cfg.get("styles", {})
+                    cfg["styles"] = styles if isinstance(styles, dict) else {}
+                    normalized_groups[name] = cfg
+                else:
+                    # Back-compat: treat old dict as styles dict
+                    normalized_groups[name] = {"styles": cfg}
+            else:
+                normalized_groups[name] = {"styles": {}}
+        project_data["groups"] = normalized_groups
+
+        # blocks compatibility: infer style_mode if missing
+        blocks = project_data.get("blocks", [])
+        if isinstance(blocks, list):
+            for b in blocks:
+                if not isinstance(b, dict):
+                    continue
+                if "style_mode" not in b:
+                    styles = b.get("styles", {})
+                    if isinstance(styles, dict) and len(styles) > 0:
+                        b["style_mode"] = "individual"
+                    else:
+                        b["style_mode"] = "global"
 
         return project_data

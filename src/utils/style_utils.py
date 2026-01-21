@@ -9,6 +9,15 @@ from __future__ import annotations
 from copy import deepcopy
 from typing import Any, Dict
 
+DEFAULT_GLOBAL_STYLES: Dict[str, Any] = {
+    "text_color": "#FFFFFF",
+    "font_family": "Arial",
+    "font_size": 48,
+    "position": "Abajo",
+    # Effects are optional; keep empty by default
+    "effects": {},
+}
+
 
 def deep_merge(*styles: Dict[str, Any]) -> Dict[str, Any]:
     """

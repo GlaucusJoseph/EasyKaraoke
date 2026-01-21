@@ -72,6 +72,49 @@ class StylePanel(QWidget):
         content_widget.setLayout(content_layout)
         scroll_area.setWidget(content_widget)
 
+        # Global styles editor
+        self.global_styles_group = QGroupBox("Estilos Globales (Proyecto)")
+        global_styles_layout = QFormLayout()
+        self.global_styles_group.setLayout(global_styles_layout)
+
+        global_color_layout = QHBoxLayout()
+        self.global_color_button = QPushButton()
+        self.global_color_button.setFixedSize(60, 30)
+        self.global_color_button.setStyleSheet(
+            "background-color: white; border: 1px solid gray;"
+        )
+        self.global_color_button.clicked.connect(self._on_global_color_clicked)
+        global_color_layout.addWidget(self.global_color_button)
+        global_color_layout.addStretch()
+        global_styles_layout.addRow("Color:", global_color_layout)
+
+        global_font_layout = QHBoxLayout()
+        self.global_font_label = QLabel("Sin definir")
+        self.global_font_button = QPushButton("Seleccionar fuente")
+        self.global_font_button.clicked.connect(self._on_global_font_clicked)
+        global_font_layout.addWidget(self.global_font_label)
+        global_font_layout.addWidget(self.global_font_button)
+        global_styles_layout.addRow("Fuente:", global_font_layout)
+
+        self.global_font_size_spinbox = QSpinBox()
+        self.global_font_size_spinbox.setMinimum(8)
+        self.global_font_size_spinbox.setMaximum(200)
+        self.global_font_size_spinbox.setValue(48)
+        self.global_font_size_spinbox.setSuffix(" pt")
+        self.global_font_size_spinbox.valueChanged.connect(
+            self._on_global_font_size_changed
+        )
+        global_styles_layout.addRow("Tamaño:", self.global_font_size_spinbox)
+
+        self.global_position_combo = QComboBox()
+        self.global_position_combo.addItems(["Centro", "Arriba", "Abajo"])
+        self.global_position_combo.currentTextChanged.connect(
+            self._on_global_position_changed
+        )
+        global_styles_layout.addRow("Posición:", self.global_position_combo)
+
+        content_layout.addWidget(self.global_styles_group)
+
         # Group styles editor (shown when groups exist)
         self.group_styles_group = QGroupBox("Estilos de Grupo")
         group_styles_layout = QFormLayout()
@@ -388,6 +431,7 @@ class StylePanel(QWidget):
 
         self.no_selection_label.setVisible(not has_block and self._has_project)
         if not self._has_project:
+            self.global_styles_group.setVisible(False)
             self.group_styles_group.setVisible(False)
         self.block_info_group.setVisible(has_block)
         self.style_preview_group.setVisible(has_block)
@@ -414,6 +458,7 @@ class StylePanel(QWidget):
     def set_blocks_model(self, blocks_model: Optional[LyricsModel]):
         """Set the blocks model for accessing group information."""
         self._blocks_model = blocks_model
+        self._load_global_styles()
         self._update_group_list()
         self._update_group_styles_list()
 
@@ -1027,6 +1072,102 @@ class StylePanel(QWidget):
 
         # Load selected group styles
         self._on_group_styles_selected(self.group_styles_combo.currentText())
+
+    def _load_global_styles(self):
+        """Load global styles from the model into the global editor controls."""
+        if not self._blocks_model:
+            self.global_styles_group.setVisible(False)
+            return
+        self.global_styles_group.setVisible(True)
+
+        styles = getattr(self._blocks_model, "global_styles", {}) or {}
+
+        color_str = styles.get("text_color", "#FFFFFF")
+        self.global_color_button.setStyleSheet(
+            f"background-color: {QColor(color_str).name()}; border: 1px solid gray;"
+        )
+
+        font_family = styles.get("font_family", "Arial")
+        font_size = styles.get("font_size", 48)
+        self.global_font_label.setText(font_family)
+
+        self.global_font_size_spinbox.blockSignals(True)
+        self.global_font_size_spinbox.setValue(font_size)
+        self.global_font_size_spinbox.blockSignals(False)
+
+        position = styles.get("position", "Abajo")
+        self.global_position_combo.blockSignals(True)
+        idx = self.global_position_combo.findText(position)
+        if idx >= 0:
+            self.global_position_combo.setCurrentIndex(idx)
+        self.global_position_combo.blockSignals(False)
+
+    def _get_global_styles_dict(self) -> Optional[Dict[str, Any]]:
+        if not self._blocks_model:
+            return None
+        if not hasattr(self._blocks_model, "global_styles") or not isinstance(
+            self._blocks_model.global_styles, dict
+        ):
+            self._blocks_model.global_styles = {}
+        return self._blocks_model.global_styles
+
+    def _on_global_color_clicked(self):
+        styles = self._get_global_styles_dict()
+        if styles is None:
+            return
+        current_color_str = styles.get("text_color", "#FFFFFF")
+        current_color = QColor(current_color_str)
+        color = QColorDialog.getColor(current_color, self, "Seleccionar Color Global")
+        if color.isValid():
+            styles["text_color"] = color.name()
+            self.global_color_button.setStyleSheet(
+                f"background-color: {color.name()}; border: 1px solid gray;"
+            )
+            self.style_changed.emit(-1)
+            if self._current_block:
+                self._load_block_styles()
+                self._update_style_preview()
+
+    def _on_global_font_clicked(self):
+        styles = self._get_global_styles_dict()
+        if styles is None:
+            return
+        font_family = styles.get("font_family", "Arial")
+        font_size = styles.get("font_size", 48)
+        font, ok = QFontDialog.getFont(
+            QFont(font_family, font_size), self, "Seleccionar Fuente Global"
+        )
+        if ok:
+            styles["font_family"] = font.family()
+            styles["font_size"] = font.pointSize()
+            self.global_font_label.setText(font.family())
+            self.global_font_size_spinbox.blockSignals(True)
+            self.global_font_size_spinbox.setValue(font.pointSize())
+            self.global_font_size_spinbox.blockSignals(False)
+            self.style_changed.emit(-1)
+            if self._current_block:
+                self._load_block_styles()
+                self._update_style_preview()
+
+    def _on_global_font_size_changed(self, value: int):
+        styles = self._get_global_styles_dict()
+        if styles is None:
+            return
+        styles["font_size"] = value
+        self.style_changed.emit(-1)
+        if self._current_block:
+            self._load_block_styles()
+            self._update_style_preview()
+
+    def _on_global_position_changed(self, position: str):
+        styles = self._get_global_styles_dict()
+        if styles is None:
+            return
+        styles["position"] = position
+        self.style_changed.emit(-1)
+        if self._current_block:
+            self._load_block_styles()
+            self._update_style_preview()
 
     def _update_group_selection(self):
         """Update the selected group in the ComboBox based on current block."""
