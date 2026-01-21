@@ -45,6 +45,8 @@ class MainWindow(QMainWindow):
         self.preview.position_changed.connect(self.timeline_widget.set_position)
         # Connect TimelineWidget seek signal to VideoPreview
         self.timeline_widget.seek_requested.connect(self.preview.set_position)
+        # Connect TimelineWidget block_selected signal to StylePanel
+        self.timeline_widget.block_selected.connect(self.style_panel.set_selected_block)
 
     def _setup_ui(self):
         """Set up the user interface."""

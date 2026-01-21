@@ -34,7 +34,7 @@ class SubtitleGraphicsItem(QGraphicsTextItem):
         """Initialize subtitle graphics item."""
         super().__init__(parent)
 
-        # Set font and color
+        # Set font and color (initial size, will be updated based on view size)
         font = QFont("Arial", 32, QFont.Weight.Bold)
         self.setFont(font)
         self.setDefaultTextColor(QColor(255, 255, 255))  # White text
@@ -44,6 +44,20 @@ class SubtitleGraphicsItem(QGraphicsTextItem):
 
         # Enable word wrap
         self.setTextWidth(-1)  # Auto width
+
+    def update_font_size(self, view_height: int):
+        """
+        Update font size proportionally to view height.
+
+        Args:
+            view_height: Height of the view in pixels
+        """
+        # Calculate font size as 5% of view height (minimum 16pt, maximum 64pt)
+        font_size = max(16, min(64, int(view_height * 0.05)))
+
+        font = self.font()
+        font.setPointSize(font_size)
+        self.setFont(font)
 
     def paint(self, painter, option, widget):
         """Paint subtitle with background."""
@@ -55,12 +69,18 @@ class SubtitleGraphicsItem(QGraphicsTextItem):
         # Get bounding rect
         rect = self.boundingRect()
 
-        # Draw semi-transparent black background with padding
-        padding = 15
-        bg_rect = rect.adjusted(-padding, -10, padding, 10)
+        # Draw semi-transparent black background with padding proportional to font size
+        font_size = self.font().pointSize()
+        padding_h = max(
+            10, int(font_size * 0.5)
+        )  # Horizontal padding: 50% of font size
+        padding_v = max(8, int(font_size * 0.3))  # Vertical padding: 30% of font size
+        border_radius = max(8, int(font_size * 0.3))  # Border radius: 30% of font size
+
+        bg_rect = rect.adjusted(-padding_h, -padding_v, padding_h, padding_v)
         painter.setBrush(QBrush(QColor(0, 0, 0, 200)))
-        painter.setPen(QPen(QColor(0, 0, 0, 255), 3))
-        painter.drawRoundedRect(bg_rect, 10, 10)
+        painter.setPen(QPen(QColor(0, 0, 0, 255), max(2, int(font_size * 0.1))))
+        painter.drawRoundedRect(bg_rect, border_radius, border_radius)
 
         # Draw text
         super().paint(painter, option, widget)
@@ -111,6 +131,8 @@ class VideoGraphicsView(QGraphicsView):
             return
 
         if text:
+            # Update font size based on current view height
+            self.subtitle_item.update_font_size(self.height())
             self.subtitle_item.setPlainText(text)
             self._position_subtitle()
             self.subtitle_item.show()
@@ -152,9 +174,11 @@ class VideoGraphicsView(QGraphicsView):
             if isinstance(item, QGraphicsProxyWidget) and item.widget():
                 item.widget().setGeometry(0, 0, self.width(), self.height())
 
-        # Reposition subtitle
-        if self.subtitle_item and self.subtitle_item.isVisible():
-            self._position_subtitle()
+        # Update subtitle font size and position if visible
+        if self.subtitle_item:
+            if self.subtitle_item.isVisible():
+                self.subtitle_item.update_font_size(self.height())
+                self._position_subtitle()
 
 
 try:

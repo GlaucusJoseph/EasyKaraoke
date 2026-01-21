@@ -60,6 +60,8 @@ class TimelineWidget(QWidget):
     block_timing_changed = pyqtSignal(
         int, float, float
     )  # Emits block_id, start_time, end_time
+    # Signal emitted when a block is selected
+    block_selected = pyqtSignal(object)  # Emits LyricBlock or None
 
     def __init__(self, parent=None, project_manager: Optional[ProjectManager] = None):
         """Initialize the timeline widget."""
@@ -966,6 +968,8 @@ class TimelineWidget(QWidget):
                 self._drag_start_x = x
                 self._drag_start_time = block.start_time
                 self._selected_block_id = block.id
+                # Emit signal with selected block
+                self.block_selected.emit(block)
 
                 if abs(x - block_start_x) <= edge_margin:
                     # Resize from left edge
