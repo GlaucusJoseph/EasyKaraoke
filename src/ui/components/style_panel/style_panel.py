@@ -710,8 +710,8 @@ class StylePanel(QWidget):
         font_size = self._current_block.styles.get("font_size", 48)
         current_font = QFont(font_family, font_size)
 
-        # Open font dialog
-        ok, font = QFontDialog.getFont(current_font, self, "Seleccionar Fuente")
+        # Open font dialog (PyQt6 returns (font, ok))
+        font, ok = QFontDialog.getFont(current_font, self, "Seleccionar Fuente")
 
         if ok:
             # Update font label
@@ -1235,7 +1235,8 @@ class StylePanel(QWidget):
             return
         font_family = styles.get("font_family", "Arial")
         font_size = styles.get("font_size", 48)
-        ok, font = QFontDialog.getFont(
+        # Open font dialog (PyQt6 returns (font, ok))
+        font, ok = QFontDialog.getFont(
             QFont(font_family, font_size), self, "Seleccionar Fuente de Grupo"
         )
         if ok:

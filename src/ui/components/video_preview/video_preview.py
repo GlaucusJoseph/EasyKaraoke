@@ -66,9 +66,11 @@ class SubtitleGraphicsItem(QGraphicsTextItem):
         # Apply text color
         self.setDefaultTextColor(self._text_color)
 
-        # Update font with new family
+        # Update font with new family and base size (actual size is finalized in update_font_size)
         font = self.font()
         font.setFamily(self._base_font_family)
+        # Keep weight consistent (bold by default for karaoke readability)
+        font.setWeight(QFont.Weight.Bold)
         self.setFont(font)
 
     def get_position(self) -> str:
@@ -82,10 +84,10 @@ class SubtitleGraphicsItem(QGraphicsTextItem):
         Args:
             view_height: Height of the view in pixels
         """
-        # Calculate font size as 5% of view height (minimum 16pt, maximum 64pt)
-        # But also consider the base font size from styles
-        default_size = int(view_height * 0.05)
-        font_size = max(16, min(64, default_size))
+        # Use base font size from styles, scaled to the current preview size.
+        # 720px is treated as the reference preview height.
+        scale = max(0.25, float(view_height) / 720.0) if view_height > 0 else 1.0
+        font_size = int(max(8, min(200, round(self._base_font_size * scale))))
 
         font = self.font()
         font.setPointSize(font_size)
@@ -138,6 +140,7 @@ class VideoGraphicsView(QGraphicsView):
         # Video and subtitle items
         self.video_item: Optional[QGraphicsVideoItem] = None
         self.subtitle_item: Optional[SubtitleGraphicsItem] = None
+        self._subtitle_base_pos: Optional[QPointF] = None
 
     def set_video_item(self, video_item: QGraphicsVideoItem):
         """Set video item in scene."""
@@ -173,6 +176,7 @@ class VideoGraphicsView(QGraphicsView):
             self._position_subtitle()
             self.subtitle_item.show()
         else:
+            self._subtitle_base_pos = None
             self.subtitle_item.hide()
 
     def _position_subtitle(self):
@@ -205,7 +209,74 @@ class VideoGraphicsView(QGraphicsView):
                 scene_rect.height() - subtitle_rect.height()
             ) / 2  # Centered vertically
 
-        self.subtitle_item.setPos(QPointF(x, y))
+        base_pos = QPointF(x, y)
+        self._subtitle_base_pos = base_pos
+        self.subtitle_item.setPos(base_pos)
+
+    def apply_block_effects(
+        self,
+        current_time: float,
+        block_start: float,
+        block_end: float,
+        block_styles: dict,
+    ):
+        """Apply simple visual effects (fade/slide) based on current playback time."""
+        if not self.subtitle_item or not self._subtitle_base_pos:
+            return
+
+        effects = (block_styles or {}).get("effects", {}) or {}
+
+        # --- Opacity (fade in/out) ---
+        opacity = 1.0
+
+        fade_in = effects.get("fade_in", {}) or {}
+        if fade_in.get("enabled"):
+            dur = float(fade_in.get("duration", 0.5) or 0.5)
+            if dur > 0:
+                t = (current_time - block_start) / dur
+                opacity *= max(0.0, min(1.0, t))
+
+        fade_out = effects.get("fade_out", {}) or {}
+        if fade_out.get("enabled"):
+            dur = float(fade_out.get("duration", 0.5) or 0.5)
+            if dur > 0:
+                t = (block_end - current_time) / dur
+                opacity *= max(0.0, min(1.0, t))
+
+        self.subtitle_item.setOpacity(opacity)
+
+        # --- Slide-in (entry) ---
+        slide = effects.get("slide", {}) or {}
+        if slide.get("enabled"):
+            direction = slide.get("direction", "Izquierda")
+            dur = float(slide.get("duration", 0.5) or 0.5)
+            progress = 1.0
+            if dur > 0:
+                progress = max(0.0, min(1.0, (current_time - block_start) / dur))
+
+            # Offset amount relative to preview size
+            offset_x = self.width() * 0.25
+            offset_y = self.height() * 0.25
+            dx, dy = 0.0, 0.0
+            if direction == "Izquierda":
+                dx = -offset_x
+            elif direction == "Derecha":
+                dx = offset_x
+            elif direction == "Arriba":
+                dy = -offset_y
+            elif direction == "Abajo":
+                dy = offset_y
+
+            # Ease out
+            eased = 1.0 - (1.0 - progress) * (1.0 - progress)
+            pos = QPointF(
+                self._subtitle_base_pos.x() + dx * (1.0 - eased),
+                self._subtitle_base_pos.y() + dy * (1.0 - eased),
+            )
+            self.subtitle_item.setPos(pos)
+        else:
+            # Ensure position returns to base when slide is disabled
+            self.subtitle_item.setPos(self._subtitle_base_pos)
 
     def resizeEvent(self, event):
         """Handle resize to update scene and video size."""
@@ -904,6 +975,14 @@ class VideoPreview(QWidget):
             else:
                 styles = active_block.styles
             self.graphics_view.update_subtitle(active_block.text, styles)
+            # Apply time-based effects (fade/slide) if configured
+            if styles and hasattr(self.graphics_view, "apply_block_effects"):
+                self.graphics_view.apply_block_effects(
+                    current_time=current_time,
+                    block_start=active_block.start_time,
+                    block_end=active_block.end_time,
+                    block_styles=styles,
+                )
         else:
             # Hide subtitle when no block is active
             self._last_active_block = None
