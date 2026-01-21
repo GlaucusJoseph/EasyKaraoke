@@ -1251,36 +1251,90 @@ Estos métodos:
 
 **Pasos a seguir**:
 
-1. **Extender VideoPreview para mostrar subtítulos**
-   - Cuando hay bloques sincronizados (con `start_time` y `end_time`), muestra los subtítulos en el preview
-   - Los subtítulos aparecen y desaparecen según los timings configurados
-   - Usa `QLabel` o widget personalizado para renderizar texto sobre el video/audio
+1. **Extender VideoPreview para mostrar subtítulos** ✅ **COMPLETADO**
+   - ✅ Cuando hay bloques sincronizados (con `start_time` y `end_time`), muestra los subtítulos en el preview
+   - ✅ Los subtítulos aparecen y desaparecen según los timings configurados
+   - ✅ Usa `QGraphicsTextItem` personalizado para renderizar texto sobre el video/audio
 
-2. **Implementar renderizado de subtítulos en tiempo real**
-   - Durante la reproducción, muestra el bloque activo según el tiempo actual
-   - El texto aparece cuando `start_time <= tiempo_actual <= end_time`
-   - El texto desaparece cuando el tiempo sale del rango del bloque
-   - Muestra solo el bloque activo (el que corresponde al tiempo actual)
+   **Implementación**:
+   - `SubtitleGraphicsItem`: Widget personalizado para renderizar subtítulos con fondo semi-transparente
+   - `VideoGraphicsView`: Vista gráfica que maneja video y subtítulos en capas (z-index)
+   - `VideoPreview.update_blocks()`: Método que recibe el modelo de bloques sincronizados
+   - `VideoPreview._sorted_blocks`: Cache de bloques ordenados por start_time para búsqueda rápida
 
-3. **Estilos básicos para preview inicial**
-   - Usa estilos por defecto simples (texto blanco, fuente estándar, posición centrada)
-   - No requiere configuración de estilos avanzados todavía
-   - El objetivo es verificar sincronización, no estética
+2. **Implementar renderizado de subtítulos en tiempo real** ✅ **COMPLETADO**
+   - ✅ Durante la reproducción, muestra el bloque activo según el tiempo actual
+   - ✅ El texto aparece cuando `start_time <= tiempo_actual <= end_time`
+   - ✅ El texto desaparece cuando el tiempo sale del rango del bloque
+   - ✅ Muestra solo el bloque activo (el que corresponde al tiempo actual)
 
-4. **Sincronización con timeline**
-   - El preview se actualiza cuando el usuario hace seek en la timeline
-   - Los subtítulos aparecen/desaparecen correctamente al saltar a diferentes tiempos
-   - Indicador visual en timeline muestra qué bloque está activo
+   **Implementación**:
+   - `VideoPreview._update_subtitle_display()`: Método que busca y muestra el bloque activo
+   - Se llama automáticamente en:
+     - `_update_time_indicator()`: Durante reproducción normal (cada 100ms)
+     - `_on_position_changed()`: Cuando el media player cambia de posición
+     - `_on_slider_value_changed()`: Durante seek manual con el slider
+     - `set_position()`: Cuando se establece la posición programáticamente
+   - Algoritmo de búsqueda: Itera bloques ordenados hasta encontrar el primero que contiene el tiempo actual
 
-5. **Controles de reproducción integrados**
-   - Play/Pause desde el preview
-   - Seek desde timeline actualiza preview y subtítulos
-   - Muestra tiempo actual y bloque activo
+3. **Estilos básicos para preview inicial** ✅ **COMPLETADO**
+   - ✅ Usa estilos por defecto simples (texto blanco, fuente estándar, posición centrada)
+   - ✅ No requiere configuración de estilos avanzados todavía
+   - ✅ El objetivo es verificar sincronización, no estética
 
-6. **Feedback visual**
-   - Resalta el bloque activo en la timeline
-   - Muestra texto del bloque actual en el preview
-   - Opcional: muestra siguiente bloque que aparecerá
+   **Implementación**:
+   - Fuente: Arial 32pt, negrita, color blanco (255, 255, 255)
+   - Fondo: Negro semi-transparente (0, 0, 0, 200) con esquinas redondeadas (10px)
+   - Posición: Centrada horizontalmente, 30px desde el borde inferior
+   - Borde: Negro sólido de 3px alrededor del fondo
+   - Z-index: 1000 (siempre visible sobre el video)
+
+4. **Sincronización con timeline** ✅ **COMPLETADO**
+   - ✅ El preview se actualiza cuando el usuario hace seek en la timeline
+   - ✅ Los subtítulos aparecen/desaparecen correctamente al saltar a diferentes tiempos
+   - ✅ Indicador visual en timeline muestra qué bloque está activo
+
+   **Implementación**:
+   - `TimelineWidget._active_block_id`: Atributo que rastrea el bloque activo
+   - `TimelineWidget._update_active_block()`: Método que determina el bloque activo según el tiempo actual
+   - `TimelineWidget.set_position()`: Actualiza el bloque activo cuando cambia la posición
+   - `TimelineWidget._draw_blocks()`: Dibuja el bloque activo con borde verde brillante (0, 255, 150) y efecto de glow
+   - Conexión de señales en `MainWindow`:
+     - `preview.position_changed → timeline_widget.set_position`: Actualiza posición en timeline cuando cambia en preview
+     - `timeline_widget.seek_requested → preview.set_position`: Actualiza preview cuando usuario hace clic en timeline
+
+   **Características visuales**:
+   - Bloque activo tiene borde verde brillante de 3px de grosor
+   - Efecto de glow semi-transparente alrededor del bloque activo
+   - Color ligeramente más brillante (10%) para distinguirlo de bloques normales
+   - Se actualiza en tiempo real durante la reproducción y al hacer seek
+
+5. **Controles de reproducción integrados** ✅ **COMPLETADO**
+   - ✅ Play/Pause desde el preview
+   - ✅ Seek desde timeline actualiza preview y subtítulos
+   - ✅ Muestra tiempo actual y bloque activo
+
+   **Implementación**:
+   - `VideoPreview._create_playback_controls()`: Crea controles de reproducción (Play, Pause, Stop)
+   - Botones de control:
+     - Play (▶): Inicia reproducción, desactiva botón Play, activa Pause
+     - Pause (⏸): Pausa reproducción, activa botón Play, desactiva Pause
+     - Stop (⏹): Detiene reproducción, resetea posición a 0:00, oculta subtítulos
+   - Slider horizontal para seek manual (0-1000 rango normalizado)
+   - Indicador de tiempo: Muestra "MM:SS / MM:SS" (actual / total)
+   - Se actualiza cada 100ms durante reproducción
+   - Conexión bidireccional con timeline (seek en timeline actualiza preview y viceversa)
+
+6. **Feedback visual** ✅ **COMPLETADO**
+   - ✅ Resalta el bloque activo en la timeline (con borde verde brillante y glow effect)
+   - ✅ Muestra texto del bloque actual en el preview (con fondo semi-transparente)
+   - 🔲 Opcional: muestra siguiente bloque que aparecerá (NO IMPLEMENTADO - feature opcional)
+
+   **Implementación**:
+   - Timeline: Bloque activo con borde verde (0, 255, 150) de 3px + efecto glow
+   - Preview: Subtítulo aparece/desaparece según timing, posicionado en parte inferior centrada
+   - Sincronización automática: El bloque activo se actualiza en tiempo real durante reproducción
+   - Feedback inmediato al hacer seek: Subtítulo y resaltado se actualizan instantáneamente
 
 **Checkpoint**: ✅ Puedes ver los subtítulos de karaoke apareciendo en el preview sincronizados con el audio/video, permitiendo verificar que la sincronización es correcta.
 
