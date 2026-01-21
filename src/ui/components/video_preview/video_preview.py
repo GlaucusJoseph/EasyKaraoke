@@ -377,7 +377,6 @@ class VideoPreview(QWidget):
 
         # Create subtitle item
         self.graphics_view.create_subtitle_item()
-        print("[VideoPreview] Video preview setup: QGraphicsVideoItem created")
 
         # Create media player
         self.audio_output = QAudioOutput()
@@ -441,7 +440,6 @@ class VideoPreview(QWidget):
 
         # Create subtitle item
         self.graphics_view.create_subtitle_item()
-        print("[VideoPreview] Audio preview setup: Graphics view created")
 
         # Add graphics view to main layout
         layout.addWidget(self.graphics_view)
@@ -484,7 +482,6 @@ class VideoPreview(QWidget):
         self.waveform_widget.addItem(loading_text)
 
         # Load waveform in background thread
-        print("Loading waveform for video preview in background...")
         self._waveform_loader = WaveformLoaderThread(file_path)
         self._waveform_loader.waveform_loaded.connect(self._on_waveform_loaded)
         self._waveform_loader.loading_failed.connect(self._on_waveform_failed)
@@ -507,8 +504,6 @@ class VideoPreview(QWidget):
         # Update duration
         self.duration = duration
         self.duration_changed.emit(duration)
-
-        print(f"Waveform loaded for video preview ({len(waveform_data)} samples)")
 
         # Clean up thread
         if self._waveform_loader:
@@ -591,17 +586,6 @@ class VideoPreview(QWidget):
             else self.duration
         )
 
-        # Debug: Log if position is stuck at 0
-        if (
-            current_pos == 0.0
-            and hasattr(self, "_last_position")
-            and self._last_position > 0
-        ):
-            print(
-                f"[VideoPreview] WARNING: Position reset to 0.0 (was {self._last_position:.2f}s)"
-            )
-        self._last_position = current_pos
-
         current_str = self._format_time(current_pos)
         duration_str = self._format_time(duration)
 
@@ -629,29 +613,8 @@ class VideoPreview(QWidget):
         position_seconds = position / 1000.0
         self.position_changed.emit(position_seconds)
 
-        # Debug: Log position changes (only occasionally to avoid spam)
-        if (
-            not hasattr(self, "_last_position_log")
-            or abs(position_seconds - self._last_position_log) >= 0.5
-        ):
-            print(
-                f"[VideoPreview] Position changed: {position_seconds:.2f}s (raw: {position}ms)"
-            )
-            self._last_position_log = position_seconds
-
         # Update subtitle display on position change
         self._update_subtitle_display(position_seconds)
-
-        # Update waveform cursor if audio
-        if (
-            not self.is_video
-            and self.waveform_widget
-            and self.waveform_data is not None
-        ):
-            duration = len(self.waveform_data) / 22050.0  # librosa default sr
-            if duration > 0:
-                # Could add visual cursor here
-                pass
 
     def _on_slider_pressed(self):
         """Handle slider press (user starts seeking)."""
@@ -771,11 +734,7 @@ class VideoPreview(QWidget):
     def play(self):
         """Start playback."""
         if self.media_player:
-            print(
-                f"[VideoPreview] Play called - current position: {self.media_player.position() / 1000.0:.2f}s"
-            )
             self.media_player.play()
-            print(f"[VideoPreview] Playback state: {self.media_player.playbackState()}")
             if self.play_button and self.pause_button:
                 self.play_button.setEnabled(False)
                 self.pause_button.setEnabled(True)
@@ -830,38 +789,18 @@ class VideoPreview(QWidget):
 
     def update_blocks(self, blocks_model: LyricsModel):
         """Update the lyrics model for subtitle display."""
-        print("\n[VideoPreview] ===== update_blocks called =====")
-        print(
-            f"[VideoPreview] Total blocks: {blocks_model.count() if blocks_model else 0}"
-        )
         self.blocks_model = blocks_model
         # Cache sorted blocks for faster lookup (sorted by start_time)
         if blocks_model:
             positioned_blocks = blocks_model.get_positioned_blocks()
             self._sorted_blocks = sorted(positioned_blocks, key=lambda b: b.start_time)
-            print(
-                f"[VideoPreview] Cached {len(self._sorted_blocks)} positioned blocks:"
-            )
-            for i, block in enumerate(self._sorted_blocks, 1):
-                print(
-                    f"  Block {i} (ID: {block.id}): {block.start_time:.2f}s - {block.end_time:.2f}s"
-                )
-                print(f"    Text: {repr(block.text[:50])}...")
         else:
             self._sorted_blocks = []
-            print("[VideoPreview] No blocks model provided")
 
         # Update subtitle display if media is playing
         if self.media_player:
             current_pos = self.media_player.position() / 1000.0
-            print(f"[VideoPreview] Media player position: {current_pos:.2f}s")
-            print(
-                f"[VideoPreview] Media player state: {self.media_player.playbackState()}"
-            )
             self._update_subtitle_display(current_pos)
-        else:
-            print("[VideoPreview] No media player available")
-        print("[VideoPreview] ====================================\n")
 
     def _update_subtitle_display(self, current_time: float):
         """
@@ -876,38 +815,12 @@ class VideoPreview(QWidget):
         # Find the active block using cached sorted blocks for faster lookup
         active_block = None
 
-        # Only log every 0.5 seconds to avoid spam
-        should_log = (
-            not hasattr(self, "_last_log_time")
-            or current_time - self._last_log_time >= 0.5
-        )
-
-        if should_log:
-            print(
-                f"[VideoPreview] Checking {len(self._sorted_blocks)} blocks at time {current_time:.2f}s"
-            )
-            if self._sorted_blocks:
-                ranges = [
-                    (f"{b.start_time:.2f}", f"{b.end_time:.2f}")
-                    for b in self._sorted_blocks
-                ]
-                print(f"[VideoPreview] Block ranges: {ranges}")
-            self._last_log_time = current_time
-
         # Use cached sorted blocks for better performance
         for block in self._sorted_blocks:
             # Check if current time is within the block's time range
             if block.start_time <= current_time <= block.end_time:
                 active_block = block
-                if (
-                    not hasattr(self, "_last_active_block")
-                    or self._last_active_block != block.id
-                ):
-                    print(
-                        f"[VideoPreview] ✓ Found active block #{block.id}: {block.start_time:.2f}s - {block.end_time:.2f}s"
-                    )
-                    print(f"[VideoPreview] Block text: {repr(block.text[:60])}")
-                    self._last_active_block = block.id
+                self._last_active_block = block.id
                 break  # Show first matching block (handles overlaps by showing earliest)
 
         # Update subtitle in graphics view
@@ -915,12 +828,5 @@ class VideoPreview(QWidget):
             self.graphics_view.update_subtitle(active_block.text)
         else:
             # Hide subtitle when no block is active
-            if (
-                not hasattr(self, "_last_active_block")
-                or self._last_active_block is not None
-            ):
-                print(
-                    f"[VideoPreview] Hiding subtitle (no block at {current_time:.2f}s)"
-                )
-                self._last_active_block = None
+            self._last_active_block = None
             self.graphics_view.update_subtitle("")
