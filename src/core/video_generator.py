@@ -1,0 +1,556 @@
+"""Video generation module for EasyKaraoke application.
+
+This module handles the generation of the final karaoke video by combining
+the original audio/video with styled subtitle overlays.
+"""
+
+from __future__ import annotations
+
+import logging
+from pathlib import Path
+from typing import TYPE_CHECKING, Callable, Optional
+
+import numpy as np
+
+if TYPE_CHECKING:
+    from src.models import LyricsModel
+
+# MoviePy imports with version compatibility
+try:
+    # MoviePy 2.x uses different import path
+    from moviepy import (
+        AudioFileClip,
+        ColorClip,
+        CompositeVideoClip,
+        TextClip,
+        VideoFileClip,
+    )
+
+    MOVIEPY_AVAILABLE = True
+except ImportError:
+    # Fallback for MoviePy 1.x
+    try:
+        from moviepy.editor import (
+            AudioFileClip,
+            ColorClip,
+            CompositeVideoClip,
+            TextClip,
+            VideoFileClip,
+        )
+
+        MOVIEPY_AVAILABLE = True
+    except ImportError:
+        MOVIEPY_AVAILABLE = False
+
+# Configure logging
+logger = logging.getLogger(__name__)
+
+
+class VideoGenerationError(Exception):
+    """Exception raised when video generation fails."""
+
+    pass
+
+
+class VideoGenerator:
+    """Generates karaoke videos with styled subtitles."""
+
+    # Default video settings
+    DEFAULT_VIDEO_SIZE = (1920, 1080)
+    DEFAULT_FPS = 30
+    DEFAULT_BACKGROUND_COLOR = (0, 0, 0)  # Black
+
+    # Position mappings (position name -> (x, y) or function)
+    POSITION_MAP = {
+        "Centro": "center",
+        "Arriba": ("center", 100),
+        "Abajo": ("center", "bottom"),
+    }
+
+    def __init__(self, lyrics_model: LyricsModel):
+        """Initialize video generator.
+
+        Args:
+            lyrics_model: LyricsModel containing blocks with timings and styles
+        """
+        if not MOVIEPY_AVAILABLE:
+            raise VideoGenerationError(
+                "MoviePy is not installed. Please install it to generate videos."
+            )
+
+        self.lyrics_model = lyrics_model
+
+    def generate_video(
+        self,
+        media_file_path: str,
+        output_path: str,
+        video_size: Optional[tuple[int, int]] = None,
+        fps: int = DEFAULT_FPS,
+        progress_callback: Optional[Callable[[float, str], None]] = None,
+    ) -> None:
+        """Generate karaoke video with styled subtitles.
+
+        Args:
+            media_file_path: Path to the original audio/video file
+            output_path: Path where the output video will be saved
+            video_size: Optional video size (width, height). If None, uses original size
+                       or default size for audio files
+            fps: Frames per second for the output video
+            progress_callback: Optional callback function(progress: float, status: str)
+                             where progress is 0.0 to 1.0
+
+        Raises:
+            VideoGenerationError: If video generation fails
+        """
+        try:
+            self._report_progress(
+                progress_callback, 0.0, "Cargando archivo de media..."
+            )
+
+            # Load media file
+            media_file = Path(media_file_path)
+            if not media_file.exists():
+                raise VideoGenerationError(f"Media file not found: {media_file_path}")
+
+            # Determine if it's audio or video
+            is_video = self._is_video_file(media_file_path)
+
+            if is_video:
+                base_clip = VideoFileClip(media_file_path)
+                duration = base_clip.duration
+                size = video_size or base_clip.size
+            else:
+                # For audio files, create a black video background
+                audio_clip = AudioFileClip(media_file_path)
+                duration = audio_clip.duration
+                size = video_size or self.DEFAULT_VIDEO_SIZE
+
+                # Create black background video
+                base_clip = ColorClip(
+                    size=size,
+                    color=self.DEFAULT_BACKGROUND_COLOR,
+                    duration=duration,
+                )
+                base_clip = base_clip.with_audio(audio_clip)
+
+            self._report_progress(
+                progress_callback, 0.1, "Generando clips de subtítulos..."
+            )
+
+            # Get positioned blocks
+            blocks = self.lyrics_model.get_positioned_blocks()
+            if not blocks:
+                logger.warning(
+                    "No positioned blocks found, generating video without subtitles"
+                )
+
+            # Generate text clips for each block
+            text_clips = []
+            for i, block in enumerate(blocks):
+                try:
+                    # Report progress for text clip generation
+                    block_progress = 0.1 + (0.7 * (i / max(len(blocks), 1)))
+                    self._report_progress(
+                        progress_callback,
+                        block_progress,
+                        f"Procesando bloque {i + 1}/{len(blocks)}...",
+                    )
+
+                    text_clip = self._create_text_clip_for_block(block, size)
+                    if text_clip:
+                        text_clips.append(text_clip)
+                except Exception as e:
+                    logger.error(f"Error creating text clip for block {block.id}: {e}")
+                    # Continue with other blocks even if one fails
+
+            self._report_progress(progress_callback, 0.8, "Combinando clips...")
+
+            # Combine base clip with text overlays
+            if text_clips:
+                final_clip = CompositeVideoClip([base_clip] + text_clips)
+            else:
+                final_clip = base_clip
+
+            self._report_progress(progress_callback, 0.85, "Exportando video...")
+
+            # Write output video
+            output_file = Path(output_path)
+            output_file.parent.mkdir(parents=True, exist_ok=True)
+
+            # Configure codec and quality
+            codec = "libx264"
+            audio_codec = "aac"
+            bitrate = "5000k"
+            audio_bitrate = "192k"
+
+            final_clip.write_videofile(
+                str(output_file),
+                fps=fps,
+                codec=codec,
+                audio_codec=audio_codec,
+                bitrate=bitrate,
+                audio_bitrate=audio_bitrate,
+                preset="medium",
+                threads=4,
+                logger=None,  # Suppress MoviePy progress bar
+            )
+
+            # Clean up
+            final_clip.close()
+            base_clip.close()
+
+            self._report_progress(
+                progress_callback, 1.0, "Video generado exitosamente!"
+            )
+
+        except VideoGenerationError:
+            raise
+        except Exception as e:
+            logger.exception("Error generating video")
+            raise VideoGenerationError(f"Failed to generate video: {e}") from e
+
+    def _create_text_clip_for_block(
+        self, block, video_size: tuple[int, int]
+    ) -> Optional[TextClip]:
+        """Create a MoviePy TextClip for a lyric block with styles applied.
+
+        Args:
+            block: LyricBlock instance with timing and style information
+            video_size: Tuple of (width, height) for the video
+
+        Returns:
+            TextClip with styles applied, or None if block is invalid
+        """
+        # Skip blocks with no duration
+        if block.duration() <= 0:
+            logger.warning(f"Block {block.id} has no duration, skipping")
+            return None
+
+        # Resolve block styles using the model's hierarchy
+        styles = self.lyrics_model.resolve_block_styles(block)
+
+        # Extract style properties
+        text = block.text
+        text_color = styles.get("text_color", "#FFFFFF")
+        font_family = styles.get("font_family", "Arial")
+        font_size = styles.get("font_size", 48)
+        position_name = styles.get("position", "Abajo")
+        effects = styles.get("effects", {})
+
+        # Convert hex color to RGB tuple if needed
+        if isinstance(text_color, str) and text_color.startswith("#"):
+            text_color = self._hex_to_rgb(text_color)
+
+        # Map position name to MoviePy position
+        position = self._get_moviepy_position(position_name, video_size)
+
+        # Create base text clip
+        try:
+            # Configure text clip parameters
+            text_clip_kwargs = {
+                "text": text,
+                "font": font_family,
+                "font_size": font_size,
+                "color": text_color,
+                "method": "caption",  # Allows text wrapping
+                "size": (video_size[0] * 0.9, None),  # 90% of video width
+                "align": "center",
+                "stroke_color": "black",
+                "stroke_width": 2,
+            }
+
+            text_clip = TextClip(**text_clip_kwargs)
+
+            # Set timing
+            text_clip = text_clip.with_start(block.start_time)
+            text_clip = text_clip.with_duration(block.duration())
+
+            # Set position
+            text_clip = text_clip.with_position(position)
+
+            # Apply effects
+            text_clip = self._apply_effects(text_clip, effects, block.duration())
+
+            return text_clip
+
+        except Exception as e:
+            logger.error(f"Error creating TextClip for block {block.id}: {e}")
+            return None
+
+    def _apply_effects(
+        self, text_clip: TextClip, effects: dict, duration: float
+    ) -> TextClip:
+        """Apply visual effects to a text clip.
+
+        Args:
+            text_clip: The TextClip to apply effects to
+            effects: Dictionary of effect parameters
+            duration: Duration of the clip in seconds
+
+        Returns:
+            TextClip with effects applied
+        """
+        # Apply fade in effect
+        fade_in_duration = effects.get("fade_in", 0.0)
+        if fade_in_duration > 0:
+            fade_in_duration = min(fade_in_duration, duration / 2)
+            text_clip = text_clip.fadein(fade_in_duration)
+
+        # Apply fade out effect
+        fade_out_duration = effects.get("fade_out", 0.0)
+        if fade_out_duration > 0:
+            fade_out_duration = min(fade_out_duration, duration / 2)
+            text_clip = text_clip.fadeout(fade_out_duration)
+
+        # Apply slide effect
+        slide_type = effects.get("slide")
+        if slide_type:
+            text_clip = self._apply_slide_effect(text_clip, slide_type, duration)
+
+        # Apply highlight effect (color change over time)
+        highlight_config = effects.get("highlight")
+        if highlight_config:
+            text_clip = self._apply_highlight_effect(
+                text_clip, highlight_config, duration
+            )
+
+        # Additional effects can be added here (zoom, rotate, etc.)
+
+        return text_clip
+
+    def _apply_slide_effect(
+        self, text_clip: TextClip, slide_type: str, duration: float
+    ) -> TextClip:
+        """Apply slide animation to text clip.
+
+        Args:
+            text_clip: The TextClip to animate
+            slide_type: Type of slide animation ("left", "right", "up", "down")
+            duration: Duration of the animation
+
+        Returns:
+            TextClip with slide animation applied
+        """
+        # Get clip size
+        w, h = text_clip.size
+
+        # Define position functions for different slide types
+        if slide_type == "left":
+            # Slide from right to center
+            def position(t):
+                progress = min(t / duration, 1.0)
+                x = w * (1 - progress)
+                return (x, "center")
+
+            return text_clip.with_position(position)
+
+        elif slide_type == "right":
+            # Slide from left to center
+            def position(t):
+                progress = min(t / duration, 1.0)
+                x = -w * (1 - progress)
+                return (x, "center")
+
+            return text_clip.with_position(position)
+
+        elif slide_type == "up":
+            # Slide from bottom to position
+            def position(t):
+                progress = min(t / duration, 1.0)
+                y = h * (1 - progress)
+                return ("center", y)
+
+            return text_clip.with_position(position)
+
+        elif slide_type == "down":
+            # Slide from top to position
+            def position(t):
+                progress = min(t / duration, 1.0)
+                y = -h * (1 - progress)
+                return ("center", y)
+
+            return text_clip.with_position(position)
+
+        return text_clip
+
+    def _apply_highlight_effect(
+        self, text_clip: TextClip, highlight_config: dict, duration: float
+    ) -> TextClip:
+        """Apply color highlight effect to text clip.
+
+        The highlight effect changes the text color dynamically over time.
+        This is implemented by creating clips with different colors and using
+        opacity transitions to smoothly blend between them.
+
+        Args:
+            text_clip: The TextClip to apply highlight to
+            highlight_config: Dictionary with highlight parameters:
+                - "start_color": Initial color (hex string or RGB tuple)
+                - "end_color": Final color (hex string or RGB tuple)
+                - "start_time": When to start color transition (0.0 to 1.0, default 0.0)
+                - "end_time": When to end color transition (0.0 to 1.0, default 1.0)
+            duration: Duration of the clip in seconds
+
+        Returns:
+            TextClip with highlight effect applied (or original if effect fails)
+        """
+        try:
+            # Extract configuration
+            start_color = highlight_config.get("start_color", "#FFFFFF")
+            end_color = highlight_config.get("end_color", "#FFFF00")  # Yellow
+            start_time_ratio = highlight_config.get("start_time", 0.0)
+            end_time_ratio = highlight_config.get("end_time", 1.0)
+
+            # Convert colors to RGB if they're hex strings
+            if isinstance(start_color, str) and start_color.startswith("#"):
+                start_color = self._hex_to_rgb(start_color)
+            if isinstance(end_color, str) and end_color.startswith("#"):
+                end_color = self._hex_to_rgb(end_color)
+
+            # Calculate actual times
+            start_time = duration * max(0.0, min(1.0, start_time_ratio))
+            end_time = duration * max(0.0, min(1.0, end_time_ratio))
+            transition_duration = max(0.1, end_time - start_time)
+
+            # Create a second text clip with the highlight color
+            # We'll use the original clip's properties
+            highlight_clip = text_clip.copy()
+
+            # Apply dynamic opacity to create color transition effect
+            # This simulates color change by fading between two colored clips
+            def opacity_function(t):
+                """Calculate opacity based on time for smooth transition."""
+                if t < start_time:
+                    return 0.0  # Fully transparent (show original color)
+                elif t > end_time:
+                    return 1.0  # Fully opaque (show highlight color)
+                else:
+                    # Linear fade in during transition
+                    progress = (t - start_time) / transition_duration
+                    return progress
+
+            # Apply the opacity function using fl_time
+            # Note: This creates a smooth blend effect between original and highlight colors
+            highlight_clip = highlight_clip.fl_time(
+                lambda t: t, apply_to=[], keep_duration=True
+            )
+
+            # Apply time-based opacity transformation
+            def make_frame_with_opacity(get_frame, t):
+                """Apply dynamic opacity to simulate color change."""
+                frame = get_frame(t)
+                alpha = opacity_function(t)
+
+                # Blend between start and end colors
+                if alpha < 1.0:
+                    # Interpolate colors
+                    r = int(start_color[0] + (end_color[0] - start_color[0]) * alpha)
+                    g = int(start_color[1] + (end_color[1] - start_color[1]) * alpha)
+                    b = int(start_color[2] + (end_color[2] - start_color[2]) * alpha)
+
+                    # Apply color tint to frame
+                    # This is a simplified color adjustment
+                    frame_array = np.array(frame, dtype=float)
+                    if len(frame_array.shape) == 3 and frame_array.shape[2] >= 3:
+                        # Normalize and apply color tint
+                        target_color = np.array([r, g, b], dtype=float)
+                        original_color = np.array(start_color, dtype=float)
+
+                        # Blend towards target color
+                        for i in range(3):
+                            channel = frame_array[:, :, i]
+                            # Only adjust non-black pixels (text)
+                            mask = channel > 10
+                            if mask.any():
+                                blend_factor = alpha
+                                channel[mask] = (
+                                    channel[mask] * (1 - blend_factor)
+                                    + target_color[i] * blend_factor
+                                )
+
+                        frame = np.clip(frame_array, 0, 255).astype("uint8")
+
+                return frame
+
+            # Apply the transformation
+            text_clip = text_clip.fl(
+                lambda get_frame, t: make_frame_with_opacity(get_frame, t)
+            )
+
+            return text_clip
+
+        except Exception as e:
+            logger.warning(f"Could not apply highlight effect: {e}")
+            # Return original clip if effect fails
+            return text_clip
+
+    def _get_moviepy_position(
+        self, position_name: str, video_size: tuple[int, int]
+    ) -> tuple | str:
+        """Convert position name to MoviePy position format.
+
+        Args:
+            position_name: Position name from styles ("Centro", "Arriba", "Abajo")
+            video_size: Tuple of (width, height) for the video
+
+        Returns:
+            MoviePy position (tuple or string)
+        """
+        # Try to get from position map
+        position = self.POSITION_MAP.get(position_name)
+
+        if position:
+            return position
+
+        # Handle "bottom" position for "Abajo"
+        if position_name == "Abajo":
+            # Position at bottom with some margin
+            margin = int(video_size[1] * 0.1)  # 10% from bottom
+            return ("center", video_size[1] - margin)
+
+        # Default to center
+        return "center"
+
+    def _is_video_file(self, file_path: str) -> bool:
+        """Check if file is a video file based on extension.
+
+        Args:
+            file_path: Path to the media file
+
+        Returns:
+            True if file is a video, False if audio
+        """
+        video_extensions = {".mp4", ".avi", ".mkv", ".mov", ".flv", ".wmv", ".webm"}
+        file_ext = Path(file_path).suffix.lower()
+        return file_ext in video_extensions
+
+    def _hex_to_rgb(self, hex_color: str) -> tuple[int, int, int]:
+        """Convert hex color string to RGB tuple.
+
+        Args:
+            hex_color: Hex color string (e.g., "#FFFFFF")
+
+        Returns:
+            RGB tuple (r, g, b)
+        """
+        hex_color = hex_color.lstrip("#")
+        return tuple(int(hex_color[i : i + 2], 16) for i in (0, 2, 4))
+
+    def _report_progress(
+        self,
+        callback: Optional[Callable[[float, str], None]],
+        progress: float,
+        status: str,
+    ) -> None:
+        """Report progress to callback if available.
+
+        Args:
+            callback: Progress callback function
+            progress: Progress value from 0.0 to 1.0
+            status: Status message string
+        """
+        if callback:
+            try:
+                callback(progress, status)
+            except Exception as e:
+                logger.warning(f"Error in progress callback: {e}")

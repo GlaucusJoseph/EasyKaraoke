@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import TYPE_CHECKING, Optional
 
@@ -148,8 +149,6 @@ class SubtitleGraphicsItem(QGraphicsTextItem):
         fm = painter.fontMetrics()
 
         # Split text into words (preserving spaces)
-        import re
-
         words = re.findall(r"\S+|\s+", text)  # Split into words and spaces
 
         # Calculate total text width

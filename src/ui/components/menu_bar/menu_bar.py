@@ -13,6 +13,7 @@ class MenuBar(QMenuBar):
     """Menu bar with placeholder menus."""
 
     project_state_changed = pyqtSignal()
+    export_video_requested = pyqtSignal()  # Signal for export video action
 
     def __init__(self, parent=None, project_manager: ProjectManager = None):
         """Initialize the menu bar."""
@@ -41,6 +42,11 @@ class MenuBar(QMenuBar):
         save_as_action.triggered.connect(self._save_project_as)
 
         file_menu.addSeparator()
+
+        export_video_action = file_menu.addAction("Export Video...")
+        export_video_action.triggered.connect(self._export_video)
+
+        file_menu.addSeparator()
         exit_action = file_menu.addAction("Exit")
         exit_action.triggered.connect(self._exit_application)
 
@@ -66,6 +72,7 @@ class MenuBar(QMenuBar):
         # Store actions that need to be enabled/disabled
         self.save_action = save_action
         self.save_as_action = save_as_action
+        self.export_video_action = export_video_action
 
     def _new_project(self):
         """Create a new project."""
@@ -226,6 +233,7 @@ class MenuBar(QMenuBar):
         # Enable/disable actions that require a project
         self.save_action.setEnabled(has_project)
         self.save_as_action.setEnabled(has_project)
+        self.export_video_action.setEnabled(has_project)
         self.undo_action.setEnabled(has_project)
         self.redo_action.setEnabled(has_project)
         self.zoom_in_action.setEnabled(has_project)
@@ -235,6 +243,20 @@ class MenuBar(QMenuBar):
         """Show preferences dialog."""
         dialog = PreferencesDialog(self, project_manager=self.project_manager)
         dialog.exec()
+
+    def _export_video(self):
+        """Export karaoke video."""
+        if not self.project_manager.is_project_open:
+            QMessageBox.warning(
+                self,
+                "No Project Open",
+                "No project is currently open.\n\nPlease create a new project or open an existing one.",
+            )
+            return
+
+        # Emit signal for main window to handle
+        # (main window has access to lyrics_model and media_file_path)
+        self.export_video_requested.emit()
 
     def _exit_application(self):
         """Close the application."""

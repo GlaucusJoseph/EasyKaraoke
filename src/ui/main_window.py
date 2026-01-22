@@ -4,6 +4,7 @@ from PyQt6.QtCore import QEvent
 from PyQt6.QtWidgets import QGridLayout, QMainWindow, QMessageBox, QWidget
 
 from src.core.project_manager import ProjectManager
+from src.models import LyricsModel
 from src.ui.components import (
     ControlPanel,
     LyricsEditor,
@@ -13,6 +14,7 @@ from src.ui.components import (
     VideoPreview,
 )
 from src.ui.dialogs import ManualSyncDialog
+from src.ui.dialogs.export_video_dialog import ExportVideoDialog
 
 
 class MainWindow(QMainWindow):
@@ -29,6 +31,8 @@ class MainWindow(QMainWindow):
     def _connect_signals(self):
         """Connect project manager signals."""
         self.project_manager.auto_save_status_changed.connect(self._update_save_status)
+        # Connect MenuBar export_video_requested signal
+        self.menu_bar.export_video_requested.connect(self._on_export_video_requested)
         # Connect ControlPanel file_loaded signal to VideoPreview and TimelineWidget
         self.control_panel.file_loaded.connect(self.preview.load_file)
         self.control_panel.file_loaded.connect(self.timeline_widget.load_waveform)
@@ -180,8 +184,6 @@ class MainWindow(QMainWindow):
             return
 
         # Create blocks model from project data
-        from src.models import LyricsModel
-
         blocks_model = LyricsModel()
         blocks_model.from_dict_list(blocks_data)
         # Load style configuration so preview remains consistent during sync
@@ -241,6 +243,47 @@ class MainWindow(QMainWindow):
 
         # Refresh preview so group/global changes are visible immediately
         self.preview.update_blocks(blocks_model)
+
+    def _on_export_video_requested(self):
+        """Handle export video request from menu."""
+        # Get project data
+        project_data = self.project_manager.get_project_data()
+        if not project_data:
+            QMessageBox.warning(
+                self,
+                "Error",
+                "No hay datos de proyecto disponibles.",
+            )
+            return
+
+        # Get media file path
+        media_file = self.control_panel.get_current_file_path()
+        if not media_file:
+            QMessageBox.warning(
+                self,
+                "No hay archivo de media",
+                "No hay archivo de audio o video cargado.\n\n"
+                "Por favor carga un archivo de media antes de exportar.",
+            )
+            return
+
+        # Create blocks model from project data
+        blocks_model = LyricsModel()
+        blocks_data = project_data.get("blocks", [])
+        blocks_model.from_dict_list(blocks_data)
+
+        # Load style configuration
+        blocks_model.global_styles = project_data.get("global_styles", {}) or {}
+        blocks_model.set_groups(project_data.get("groups", {}) or {})
+
+        # Show export dialog
+        dialog = ExportVideoDialog(
+            parent=self,
+            lyrics_model=blocks_model,
+            project_manager=self.project_manager,
+            media_file_path=media_file,
+        )
+        dialog.exec()
 
     def closeEvent(self, event: QEvent):
         """
