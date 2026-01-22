@@ -39,6 +39,8 @@ class SubtitleGraphicsItem(QGraphicsTextItem):
         self._base_font_size = 48
         self._text_color = QColor(255, 255, 255)  # Default white text
         self._position = "Centro"  # Default position
+        self._highlight_color = QColor(255, 255, 0)  # Default yellow highlight
+        self._highlight_progress = 0.0  # 0.0 to 1.0, how much text is highlighted
 
         font = QFont(self._base_font_family, 32, QFont.Weight.Bold)
         self.setFont(font)
@@ -93,8 +95,20 @@ class SubtitleGraphicsItem(QGraphicsTextItem):
         font.setPointSize(font_size)
         self.setFont(font)
 
+    def set_highlight(self, color: QColor, progress: float):
+        """
+        Set highlight color and progress for text highlighting effect.
+        
+        Args:
+            color: Color to use for highlighted text
+            progress: Progress from 0.0 to 1.0 indicating how much text to highlight
+        """
+        self._highlight_color = color
+        self._highlight_progress = max(0.0, min(1.0, progress))
+        self.update()  # Trigger repaint
+
     def paint(self, painter, option, widget):
-        """Paint subtitle with background."""
+        """Paint subtitle with background and optional highlight effect."""
         if not self.toPlainText():
             return
 
@@ -116,8 +130,69 @@ class SubtitleGraphicsItem(QGraphicsTextItem):
         painter.setPen(QPen(QColor(0, 0, 0, 255), max(2, int(font_size * 0.1))))
         painter.drawRoundedRect(bg_rect, border_radius, border_radius)
 
-        # Draw text
-        super().paint(painter, option, widget)
+        # Draw text with optional highlight effect
+        if self._highlight_progress > 0.0:
+            self._paint_text_with_highlight(painter, option, widget)
+        else:
+            # Draw text normally
+            super().paint(painter, option, widget)
+
+    def _paint_text_with_highlight(self, painter, option, widget):
+        """Paint text with progressive highlight effect."""
+        text = self.toPlainText()
+        if not text:
+            return
+
+        # Get font metrics
+        font = self.font()
+        fm = painter.fontMetrics()
+        
+        # Split text into words (preserving spaces)
+        import re
+        words = re.findall(r'\S+|\s+', text)  # Split into words and spaces
+        
+        # Calculate total text width
+        total_width = sum(fm.horizontalAdvance(word) for word in words)
+        if total_width == 0:
+            # Fallback to normal paint if no width
+            super().paint(painter, option, widget)
+            return
+
+        # Calculate highlight width
+        highlight_width = total_width * self._highlight_progress
+        
+        # For QGraphicsTextItem, text is drawn from (0, 0) relative to the item
+        # The baseline is at y = document().documentMargin() + fontMetrics.ascent()
+        # But for simplicity, we'll use the document margin approach
+        doc = self.document()
+        margin = doc.documentMargin() if doc else 0
+        x = margin
+        y = margin + fm.ascent()  # Baseline position
+        
+        # Draw text word by word
+        current_x = x
+        
+        for word in words:
+            word_width = fm.horizontalAdvance(word)
+            
+            if current_x - x + word_width <= highlight_width:
+                # Fully highlighted word
+                painter.setPen(QPen(self._highlight_color))
+            elif current_x - x < highlight_width:
+                # Partially highlighted word
+                # For simplicity, use highlight color if more than half is highlighted
+                if (highlight_width - (current_x - x)) > (word_width / 2):
+                    painter.setPen(QPen(self._highlight_color))
+                else:
+                    painter.setPen(QPen(self._text_color))
+            else:
+                # Normal color word
+                painter.setPen(QPen(self._text_color))
+            
+            # Draw the word
+            painter.setFont(font)
+            painter.drawText(int(current_x), int(y), word)
+            current_x += word_width
 
 
 class VideoGraphicsView(QGraphicsView):
@@ -277,6 +352,27 @@ class VideoGraphicsView(QGraphicsView):
         else:
             # Ensure position returns to base when slide is disabled
             self.subtitle_item.setPos(self._subtitle_base_pos)
+
+        # --- Highlight effect ---
+        highlight = effects.get("highlight", {}) or {}
+        if highlight.get("enabled"):
+            # Get highlight color from effect config
+            highlight_color_str = highlight.get("color", "#FFFF00")
+            highlight_color = QColor(highlight_color_str)
+            
+            # Calculate progress through the block (0.0 to 1.0)
+            block_duration = block_end - block_start
+            if block_duration > 0:
+                progress = (current_time - block_start) / block_duration
+                progress = max(0.0, min(1.0, progress))
+            else:
+                progress = 1.0
+            
+            # Apply highlight
+            self.subtitle_item.set_highlight(highlight_color, progress)
+        else:
+            # Disable highlight
+            self.subtitle_item.set_highlight(QColor(255, 255, 0), 0.0)
 
     def resizeEvent(self, event):
         """Handle resize to update scene and video size."""
@@ -941,7 +1037,8 @@ class VideoPreview(QWidget):
         else:
             self._sorted_blocks = []
 
-        # Update subtitle display if media is playing
+        # Update subtitle display immediately if media player exists (even if paused)
+        # This ensures style changes are reflected in real-time
         if self.media_player:
             current_pos = self.media_player.position() / 1000.0
             self._update_subtitle_display(current_pos)
