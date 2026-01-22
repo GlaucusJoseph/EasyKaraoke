@@ -87,6 +87,7 @@ class TimelineWidget(QWidget):
         self._block_row_height = 40  # Height of each block row
         self._block_spacing = 5  # Spacing between blocks
         self._selected_block_id: Optional[int] = None  # Currently selected block ID
+        self._active_block_id: Optional[int] = None  # Currently playing block ID
 
         # Drag & drop / resize state
         self._dragging_block_id: Optional[int] = None  # Block being dragged/resized
@@ -608,17 +609,32 @@ class TimelineWidget(QWidget):
                 block_index = blocks.index(block) if block in blocks else 0
                 color = block_colors[block_index % len(block_colors)]
 
-                # Check if this block is selected or being dragged
+                # Check if this block is selected, active, or being dragged
                 is_selected = block.id == self._selected_block_id
                 is_dragging = block.id == self._dragging_block_id
+                is_active = block.id == self._active_block_id
 
-                # Use brighter color for selected/dragging block
-                if is_selected or is_dragging:
-                    block_color = color.lighter(130)  # 30% brighter
+                # Use different colors for different states
+                if is_dragging:
+                    # Dragging: bright yellow
+                    block_color = color.lighter(130)
+                    border_color = QColor(255, 255, 0)  # Yellow border
+                    border_width = 2
+                elif is_active:
+                    # Active (playing): bright green with pulsing effect
+                    block_color = QColor(
+                        0, 255, 0, 180
+                    )  # Bright green with transparency
+                    border_color = QColor(0, 255, 0)  # Green border
+                    border_width = 3
+                elif is_selected:
+                    # Selected: bright yellow
+                    block_color = color.lighter(130)
                     border_color = QColor(255, 255, 0)  # Yellow border
                     border_width = 2
                 else:
-                    block_color = color.darker(120)  # 20% darker
+                    # Normal: darker
+                    block_color = color.darker(120)
                     border_color = color
                     border_width = 1
 
@@ -633,7 +649,7 @@ class TimelineWidget(QWidget):
                 painter.setPen(QPen(Qt.GlobalColor.white, 1))
                 font = QFont()
                 font.setPointSize(9)
-                font.setBold(is_selected or is_dragging)
+                font.setBold(is_selected or is_dragging or is_active)
                 painter.setFont(font)
 
                 # Truncate text if too long
@@ -691,6 +707,14 @@ class TimelineWidget(QWidget):
                 # Draw drag indicator if dragging
                 if is_dragging:
                     painter.setPen(QPen(Qt.GlobalColor.yellow, 2, Qt.PenStyle.DashLine))
+                    painter.drawRect(
+                        block_start_x, row_y, block_width, self._block_row_height
+                    )
+
+                # Draw active indicator if this is the currently playing block
+                if is_active:
+                    # Draw animated pulse effect indicator
+                    painter.setPen(QPen(QColor(0, 255, 0), 3, Qt.PenStyle.SolidLine))
                     painter.drawRect(
                         block_start_x, row_y, block_width, self._block_row_height
                     )
@@ -792,7 +816,33 @@ class TimelineWidget(QWidget):
             position: Position in seconds
         """
         self._current_position = max(0.0, min(position, self._duration))
+
+        # Update active block based on current position
+        self._update_active_block(position)
+
         self.update()  # Trigger repaint
+
+    def _update_active_block(self, position: float):
+        """
+        Update the active block ID based on current playback position.
+
+        Args:
+            position: Current playback position in seconds
+        """
+        if not self._blocks_model:
+            self._active_block_id = None
+            return
+
+        # Find which block contains the current position
+        blocks = self._blocks_model.get_blocks()
+        for block in blocks:
+            if block.is_positioned():
+                if block.start_time <= position <= block.end_time:
+                    self._active_block_id = block.id
+                    return
+
+        # No block contains current position
+        self._active_block_id = None
 
     def load_waveform(self, file_path: str):
         """
@@ -868,6 +918,7 @@ class TimelineWidget(QWidget):
             self._waveform_data = None
             self._current_file_path = None
             self._waveform_max_amplitude = None  # Invalidate cache
+            self._active_block_id = None  # Reset active block
             self.update()
 
     def update_blocks(self, blocks_model: LyricsModel):

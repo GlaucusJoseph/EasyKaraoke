@@ -5,7 +5,9 @@ from typing import Optional
 
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import (
+    QComboBox,
     QFileDialog,
+    QHBoxLayout,
     QLabel,
     QPushButton,
     QVBoxLayout,
@@ -49,6 +51,9 @@ class ControlPanel(QWidget):
 
     # Signal emitted when export video is requested
     export_video_requested = pyqtSignal()
+
+    # Signal emitted when playback speed changes
+    playback_speed_changed = pyqtSignal(float)  # Emits speed multiplier
 
     def __init__(self, parent=None, project_manager=None):
         """Initialize the control panel widget."""
@@ -112,6 +117,27 @@ class ControlPanel(QWidget):
             """
         )
         layout.addWidget(self.export_video_button)
+
+        # Playback speed control
+        speed_layout = QHBoxLayout()
+        speed_label = QLabel("Velocidad:")
+        speed_label.setStyleSheet("color: black; font-weight: bold;")
+        speed_layout.addWidget(speed_label)
+
+        self.speed_combo = QComboBox()
+        self.speed_combo.addItem("0.5x", 0.5)
+        self.speed_combo.addItem("0.75x", 0.75)
+        self.speed_combo.addItem("1x (Normal)", 1.0)
+        self.speed_combo.addItem("1.25x", 1.25)
+        self.speed_combo.addItem("1.5x", 1.5)
+        self.speed_combo.addItem("2x", 2.0)
+        self.speed_combo.setCurrentIndex(2)  # Default to 1x
+        self.speed_combo.currentIndexChanged.connect(self._on_speed_changed)
+        self.speed_combo.setToolTip(
+            "Cambia la velocidad de reproducción para ajustar timings con más precisión"
+        )
+        speed_layout.addWidget(self.speed_combo)
+        layout.addLayout(speed_layout)
 
         # Add stretch to push content to top
         layout.addStretch()
@@ -316,3 +342,11 @@ class ControlPanel(QWidget):
         """Handle export video button click."""
         # Emit signal to request video export
         self.export_video_requested.emit()
+
+    def _on_speed_changed(self, index: int):
+        """Handle playback speed change."""
+        if index < 0:
+            return
+        speed = self.speed_combo.itemData(index)
+        if speed is not None:
+            self.playback_speed_changed.emit(float(speed))

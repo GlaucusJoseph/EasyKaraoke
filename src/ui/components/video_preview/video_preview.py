@@ -1039,6 +1039,16 @@ class VideoPreview(QWidget):
         """Get the path of the currently loaded file."""
         return self.current_file_path
 
+    def set_playback_speed(self, speed: float):
+        """
+        Set playback speed.
+
+        Args:
+            speed: Playback speed multiplier (e.g., 0.5 for half speed, 2.0 for double speed)
+        """
+        if self.media_player:
+            self.media_player.setPlaybackRate(speed)
+
     def _on_toggle_subtitles(self, checked: bool):
         """Handle subtitle visibility toggle."""
         self._subtitles_visible = checked

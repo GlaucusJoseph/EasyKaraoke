@@ -38,6 +38,10 @@ class MainWindow(QMainWindow):
         self.control_panel.export_video_requested.connect(
             self._on_export_video_requested
         )
+        # Connect ControlPanel playback_speed_changed signal to VideoPreview
+        self.control_panel.playback_speed_changed.connect(
+            self.preview.set_playback_speed
+        )
         # Connect ControlPanel file_loaded signal to VideoPreview and TimelineWidget
         self.control_panel.file_loaded.connect(self.preview.load_file)
         self.control_panel.file_loaded.connect(self.timeline_widget.load_waveform)
