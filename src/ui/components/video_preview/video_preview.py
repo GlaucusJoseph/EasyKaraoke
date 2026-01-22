@@ -98,7 +98,7 @@ class SubtitleGraphicsItem(QGraphicsTextItem):
     def set_highlight(self, color: QColor, progress: float):
         """
         Set highlight color and progress for text highlighting effect.
-        
+
         Args:
             color: Color to use for highlighted text
             progress: Progress from 0.0 to 1.0 indicating how much text to highlight
@@ -146,11 +146,12 @@ class SubtitleGraphicsItem(QGraphicsTextItem):
         # Get font metrics
         font = self.font()
         fm = painter.fontMetrics()
-        
+
         # Split text into words (preserving spaces)
         import re
-        words = re.findall(r'\S+|\s+', text)  # Split into words and spaces
-        
+
+        words = re.findall(r"\S+|\s+", text)  # Split into words and spaces
+
         # Calculate total text width
         total_width = sum(fm.horizontalAdvance(word) for word in words)
         if total_width == 0:
@@ -160,7 +161,7 @@ class SubtitleGraphicsItem(QGraphicsTextItem):
 
         # Calculate highlight width
         highlight_width = total_width * self._highlight_progress
-        
+
         # For QGraphicsTextItem, text is drawn from (0, 0) relative to the item
         # The baseline is at y = document().documentMargin() + fontMetrics.ascent()
         # But for simplicity, we'll use the document margin approach
@@ -168,13 +169,13 @@ class SubtitleGraphicsItem(QGraphicsTextItem):
         margin = doc.documentMargin() if doc else 0
         x = margin
         y = margin + fm.ascent()  # Baseline position
-        
+
         # Draw text word by word
         current_x = x
-        
+
         for word in words:
             word_width = fm.horizontalAdvance(word)
-            
+
             if current_x - x + word_width <= highlight_width:
                 # Fully highlighted word
                 painter.setPen(QPen(self._highlight_color))
@@ -188,7 +189,7 @@ class SubtitleGraphicsItem(QGraphicsTextItem):
             else:
                 # Normal color word
                 painter.setPen(QPen(self._text_color))
-            
+
             # Draw the word
             painter.setFont(font)
             painter.drawText(int(current_x), int(y), word)
@@ -359,7 +360,7 @@ class VideoGraphicsView(QGraphicsView):
             # Get highlight color from effect config
             highlight_color_str = highlight.get("color", "#FFFF00")
             highlight_color = QColor(highlight_color_str)
-            
+
             # Calculate progress through the block (0.0 to 1.0)
             block_duration = block_end - block_start
             if block_duration > 0:
@@ -367,7 +368,7 @@ class VideoGraphicsView(QGraphicsView):
                 progress = max(0.0, min(1.0, progress))
             else:
                 progress = 1.0
-            
+
             # Apply highlight
             self.subtitle_item.set_highlight(highlight_color, progress)
         else:
@@ -512,6 +513,9 @@ class VideoPreview(QWidget):
 
         # Graphics view for video/subtitle stacking
         self.graphics_view: Optional[VideoGraphicsView] = None
+
+        # Subtitle visibility toggle
+        self._subtitles_visible = True  # Default: show subtitles
 
         self._setup_ui()
 
@@ -786,6 +790,14 @@ class VideoPreview(QWidget):
         self.stop_button.setEnabled(False)
         buttons_layout.addWidget(self.stop_button)
 
+        # Subtitle visibility toggle button
+        self.toggle_subtitles_button = QPushButton("👁️ Subtítulos")
+        self.toggle_subtitles_button.setCheckable(True)
+        self.toggle_subtitles_button.setChecked(True)  # Default: visible
+        self.toggle_subtitles_button.setToolTip("Mostrar/Ocultar subtítulos")
+        self.toggle_subtitles_button.clicked.connect(self._on_toggle_subtitles)
+        buttons_layout.addWidget(self.toggle_subtitles_button)
+
         parent_layout.addLayout(buttons_layout)
 
         # Position slider (seek)
@@ -928,6 +940,7 @@ class VideoPreview(QWidget):
             self.play_button = None
             self.pause_button = None
             self.stop_button = None
+            self.toggle_subtitles_button = None
             self.position_slider = None
             self.time_label = None
 
@@ -1027,6 +1040,21 @@ class VideoPreview(QWidget):
         """Get the path of the currently loaded file."""
         return self.current_file_path
 
+    def _on_toggle_subtitles(self, checked: bool):
+        """Handle subtitle visibility toggle."""
+        self._subtitles_visible = checked
+        # Update button text
+        if self.toggle_subtitles_button:
+            if checked:
+                self.toggle_subtitles_button.setText("👁️ Subtítulos")
+            else:
+                self.toggle_subtitles_button.setText("🚫 Sin Subtítulos")
+
+        # Immediately update subtitle display
+        if self.media_player:
+            current_pos = self.media_player.position() / 1000.0
+            self._update_subtitle_display(current_pos)
+
     def update_blocks(self, blocks_model: LyricsModel):
         """Update the lyrics model for subtitle display."""
         self.blocks_model = blocks_model
@@ -1064,8 +1092,8 @@ class VideoPreview(QWidget):
                 self._last_active_block = block.id
                 break  # Show first matching block (handles overlaps by showing earliest)
 
-        # Update subtitle in graphics view
-        if active_block:
+        # Update subtitle in graphics view (only if subtitles are visible)
+        if active_block and self._subtitles_visible:
             # Render using effective styles (global/group/individual hierarchy)
             if self.blocks_model and hasattr(self.blocks_model, "resolve_block_styles"):
                 styles = self.blocks_model.resolve_block_styles(active_block)
@@ -1081,6 +1109,6 @@ class VideoPreview(QWidget):
                     block_styles=styles,
                 )
         else:
-            # Hide subtitle when no block is active
+            # Hide subtitle when no block is active or subtitles are hidden
             self._last_active_block = None
             self.graphics_view.update_subtitle("")
