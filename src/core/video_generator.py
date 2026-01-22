@@ -7,6 +7,7 @@ the original audio/video with styled subtitle overlays.
 from __future__ import annotations
 
 import logging
+import platform
 from pathlib import Path
 from typing import TYPE_CHECKING, Callable, Optional
 
@@ -79,6 +80,112 @@ class VideoGenerator:
             )
 
         self.lyrics_model = lyrics_model
+        
+        # Ensure model has default global styles if none are set
+        if not self.lyrics_model.global_styles:
+            logger.warning("No global styles found, using defaults")
+            self.lyrics_model.global_styles = {
+                "text_color": "#FFFFFF",
+                "font_family": "Arial",
+                "font_size": 48,
+                "position": "Abajo",
+                "effects": {}
+            }
+        
+        logger.info(f"VideoGenerator initialized with {self.lyrics_model.count()} blocks")
+        logger.debug(f"Global styles: {self.lyrics_model.global_styles}")
+
+    def _resolve_font_path(self, font_name: str) -> str:
+        """Resolve font name to font file path.
+        
+        On Windows, MoviePy/Pillow requires full paths to font files.
+        This method attempts to find the font file in system directories.
+        
+        Args:
+            font_name: Name of the font (e.g., "Arial", "Times New Roman")
+            
+        Returns:
+            Path to font file, or fallback font if not found
+        """
+        system = platform.system()
+        
+        # Common font name to filename mappings
+        font_mappings = {
+            "Arial": ["arial.ttf", "Arial.ttf", "ArialMT.ttf"],
+            "Times New Roman": ["times.ttf", "Times.ttf", "TimesNewRoman.ttf"],
+            "Courier New": ["cour.ttf", "Courier.ttf", "CourierNew.ttf"],
+            "Verdana": ["verdana.ttf", "Verdana.ttf"],
+            "Georgia": ["georgia.ttf", "Georgia.ttf"],
+            "Comic Sans MS": ["comic.ttf", "ComicSansMS.ttf"],
+            "Impact": ["impact.ttf", "Impact.ttf"],
+            "Calibri": ["calibri.ttf", "Calibri.ttf"],
+        }
+        
+        # Try to get font filenames for the requested font
+        font_filenames = font_mappings.get(font_name, [f"{font_name.lower()}.ttf", f"{font_name}.ttf"])
+        
+        if system == "Windows":
+            # Windows font directories
+            font_dirs = [
+                Path("C:/Windows/Fonts"),
+                Path.home() / "AppData/Local/Microsoft/Windows/Fonts",
+            ]
+            
+            for font_dir in font_dirs:
+                if not font_dir.exists():
+                    continue
+                    
+                for font_filename in font_filenames:
+                    font_path = font_dir / font_filename
+                    if font_path.exists():
+                        logger.debug(f"Resolved font '{font_name}' to: {font_path}")
+                        return str(font_path)
+            
+            # Fallback: try to find any .ttf font in Windows/Fonts
+            fallback_fonts = ["arial.ttf", "calibri.ttf", "segoeui.ttf", "tahoma.ttf"]
+            for fallback in fallback_fonts:
+                fallback_path = Path("C:/Windows/Fonts") / fallback
+                if fallback_path.exists():
+                    logger.warning(f"Could not find font '{font_name}', using fallback: {fallback_path}")
+                    return str(fallback_path)
+        
+        elif system == "Darwin":  # macOS
+            font_dirs = [
+                Path("/System/Library/Fonts"),
+                Path("/Library/Fonts"),
+                Path.home() / "Library/Fonts",
+            ]
+            
+            for font_dir in font_dirs:
+                if not font_dir.exists():
+                    continue
+                    
+                for font_filename in font_filenames:
+                    font_path = font_dir / font_filename
+                    if font_path.exists():
+                        logger.debug(f"Resolved font '{font_name}' to: {font_path}")
+                        return str(font_path)
+        
+        elif system == "Linux":
+            font_dirs = [
+                Path("/usr/share/fonts/truetype"),
+                Path("/usr/share/fonts/TTF"),
+                Path.home() / ".fonts",
+            ]
+            
+            for font_dir in font_dirs:
+                if not font_dir.exists():
+                    continue
+                    
+                # On Linux, fonts are often in subdirectories
+                for font_path in font_dir.rglob("*.ttf"):
+                    if any(fn.lower() in font_path.name.lower() for fn in font_filenames):
+                        logger.debug(f"Resolved font '{font_name}' to: {font_path}")
+                        return str(font_path)
+        
+        # If all else fails, return the original name and let MoviePy try
+        logger.warning(f"Could not resolve font path for '{font_name}', using as-is")
+        return font_name
 
     def generate_video(
         self,
@@ -139,10 +246,24 @@ class VideoGenerator:
 
             # Get positioned blocks
             blocks = self.lyrics_model.get_positioned_blocks()
+            total_blocks = self.lyrics_model.count()
+            logger.info(
+                f"Total blocks in model: {total_blocks}, "
+                f"Positioned blocks: {len(blocks)}"
+            )
+            
             if not blocks:
                 logger.warning(
                     "No positioned blocks found, generating video without subtitles"
                 )
+            else:
+                # Log first few blocks for debugging
+                for i, block in enumerate(blocks[:3]):
+                    logger.info(
+                        f"Block {block.id}: '{block.text[:30]}...' "
+                        f"[{block.start_time:.2f}s - {block.end_time:.2f}s] "
+                        f"duration={block.duration():.2f}s"
+                    )
 
             # Detect and log overlapping blocks
             overlaps = self._detect_overlapping_blocks(blocks)
@@ -174,8 +295,14 @@ class VideoGenerator:
                     text_clip = self._create_text_clip_for_block(block, size)
                     if text_clip:
                         text_clips.append(text_clip)
+                        logger.debug(f"✓ Text clip created for block {block.id}")
+                    else:
+                        logger.warning(f"✗ Text clip returned None for block {block.id}")
                 except Exception as e:
-                    logger.error(f"Error creating text clip for block {block.id}: {e}")
+                    logger.error(
+                        f"Error creating text clip for block {block.id}: {e}",
+                        exc_info=True
+                    )
                     # Continue with other blocks even if one fails
 
             self._report_progress(progress_callback, 0.8, "Combinando clips...")
@@ -286,9 +413,12 @@ class VideoGenerator:
         styles = self.lyrics_model.resolve_block_styles(block)
 
         # Log style application for debugging
+        logger.info(
+            f"Creating text clip for block {block.id}: '{block.text[:30]}...' "
+            f"[{block.start_time:.2f}s - {block.end_time:.2f}s]"
+        )
         logger.debug(
-            f"Block {block.id} ('{block.text[:20]}...'): "
-            f"mode={block.style_mode}, group={block.group}, "
+            f"  mode={block.style_mode}, group={block.group}, "
             f"resolved styles: {list(styles.keys())}"
         )
 
@@ -307,40 +437,64 @@ class VideoGenerator:
         if isinstance(text_color, str) and text_color.startswith("#"):
             text_color = self._hex_to_rgb(text_color)
 
+        # Resolve font name to font file path
+        font_path = self._resolve_font_path(font_family)
+
         # Map position name to MoviePy position
         position = self._get_moviepy_position(position_name, video_size)
 
         # Create base text clip
         try:
-            # Configure text clip parameters
-            text_clip_kwargs = {
-                "text": text,
-                "font": font_family,
-                "font_size": font_size,
-                "color": text_color,
-                "method": "caption",  # Allows text wrapping
-                "size": (video_size[0] * 0.9, None),  # 90% of video width
-                "align": "center",
-                "stroke_color": "black",
-                "stroke_width": 2,
-            }
-
-            text_clip = TextClip(**text_clip_kwargs)
+            # MoviePy 2.x has a different API for TextClip
+            # We need to be compatible with both versions
+            logger.debug(f"  Creating TextClip with: font={font_path}, size={font_size}, color={text_color}")
+            
+            # Try to create text clip with available parameters
+            try:
+                # MoviePy 2.x simplified API
+                text_clip = TextClip(
+                    text=text,
+                    font=font_path,
+                    font_size=font_size,
+                    color=text_color,
+                    stroke_color="black",
+                    stroke_width=2,
+                )
+                logger.debug(f"  TextClip created with basic parameters")
+            except TypeError as e:
+                # If that fails, try with even more basic parameters
+                logger.warning(f"  Stroke parameters not supported: {e}")
+                text_clip = TextClip(
+                    text=text,
+                    font=font_path,
+                    font_size=font_size,
+                    color=text_color,
+                )
+            
+            logger.debug(f"  TextClip created successfully, size={text_clip.size}")
 
             # Set timing
             text_clip = text_clip.with_start(block.start_time)
             text_clip = text_clip.with_duration(block.duration())
+            logger.debug(f"  Timing set: start={block.start_time}s, duration={block.duration()}s")
 
             # Set position
             text_clip = text_clip.with_position(position)
+            logger.debug(f"  Position set: {position}")
 
             # Apply effects
-            text_clip = self._apply_effects(text_clip, effects, block.duration())
+            if effects:
+                logger.debug(f"  Applying effects: {list(effects.keys())}")
+                text_clip = self._apply_effects(text_clip, effects, block.duration())
 
+            logger.info(f"✓ Successfully created text clip for block {block.id}")
             return text_clip
 
         except Exception as e:
-            logger.error(f"Error creating TextClip for block {block.id}: {e}")
+            logger.error(
+                f"✗ Error creating TextClip for block {block.id}: {e}",
+                exc_info=True
+            )
             return None
 
     def _apply_effects(

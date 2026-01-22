@@ -168,16 +168,45 @@ class ExportVideoDialog(QDialog):
         if self.lyrics_model:
             positioned_count = len(self.lyrics_model.get_positioned_blocks())
             total_count = self.lyrics_model.count()
+            
             info_text = (
                 f"<b>Bloques totales:</b> {total_count}<br>"
                 f"<b>Bloques sincronizados:</b> {positioned_count}"
             )
+            
             if positioned_count == 0:
-                info_text += "<br><span style='color: orange;'>⚠ Sin bloques sincronizados</span>"
+                info_text += (
+                    "<br><br><span style='color: red; font-weight: bold;'>"
+                    "⚠ SIN BLOQUES SINCRONIZADOS</span><br>"
+                    "<span style='color: red;'>"
+                    "El video se generará sin subtítulos.<br>"
+                    "Por favor, usa 'Configuración Manual' para sincronizar las letras."
+                    "</span>"
+                )
+            else:
+                info_text += (
+                    "<br><br><span style='color: green; font-weight: bold;'>"
+                    f"✓ {positioned_count} bloques listos para exportar"
+                    "</span>"
+                )
+                
+                # Show first few blocks
+                blocks = self.lyrics_model.get_positioned_blocks()
+                info_text += "<br><br><small><b>Primeros bloques:</b></small>"
+                for i, block in enumerate(blocks[:3]):
+                    info_text += (
+                        f"<br><small>[{block.start_time:.1f}s] "
+                        f"{block.text[:40]}...</small>"
+                    )
+                if len(blocks) > 3:
+                    info_text += f"<br><small>... y {len(blocks) - 3} más</small>"
 
             project_info = QLabel(info_text)
             project_info.setWordWrap(True)
-            project_info.setStyleSheet("padding: 8px; margin-top: 5px;")
+            project_info.setStyleSheet(
+                "padding: 8px; margin-top: 5px; "
+                "background-color: #fafafa; border-radius: 4px;"
+            )
             layout.addWidget(project_info)
 
         # Form for export settings
@@ -361,6 +390,28 @@ class ExportVideoDialog(QDialog):
 
         # Create video generator
         try:
+            # Log export details
+            logger.info("=" * 60)
+            logger.info("STARTING VIDEO EXPORT")
+            logger.info(f"Media file: {self.media_file_path}")
+            logger.info(f"Output file: {output_path}")
+            logger.info(f"Video size: {video_size}")
+            logger.info(f"FPS: {fps}")
+            logger.info(f"Total blocks: {self.lyrics_model.count()}")
+            logger.info(f"Positioned blocks: {len(positioned_blocks)}")
+            
+            # Log first few blocks
+            for i, block in enumerate(positioned_blocks[:5]):
+                logger.info(
+                    f"  Block {block.id}: '{block.text[:40]}' "
+                    f"[{block.start_time:.2f} - {block.end_time:.2f}]"
+                )
+            if len(positioned_blocks) > 5:
+                logger.info(f"  ... and {len(positioned_blocks) - 5} more blocks")
+            
+            logger.info(f"Global styles: {self.lyrics_model.global_styles}")
+            logger.info("=" * 60)
+            
             video_generator = VideoGenerator(self.lyrics_model)
 
             # Create worker thread
