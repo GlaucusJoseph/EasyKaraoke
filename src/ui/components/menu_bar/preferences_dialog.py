@@ -46,12 +46,16 @@ class PreferencesDialog(QDialog):
         form_widget.setLayout(form_layout)
 
         # Auto-save section
-        auto_save_label = QLabel("<b>Auto-save</b>")
+        auto_save_label = QLabel("Auto-save")
+        auto_save_label.setProperty("subheading", True)
         auto_save_label.setAlignment(Qt.AlignmentFlag.AlignLeft)
         form_layout.addRow(auto_save_label)
 
         # Enable auto-save checkbox
         self.auto_save_checkbox = QCheckBox("Enable auto-save")
+        self.auto_save_checkbox.setToolTip(
+            "Habilita el guardado automático del proyecto\npara evitar pérdida de datos"
+        )
         self.auto_save_checkbox.stateChanged.connect(self._on_auto_save_toggled)
         form_layout.addRow(self.auto_save_checkbox)
 
@@ -59,17 +63,23 @@ class PreferencesDialog(QDialog):
         self.auto_save_interval_spinbox = QSpinBox()
         self.auto_save_interval_spinbox.setMinimum(5)
         self.auto_save_interval_spinbox.setMaximum(300)
-        self.auto_save_interval_spinbox.setSuffix(" seconds")
+        self.auto_save_interval_spinbox.setSuffix(" segundos")
+        self.auto_save_interval_spinbox.setToolTip(
+            "Intervalo de tiempo entre cada guardado automático\n"
+            "Valores recomendados: 30-60 segundos"
+        )
         self.auto_save_interval_spinbox.valueChanged.connect(self._on_interval_changed)
-        form_layout.addRow("Auto-save interval:", self.auto_save_interval_spinbox)
+        form_layout.addRow(
+            "Intervalo de auto-guardado:", self.auto_save_interval_spinbox
+        )
 
         # Info label
         info_label = QLabel(
-            "Auto-save automatically saves your project at regular intervals "
-            "to prevent data loss."
+            "El auto-guardado guarda automáticamente tu proyecto a intervalos regulares "
+            "para prevenir la pérdida de datos."
         )
         info_label.setWordWrap(True)
-        info_label.setStyleSheet("color: gray; font-size: 10px;")
+        info_label.setStyleSheet("color: gray; font-size: 9pt;")
         form_layout.addRow("", info_label)
 
         # Add form to main layout

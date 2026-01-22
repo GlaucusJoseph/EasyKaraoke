@@ -37,7 +37,8 @@ class LyricsEditor(QWidget):
 
         # Title label
         title_label = QLabel("Editor de Letras")
-        title_label.setStyleSheet("font-weight: bold; font-size: 12px; padding: 5px;")
+        title_label.setProperty("heading", True)
+        title_label.setStyleSheet("padding: 5px;")
         layout.addWidget(title_label)
 
         # Text editor
@@ -47,6 +48,14 @@ class LyricsEditor(QWidget):
             "Las letras se guardan automáticamente cuando cambias el texto."
         )
         self.text_edit.setReadOnly(True)  # Disabled until project is open
+        self.text_edit.setToolTip(
+            "Editor de letras con auto-guardado\n\n"
+            "Separa los bloques con líneas en blanco\n"
+            "Usa [Grupo] antes de un bloque para agruparlo\n"
+            "Ejemplo:\n"
+            "[Coro]\n"
+            "Este es el coro de la canción"
+        )
         layout.addWidget(self.text_edit)
 
     def _connect_signals(self):

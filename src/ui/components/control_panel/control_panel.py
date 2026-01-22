@@ -9,6 +9,7 @@ from PyQt6.QtWidgets import (
     QFileDialog,
     QHBoxLayout,
     QLabel,
+    QMessageBox,
     QPushButton,
     QVBoxLayout,
     QWidget,
@@ -72,6 +73,10 @@ class ControlPanel(QWidget):
         # Load file button
         self.load_button = QPushButton("Cargar Archivo")
         self.load_button.clicked.connect(self._load_file)
+        self.load_button.setToolTip(
+            "Carga un archivo de audio (MP3, WAV, M4A) o video (MP4, AVI, MKV)\n"
+            "para comenzar a crear tu karaoke"
+        )
         layout.addWidget(self.load_button)
 
         # File information label
@@ -85,36 +90,22 @@ class ControlPanel(QWidget):
         self.manual_sync_button = QPushButton("Configuración Manual")
         self.manual_sync_button.clicked.connect(self._on_manual_sync_clicked)
         self.manual_sync_button.setVisible(False)
-        self.manual_sync_button.setToolTip("Sincronizar letra con audio manualmente")
+        self.manual_sync_button.setToolTip(
+            "Sincroniza manualmente la letra con el audio\n"
+            "Presiona ESPACIO o haz clic mientras escuchas el audio\n"
+            "para marcar el inicio de cada bloque de letra"
+        )
         layout.addWidget(self.manual_sync_button)
 
         # Export video button (initially hidden)
         self.export_video_button = QPushButton("Exportar Video")
+        self.export_video_button.setProperty("primary", True)
         self.export_video_button.clicked.connect(self._on_export_video_clicked)
         self.export_video_button.setVisible(False)
         self.export_video_button.setToolTip(
-            "Generar video karaoke con subtítulos estilizados"
-        )
-        self.export_video_button.setStyleSheet(
-            """
-            QPushButton {
-                background-color: #4CAF50;
-                color: white;
-                font-weight: bold;
-                padding: 8px;
-                border-radius: 4px;
-            }
-            QPushButton:hover {
-                background-color: #45a049;
-            }
-            QPushButton:pressed {
-                background-color: #3d8b40;
-            }
-            QPushButton:disabled {
-                background-color: #cccccc;
-                color: #666666;
-            }
-            """
+            "Genera el video karaoke final con subtítulos estilizados\n"
+            "Puedes elegir resolución, calidad y formato de salida\n"
+            "El proceso puede tardar varios minutos dependiendo del video"
         )
         layout.addWidget(self.export_video_button)
 
@@ -159,8 +150,89 @@ class ControlPanel(QWidget):
         if not file_path:
             return  # User cancelled
 
+        # Validate file before processing
+        validation_error = self._validate_file(file_path)
+        if validation_error:
+            QMessageBox.warning(
+                self,
+                "Error de Validación",
+                f"No se puede cargar el archivo:\n\n{validation_error}",
+            )
+            return
+
         # Load and process the file
         self._process_file(file_path)
+
+    def _validate_file(self, file_path: str) -> Optional[str]:
+        """
+        Validate a file before loading.
+
+        Args:
+            file_path: Path to the file to validate
+
+        Returns:
+            Error message if validation fails, None if valid
+        """
+        file_path_obj = Path(file_path)
+
+        # Check if file exists
+        if not file_path_obj.exists():
+            return f"El archivo no existe:\n{file_path}"
+
+        # Check if it's a file (not a directory)
+        if not file_path_obj.is_file():
+            return f"La ruta especificada no es un archivo:\n{file_path}"
+
+        # Check file size (max 2GB)
+        try:
+            file_size = file_path_obj.stat().st_size
+            max_size = 2 * 1024 * 1024 * 1024  # 2GB
+            if file_size > max_size:
+                size_mb = file_size / (1024 * 1024)
+                return (
+                    f"El archivo es demasiado grande ({size_mb:.1f} MB).\n"
+                    f"El tamaño máximo permitido es 2 GB."
+                )
+            if file_size == 0:
+                return "El archivo está vacío (0 bytes)."
+        except OSError as e:
+            return f"No se puede acceder al archivo:\n{str(e)}"
+
+        # Check file extension
+        valid_extensions = {
+            ".mp3",
+            ".wav",
+            ".m4a",
+            ".aac",
+            ".ogg",
+            ".flac",  # Audio
+            ".mp4",
+            ".avi",
+            ".mkv",
+            ".mov",
+            ".wmv",
+            ".flv",
+            ".webm",  # Video
+        }
+        file_ext = file_path_obj.suffix.lower()
+        if file_ext not in valid_extensions:
+            return (
+                f"Formato de archivo no soportado: {file_ext}\n\n"
+                f"Formatos soportados:\n"
+                f"Audio: MP3, WAV, M4A, AAC, OGG, FLAC\n"
+                f"Video: MP4, AVI, MKV, MOV, WMV, FLV, WEBM"
+            )
+
+        # Check if file is readable
+        try:
+            with open(file_path, "rb") as f:
+                f.read(1)  # Try to read first byte
+        except PermissionError:
+            return f"No tienes permisos para leer el archivo:\n{file_path}"
+        except Exception as e:
+            return f"Error al leer el archivo:\n{str(e)}"
+
+        return None  # File is valid
 
     def _process_file(self, file_path: str):
         """Process the loaded file and update UI."""
@@ -175,9 +247,18 @@ class ControlPanel(QWidget):
             duration = self._get_file_duration(file_path)
             duration_str = self._format_duration(duration) if duration else "N/A"
 
+            # Get file size
+            try:
+                file_size = file_path_obj.stat().st_size
+                size_str = self._format_file_size(file_size)
+            except OSError:
+                size_str = "N/A"
+
             # Update info label
             info_text = (
-                f"<b>Archivo:</b> {file_name}<br><b>Duración:</b> {duration_str}<br>"
+                f"<b>Archivo:</b> {file_name}<br>"
+                f"<b>Duración:</b> {duration_str}<br>"
+                f"<b>Tamaño:</b> {size_str}"
             )
             self.info_label.setText(info_text)
             self.info_label.setStyleSheet("color: black; padding: 10px;")
@@ -206,11 +287,35 @@ class ControlPanel(QWidget):
             # Emit signal for other components
             self.file_loaded.emit(file_path)
 
+        except FileNotFoundError:
+            error_msg = (
+                f"El archivo no se encontró:\n{file_path}\n\n"
+                "El archivo puede haber sido movido o eliminado."
+            )
+            self._show_file_error(error_msg)
+        except PermissionError:
+            error_msg = (
+                f"No tienes permisos para acceder al archivo:\n{file_path}\n\n"
+                "Verifica los permisos del archivo o ejecuta la aplicación "
+                "con permisos de administrador."
+            )
+            self._show_file_error(error_msg)
         except Exception as e:
-            self.info_label.setText(f"Error al cargar archivo:\n{str(e)}")
-            self.info_label.setStyleSheet("color: red; padding: 10px;")
-            self._has_audio = False
-            self._update_manual_sync_button_visibility()
+            error_msg = (
+                f"Error inesperado al cargar el archivo:\n{str(e)}\n\n"
+                f"Archivo: {file_path}\n\n"
+                "Asegúrate de que el archivo no esté corrupto y que sea un "
+                "formato de audio o video válido."
+            )
+            self._show_file_error(error_msg)
+
+    def _show_file_error(self, error_message: str):
+        """Show file error message in UI and optionally in message box."""
+        self.info_label.setText(f"<b style='color: red;'>Error:</b><br>{error_message}")
+        self.info_label.setStyleSheet("color: red; padding: 10px;")
+        self._has_audio = False
+        self._update_manual_sync_button_visibility()
+        QMessageBox.critical(self, "Error al Cargar Archivo", error_message)
 
     def _get_file_duration(self, file_path: str) -> Optional[float]:
         """Get file duration in seconds using MoviePy."""

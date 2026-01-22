@@ -1,6 +1,7 @@
 """Project management for EasyKaraoke application."""
 
 import json
+import os
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, Optional
@@ -87,7 +88,7 @@ class ProjectManager(QObject):
         except (IOError, OSError):
             return False
 
-    def open_project(self, project_dir: Path) -> bool:
+    def open_project(self, project_dir: Path) -> tuple[bool, Optional[str]]:
         """
         Open an existing project.
 
@@ -95,24 +96,82 @@ class ProjectManager(QObject):
             project_dir: Path to the project directory.
 
         Returns:
-            True if project was opened successfully, False otherwise.
+            Tuple of (success: bool, error_message: Optional[str])
+            If success is False, error_message contains a user-friendly error description.
         """
         try:
+            # Validate project directory
+            if not project_dir.exists():
+                return False, f"El directorio del proyecto no existe:\n{project_dir}"
+
+            if not project_dir.is_dir():
+                return (
+                    False,
+                    f"La ruta especificada no es un directorio:\n{project_dir}",
+                )
+
             project_file = project_dir / self.PROJECT_FILE
 
             if not project_file.exists():
-                return False  # Invalid project
+                return (
+                    False,
+                    f"No se encontró el archivo de proyecto:\n{project_file}\n\n"
+                    "Asegúrate de que el directorio contenga un archivo project.json válido.",
+                )
+
+            # Check if file is readable
+            try:
+                with open(project_file, "r", encoding="utf-8") as f:
+                    # Try to read first few bytes to check if file is readable
+                    f.read(1)
+                    f.seek(0)
+            except PermissionError:
+                return (
+                    False,
+                    f"No tienes permisos para leer el archivo de proyecto:\n{project_file}",
+                )
+            except Exception as e:
+                return (
+                    False,
+                    f"Error al acceder al archivo de proyecto:\n{str(e)}",
+                )
 
             # Load and validate project
-            with open(project_file, "r", encoding="utf-8") as f:
-                project_data = json.load(f)
+            try:
+                with open(project_file, "r", encoding="utf-8") as f:
+                    project_data = json.load(f)
+            except json.JSONDecodeError as e:
+                return (
+                    False,
+                    f"El archivo de proyecto está corrupto o tiene formato inválido:\n\n"
+                    f"Error: {str(e)}\n\n"
+                    f"Archivo: {project_file}\n\n"
+                    "El archivo puede haber sido modificado manualmente o dañado. "
+                    "Intenta restaurar desde una copia de seguridad.",
+                )
 
             # Validate project structure and version
-            if not self._validate_project(project_data):
-                return False
+            validation_error = self._validate_project(project_data)
+            if validation_error:
+                return False, validation_error
 
             # Migrate if necessary
-            project_data = self._migrate_project(project_data)
+            try:
+                project_data = self._migrate_project(project_data)
+            except Exception as e:
+                return (
+                    False,
+                    f"Error al migrar el proyecto a la versión actual:\n\n{str(e)}\n\n"
+                    "El proyecto puede ser incompatible con esta versión de la aplicación.",
+                )
+
+            # Validate migrated project
+            validation_error = self._validate_project(project_data)
+            if validation_error:
+                return (
+                    False,
+                    f"Error después de la migración:\n{validation_error}",
+                )
 
             # Set as current project
             self.current_project_path = project_dir
@@ -126,12 +185,16 @@ class ProjectManager(QObject):
             # Start auto-save if enabled
             self.start_auto_save()
 
-            return True
+            return True, None
 
-        except (json.JSONDecodeError, IOError, OSError):
-            return False
+        except Exception as e:
+            return (
+                False,
+                f"Error inesperado al abrir el proyecto:\n\n{str(e)}\n\n"
+                f"Directorio: {project_dir}",
+            )
 
-    def save_project(self, silent: bool = False) -> bool:
+    def save_project(self, silent: bool = False) -> tuple[bool, Optional[str]]:
         """
         Save the current project.
 
@@ -139,16 +202,40 @@ class ProjectManager(QObject):
             silent: If True, don't update modified timestamp (for autosave).
 
         Returns:
-            True if project was saved successfully, False otherwise.
+            Tuple of (success: bool, error_message: Optional[str])
+            If success is False, error_message contains a user-friendly error description.
         """
         if not self.is_project_open or self.current_project_path is None:
-            return False
+            return False, "No hay un proyecto abierto para guardar."
 
         if self._project_data is None:
-            return False
+            return False, "Los datos del proyecto no están disponibles."
 
         try:
+            # Validate project directory exists
+            if not self.current_project_path.exists():
+                return (
+                    False,
+                    f"El directorio del proyecto ya no existe:\n{self.current_project_path}\n\n"
+                    "El proyecto puede haber sido movido o eliminado.",
+                )
+
             project_file = self.current_project_path / self.PROJECT_FILE
+
+            # Check if directory is writable
+            if not os.access(self.current_project_path, os.W_OK):
+                return (
+                    False,
+                    f"No tienes permisos para escribir en el directorio del proyecto:\n{self.current_project_path}",
+                )
+
+            # Validate project data before saving
+            validation_error = self._validate_project(self._project_data)
+            if validation_error:
+                return (
+                    False,
+                    f"Los datos del proyecto no son válidos y no se pueden guardar:\n\n{validation_error}",
+                )
 
             # Update modified timestamp if not silent
             if not silent:
@@ -158,16 +245,32 @@ class ProjectManager(QObject):
             self._project_data["version"] = self.CURRENT_VERSION
 
             # Save project data
-            with open(project_file, "w", encoding="utf-8") as f:
-                json.dump(self._project_data, f, indent=2, ensure_ascii=False)
+            try:
+                with open(project_file, "w", encoding="utf-8") as f:
+                    json.dump(self._project_data, f, indent=2, ensure_ascii=False)
+            except PermissionError:
+                return (
+                    False,
+                    f"No tienes permisos para escribir el archivo de proyecto:\n{project_file}",
+                )
+            except OSError as e:
+                return (
+                    False,
+                    f"Error del sistema al guardar el proyecto:\n{str(e)}\n\n"
+                    f"Archivo: {project_file}",
+                )
 
             self._has_unsaved_changes = False
             if not silent:
                 self.auto_save_status_changed.emit("Guardado")
-            return True
+            return True, None
 
-        except (json.JSONDecodeError, IOError, OSError):
-            return False
+        except Exception as e:
+            return (
+                False,
+                f"Error inesperado al guardar el proyecto:\n\n{str(e)}\n\n"
+                f"Directorio: {self.current_project_path}",
+            )
 
     def save_project_as(self, new_project_dir: Path) -> bool:
         """
@@ -276,10 +379,13 @@ class ProjectManager(QObject):
         """Auto-save the project if there are unsaved changes."""
         if self._has_unsaved_changes and self.is_project_open:
             self.auto_save_status_changed.emit("Guardando...")
-            if self.save_project(silent=True):
+            success, error_message = self.save_project(silent=True)
+            if success:
                 self._has_unsaved_changes = False
                 self.auto_save_status_changed.emit("Guardado")
             else:
+                # Log error but don't show dialog for auto-save failures
+                print(f"Auto-save failed: {error_message}")
                 self.auto_save_status_changed.emit("Error al guardar")
 
     def get_project_path(self) -> Optional[Path]:
@@ -332,14 +438,32 @@ class ProjectManager(QObject):
             "settings": {},  # Application settings
         }
 
-    def _validate_project(self, project_data: Dict[str, Any]) -> bool:
-        """Validate project structure and integrity."""
+    def _validate_project(self, project_data: Dict[str, Any]) -> Optional[str]:
+        """
+        Validate project structure and integrity.
+
+        Args:
+            project_data: The project data dictionary to validate
+
+        Returns:
+            Error message if validation fails, None if valid
+        """
+        # Check if project_data is a dictionary
+        if not isinstance(project_data, dict):
+            return "El archivo de proyecto no contiene datos válidos (no es un objeto JSON)."
+
         # Check required fields
         if "version" not in project_data:
-            return False
+            return (
+                "El archivo de proyecto no contiene información de versión.\n"
+                "El proyecto puede estar corrupto o ser de una versión muy antigua."
+            )
 
         # Check version compatibility
         version = project_data.get("version", "0.0")
+        if not isinstance(version, str):
+            return f"La versión del proyecto tiene un formato inválido: {version}"
+
         try:
             # Simple version comparison (assumes semantic versioning)
             version_parts = [int(x) for x in version.split(".")]
@@ -347,17 +471,47 @@ class ProjectManager(QObject):
 
             # Check if version is too old
             if version_parts[0] < min_parts[0]:
-                return False
+                return (
+                    f"La versión del proyecto ({version}) es demasiado antigua.\n"
+                    f"Versión mínima soportada: {self.MIN_SUPPORTED_VERSION}\n\n"
+                    "El proyecto necesita ser migrado o actualizado."
+                )
             if version_parts[0] == min_parts[0] and version_parts[1] < min_parts[1]:
-                return False
-        except (ValueError, IndexError):
-            return False
+                return (
+                    f"La versión del proyecto ({version}) es demasiado antigua.\n"
+                    f"Versión mínima soportada: {self.MIN_SUPPORTED_VERSION}\n\n"
+                    "El proyecto necesita ser migrado o actualizado."
+                )
+        except (ValueError, IndexError) as e:
+            return (
+                f"La versión del proyecto tiene un formato inválido: {version}\n"
+                f"Error: {str(e)}"
+            )
 
         # Check for required structure (basic validation)
         if "name" not in project_data:
-            return False
+            return "El archivo de proyecto no contiene un nombre de proyecto."
 
-        return True
+        if not isinstance(project_data.get("name"), str):
+            return "El nombre del proyecto tiene un formato inválido."
+
+        # Validate optional but important fields
+        if "blocks" in project_data and not isinstance(project_data["blocks"], list):
+            return (
+                "Los bloques de letra tienen un formato inválido (debe ser una lista)."
+            )
+
+        if "groups" in project_data and not isinstance(project_data["groups"], dict):
+            return "Los grupos tienen un formato inválido (debe ser un objeto)."
+
+        if "global_styles" in project_data and not isinstance(
+            project_data["global_styles"], dict
+        ):
+            return (
+                "Los estilos globales tienen un formato inválido (debe ser un objeto)."
+            )
+
+        return None  # Project is valid
 
     def _migrate_project(self, project_data: Dict[str, Any]) -> Dict[str, Any]:
         """Migrate project to current version if necessary."""

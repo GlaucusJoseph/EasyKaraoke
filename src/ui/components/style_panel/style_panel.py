@@ -49,8 +49,14 @@ class StylePanel(QWidget):
 
         # Title label
         title_label = QLabel("Panel de Estilos")
-        title_label.setStyleSheet("font-size: 14pt; font-weight: bold;")
+        title_label.setProperty("heading", True)
         title_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        title_label.setToolTip(
+            "Configura los estilos visuales de los subtítulos\n"
+            "- Estilos Globales: aplican a todo el proyecto\n"
+            "- Estilos de Grupo: aplican a bloques agrupados\n"
+            "- Estilos Individuales: aplican a un bloque específico"
+        )
         main_layout.addWidget(title_label)
 
         # Add separator
@@ -74,6 +80,9 @@ class StylePanel(QWidget):
 
         # Global styles editor
         self.global_styles_group = QGroupBox("Estilos Globales (Proyecto)")
+        self.global_styles_group.setToolTip(
+            "Estilos que se aplican a todos los bloques por defecto"
+        )
         global_styles_layout = QFormLayout()
         self.global_styles_group.setLayout(global_styles_layout)
 
@@ -83,6 +92,7 @@ class StylePanel(QWidget):
         self.global_color_button.setStyleSheet(
             "background-color: white; border: 1px solid gray;"
         )
+        self.global_color_button.setToolTip("Selecciona el color del texto")
         self.global_color_button.clicked.connect(self._on_global_color_clicked)
         global_color_layout.addWidget(self.global_color_button)
         global_color_layout.addStretch()
@@ -91,6 +101,7 @@ class StylePanel(QWidget):
         global_font_layout = QHBoxLayout()
         self.global_font_label = QLabel("Sin definir")
         self.global_font_button = QPushButton("Seleccionar fuente")
+        self.global_font_button.setToolTip("Selecciona la fuente del texto")
         self.global_font_button.clicked.connect(self._on_global_font_clicked)
         global_font_layout.addWidget(self.global_font_label)
         global_font_layout.addWidget(self.global_font_button)
@@ -101,6 +112,7 @@ class StylePanel(QWidget):
         self.global_font_size_spinbox.setMaximum(200)
         self.global_font_size_spinbox.setValue(48)
         self.global_font_size_spinbox.setSuffix(" pt")
+        self.global_font_size_spinbox.setToolTip("Tamaño de la fuente en puntos")
         self.global_font_size_spinbox.valueChanged.connect(
             self._on_global_font_size_changed
         )
@@ -108,6 +120,7 @@ class StylePanel(QWidget):
 
         self.global_position_combo = QComboBox()
         self.global_position_combo.addItems(["Centro", "Arriba", "Abajo"])
+        self.global_position_combo.setToolTip("Posición de los subtítulos en el video")
         self.global_position_combo.currentTextChanged.connect(
             self._on_global_position_changed
         )
@@ -117,10 +130,17 @@ class StylePanel(QWidget):
 
         # Group styles editor (shown when groups exist)
         self.group_styles_group = QGroupBox("Estilos de Grupo")
+        self.group_styles_group.setToolTip(
+            "Estilos que se aplican a todos los bloques de un grupo específico\n"
+            "Los estilos de grupo sobrescriben los estilos globales"
+        )
         group_styles_layout = QFormLayout()
         self.group_styles_group.setLayout(group_styles_layout)
 
         self.group_styles_combo = QComboBox()
+        self.group_styles_combo.setToolTip(
+            "Selecciona el grupo para editar sus estilos"
+        )
         self.group_styles_combo.currentTextChanged.connect(
             self._on_group_styles_selected
         )

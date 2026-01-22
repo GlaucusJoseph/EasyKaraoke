@@ -1,6 +1,7 @@
 """Main window for the EasyKaraoke application."""
 
-from PyQt6.QtCore import QEvent
+from PyQt6.QtCore import QEvent, Qt
+from PyQt6.QtGui import QKeyEvent
 from PyQt6.QtWidgets import QGridLayout, QMainWindow, QMessageBox, QWidget
 
 from src.core.project_manager import ProjectManager
@@ -294,6 +295,222 @@ class MainWindow(QMainWindow):
         )
         dialog.exec()
 
+    def keyPressEvent(self, event: QKeyEvent):
+        """
+        Handle keyboard shortcuts.
+
+        Shortcuts:
+        - Space: Play/Pause
+        - Left/Right Arrow: Navigate between blocks in timeline
+        - Up/Down Arrow: Adjust time of selected block (±0.1s)
+        - Ctrl+S: Save project
+        - Ctrl+O: Open project
+        - Ctrl+E: Export video
+        - Ctrl+N: New project
+        """
+        key = event.key()
+        modifiers = event.modifiers()
+
+        # Check if Ctrl is pressed
+        ctrl_pressed = modifiers & Qt.KeyboardModifier.ControlModifier
+
+        # Ctrl+S: Save project
+        if ctrl_pressed and key == Qt.Key.Key_S:
+            if self.project_manager.is_project_open:
+                success, error_message = self.project_manager.save_project()
+                if not success:
+                    QMessageBox.warning(
+                        self,
+                        "Error al Guardar",
+                        f"No se pudo guardar el proyecto.\n\n{error_message or 'Error desconocido'}",
+                    )
+            event.accept()
+            return
+
+        # Ctrl+O: Open project
+        if ctrl_pressed and key == Qt.Key.Key_O:
+            self.menu_bar._open_project()
+            event.accept()
+            return
+
+        # Ctrl+E: Export video
+        if ctrl_pressed and key == Qt.Key.Key_E:
+            if self.project_manager.is_project_open:
+                self._on_export_video_requested()
+            event.accept()
+            return
+
+        # Ctrl+N: New project
+        if ctrl_pressed and key == Qt.Key.Key_N:
+            self.menu_bar._new_project()
+            event.accept()
+            return
+
+        # Space: Play/Pause toggle
+        if key == Qt.Key.Key_Space:
+            self._toggle_playback()
+            event.accept()
+            return
+
+        # Left/Right Arrow: Navigate between blocks in timeline
+        if key == Qt.Key.Key_Left:
+            self._navigate_to_previous_block()
+            event.accept()
+            return
+
+        if key == Qt.Key.Key_Right:
+            self._navigate_to_next_block()
+            event.accept()
+            return
+
+        # Up/Down Arrow: Adjust time of selected block
+        if key == Qt.Key.Key_Up:
+            self._adjust_selected_block_time(0.1)  # Increase by 100ms
+            event.accept()
+            return
+
+        if key == Qt.Key.Key_Down:
+            self._adjust_selected_block_time(-0.1)  # Decrease by 100ms
+            event.accept()
+            return
+
+        # Let parent handle other keys
+        super().keyPressEvent(event)
+
+    def _toggle_playback(self):
+        """Toggle between play and pause."""
+        if not self.preview.current_file_path:
+            return
+
+        # Check if currently playing
+        if self.preview.media_player:
+            is_playing = (
+                self.preview.media_player.playbackState()
+                == self.preview.media_player.PlaybackState.PlayingState
+            )
+
+            if is_playing:
+                self.preview.pause()
+            else:
+                self.preview.play()
+
+    def _navigate_to_previous_block(self):
+        """Navigate to the previous block in the timeline."""
+        if not self.timeline_widget._blocks_model:
+            return
+
+        blocks = self.timeline_widget._blocks_model.get_positioned_blocks()
+        if not blocks:
+            return
+
+        # Sort blocks by start time
+        sorted_blocks = sorted(blocks, key=lambda b: b.start_time)
+
+        current_block_id = self.timeline_widget._selected_block_id
+
+        if current_block_id is None:
+            # No block selected, select the first one
+            if sorted_blocks:
+                first_block = sorted_blocks[0]
+                self.timeline_widget._selected_block_id = first_block.id
+                self.timeline_widget.block_selected.emit(first_block)
+                self.timeline_widget.update()
+                # Seek to the block's start time
+                self.preview.set_position(first_block.start_time)
+        else:
+            # Find current block index
+            current_index = None
+            for i, block in enumerate(sorted_blocks):
+                if block.id == current_block_id:
+                    current_index = i
+                    break
+
+            if current_index is not None and current_index > 0:
+                # Select previous block
+                prev_block = sorted_blocks[current_index - 1]
+                self.timeline_widget._selected_block_id = prev_block.id
+                self.timeline_widget.block_selected.emit(prev_block)
+                self.timeline_widget.update()
+                # Seek to the block's start time
+                self.preview.set_position(prev_block.start_time)
+
+    def _navigate_to_next_block(self):
+        """Navigate to the next block in the timeline."""
+        if not self.timeline_widget._blocks_model:
+            return
+
+        blocks = self.timeline_widget._blocks_model.get_positioned_blocks()
+        if not blocks:
+            return
+
+        # Sort blocks by start time
+        sorted_blocks = sorted(blocks, key=lambda b: b.start_time)
+
+        current_block_id = self.timeline_widget._selected_block_id
+
+        if current_block_id is None:
+            # No block selected, select the first one
+            if sorted_blocks:
+                first_block = sorted_blocks[0]
+                self.timeline_widget._selected_block_id = first_block.id
+                self.timeline_widget.block_selected.emit(first_block)
+                self.timeline_widget.update()
+                # Seek to the block's start time
+                self.preview.set_position(first_block.start_time)
+        else:
+            # Find current block index
+            current_index = None
+            for i, block in enumerate(sorted_blocks):
+                if block.id == current_block_id:
+                    current_index = i
+                    break
+
+            if current_index is not None and current_index < len(sorted_blocks) - 1:
+                # Select next block
+                next_block = sorted_blocks[current_index + 1]
+                self.timeline_widget._selected_block_id = next_block.id
+                self.timeline_widget.block_selected.emit(next_block)
+                self.timeline_widget.update()
+                # Seek to the block's start time
+                self.preview.set_position(next_block.start_time)
+
+    def _adjust_selected_block_time(self, delta: float):
+        """
+        Adjust the timing of the currently selected block.
+
+        Args:
+            delta: Time adjustment in seconds (positive = later, negative = earlier)
+        """
+        if not self.timeline_widget._blocks_model:
+            return
+
+        current_block_id = self.timeline_widget._selected_block_id
+        if current_block_id is None:
+            return
+
+        block = self.timeline_widget._blocks_model.get_block(current_block_id)
+        if not block or not block.is_positioned():
+            return
+
+        # Adjust both start and end time (shift the block)
+        new_start_time = max(0.0, block.start_time + delta)
+        new_end_time = max(
+            new_start_time + 0.1, block.end_time + delta
+        )  # Ensure minimum duration
+
+        # Update the block
+        self.timeline_widget._blocks_model.update_block(
+            current_block_id, start_time=new_start_time, end_time=new_end_time
+        )
+
+        # Save to project
+        blocks_data = self.timeline_widget._blocks_model.to_dict_list()
+        self.project_manager.update_project_data({"blocks": blocks_data})
+
+        # Update UI
+        self.timeline_widget.update()
+        self.preview.update_blocks(self.timeline_widget._blocks_model)
+
     def closeEvent(self, event: QEvent):
         """
         Handle window close event.
@@ -319,11 +536,12 @@ class MainWindow(QMainWindow):
                 return
             elif reply == QMessageBox.StandardButton.Save:
                 # Save and close
-                if not self.project_manager.save_project():
+                success, error_message = self.project_manager.save_project()
+                if not success:
                     QMessageBox.warning(
                         self,
                         "Error",
-                        "Failed to save project. Cannot exit.",
+                        f"Failed to save project. Cannot exit.\n\n{error_message or 'Unknown error'}",
                     )
                     event.ignore()
                     return

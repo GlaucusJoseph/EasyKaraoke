@@ -8,6 +8,7 @@ from pathlib import Path
 
 from PyQt6.QtWidgets import QApplication, QMessageBox
 
+from resources.styles import get_main_stylesheet
 from src.core.project_manager import ProjectManager
 from src.ui.main_window import MainWindow
 from src.utils.config import get_last_project
@@ -21,6 +22,11 @@ def main():
         return
 
     app = QApplication(sys.argv)
+
+    # Apply global stylesheet
+    stylesheet = get_main_stylesheet()
+    if stylesheet:
+        app.setStyleSheet(stylesheet)
 
     window = MainWindow()
 
@@ -47,7 +53,8 @@ def main():
             )
 
             if reply == QMessageBox.StandardButton.Yes:
-                if window.project_manager.open_project(project_path):
+                success, error_message = window.project_manager.open_project(project_path)
+                if success:
                     window._update_project_state()
                     QMessageBox.information(
                         window,
@@ -58,7 +65,7 @@ def main():
                     QMessageBox.warning(
                         window,
                         "Error",
-                        "Failed to open the last project. The project may be corrupted.",
+                        f"Failed to open the last project.\n\n{error_message or 'Unknown error'}",
                     )
 
     sys.exit(app.exec())
