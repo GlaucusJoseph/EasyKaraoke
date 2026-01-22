@@ -144,6 +144,21 @@ class VideoGenerator:
                     "No positioned blocks found, generating video without subtitles"
                 )
 
+            # Detect and log overlapping blocks
+            overlaps = self._detect_overlapping_blocks(blocks)
+            if overlaps:
+                logger.info(
+                    f"Detected {len(overlaps)} overlapping block pairs. "
+                    "They will be composited together."
+                )
+                for block1_id, block2_id, overlap_duration in overlaps[
+                    :5
+                ]:  # Log first 5
+                    logger.debug(
+                        f"Blocks {block1_id} and {block2_id} overlap "
+                        f"for {overlap_duration:.2f}s"
+                    )
+
             # Generate text clips for each block
             text_clips = []
             for i, block in enumerate(blocks):
@@ -166,10 +181,24 @@ class VideoGenerator:
             self._report_progress(progress_callback, 0.8, "Combinando clips...")
 
             # Combine base clip with text overlays
+            # CompositeVideoClip handles overlapping clips automatically:
+            # - Clips are rendered in the order they appear in the list
+            # - Later clips appear on top of earlier clips (z-index ordering)
+            # - Each clip respects its start_time and duration
+            # - Transparency is handled automatically
+            # - Multiple overlapping text clips will be visible simultaneously
             if text_clips:
                 final_clip = CompositeVideoClip([base_clip] + text_clips)
+                logger.info(
+                    f"Combined {len(text_clips)} text clips with base video/audio. "
+                    f"Total duration: {final_clip.duration:.2f}s"
+                )
             else:
                 final_clip = base_clip
+                logger.info(
+                    "No text clips to composite, using base clip only. "
+                    f"Duration: {final_clip.duration:.2f}s"
+                )
 
             self._report_progress(progress_callback, 0.85, "Exportando video...")
 
@@ -209,10 +238,37 @@ class VideoGenerator:
             logger.exception("Error generating video")
             raise VideoGenerationError(f"Failed to generate video: {e}") from e
 
+    def _detect_overlapping_blocks(self, blocks: list) -> list[tuple[int, int, float]]:
+        """Detect blocks that overlap in time.
+
+        Args:
+            blocks: List of LyricBlock instances
+
+        Returns:
+            List of tuples (block1_id, block2_id, overlap_duration) for overlapping blocks
+        """
+        overlaps = []
+        for i, block1 in enumerate(blocks):
+            for block2 in blocks[i + 1 :]:
+                # Check if blocks overlap
+                overlap_start = max(block1.start_time, block2.start_time)
+                overlap_end = min(block1.end_time, block2.end_time)
+                overlap_duration = overlap_end - overlap_start
+
+                if overlap_duration > 0:
+                    overlaps.append((block1.id, block2.id, overlap_duration))
+
+        return overlaps
+
     def _create_text_clip_for_block(
         self, block, video_size: tuple[int, int]
     ) -> Optional[TextClip]:
         """Create a MoviePy TextClip for a lyric block with styles applied.
+
+        This method applies the style hierarchy: global -> group -> individual
+        - Global styles are applied to all blocks
+        - If block belongs to a group, group styles override global styles
+        - Individual block styles override both global and group styles
 
         Args:
             block: LyricBlock instance with timing and style information
@@ -226,16 +282,26 @@ class VideoGenerator:
             logger.warning(f"Block {block.id} has no duration, skipping")
             return None
 
-        # Resolve block styles using the model's hierarchy
+        # Resolve block styles using the model's hierarchy (global -> group -> individual)
         styles = self.lyrics_model.resolve_block_styles(block)
 
-        # Extract style properties
+        # Log style application for debugging
+        logger.debug(
+            f"Block {block.id} ('{block.text[:20]}...'): "
+            f"mode={block.style_mode}, group={block.group}, "
+            f"resolved styles: {list(styles.keys())}"
+        )
+
+        # Extract and validate style properties
         text = block.text
-        text_color = styles.get("text_color", "#FFFFFF")
+        text_color = self._validate_color(styles.get("text_color", "#FFFFFF"))
         font_family = styles.get("font_family", "Arial")
-        font_size = styles.get("font_size", 48)
+        font_size = self._validate_font_size(styles.get("font_size", 48))
         position_name = styles.get("position", "Abajo")
         effects = styles.get("effects", {})
+
+        # Validate effects configuration
+        effects = self._validate_effects(effects)
 
         # Convert hex color to RGB tuple if needed
         if isinstance(text_color, str) and text_color.startswith("#"):
@@ -454,7 +520,6 @@ class VideoGenerator:
                     if len(frame_array.shape) == 3 and frame_array.shape[2] >= 3:
                         # Normalize and apply color tint
                         target_color = np.array([r, g, b], dtype=float)
-                        original_color = np.array(start_color, dtype=float)
 
                         # Blend towards target color
                         for i in range(3):
@@ -523,6 +588,121 @@ class VideoGenerator:
         video_extensions = {".mp4", ".avi", ".mkv", ".mov", ".flv", ".wmv", ".webm"}
         file_ext = Path(file_path).suffix.lower()
         return file_ext in video_extensions
+
+    def _validate_color(self, color) -> str | tuple[int, int, int]:
+        """Validate and normalize color value.
+
+        Args:
+            color: Color value (hex string or RGB tuple)
+
+        Returns:
+            Valid color value (hex string or RGB tuple)
+        """
+        if isinstance(color, str):
+            # Validate hex color
+            if not color.startswith("#"):
+                logger.warning(f"Invalid color format: {color}, using default #FFFFFF")
+                return "#FFFFFF"
+            # Remove # and check length
+            hex_part = color.lstrip("#")
+            if len(hex_part) not in [3, 6]:
+                logger.warning(f"Invalid hex color length: {color}, using default")
+                return "#FFFFFF"
+            return color
+        elif isinstance(color, (tuple, list)) and len(color) == 3:
+            # Validate RGB tuple
+            try:
+                r, g, b = color
+                if all(0 <= c <= 255 for c in [r, g, b]):
+                    return tuple(color)
+            except (ValueError, TypeError):
+                pass
+            logger.warning(f"Invalid RGB color: {color}, using default")
+            return "#FFFFFF"
+        else:
+            logger.warning(f"Invalid color type: {type(color)}, using default")
+            return "#FFFFFF"
+
+    def _validate_font_size(self, size) -> int:
+        """Validate font size value.
+
+        Args:
+            size: Font size value
+
+        Returns:
+            Valid font size (integer between 8 and 200)
+        """
+        try:
+            size = int(size)
+            if size < 8:
+                logger.warning(f"Font size {size} too small, using minimum 8")
+                return 8
+            elif size > 200:
+                logger.warning(f"Font size {size} too large, using maximum 200")
+                return 200
+            return size
+        except (ValueError, TypeError):
+            logger.warning(f"Invalid font size: {size}, using default 48")
+            return 48
+
+    def _validate_effects(self, effects: dict) -> dict:
+        """Validate effects configuration.
+
+        Args:
+            effects: Dictionary of effect parameters
+
+        Returns:
+            Validated effects dictionary
+        """
+        if not isinstance(effects, dict):
+            logger.warning(f"Invalid effects type: {type(effects)}, using empty dict")
+            return {}
+
+        validated = {}
+
+        # Validate fade_in
+        if "fade_in" in effects:
+            try:
+                fade_in = float(effects["fade_in"])
+                if fade_in < 0:
+                    logger.warning("fade_in must be positive, ignoring")
+                else:
+                    validated["fade_in"] = fade_in
+            except (ValueError, TypeError):
+                logger.warning(f"Invalid fade_in value: {effects['fade_in']}")
+
+        # Validate fade_out
+        if "fade_out" in effects:
+            try:
+                fade_out = float(effects["fade_out"])
+                if fade_out < 0:
+                    logger.warning("fade_out must be positive, ignoring")
+                else:
+                    validated["fade_out"] = fade_out
+            except (ValueError, TypeError):
+                logger.warning(f"Invalid fade_out value: {effects['fade_out']}")
+
+        # Validate slide
+        if "slide" in effects:
+            slide = effects["slide"]
+            if slide in ["left", "right", "up", "down"]:
+                validated["slide"] = slide
+            else:
+                logger.warning(
+                    f"Invalid slide direction: {slide}, "
+                    "must be one of: left, right, up, down"
+                )
+
+        # Validate highlight
+        if "highlight" in effects:
+            highlight = effects["highlight"]
+            if isinstance(highlight, dict):
+                validated["highlight"] = highlight
+                # Could add more detailed validation of highlight parameters here
+            else:
+                logger.warning(f"Invalid highlight config type: {type(highlight)}")
+
+        return validated
 
     def _hex_to_rgb(self, hex_color: str) -> tuple[int, int, int]:
         """Convert hex color string to RGB tuple.

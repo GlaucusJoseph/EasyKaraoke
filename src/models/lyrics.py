@@ -235,19 +235,75 @@ class LyricsModel:
         """
         Resolve the effective styles for a block using the hierarchy:
         global -> group -> individual.
+
+        The style resolution follows these rules:
+        1. Start with global styles (applied to all blocks)
+        2. If block belongs to a group AND style_mode is "group" or "individual":
+           - Apply group styles on top of global styles (group overrides global)
+        3. If style_mode is "individual":
+           - Apply individual block styles on top of previous styles
+           - Individual styles have the highest priority
+
+        Args:
+            block: The LyricBlock to resolve styles for
+
+        Returns:
+            Dictionary with resolved styles for the block
+
+        Examples:
+            - mode="global": Only global styles applied
+            - mode="group", group="Chorus": global + chorus group styles
+            - mode="individual", group="Verse": global + verse group + block individual styles
         """
         global_styles = self.global_styles or {}
         group_styles = self.get_group_styles(block.group) if block.group else {}
 
         mode = (block.style_mode or "global").lower()
+
+        # Mode: "group" - Apply global + group styles
         if mode == "group":
             if block.group:
+                # Group exists: merge global and group styles
                 return deep_merge(global_styles, group_styles)
+            # No group: fall back to global only
             return deep_merge(global_styles)
+
+        # Mode: "individual" - Apply global + group + individual styles
         if mode == "individual":
             if block.group:
+                # Has group: merge all three levels
                 return deep_merge(global_styles, group_styles, block.styles or {})
+            # No group: merge global + individual only
             return deep_merge(global_styles, block.styles or {})
 
-        # Default: global
+        # Default mode: "global" - Only global styles
         return deep_merge(global_styles)
+
+    def get_style_hierarchy_info(self, block: LyricBlock) -> Dict[str, Any]:
+        """
+        Get detailed information about style hierarchy for a block.
+
+        Useful for debugging and understanding which styles are being applied.
+
+        Args:
+            block: The LyricBlock to analyze
+
+        Returns:
+            Dictionary with style hierarchy information including:
+            - mode: The style mode of the block
+            - has_group: Whether the block belongs to a group
+            - group_name: Name of the group (if any)
+            - global_styles: The global styles
+            - group_styles: The group styles (if applicable)
+            - individual_styles: The block's individual styles
+            - resolved_styles: The final resolved styles
+        """
+        return {
+            "mode": block.style_mode,
+            "has_group": block.group is not None,
+            "group_name": block.group,
+            "global_styles": self.global_styles or {},
+            "group_styles": self.get_group_styles(block.group) if block.group else {},
+            "individual_styles": block.styles or {},
+            "resolved_styles": self.resolve_block_styles(block),
+        }
