@@ -47,6 +47,9 @@ class ControlPanel(QWidget):
     # Signal emitted when manual synchronization is requested
     manual_sync_requested = pyqtSignal()
 
+    # Signal emitted when export video is requested
+    export_video_requested = pyqtSignal()
+
     def __init__(self, parent=None, project_manager=None):
         """Initialize the control panel widget."""
         super().__init__(parent)
@@ -79,6 +82,36 @@ class ControlPanel(QWidget):
         self.manual_sync_button.setVisible(False)
         self.manual_sync_button.setToolTip("Sincronizar letra con audio manualmente")
         layout.addWidget(self.manual_sync_button)
+
+        # Export video button (initially hidden)
+        self.export_video_button = QPushButton("Exportar Video")
+        self.export_video_button.clicked.connect(self._on_export_video_clicked)
+        self.export_video_button.setVisible(False)
+        self.export_video_button.setToolTip(
+            "Generar video karaoke con subtítulos estilizados"
+        )
+        self.export_video_button.setStyleSheet(
+            """
+            QPushButton {
+                background-color: #4CAF50;
+                color: white;
+                font-weight: bold;
+                padding: 8px;
+                border-radius: 4px;
+            }
+            QPushButton:hover {
+                background-color: #45a049;
+            }
+            QPushButton:pressed {
+                background-color: #3d8b40;
+            }
+            QPushButton:disabled {
+                background-color: #cccccc;
+                color: #666666;
+            }
+            """
+        )
+        layout.addWidget(self.export_video_button)
 
         # Add stretch to push content to top
         layout.addStretch()
@@ -266,6 +299,9 @@ class ControlPanel(QWidget):
         should_show = has_project and self._has_audio and self._has_blocks
         self.manual_sync_button.setVisible(should_show)
 
+        # Export video button has same requirements
+        self.export_video_button.setVisible(should_show)
+
     def _on_manual_sync_clicked(self):
         """Handle manual sync button click."""
         # Show info dialog
@@ -275,3 +311,8 @@ class ControlPanel(QWidget):
         if result == dialog.DialogCode.Accepted:
             # User clicked "Comenzar" - emit signal to start manual sync
             self.manual_sync_requested.emit()
+
+    def _on_export_video_clicked(self):
+        """Handle export video button click."""
+        # Emit signal to request video export
+        self.export_video_requested.emit()

@@ -1,5 +1,7 @@
 """Export video dialog for EasyKaraoke application."""
 
+import logging
+from pathlib import Path
 from typing import Optional
 
 from PyQt6.QtCore import QThread, pyqtSignal
@@ -21,6 +23,8 @@ from PyQt6.QtWidgets import (
 )
 
 from src.core.video_generator import VideoGenerationError, VideoGenerator
+
+logger = logging.getLogger(__name__)
 
 
 class VideoExportWorker(QThread):
@@ -53,10 +57,23 @@ class VideoExportWorker(QThread):
         self.output_path = output_path
         self.video_size = video_size
         self.fps = fps
+        self._cancelled = False
+
+    def cancel(self):
+        """Request cancellation of the export process."""
+        self._cancelled = True
+        logger.info("Export cancellation requested")
 
     def run(self):
         """Run video export in background thread."""
         try:
+            if self._cancelled:
+                self.export_finished.emit(False, "Exportación cancelada")
+                return
+
+            logger.info(
+                f"Starting video export: {self.media_file_path} -> {self.output_path}"
+            )
             self.video_generator.generate_video(
                 media_file_path=self.media_file_path,
                 output_path=self.output_path,
@@ -64,15 +81,32 @@ class VideoExportWorker(QThread):
                 fps=self.fps,
                 progress_callback=self._on_progress,
             )
-            self.export_finished.emit(True, "Video exportado exitosamente!")
+
+            if self._cancelled:
+                self.export_finished.emit(False, "Exportación cancelada")
+                # Try to clean up partial file
+                try:
+                    output_file = Path(self.output_path)
+                    if output_file.exists():
+                        output_file.unlink()
+                        logger.info("Partial export file deleted")
+                except Exception as e:
+                    logger.warning(f"Could not delete partial file: {e}")
+            else:
+                self.export_finished.emit(True, "Video exportado exitosamente!")
+                logger.info("Video export completed successfully")
+
         except VideoGenerationError as e:
+            logger.error(f"Video generation error: {e}")
             self.export_finished.emit(False, f"Error al exportar video: {e}")
         except Exception as e:
+            logger.exception("Unexpected error during video export")
             self.export_finished.emit(False, f"Error inesperado: {e}")
 
     def _on_progress(self, progress: float, status: str):
         """Handle progress updates from video generator."""
-        self.progress_updated.emit(progress, status)
+        if not self._cancelled:
+            self.progress_updated.emit(progress, status)
 
 
 class ExportVideoDialog(QDialog):
@@ -117,6 +151,34 @@ class ExportVideoDialog(QDialog):
         """Set up the dialog UI."""
         layout = QVBoxLayout()
         self.setLayout(layout)
+
+        # Info section
+        info_label = QLabel(
+            "<b>Exportar Video Karaoke</b><br>"
+            "Este proceso generará un video con subtítulos estilizados "
+            "sincronizados con el audio."
+        )
+        info_label.setWordWrap(True)
+        info_label.setStyleSheet(
+            "padding: 10px; background-color: #f0f0f0; border-radius: 4px;"
+        )
+        layout.addWidget(info_label)
+
+        # Project info section
+        if self.lyrics_model:
+            positioned_count = len(self.lyrics_model.get_positioned_blocks())
+            total_count = self.lyrics_model.count()
+            info_text = (
+                f"<b>Bloques totales:</b> {total_count}<br>"
+                f"<b>Bloques sincronizados:</b> {positioned_count}"
+            )
+            if positioned_count == 0:
+                info_text += "<br><span style='color: orange;'>⚠ Sin bloques sincronizados</span>"
+
+            project_info = QLabel(info_text)
+            project_info.setWordWrap(True)
+            project_info.setStyleSheet("padding: 8px; margin-top: 5px;")
+            layout.addWidget(project_info)
 
         # Form for export settings
         form_layout = QFormLayout()
@@ -174,7 +236,7 @@ class ExportVideoDialog(QDialog):
         )
 
         self.export_button.clicked.connect(self._start_export)
-        self.cancel_button.clicked.connect(self.reject)
+        self.cancel_button.clicked.connect(self._on_cancel_clicked)
 
         layout.addWidget(self.button_box)
 
@@ -188,13 +250,23 @@ class ExportVideoDialog(QDialog):
             if project_path:
                 # Create output directory in project folder
                 output_dir = project_path / "output"
-                output_dir.mkdir(exist_ok=True)
+                try:
+                    output_dir.mkdir(exist_ok=True, parents=True)
+                    logger.info(f"Output directory created/verified: {output_dir}")
+                except Exception as e:
+                    logger.warning(f"Could not create output directory: {e}")
+                    # Use project directory as fallback
+                    output_dir = project_path
 
-                # Generate filename
+                # Generate filename with timestamp to avoid overwriting
+                from datetime import datetime
+
                 project_name = self.project_manager.get_project_name() or "karaoke"
-                output_file = output_dir / f"{project_name}_karaoke.mp4"
+                timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+                output_file = output_dir / f"{project_name}_{timestamp}.mp4"
 
                 self.output_path_edit.setText(str(output_file))
+                logger.debug(f"Default output path set to: {output_file}")
 
     def _browse_output_path(self):
         """Open file dialog to select output path."""
@@ -231,6 +303,16 @@ class ExportVideoDialog(QDialog):
             )
             return
 
+        # Verify media file exists
+        media_path = Path(self.media_file_path)
+        if not media_path.exists():
+            QMessageBox.warning(
+                self,
+                "Error de validación",
+                f"El archivo de media no existe:\n{self.media_file_path}",
+            )
+            return
+
         if not self.lyrics_model:
             QMessageBox.warning(
                 self,
@@ -250,6 +332,20 @@ class ExportVideoDialog(QDialog):
             )
             if result != QMessageBox.StandardButton.Yes:
                 return
+
+        # Ensure output directory exists
+        output_file_path = Path(output_path)
+        output_dir = output_file_path.parent
+        try:
+            output_dir.mkdir(parents=True, exist_ok=True)
+            logger.info(f"Output directory ensured: {output_dir}")
+        except Exception as e:
+            QMessageBox.critical(
+                self,
+                "Error de carpeta",
+                f"No se pudo crear el directorio de salida:\n{output_dir}\n\nError: {e}",
+            )
+            return
 
         # Get export settings
         size_preset = self.size_combo.currentText()
@@ -316,11 +412,32 @@ class ExportVideoDialog(QDialog):
             message: Status or error message
         """
         if success:
-            QMessageBox.information(
-                self,
-                "Exportación Exitosa",
-                f"{message}\n\nArchivo guardado en:\n{self.output_path_edit.text()}",
-            )
+            output_path = self.output_path_edit.text()
+            output_file = Path(output_path)
+
+            # Verify file was actually created
+            if output_file.exists():
+                file_size = output_file.stat().st_size
+                size_mb = file_size / (1024 * 1024)
+
+                QMessageBox.information(
+                    self,
+                    "Exportación Exitosa",
+                    f"{message}\n\n"
+                    f"Archivo guardado en:\n{output_path}\n\n"
+                    f"Tamaño: {size_mb:.2f} MB",
+                )
+                logger.info(
+                    f"Video exported successfully: {output_path} ({size_mb:.2f} MB)"
+                )
+            else:
+                QMessageBox.warning(
+                    self,
+                    "Advertencia",
+                    f"La exportación se completó, pero el archivo no se encontró en:\n{output_path}",
+                )
+                logger.warning(f"Export completed but file not found: {output_path}")
+
             self.accept()
         else:
             QMessageBox.critical(
@@ -328,6 +445,7 @@ class ExportVideoDialog(QDialog):
                 "Error de Exportación",
                 message,
             )
+            logger.error(f"Export failed: {message}")
             self._reset_ui()
 
     def _reset_ui(self):
@@ -340,15 +458,39 @@ class ExportVideoDialog(QDialog):
         self.progress_bar.setValue(0)
         self.progress_label.setText("Preparando exportación...")
 
+    def _on_cancel_clicked(self):
+        """Handle cancel button click."""
+        # If export is running, ask for confirmation
+        if self.worker and self.worker.isRunning():
+            result = QMessageBox.question(
+                self,
+                "Cancelar Exportación",
+                "¿Estás seguro de que deseas cancelar la exportación en progreso?",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            )
+            if result == QMessageBox.StandardButton.Yes:
+                self.worker.cancel()
+                self.worker.wait(2000)  # Wait up to 2 seconds for thread to finish
+                if self.worker.isRunning():
+                    logger.warning("Worker thread did not finish within timeout")
+                self.reject()
+        else:
+            self.reject()
+
     def closeEvent(self, event):
         """Handle dialog close event."""
         # Don't allow closing while export is in progress
         if self.worker and self.worker.isRunning():
             event.ignore()
-            QMessageBox.warning(
+            result = QMessageBox.question(
                 self,
                 "Exportación en Progreso",
-                "Por favor espera a que termine la exportación.",
+                "La exportación está en progreso. ¿Deseas cancelarla?",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             )
+            if result == QMessageBox.StandardButton.Yes:
+                self.worker.cancel()
+                self.worker.wait(2000)
+                event.accept()
         else:
             event.accept()

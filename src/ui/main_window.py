@@ -33,6 +33,11 @@ class MainWindow(QMainWindow):
         self.project_manager.auto_save_status_changed.connect(self._update_save_status)
         # Connect MenuBar export_video_requested signal
         self.menu_bar.export_video_requested.connect(self._on_export_video_requested)
+
+        # Connect ControlPanel export_video_requested signal
+        self.control_panel.export_video_requested.connect(
+            self._on_export_video_requested
+        )
         # Connect ControlPanel file_loaded signal to VideoPreview and TimelineWidget
         self.control_panel.file_loaded.connect(self.preview.load_file)
         self.control_panel.file_loaded.connect(self.timeline_widget.load_waveform)
