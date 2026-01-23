@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Optional
 
 from PyQt6.QtCore import QPointF, QRectF, Qt, QThread, QTimer, QUrl, pyqtSignal
-from PyQt6.QtGui import QBrush, QColor, QFont, QPainter, QPen
+from PyQt6.QtGui import QBrush, QColor, QFont, QPainter, QPainterPath, QPen
 
 if TYPE_CHECKING:
     from src.models import LyricsModel
@@ -54,8 +54,15 @@ class SubtitleGraphicsItem(QGraphicsTextItem):
         # High z-value to ensure it's on top
         self.setZValue(1000)
 
-        # Enable word wrap
-        self.setTextWidth(-1)  # Auto width
+        # Disable automatic word wrap - only respect explicit line breaks
+        # This matches MoviePy's TextClip behavior
+        self.setTextWidth(-1)
+        
+        # Set document margins to accommodate stroke
+        # The stroke is 2px, so we need enough margin to prevent clipping
+        doc = self.document()
+        if doc:
+            doc.setDocumentMargin(6)  # Enough margin for 2px stroke + buffer
 
     def apply_block_styles(self, block_styles: dict):
         """
@@ -83,6 +90,21 @@ class SubtitleGraphicsItem(QGraphicsTextItem):
     def get_position(self) -> str:
         """Get the desired position for the subtitle."""
         return self._position
+    
+    def boundingRect(self):
+        """
+        Return bounding rectangle with extra padding for stroke/outline.
+        
+        This prevents text from being clipped at edges due to the 2px stroke.
+        """
+        # Get the original bounding rect from parent
+        rect = super().boundingRect()
+        
+        # Add extra padding for the stroke (2px) plus a buffer
+        # This ensures the stroke is never clipped even at edges
+        stroke_padding = 6  # 2px stroke + 4px buffer for safety
+        
+        return rect.adjusted(-stroke_padding, -stroke_padding, stroke_padding, stroke_padding)
 
     def update_font_size(self, view_width: int, view_height: int, video_width: int = None, video_height: int = None):
         """
@@ -140,37 +162,76 @@ class SubtitleGraphicsItem(QGraphicsTextItem):
         self.update()  # Trigger repaint
 
     def paint(self, painter, option, widget):
-        """Paint subtitle with background and optional highlight effect."""
+        """Paint subtitle with text outline (matching video generator output)."""
         if not self.toPlainText():
             return
 
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-
-        # Get bounding rect
-        rect = self.boundingRect()
-
-        # Draw semi-transparent black background with padding proportional to font size
-        font_size = self.font().pointSize()
-        padding_h = max(
-            10, int(font_size * 0.5)
-        )  # Horizontal padding: 50% of font size
-        padding_v = max(8, int(font_size * 0.3))  # Vertical padding: 30% of font size
-        border_radius = max(8, int(font_size * 0.3))  # Border radius: 30% of font size
-
-        bg_rect = rect.adjusted(-padding_h, -padding_v, padding_h, padding_v)
-        painter.setBrush(QBrush(QColor(0, 0, 0, 200)))
-        painter.setPen(QPen(QColor(0, 0, 0, 255), max(2, int(font_size * 0.1))))
-        painter.drawRoundedRect(bg_rect, border_radius, border_radius)
+        painter.setRenderHint(QPainter.RenderHint.TextAntialiasing)
 
         # Draw text with optional highlight effect
         if self._highlight_progress > 0.0:
             self._paint_text_with_highlight(painter, option, widget)
         else:
-            # Draw text normally
+            # Draw text with outline (stroke) to match video generator
+            self._paint_text_with_outline(painter, option, widget)
+
+    def _paint_text_with_outline(self, painter, option, widget):
+        """
+        Paint text with black outline to match video generator output.
+        
+        This matches the stroke_color="black" and stroke_width=2 from MoviePy's TextClip.
+        Only respects explicit line breaks (\n), no automatic word wrapping.
+        """
+        text = self.toPlainText()
+        if not text:
+            return
+
+        # Get document info
+        doc = self.document()
+        if not doc:
             super().paint(painter, option, widget)
+            return
+
+        # Get font
+        font = self.font()
+        painter.setFont(font)
+
+        # Create text path for outline
+        path = QPainterPath()
+        
+        # Get document margin and font metrics
+        margin = doc.documentMargin()
+        fm = painter.fontMetrics()
+        line_height = fm.lineSpacing()
+        
+        # Split text by explicit newlines only (no automatic word wrap)
+        lines = text.split('\n')
+        
+        # Draw each line with outline
+        y = margin + fm.ascent()
+        
+        for line in lines:
+            if line:  # Skip empty lines
+                # Add this line to the path
+                path.addText(margin, y, font, line)
+            y += line_height
+        
+        # Draw outline (stroke) - 2px black stroke to match video generator
+        painter.setPen(QPen(QColor(0, 0, 0), 2, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        painter.drawPath(path)
+        
+        # Draw fill (text color)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QBrush(self._text_color))
+        painter.drawPath(path)
 
     def _paint_text_with_highlight(self, painter, option, widget):
-        """Paint text with progressive highlight effect."""
+        """Paint text with progressive highlight effect and outline.
+        
+        Only respects explicit line breaks (\n), no automatic word wrapping.
+        """
         text = self.toPlainText()
         if not text:
             return
@@ -178,52 +239,68 @@ class SubtitleGraphicsItem(QGraphicsTextItem):
         # Get font metrics
         font = self.font()
         fm = painter.fontMetrics()
-
-        # Split text into words (preserving spaces)
-        words = re.findall(r"\S+|\s+", text)  # Split into words and spaces
-
-        # Calculate total text width
-        total_width = sum(fm.horizontalAdvance(word) for word in words)
-        if total_width == 0:
-            # Fallback to normal paint if no width
-            super().paint(painter, option, widget)
-            return
-
-        # Calculate highlight width
-        highlight_width = total_width * self._highlight_progress
-
-        # For QGraphicsTextItem, text is drawn from (0, 0) relative to the item
-        # The baseline is at y = document().documentMargin() + fontMetrics.ascent()
-        # But for simplicity, we'll use the document margin approach
+        
+        # Get document info
         doc = self.document()
         margin = doc.documentMargin() if doc else 0
-        x = margin
-        y = margin + fm.ascent()  # Baseline position
+        line_height = fm.lineSpacing()
 
-        # Draw text word by word
-        current_x = x
+        # Split text by explicit newlines only (no automatic word wrap)
+        lines = text.split('\n')
 
-        for word in words:
-            word_width = fm.horizontalAdvance(word)
-
-            if current_x - x + word_width <= highlight_width:
-                # Fully highlighted word
-                painter.setPen(QPen(self._highlight_color))
-            elif current_x - x < highlight_width:
-                # Partially highlighted word
-                # For simplicity, use highlight color if more than half is highlighted
-                if (highlight_width - (current_x - x)) > (word_width / 2):
-                    painter.setPen(QPen(self._highlight_color))
+        # Calculate total character count for highlight progress
+        total_chars = len(text.replace('\n', ''))
+        highlight_chars = int(total_chars * self._highlight_progress)
+        
+        # Draw each line word by word with highlight
+        char_count = 0
+        y = margin + fm.ascent()
+        
+        for line in lines:
+            if not line:  # Skip empty lines
+                y += line_height
+                continue
+                
+            # Split line into words (preserving spaces)
+            words = re.findall(r"\S+|\s+", line)
+            
+            x = margin
+            for word in words:
+                word_char_count = len(word)
+                
+                # Determine word color based on highlight progress
+                if char_count + word_char_count <= highlight_chars:
+                    # Fully highlighted word
+                    word_color = self._highlight_color
+                elif char_count < highlight_chars:
+                    # Partially highlighted word
+                    # For simplicity, use highlight color if more than half is highlighted
+                    if (highlight_chars - char_count) > (word_char_count / 2):
+                        word_color = self._highlight_color
+                    else:
+                        word_color = self._text_color
                 else:
-                    painter.setPen(QPen(self._text_color))
-            else:
-                # Normal color word
-                painter.setPen(QPen(self._text_color))
+                    # Normal color word
+                    word_color = self._text_color
 
-            # Draw the word
-            painter.setFont(font)
-            painter.drawText(int(current_x), int(y), word)
-            current_x += word_width
+                # Create path for this word
+                path = QPainterPath()
+                path.addText(x, y, font, word)
+                
+                # Draw outline (stroke) - 2px black stroke
+                painter.setPen(QPen(QColor(0, 0, 0), 2, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
+                painter.setBrush(Qt.BrushStyle.NoBrush)
+                painter.drawPath(path)
+                
+                # Draw fill (word color)
+                painter.setPen(Qt.PenStyle.NoPen)
+                painter.setBrush(QBrush(word_color))
+                painter.drawPath(path)
+
+                x += fm.horizontalAdvance(word)
+                char_count += word_char_count
+            
+            y += line_height
 
 
 class VideoGraphicsView(QGraphicsView):
@@ -289,12 +366,16 @@ class VideoGraphicsView(QGraphicsView):
             if block_styles:
                 self.subtitle_item.apply_block_styles(block_styles)
 
+            # Set text first
+            self.subtitle_item.setPlainText(text)
+            
             # Update font size based on current view dimensions and video resolution
             video_width, video_height = self._video_resolution
             self.subtitle_item.update_font_size(
                 self.width(), self.height(), video_width, video_height
             )
-            self.subtitle_item.setPlainText(text)
+            
+            # Position subtitle based on current styles
             self._position_subtitle()
             self.subtitle_item.show()
         else:
@@ -306,7 +387,7 @@ class VideoGraphicsView(QGraphicsView):
         if not self.subtitle_item:
             return
 
-        # Get subtitle dimensions
+        # Get subtitle dimensions (includes stroke padding from boundingRect override)
         subtitle_rect = self.subtitle_item.boundingRect()
 
         # Get scene dimensions
@@ -319,20 +400,28 @@ class VideoGraphicsView(QGraphicsView):
 
         # Calculate centered X position (always center horizontally)
         x = (scene_rect.width() - subtitle_rect.width()) / 2
+        # Ensure X is not negative
+        x = max(0, x)
 
         # Calculate Y position based on preference
-        # Margin scales proportionally with video resolution (10% of height)
-        # This matches VideoGenerator's margin calculation
-        margin = int(scene_rect.height() * 0.1)
+        # Using smaller margin (5% of height, minimum 15px) to maximize usable space
+        # while ensuring text never touches edges or gets clipped
+        margin = max(15, int(scene_rect.height() * 0.05))
         
         if position == "Arriba":
-            y = margin  # Near top
+            # Near top with margin
+            y = margin
         elif position == "Abajo":
-            y = scene_rect.height() - subtitle_rect.height() - margin  # Near bottom
+            # Near bottom with margin, ensuring text is fully visible
+            y = scene_rect.height() - subtitle_rect.height() - margin
+            # Additional safety: ensure Y is within valid range
+            y = max(margin, min(y, scene_rect.height() - subtitle_rect.height() - 5))
         else:  # Centro (default)
-            y = (
-                scene_rect.height() - subtitle_rect.height()
-            ) / 2  # Centered vertically
+            # Centered vertically
+            y = (scene_rect.height() - subtitle_rect.height()) / 2
+        
+        # Final safety check: ensure Y is not negative
+        y = max(0, y)
 
         base_pos = QPointF(x, y)
         self._subtitle_base_pos = base_pos

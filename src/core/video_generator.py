@@ -718,8 +718,9 @@ class VideoGenerator:
         Returns:
             MoviePy position (tuple or string)
         """
-        # Calculate margin as 10% of video height for consistency
-        margin = int(video_size[1] * 0.1)
+        # Calculate margin as 5% of video height for consistency with preview
+        # Minimum 20px margin to ensure text doesn't touch edges
+        margin = max(20, int(video_size[1] * 0.05))
         
         if position_name == "Arriba":
             # Position at top with margin
