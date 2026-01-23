@@ -721,21 +721,28 @@ class VideoGenerator:
     ) -> tuple | str:
         """Convert position value to MoviePy position format.
 
-        Positions can be either percentages (int/float) or preset names (str).
+        Positions can be dict with x/y, percentages (int/float), or preset names (str).
         Percentages are calculated proportionally to video size.
 
         Args:
-            position_value: Position as percentage (0-100) or preset name
+            position_value: Position as dict {'x': 0-100, 'y': 0-100}, single percentage (0-100), or preset name
             video_size: Tuple of (width, height) for the video
 
         Returns:
-            MoviePy position (tuple or string)
+            MoviePy position (tuple of (x, y) in pixels)
         """
-        if isinstance(position_value, (int, float)):
-            # Percentage-based positioning (0-100%)
-            percentage = max(0, min(100, position_value))
-            # Calculate Y from percentage: 0% = top, 100% = bottom
-            y = int(video_size[1] * percentage / 100)
+        if isinstance(position_value, dict):
+            # New format: dict with 'x' and 'y' percentage keys
+            x_percent = max(0, min(100, position_value.get("x", 50)))
+            y_percent = max(0, min(100, position_value.get("y", 50)))
+            # Calculate X and Y from percentages
+            x = int(video_size[0] * x_percent / 100)
+            y = int(video_size[1] * y_percent / 100)
+            return (x, y)
+        elif isinstance(position_value, (int, float)):
+            # Legacy format: single percentage (vertical only, horizontal centered)
+            y_percent = max(0, min(100, position_value))
+            y = int(video_size[1] * y_percent / 100)
             return ("center", y)
         else:
             # Legacy preset-based positioning (for backward compatibility)

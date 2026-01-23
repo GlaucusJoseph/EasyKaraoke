@@ -463,44 +463,38 @@ class VideoGraphicsView(QGraphicsView):
         # Get position preference from subtitle
         position = self.subtitle_item.get_position()
 
-        # Calculate centered X position (always center horizontally)
-        x = (scene_rect.width() - subtitle_rect.width()) / 2
-        # Ensure X is not negative
-        x = max(0, x)
-
-        # Calculate Y position based on preference (percentage or preset name)
-        # Position can be either a percentage (int) or a preset name (str)
-
-        if isinstance(position, (int, float)):
-            # Percentage-based positioning (0-100%)
-            percentage = max(0, min(100, position))
-            # Calculate Y from percentage: 0% = top, 100% = bottom
-            # Adjust for subtitle height so it's properly positioned
-            y = (scene_rect.height() * percentage / 100) - (subtitle_rect.height() / 2)
+        # Normalize position to dict format with x and y percentages
+        if isinstance(position, dict):
+            # New format: dict with 'x' and 'y' keys
+            x_percent = max(0, min(100, position.get("x", 50)))
+            y_percent = max(0, min(100, position.get("y", 50)))
+        elif isinstance(position, (int, float)):
+            # Legacy format: single percentage (vertical only, horizontal centered)
+            x_percent = 50
+            y_percent = max(0, min(100, position))
         else:
             # Legacy preset-based positioning (for backward compatibility)
-            # Using smaller margin (5% of height, minimum 15px)
-            margin = max(15, int(scene_rect.height() * 0.05))
-
-            # Normalize position to handle both Spanish and English values
             position_normalized = str(position).lower()
-
+            x_percent = 50  # Always centered horizontally for presets
+            
             if position_normalized in ("arriba", "top"):
-                # Near top with margin
-                y = margin
+                y_percent = 15
             elif position_normalized in ("abajo", "bottom"):
-                # Near bottom with margin, ensuring text is fully visible
-                y = scene_rect.height() - subtitle_rect.height() - margin
-                # Additional safety: ensure Y is within valid range
-                y = max(
-                    margin, min(y, scene_rect.height() - subtitle_rect.height() - 5)
-                )
+                y_percent = 85
             else:  # Centro/Center (default)
-                # Centered vertically
-                y = (scene_rect.height() - subtitle_rect.height()) / 2
+                y_percent = 50
 
-        # Final safety check: ensure Y is not negative
-        y = max(0, y)
+        # Calculate X position from percentage: 0% = left, 100% = right
+        # Adjust for subtitle width so it's properly positioned
+        x = (scene_rect.width() * x_percent / 100) - (subtitle_rect.width() / 2)
+        # Ensure X is not negative and subtitle fits in scene
+        x = max(0, min(x, scene_rect.width() - subtitle_rect.width()))
+
+        # Calculate Y position from percentage: 0% = top, 100% = bottom
+        # Adjust for subtitle height so it's properly positioned
+        y = (scene_rect.height() * y_percent / 100) - (subtitle_rect.height() / 2)
+        # Ensure Y is not negative and subtitle fits in scene
+        y = max(0, min(y, scene_rect.height() - subtitle_rect.height()))
 
         base_pos = QPointF(x, y)
         self._subtitle_base_pos = base_pos

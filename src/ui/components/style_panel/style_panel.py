@@ -290,20 +290,38 @@ class StylePanel(QWidget):
 
         # Custom position percentage control (initially hidden)
         global_custom_position_layout = QHBoxLayout()
-        self.global_position_percentage_label = QLabel(self.tr("Vertical:"))
-        self.global_position_percentage_spinbox = QSpinBox()
-        self.global_position_percentage_spinbox.setMinimum(0)
-        self.global_position_percentage_spinbox.setMaximum(100)
-        self.global_position_percentage_spinbox.setValue(50)
-        self.global_position_percentage_spinbox.setSuffix("%")
-        self.global_position_percentage_spinbox.setToolTip(
-            self.tr("0% = top, 50% = center, 100% = bottom")
+        
+        # Horizontal position
+        self.global_position_horizontal_label = QLabel(self.tr("Horizontal:"))
+        self.global_position_horizontal_spinbox = QSpinBox()
+        self.global_position_horizontal_spinbox.setMinimum(0)
+        self.global_position_horizontal_spinbox.setMaximum(100)
+        self.global_position_horizontal_spinbox.setValue(50)
+        self.global_position_horizontal_spinbox.setSuffix("%")
+        self.global_position_horizontal_spinbox.setToolTip(
+            self.tr("0% = left, 50% = center, 100% = right")
         )
-        self.global_position_percentage_spinbox.valueChanged.connect(
+        self.global_position_horizontal_spinbox.valueChanged.connect(
             self._on_global_position_percentage_changed
         )
-        global_custom_position_layout.addWidget(self.global_position_percentage_label)
-        global_custom_position_layout.addWidget(self.global_position_percentage_spinbox)
+        global_custom_position_layout.addWidget(self.global_position_horizontal_label)
+        global_custom_position_layout.addWidget(self.global_position_horizontal_spinbox)
+        
+        # Vertical position
+        self.global_position_vertical_label = QLabel(self.tr("Vertical:"))
+        self.global_position_vertical_spinbox = QSpinBox()
+        self.global_position_vertical_spinbox.setMinimum(0)
+        self.global_position_vertical_spinbox.setMaximum(100)
+        self.global_position_vertical_spinbox.setValue(50)
+        self.global_position_vertical_spinbox.setSuffix("%")
+        self.global_position_vertical_spinbox.setToolTip(
+            self.tr("0% = top, 50% = center, 100% = bottom")
+        )
+        self.global_position_vertical_spinbox.valueChanged.connect(
+            self._on_global_position_percentage_changed
+        )
+        global_custom_position_layout.addWidget(self.global_position_vertical_label)
+        global_custom_position_layout.addWidget(self.global_position_vertical_spinbox)
         global_custom_position_layout.addStretch()
 
         self.global_custom_position_widget = QWidget()
@@ -393,20 +411,38 @@ class StylePanel(QWidget):
 
         # Custom position percentage control (initially hidden)
         group_custom_position_layout = QHBoxLayout()
-        self.group_position_percentage_label = QLabel(self.tr("Vertical:"))
-        self.group_position_percentage_spinbox = QSpinBox()
-        self.group_position_percentage_spinbox.setMinimum(0)
-        self.group_position_percentage_spinbox.setMaximum(100)
-        self.group_position_percentage_spinbox.setValue(50)
-        self.group_position_percentage_spinbox.setSuffix("%")
-        self.group_position_percentage_spinbox.setToolTip(
-            self.tr("0% = top, 50% = center, 100% = bottom")
+        
+        # Horizontal position
+        self.group_position_horizontal_label = QLabel(self.tr("Horizontal:"))
+        self.group_position_horizontal_spinbox = QSpinBox()
+        self.group_position_horizontal_spinbox.setMinimum(0)
+        self.group_position_horizontal_spinbox.setMaximum(100)
+        self.group_position_horizontal_spinbox.setValue(50)
+        self.group_position_horizontal_spinbox.setSuffix("%")
+        self.group_position_horizontal_spinbox.setToolTip(
+            self.tr("0% = left, 50% = center, 100% = right")
         )
-        self.group_position_percentage_spinbox.valueChanged.connect(
+        self.group_position_horizontal_spinbox.valueChanged.connect(
             self._on_group_position_percentage_changed
         )
-        group_custom_position_layout.addWidget(self.group_position_percentage_label)
-        group_custom_position_layout.addWidget(self.group_position_percentage_spinbox)
+        group_custom_position_layout.addWidget(self.group_position_horizontal_label)
+        group_custom_position_layout.addWidget(self.group_position_horizontal_spinbox)
+        
+        # Vertical position
+        self.group_position_vertical_label = QLabel(self.tr("Vertical:"))
+        self.group_position_vertical_spinbox = QSpinBox()
+        self.group_position_vertical_spinbox.setMinimum(0)
+        self.group_position_vertical_spinbox.setMaximum(100)
+        self.group_position_vertical_spinbox.setValue(50)
+        self.group_position_vertical_spinbox.setSuffix("%")
+        self.group_position_vertical_spinbox.setToolTip(
+            self.tr("0% = top, 50% = center, 100% = bottom")
+        )
+        self.group_position_vertical_spinbox.valueChanged.connect(
+            self._on_group_position_percentage_changed
+        )
+        group_custom_position_layout.addWidget(self.group_position_vertical_label)
+        group_custom_position_layout.addWidget(self.group_position_vertical_spinbox)
         group_custom_position_layout.addStretch()
 
         self.group_custom_position_widget = QWidget()
@@ -554,20 +590,38 @@ class StylePanel(QWidget):
 
         # Custom position percentage control (initially hidden)
         custom_position_layout = QHBoxLayout()
-        self.position_percentage_label = QLabel(self.tr("Vertical:"))
-        self.position_percentage_spinbox = QSpinBox()
-        self.position_percentage_spinbox.setMinimum(0)
-        self.position_percentage_spinbox.setMaximum(100)
-        self.position_percentage_spinbox.setValue(50)
-        self.position_percentage_spinbox.setSuffix("%")
-        self.position_percentage_spinbox.setToolTip(
-            self.tr("0% = top, 50% = center, 100% = bottom")
+        
+        # Horizontal position
+        self.position_horizontal_label = QLabel(self.tr("Horizontal:"))
+        self.position_horizontal_spinbox = QSpinBox()
+        self.position_horizontal_spinbox.setMinimum(0)
+        self.position_horizontal_spinbox.setMaximum(100)
+        self.position_horizontal_spinbox.setValue(50)
+        self.position_horizontal_spinbox.setSuffix("%")
+        self.position_horizontal_spinbox.setToolTip(
+            self.tr("0% = left, 50% = center, 100% = right")
         )
-        self.position_percentage_spinbox.valueChanged.connect(
+        self.position_horizontal_spinbox.valueChanged.connect(
             self._on_position_percentage_changed
         )
-        custom_position_layout.addWidget(self.position_percentage_label)
-        custom_position_layout.addWidget(self.position_percentage_spinbox)
+        custom_position_layout.addWidget(self.position_horizontal_label)
+        custom_position_layout.addWidget(self.position_horizontal_spinbox)
+        
+        # Vertical position
+        self.position_vertical_label = QLabel(self.tr("Vertical:"))
+        self.position_vertical_spinbox = QSpinBox()
+        self.position_vertical_spinbox.setMinimum(0)
+        self.position_vertical_spinbox.setMaximum(100)
+        self.position_vertical_spinbox.setValue(50)
+        self.position_vertical_spinbox.setSuffix("%")
+        self.position_vertical_spinbox.setToolTip(
+            self.tr("0% = top, 50% = center, 100% = bottom")
+        )
+        self.position_vertical_spinbox.valueChanged.connect(
+            self._on_position_percentage_changed
+        )
+        custom_position_layout.addWidget(self.position_vertical_label)
+        custom_position_layout.addWidget(self.position_vertical_spinbox)
         custom_position_layout.addStretch()
 
         self.custom_position_widget = QWidget()
@@ -741,44 +795,81 @@ class StylePanel(QWidget):
         # Initially hide block info (no block selected)
         self._update_visibility()
 
-    def _position_preset_to_percentage(self, position: str) -> int:
-        """Convert position preset name to percentage value.
+    def _position_preset_to_percentage(self, position: str) -> dict:
+        """Convert position preset name to percentage values for x and y.
 
         Args:
             position: Position preset name ("Top", "Center", "Bottom", etc.)
 
         Returns:
-            Percentage value (0-100)
+            Dictionary with 'x' and 'y' percentage values (0-100)
         """
         position_lower = position.lower()
 
+        # All presets center horizontally by default
+        x = 50
+        
         if position_lower in ("top", "arriba"):
-            return 15  # 15% from top
+            y = 15  # 15% from top
         elif position_lower in ("center", "centro"):
-            return 50  # 50% centered
+            y = 50  # 50% centered
         elif position_lower in ("bottom", "abajo"):
-            return 85  # 85% from top (near bottom)
+            y = 85  # 85% from top (near bottom)
         else:
             # Default to center if unknown
-            return 50
+            y = 50
+            
+        return {"x": x, "y": y}
 
-    def _percentage_to_position_preset(self, percentage: int) -> str:
-        """Convert percentage value to closest position preset name.
+    def _percentage_to_position_preset(self, x: int, y: int) -> str:
+        """Convert percentage values to closest position preset name.
 
         Args:
-            percentage: Percentage value (0-100)
+            x: Horizontal percentage value (0-100)
+            y: Vertical percentage value (0-100)
 
         Returns:
             Position preset name
         """
-        if percentage <= 25:
-            return self.tr("Top")
-        elif percentage >= 75:
-            return self.tr("Bottom")
-        elif 40 <= percentage <= 60:
-            return self.tr("Center")
+        # Check if horizontal is centered (40-60%)
+        is_centered_horizontally = 40 <= x <= 60
+        
+        # Only map to presets if horizontally centered
+        if is_centered_horizontally:
+            if y <= 25:
+                return self.tr("Top")
+            elif y >= 75:
+                return self.tr("Bottom")
+            elif 40 <= y <= 60:
+                return self.tr("Center")
+        
+        # If not matching any preset or not centered horizontally, it's custom
+        return self.tr("Custom")
+    
+    def _normalize_position_value(self, position_value) -> dict:
+        """Normalize position value to the new format (dict with x and y).
+        
+        Args:
+            position_value: Can be:
+                - dict with 'x' and 'y' keys (new format)
+                - int/float (legacy format - vertical only, assumes horizontal centered)
+                - str (preset name like "Top", "Center", "Bottom")
+        
+        Returns:
+            Dictionary with 'x' and 'y' percentage values (0-100)
+        """
+        if isinstance(position_value, dict):
+            # Already in new format
+            return {
+                "x": int(position_value.get("x", 50)),
+                "y": int(position_value.get("y", 50))
+            }
+        elif isinstance(position_value, (int, float)):
+            # Legacy format - single percentage value for vertical, horizontal centered
+            return {"x": 50, "y": int(position_value)}
         else:
-            return self.tr("Custom")
+            # Preset name - convert to percentages
+            return self._position_preset_to_percentage(str(position_value))
 
     def _update_visibility(self):
         """Update visibility of widgets based on current state."""
@@ -878,47 +969,41 @@ class StylePanel(QWidget):
         self.font_size_spinbox.setValue(font_size)
         self.font_size_spinbox.blockSignals(False)
 
-        # Load position (can be percentage or preset name)
-        position_value = styles.get("position", 50)  # Default to 50% (center)
-
+        # Load position (can be dict with x/y, percentage, or preset name)
+        position_value = styles.get("position", {"x": 50, "y": 50})
+        
         print(
             f"📥 [_load_block_styles] Loading position: {position_value} (type: {type(position_value).__name__})"
         )
 
+        # Normalize to dict format
+        position = self._normalize_position_value(position_value)
+        x_percent = position["x"]
+        y_percent = position["y"]
+        
         self.position_combo.blockSignals(True)
-        self.position_percentage_spinbox.blockSignals(True)
+        self.position_horizontal_spinbox.blockSignals(True)
+        self.position_vertical_spinbox.blockSignals(True)
 
-        if isinstance(position_value, (int, float)):
-            # It's a percentage value
-            percentage = int(position_value)
-            self.position_percentage_spinbox.setValue(percentage)
+        # Set spinbox values
+        self.position_horizontal_spinbox.setValue(x_percent)
+        self.position_vertical_spinbox.setValue(y_percent)
 
-            # Try to match to a preset, otherwise use "Custom"
-            preset = self._percentage_to_position_preset(percentage)
-            print(f"   Percentage {percentage}% maps to preset: '{preset}'")
-            index = self.position_combo.findText(preset)
-            if index >= 0:
-                self.position_combo.setCurrentIndex(index)
+        # Try to match to a preset, otherwise use "Custom"
+        preset = self._percentage_to_position_preset(x_percent, y_percent)
+        print(f"   Position ({x_percent}%, {y_percent}%) maps to preset: '{preset}'")
+        index = self.position_combo.findText(preset)
+        if index >= 0:
+            self.position_combo.setCurrentIndex(index)
 
-            # Show custom widget if it's "Custom"
-            is_custom = preset == self.tr("Custom")
-            self.custom_position_widget.setVisible(is_custom)
-            print(f"   Setting custom_position_widget visible: {is_custom}")
-        else:
-            # It's a preset name (legacy)
-            print(f"   Legacy preset name: '{position_value}'")
-            index = self.position_combo.findText(str(position_value))
-            if index >= 0:
-                self.position_combo.setCurrentIndex(index)
-            else:
-                # Unknown preset, default to Center
-                index = self.position_combo.findText(self.tr("Center"))
-                if index >= 0:
-                    self.position_combo.setCurrentIndex(index)
-            self.custom_position_widget.setVisible(False)
+        # Show custom widget if it's "Custom"
+        is_custom = preset == self.tr("Custom")
+        self.custom_position_widget.setVisible(is_custom)
+        print(f"   Setting custom_position_widget visible: {is_custom}")
 
         self.position_combo.blockSignals(False)
-        self.position_percentage_spinbox.blockSignals(False)
+        self.position_horizontal_spinbox.blockSignals(False)
+        self.position_vertical_spinbox.blockSignals(False)
 
         # Update preview
         self._update_style_preview()
@@ -993,9 +1078,14 @@ class StylePanel(QWidget):
         text_color = styles.get("text_color", "#FFFFFF")
         font_family = styles.get("font_family", "Arial")
         font_size = styles.get("font_size", 48)
-        position = styles.get("position", "Centro")
+        position_value = styles.get("position", {"x": 50, "y": 50})
 
-        # Scale font size for preview (divide by 2 for better fit)
+        # Normalize position to get percentages
+        position = self._normalize_position_value(position_value)
+        x_percent = position["x"]
+        y_percent = position["y"]
+
+        # Scale font size for preview (divide by 3 for better fit)
         preview_font_size = max(12, int(font_size / 3))
 
         # Set preview text
@@ -1016,13 +1106,24 @@ class StylePanel(QWidget):
             "border-radius: 5px",
         ]
 
-        # Apply alignment based on position
-        if position == self.tr("Top"):
-            alignment = Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignHCenter
-        elif position == self.tr("Bottom"):
-            alignment = Qt.AlignmentFlag.AlignBottom | Qt.AlignmentFlag.AlignHCenter
-        else:  # Center
-            alignment = Qt.AlignmentFlag.AlignCenter
+        # Apply alignment based on position percentages
+        # Horizontal alignment
+        if x_percent <= 30:
+            h_align = Qt.AlignmentFlag.AlignLeft
+        elif x_percent >= 70:
+            h_align = Qt.AlignmentFlag.AlignRight
+        else:
+            h_align = Qt.AlignmentFlag.AlignHCenter
+        
+        # Vertical alignment
+        if y_percent <= 30:
+            v_align = Qt.AlignmentFlag.AlignTop
+        elif y_percent >= 70:
+            v_align = Qt.AlignmentFlag.AlignBottom
+        else:
+            v_align = Qt.AlignmentFlag.AlignVCenter
+        
+        alignment = h_align | v_align
 
         # Build final stylesheet
         final_stylesheet = "QLabel { " + "; ".join(style_parts) + "; }"
@@ -1195,28 +1296,32 @@ class StylePanel(QWidget):
             f"   custom_position_widget visible: {self.custom_position_widget.isVisible()}"
         )
 
-        # Convert preset to percentage or use custom
+        # Convert preset to percentages or use custom
         if not is_custom:
-            percentage = self._position_preset_to_percentage(position)
-            print(f"   Preset '{position}' converted to {percentage}%")
-            self.position_percentage_spinbox.blockSignals(True)
-            self.position_percentage_spinbox.setValue(percentage)
-            self.position_percentage_spinbox.blockSignals(False)
-            # Save as percentage
-            self._current_block.styles["position"] = percentage
+            pos_dict = self._position_preset_to_percentage(position)
+            print(f"   Preset '{position}' converted to x={pos_dict['x']}%, y={pos_dict['y']}%")
+            self.position_horizontal_spinbox.blockSignals(True)
+            self.position_vertical_spinbox.blockSignals(True)
+            self.position_horizontal_spinbox.setValue(pos_dict["x"])
+            self.position_vertical_spinbox.setValue(pos_dict["y"])
+            self.position_horizontal_spinbox.blockSignals(False)
+            self.position_vertical_spinbox.blockSignals(False)
+            # Save as dict
+            self._current_block.styles["position"] = pos_dict
         else:
-            # Use current spinbox value
-            percentage = self.position_percentage_spinbox.value()
-            print(f"   Using custom percentage: {percentage}%")
-            self._current_block.styles["position"] = percentage
+            # Use current spinbox values
+            x = self.position_horizontal_spinbox.value()
+            y = self.position_vertical_spinbox.value()
+            print(f"   Using custom percentages: x={x}%, y={y}%")
+            self._current_block.styles["position"] = {"x": x, "y": y}
 
         # Update preview
         self._update_style_preview()
         # Emit signal
         self.style_changed.emit(self._current_block.id)
 
-    def _on_position_percentage_changed(self, percentage: int):
-        """Handle custom position percentage change."""
+    def _on_position_percentage_changed(self, value: int):
+        """Handle custom position percentage change (horizontal or vertical)."""
         if not self._current_block:
             return
         if (self._current_block.style_mode or "global").lower() != "individual":
@@ -1224,8 +1329,10 @@ class StylePanel(QWidget):
         if self.position_combo.currentText() != self.tr("Custom"):
             return
 
-        # Save percentage
-        self._current_block.styles["position"] = percentage
+        # Save both percentages as dict
+        x = self.position_horizontal_spinbox.value()
+        y = self.position_vertical_spinbox.value()
+        self._current_block.styles["position"] = {"x": x, "y": y}
         # Update preview
         self._update_style_preview()
         # Emit signal
@@ -1525,47 +1632,41 @@ class StylePanel(QWidget):
         self.global_font_size_spinbox.setValue(font_size)
         self.global_font_size_spinbox.blockSignals(False)
 
-        # Load position (can be percentage or preset name)
-        position_value = styles.get("position", 85)  # Default to 85% (bottom)
+        # Load position (can be dict with x/y, percentage, or preset name)
+        position_value = styles.get("position", {"x": 50, "y": 85})  # Default bottom center
 
         print(
             f"📥 [_load_global_styles] Loading position: {position_value} (type: {type(position_value).__name__})"
         )
 
+        # Normalize to dict format
+        position = self._normalize_position_value(position_value)
+        x_percent = position["x"]
+        y_percent = position["y"]
+
         self.global_position_combo.blockSignals(True)
-        self.global_position_percentage_spinbox.blockSignals(True)
+        self.global_position_horizontal_spinbox.blockSignals(True)
+        self.global_position_vertical_spinbox.blockSignals(True)
 
-        if isinstance(position_value, (int, float)):
-            # It's a percentage value
-            percentage = int(position_value)
-            self.global_position_percentage_spinbox.setValue(percentage)
+        # Set spinbox values
+        self.global_position_horizontal_spinbox.setValue(x_percent)
+        self.global_position_vertical_spinbox.setValue(y_percent)
 
-            # Try to match to a preset, otherwise use "Custom"
-            preset = self._percentage_to_position_preset(percentage)
-            print(f"   Percentage {percentage}% maps to preset: '{preset}'")
-            index = self.global_position_combo.findText(preset)
-            if index >= 0:
-                self.global_position_combo.setCurrentIndex(index)
+        # Try to match to a preset, otherwise use "Custom"
+        preset = self._percentage_to_position_preset(x_percent, y_percent)
+        print(f"   Position ({x_percent}%, {y_percent}%) maps to preset: '{preset}'")
+        index = self.global_position_combo.findText(preset)
+        if index >= 0:
+            self.global_position_combo.setCurrentIndex(index)
 
-            # Show custom widget if it's "Custom"
-            is_custom = preset == self.tr("Custom")
-            self.global_custom_position_widget.setVisible(is_custom)
-            print(f"   Setting global_custom_position_widget visible: {is_custom}")
-        else:
-            # It's a preset name (legacy)
-            print(f"   Legacy preset name: '{position_value}'")
-            index = self.global_position_combo.findText(str(position_value))
-            if index >= 0:
-                self.global_position_combo.setCurrentIndex(index)
-            else:
-                # Unknown preset, default to Bottom
-                index = self.global_position_combo.findText(self.tr("Bottom"))
-                if index >= 0:
-                    self.global_position_combo.setCurrentIndex(index)
-            self.global_custom_position_widget.setVisible(False)
+        # Show custom widget if it's "Custom"
+        is_custom = preset == self.tr("Custom")
+        self.global_custom_position_widget.setVisible(is_custom)
+        print(f"   Setting global_custom_position_widget visible: {is_custom}")
 
         self.global_position_combo.blockSignals(False)
-        self.global_position_percentage_spinbox.blockSignals(False)
+        self.global_position_horizontal_spinbox.blockSignals(False)
+        self.global_position_vertical_spinbox.blockSignals(False)
 
     def _get_global_styles_dict(self) -> Optional[Dict[str, Any]]:
         if not self._blocks_model:
@@ -1641,28 +1742,32 @@ class StylePanel(QWidget):
             f"   global_custom_position_widget visible: {self.global_custom_position_widget.isVisible()}"
         )
 
-        # Convert preset to percentage or use custom
+        # Convert preset to percentages or use custom
         if not is_custom:
-            percentage = self._position_preset_to_percentage(position)
-            print(f"   Preset '{position}' converted to {percentage}%")
-            self.global_position_percentage_spinbox.blockSignals(True)
-            self.global_position_percentage_spinbox.setValue(percentage)
-            self.global_position_percentage_spinbox.blockSignals(False)
-            # Save as percentage
-            styles["position"] = percentage
+            pos_dict = self._position_preset_to_percentage(position)
+            print(f"   Preset '{position}' converted to x={pos_dict['x']}%, y={pos_dict['y']}%")
+            self.global_position_horizontal_spinbox.blockSignals(True)
+            self.global_position_vertical_spinbox.blockSignals(True)
+            self.global_position_horizontal_spinbox.setValue(pos_dict["x"])
+            self.global_position_vertical_spinbox.setValue(pos_dict["y"])
+            self.global_position_horizontal_spinbox.blockSignals(False)
+            self.global_position_vertical_spinbox.blockSignals(False)
+            # Save as dict
+            styles["position"] = pos_dict
         else:
-            # Use current spinbox value
-            percentage = self.global_position_percentage_spinbox.value()
-            print(f"   Using custom percentage: {percentage}%")
-            styles["position"] = percentage
+            # Use current spinbox values
+            x = self.global_position_horizontal_spinbox.value()
+            y = self.global_position_vertical_spinbox.value()
+            print(f"   Using custom percentages: x={x}%, y={y}%")
+            styles["position"] = {"x": x, "y": y}
 
         self.style_changed.emit(-1)
         if self._current_block:
             self._load_block_styles()
             self._update_style_preview()
 
-    def _on_global_position_percentage_changed(self, percentage: int):
-        """Handle global custom position percentage change."""
+    def _on_global_position_percentage_changed(self, value: int):
+        """Handle global custom position percentage change (horizontal or vertical)."""
         if self.global_position_combo.currentText() != self.tr("Custom"):
             return
 
@@ -1670,7 +1775,10 @@ class StylePanel(QWidget):
         if styles is None:
             return
 
-        styles["position"] = percentage
+        # Save both percentages as dict
+        x = self.global_position_horizontal_spinbox.value()
+        y = self.global_position_vertical_spinbox.value()
+        styles["position"] = {"x": x, "y": y}
         self.style_changed.emit(-1)
         if self._current_block:
             self._load_block_styles()
@@ -1847,47 +1955,41 @@ class StylePanel(QWidget):
         self.group_font_size_spinbox.setValue(font_size)
         self.group_font_size_spinbox.blockSignals(False)
 
-        # Load position (can be percentage or preset name)
-        position_value = styles.get("position", 50)  # Default to 50% (center)
+        # Load position (can be dict with x/y, percentage, or preset name)
+        position_value = styles.get("position", {"x": 50, "y": 50})  # Default center
 
         print(
             f"📥 [_load_group_styles] Loading position: {position_value} (type: {type(position_value).__name__})"
         )
 
+        # Normalize to dict format
+        position = self._normalize_position_value(position_value)
+        x_percent = position["x"]
+        y_percent = position["y"]
+
         self.group_position_combo.blockSignals(True)
-        self.group_position_percentage_spinbox.blockSignals(True)
+        self.group_position_horizontal_spinbox.blockSignals(True)
+        self.group_position_vertical_spinbox.blockSignals(True)
 
-        if isinstance(position_value, (int, float)):
-            # It's a percentage value
-            percentage = int(position_value)
-            self.group_position_percentage_spinbox.setValue(percentage)
+        # Set spinbox values
+        self.group_position_horizontal_spinbox.setValue(x_percent)
+        self.group_position_vertical_spinbox.setValue(y_percent)
 
-            # Try to match to a preset, otherwise use "Custom"
-            preset = self._percentage_to_position_preset(percentage)
-            print(f"   Percentage {percentage}% maps to preset: '{preset}'")
-            index = self.group_position_combo.findText(preset)
-            if index >= 0:
-                self.group_position_combo.setCurrentIndex(index)
+        # Try to match to a preset, otherwise use "Custom"
+        preset = self._percentage_to_position_preset(x_percent, y_percent)
+        print(f"   Position ({x_percent}%, {y_percent}%) maps to preset: '{preset}'")
+        index = self.group_position_combo.findText(preset)
+        if index >= 0:
+            self.group_position_combo.setCurrentIndex(index)
 
-            # Show custom widget if it's "Custom"
-            is_custom = preset == self.tr("Custom")
-            self.group_custom_position_widget.setVisible(is_custom)
-            print(f"   Setting group_custom_position_widget visible: {is_custom}")
-        else:
-            # It's a preset name (legacy)
-            print(f"   Legacy preset name: '{position_value}'")
-            index = self.group_position_combo.findText(str(position_value))
-            if index >= 0:
-                self.group_position_combo.setCurrentIndex(index)
-            else:
-                # Unknown preset, default to Center
-                index = self.group_position_combo.findText(self.tr("Center"))
-                if index >= 0:
-                    self.group_position_combo.setCurrentIndex(index)
-            self.group_custom_position_widget.setVisible(False)
+        # Show custom widget if it's "Custom"
+        is_custom = preset == self.tr("Custom")
+        self.group_custom_position_widget.setVisible(is_custom)
+        print(f"   Setting group_custom_position_widget visible: {is_custom}")
 
         self.group_position_combo.blockSignals(False)
-        self.group_position_percentage_spinbox.blockSignals(False)
+        self.group_position_horizontal_spinbox.blockSignals(False)
+        self.group_position_vertical_spinbox.blockSignals(False)
 
     def _get_current_group_styles_dict(self) -> Optional[Dict[str, Any]]:
         if not self._blocks_model or not self._current_group:
@@ -1962,28 +2064,32 @@ class StylePanel(QWidget):
             f"   group_custom_position_widget visible: {self.group_custom_position_widget.isVisible()}"
         )
 
-        # Convert preset to percentage or use custom
+        # Convert preset to percentages or use custom
         if not is_custom:
-            percentage = self._position_preset_to_percentage(position)
-            print(f"   Preset '{position}' converted to {percentage}%")
-            self.group_position_percentage_spinbox.blockSignals(True)
-            self.group_position_percentage_spinbox.setValue(percentage)
-            self.group_position_percentage_spinbox.blockSignals(False)
-            # Save as percentage
-            styles["position"] = percentage
+            pos_dict = self._position_preset_to_percentage(position)
+            print(f"   Preset '{position}' converted to x={pos_dict['x']}%, y={pos_dict['y']}%")
+            self.group_position_horizontal_spinbox.blockSignals(True)
+            self.group_position_vertical_spinbox.blockSignals(True)
+            self.group_position_horizontal_spinbox.setValue(pos_dict["x"])
+            self.group_position_vertical_spinbox.setValue(pos_dict["y"])
+            self.group_position_horizontal_spinbox.blockSignals(False)
+            self.group_position_vertical_spinbox.blockSignals(False)
+            # Save as dict
+            styles["position"] = pos_dict
         else:
-            # Use current spinbox value
-            percentage = self.group_position_percentage_spinbox.value()
-            print(f"   Using custom percentage: {percentage}%")
-            styles["position"] = percentage
+            # Use current spinbox values
+            x = self.group_position_horizontal_spinbox.value()
+            y = self.group_position_vertical_spinbox.value()
+            print(f"   Using custom percentages: x={x}%, y={y}%")
+            styles["position"] = {"x": x, "y": y}
 
         self.style_changed.emit(-1)
         if self._current_block and self._current_block.group == self._current_group:
             self._load_block_styles()
             self._update_style_preview()
 
-    def _on_group_position_percentage_changed(self, percentage: int):
-        """Handle group custom position percentage change."""
+    def _on_group_position_percentage_changed(self, value: int):
+        """Handle group custom position percentage change (horizontal or vertical)."""
         if self.group_position_combo.currentText() != self.tr("Custom"):
             return
 
@@ -1991,7 +2097,10 @@ class StylePanel(QWidget):
         if styles is None:
             return
 
-        styles["position"] = percentage
+        # Save both percentages as dict
+        x = self.group_position_horizontal_spinbox.value()
+        y = self.group_position_vertical_spinbox.value()
+        styles["position"] = {"x": x, "y": y}
         self.style_changed.emit(-1)
         if self._current_block and self._current_block.group == self._current_group:
             self._load_block_styles()
