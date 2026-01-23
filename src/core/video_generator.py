@@ -707,6 +707,9 @@ class VideoGenerator:
         self, position_name: str, video_size: tuple[int, int]
     ) -> tuple | str:
         """Convert position name to MoviePy position format.
+        
+        Positions are calculated proportionally to video size for consistency
+        with preview rendering.
 
         Args:
             position_name: Position name from styles ("Centro", "Arriba", "Abajo")
@@ -715,20 +718,18 @@ class VideoGenerator:
         Returns:
             MoviePy position (tuple or string)
         """
-        # Try to get from position map
-        position = self.POSITION_MAP.get(position_name)
-
-        if position:
-            return position
-
-        # Handle "bottom" position for "Abajo"
-        if position_name == "Abajo":
-            # Position at bottom with some margin
-            margin = int(video_size[1] * 0.1)  # 10% from bottom
+        # Calculate margin as 10% of video height for consistency
+        margin = int(video_size[1] * 0.1)
+        
+        if position_name == "Arriba":
+            # Position at top with margin
+            return ("center", margin)
+        elif position_name == "Abajo":
+            # Position at bottom with margin
+            # MoviePy calculates from top-left, so subtract margin
             return ("center", video_size[1] - margin)
-
-        # Default to center
-        return "center"
+        else:  # Centro (default)
+            return "center"
 
     def _is_video_file(self, file_path: str) -> bool:
         """Check if file is a video file based on extension.

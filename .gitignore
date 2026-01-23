@@ -19,16 +19,21 @@ wheels/
 *.egg-info/
 .installed.cfg
 *.egg
+MANIFEST
+
+# PyInstaller
+*.spec.bak
+*.manifest
+*.spec~
 
 # Virtual Environment
 venv/
 env/
 ENV/
-env.bak/
-venv.bak/
+.venv
 
 # IDE
-# .vscode/  # Comentado para mantener configuración del proyecto
+.vscode/
 .idea/
 *.swp
 *.swo
@@ -36,37 +41,33 @@ venv.bak/
 .DS_Store
 
 # Project specific
-output/
+*.easykaraoke
+projects/
 temp/
-*.mp4
-*.avi
-*.mov
-*.mkv
-*.mp3
-*.wav
-*.flac
-
-# Models (pueden ser grandes)
-resources/models/*.zip
-resources/models/*.tar.gz
-
-# Logs
+tmp/
 *.log
-logs/
 
-# Environment variables
-.env
-.env.local
+# Compiled translations (generated during build)
+resources/translations/*.qm
 
-# Lock files (opcional - descomenta si no quieres versionar)
-# requirements-lock.txt
+# FFmpeg (if bundled)
+ffmpeg/ffmpeg.exe
+ffmpeg/ffprobe.exe
+ffmpeg/ffmpeg
+ffmpeg/ffprobe
+
+# Build artifacts
+build_tools/*.exe
+dist/
+*.deb
+*.rpm
+*.AppImage
 
 # Testing
 .pytest_cache/
 .coverage
 htmlcov/
 
-# OS
-Thumbs.db
-desktop.ini
-
+# Environment
+.env
+.env.local

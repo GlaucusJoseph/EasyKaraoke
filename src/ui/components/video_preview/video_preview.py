@@ -31,6 +31,10 @@ from PyQt6.QtWidgets import (
 class SubtitleGraphicsItem(QGraphicsTextItem):
     """Custom graphics item for rendering subtitles with background."""
 
+    # Video resolution reference (same as VideoGenerator.DEFAULT_VIDEO_SIZE)
+    VIDEO_REFERENCE_WIDTH = 1920
+    VIDEO_REFERENCE_HEIGHT = 1080
+
     def __init__(self, parent=None):
         """Initialize subtitle graphics item."""
         super().__init__(parent)
@@ -80,16 +84,43 @@ class SubtitleGraphicsItem(QGraphicsTextItem):
         """Get the desired position for the subtitle."""
         return self._position
 
-    def update_font_size(self, view_height: int):
+    def update_font_size(self, view_width: int, view_height: int, video_width: int = None, video_height: int = None):
         """
-        Update font size proportionally to view height.
+        Update font size proportionally to match video output.
+        
+        The font size is calculated to match exactly how it will appear in the 
+        generated video, regardless of preview window size. This ensures WYSIWYG
+        (What You See Is What You Get).
 
         Args:
+            view_width: Width of the view in pixels
             view_height: Height of the view in pixels
+            video_width: Video resolution width (defaults to reference resolution)
+            video_height: Video resolution height (defaults to reference resolution)
         """
-        # Use base font size from styles, scaled to the current preview size.
-        # 720px is treated as the reference preview height.
-        scale = max(0.25, float(view_height) / 720.0) if view_height > 0 else 1.0
+        if view_width <= 0 or view_height <= 0:
+            # Fallback to base size if dimensions are invalid
+            font = self.font()
+            font.setPointSize(self._base_font_size)
+            self.setFont(font)
+            return
+
+        # Use provided video resolution or fall back to reference resolution
+        ref_width = video_width if video_width and video_width > 0 else self.VIDEO_REFERENCE_WIDTH
+        ref_height = video_height if video_height and video_height > 0 else self.VIDEO_REFERENCE_HEIGHT
+
+        # Calculate scale factor based on video reference resolution
+        # This ensures the preview always shows text at the correct relative size
+        # The scale factor represents how much smaller/larger the preview is compared
+        # to the reference video resolution
+        scale_x = float(view_width) / ref_width
+        scale_y = float(view_height) / ref_height
+        
+        # Use the smaller scale to maintain aspect ratio and ensure text fits
+        scale = min(scale_x, scale_y)
+        
+        # Apply scale to base font size
+        # This makes the preview text size match what will appear in the final video
         font_size = int(max(8, min(200, round(self._base_font_size * scale))))
 
         font = self.font()
@@ -216,6 +247,9 @@ class VideoGraphicsView(QGraphicsView):
         self.video_item: Optional[QGraphicsVideoItem] = None
         self.subtitle_item: Optional[SubtitleGraphicsItem] = None
         self._subtitle_base_pos: Optional[QPointF] = None
+        
+        # Video resolution for scaling reference (default 1920x1080)
+        self._video_resolution = (1920, 1080)
 
     def set_video_item(self, video_item: QGraphicsVideoItem):
         """Set video item in scene."""
@@ -225,6 +259,16 @@ class VideoGraphicsView(QGraphicsView):
         self.video_item = video_item
         self.scene.addItem(video_item)
         video_item.setZValue(0)  # Video in background
+    
+    def set_video_resolution(self, width: int, height: int):
+        """Set the video resolution for subtitle scaling reference.
+        
+        Args:
+            width: Video width in pixels
+            height: Video height in pixels
+        """
+        if width > 0 and height > 0:
+            self._video_resolution = (width, height)
 
     def create_subtitle_item(self):
         """Create subtitle graphics item."""
@@ -245,8 +289,11 @@ class VideoGraphicsView(QGraphicsView):
             if block_styles:
                 self.subtitle_item.apply_block_styles(block_styles)
 
-            # Update font size based on current view height
-            self.subtitle_item.update_font_size(self.height())
+            # Update font size based on current view dimensions and video resolution
+            video_width, video_height = self._video_resolution
+            self.subtitle_item.update_font_size(
+                self.width(), self.height(), video_width, video_height
+            )
             self.subtitle_item.setPlainText(text)
             self._position_subtitle()
             self.subtitle_item.show()
@@ -274,7 +321,10 @@ class VideoGraphicsView(QGraphicsView):
         x = (scene_rect.width() - subtitle_rect.width()) / 2
 
         # Calculate Y position based on preference
-        margin = 30  # Margin from edges
+        # Margin scales proportionally with video resolution (10% of height)
+        # This matches VideoGenerator's margin calculation
+        margin = int(scene_rect.height() * 0.1)
+        
         if position == "Arriba":
             y = margin  # Near top
         elif position == "Abajo":
@@ -393,7 +443,10 @@ class VideoGraphicsView(QGraphicsView):
         # Update subtitle font size and position if visible
         if self.subtitle_item:
             if self.subtitle_item.isVisible():
-                self.subtitle_item.update_font_size(self.height())
+                video_width, video_height = self._video_resolution
+                self.subtitle_item.update_font_size(
+                    self.width(), self.height(), video_width, video_height
+                )
                 self._position_subtitle()
 
 
@@ -477,6 +530,9 @@ class VideoPreview(QWidget):
         self.current_file_path: Optional[str] = None
         self.is_video: bool = False
         self.duration: float = 0.0
+        
+        # Video resolution (width, height) - defaults to 1920x1080
+        self.video_resolution: tuple[int, int] = (1920, 1080)
 
         # Media player for video playback
         self.media_player: Optional[QMediaPlayer] = None
@@ -564,14 +620,19 @@ class VideoPreview(QWidget):
                     clip = VideoFileClip(file_path)
                     has_video = clip.video is not None
                     self.duration = clip.duration
+                    # Capture video resolution
+                    if has_video and clip.size:
+                        self.video_resolution = clip.size  # (width, height)
                     clip.close()
                     self.is_video = has_video
                     return
                 except Exception:
                     # If MoviePy fails, assume it's video based on extension
                     self.is_video = True
+                    # Keep default resolution (1920x1080)
             else:
                 self.is_video = True
+                # Keep default resolution (1920x1080)
         elif file_ext in audio_extensions:
             self.is_video = False
             # Get duration for audio files
@@ -589,14 +650,19 @@ class VideoPreview(QWidget):
                     clip = VideoFileClip(file_path)
                     has_video = clip.video is not None
                     self.duration = clip.duration
+                    # Capture video resolution
+                    if has_video and clip.size:
+                        self.video_resolution = clip.size  # (width, height)
                     clip.close()
                     self.is_video = has_video
                 except Exception:
                     self.is_video = False
                     self.duration = 0.0
+                    # Keep default resolution for audio (1920x1080)
             else:
                 self.is_video = False
                 self.duration = 0.0
+                # Keep default resolution for audio (1920x1080)
 
     def _setup_video_preview(self, file_path: str):
         """Set up video preview with QGraphicsVideoItem."""
@@ -610,6 +676,9 @@ class VideoPreview(QWidget):
         self.graphics_view.setSizePolicy(
             QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding
         )
+        
+        # Set video resolution for subtitle scaling
+        self.graphics_view.set_video_resolution(*self.video_resolution)
 
         # Create video item for graphics scene
         self.video_item = QGraphicsVideoItem()
@@ -658,6 +727,9 @@ class VideoPreview(QWidget):
         self.graphics_view.setSizePolicy(
             QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding
         )
+        
+        # Set video resolution for subtitle scaling (uses default 1920x1080 for audio)
+        self.graphics_view.set_video_resolution(*self.video_resolution)
 
         # Create waveform widget
         if PYQTGRAPH_AVAILABLE:

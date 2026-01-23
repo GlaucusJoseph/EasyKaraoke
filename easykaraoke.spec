@@ -1,0 +1,130 @@
+# -*- mode: python ; coding: utf-8 -*-
+"""
+PyInstaller spec file for EasyKaraoke application.
+
+This file configures how PyInstaller should build the executable for EasyKaraoke.
+It includes all necessary resources, data files, and dependencies.
+
+Usage:
+    pyinstaller easykaraoke.spec
+
+Author: EasyKaraoke Team
+License: MIT
+"""
+
+import sys
+from pathlib import Path
+
+block_cipher = None
+
+# Project root directory
+project_root = Path.cwd()
+
+# Collect data files (translations, styles, etc.)
+datas = [
+    (str(project_root / 'resources' / 'translations' / '*.qm'), 'resources/translations'),
+    (str(project_root / 'resources' / 'styles' / '*.qss'), 'resources/styles'),
+    (str(project_root / 'resources' / '__init__.py'), 'resources'),
+    (str(project_root / 'resources' / 'styles' / '__init__.py'), 'resources/styles'),
+    (str(project_root / 'resources' / 'translations' / '__init__.py'), 'resources/translations'),
+]
+
+# Add FFmpeg binaries if they exist in the project
+ffmpeg_dir = project_root / 'ffmpeg'
+if ffmpeg_dir.exists():
+    if sys.platform == 'win32':
+        ffmpeg_binaries = [
+            (str(ffmpeg_dir / 'ffmpeg.exe'), 'ffmpeg'),
+            (str(ffmpeg_dir / 'ffprobe.exe'), 'ffmpeg'),
+        ]
+    else:  # Linux/Mac
+        ffmpeg_binaries = [
+            (str(ffmpeg_dir / 'ffmpeg'), 'ffmpeg'),
+            (str(ffmpeg_dir / 'ffprobe'), 'ffmpeg'),
+        ]
+    # Only add existing files
+    for src, dest in ffmpeg_binaries:
+        if Path(src).exists():
+            datas.append((src, dest))
+
+# Hidden imports that PyInstaller might miss
+hiddenimports = [
+    'PyQt6',
+    'PyQt6.QtCore',
+    'PyQt6.QtGui',
+    'PyQt6.QtWidgets',
+    'PyQt6.QtMultimedia',
+    'PyQt6.QtMultimediaWidgets',
+    'moviepy',
+    'moviepy.video.io.VideoFileClip',
+    'moviepy.video.VideoClip',
+    'moviepy.audio.AudioClip',
+    'moviepy.video.compositing.CompositeVideoClip',
+    'moviepy.video.fx',
+    'librosa',
+    'soundfile',
+    'scipy',
+    'scipy.signal',
+    'numpy',
+    'pydub',
+    'vlc',
+    'PyQtGraph',
+]
+
+a = Analysis(
+    [str(project_root / 'src' / 'main.py')],
+    pathex=[str(project_root)],
+    binaries=[],
+    datas=datas,
+    hiddenimports=hiddenimports,
+    hookspath=[str(project_root / 'build_tools' / 'hooks')],
+    hooksconfig={},
+    runtime_hooks=[],
+    excludes=[
+        'matplotlib',  # Exclude matplotlib if not needed
+        'tkinter',     # Exclude tkinter (not used in PyQt6 apps)
+        'PIL',         # Exclude Pillow if not needed
+        'pandas',      # Exclude pandas if not used
+        'jupyter',     # Exclude jupyter
+        'IPython',     # Exclude IPython
+        'sphinx',      # Exclude sphinx
+    ],
+    win_no_prefer_redirects=False,
+    win_private_assemblies=False,
+    cipher=block_cipher,
+    noarchive=False,
+)
+
+pyz = PYZ(a.pure, a.zipped_data, cipher=block_cipher)
+
+# Create executable
+exe = EXE(
+    pyz,
+    a.scripts,
+    [],
+    exclude_binaries=True,
+    name='EasyKaraoke',
+    debug=False,
+    bootloader_ignore_signals=False,
+    strip=False,
+    upx=True,
+    console=False,  # No console window for GUI app
+    disable_windowed_traceback=False,
+    argv_emulation=False,
+    target_arch=None,
+    codesign_identity=None,
+    entitlements_file=None,
+    icon=str(project_root / 'resources' / 'icons' / 'app_icon.ico') if (project_root / 'resources' / 'icons' / 'app_icon.ico').exists() else None,
+)
+
+# Collect files into distribution directory
+coll = COLLECT(
+    exe,
+    a.binaries,
+    a.zipfiles,
+    a.datas,
+    strip=False,
+    upx=True,
+    upx_exclude=[],
+    name='EasyKaraoke',
+)
