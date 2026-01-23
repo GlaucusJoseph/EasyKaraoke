@@ -1,10 +1,14 @@
 """Control panel component for the EasyKaraoke application."""
 
+import logging
 from pathlib import Path
 from typing import Optional
 
-from PyQt6.QtCore import QEvent, Qt, QThread, pyqtSignal
-from PyQt6.QtWidgets import (
+# Configure logging
+logger = logging.getLogger(__name__)
+
+from PySide6.QtCore import QEvent, Qt, QThread, Signal
+from PySide6.QtWidgets import (
     QComboBox,
     QFileDialog,
     QHBoxLayout,
@@ -23,11 +27,11 @@ class FileLoaderThread(QThread):
     """Worker thread for loading and processing media files without blocking UI."""
 
     # Signals
-    file_processed = pyqtSignal(
+    file_processed = Signal(
         str, str, float, str
     )  # file_path, file_name, duration, size_str
-    loading_failed = pyqtSignal(str, str)  # file_path, error_message
-    progress_updated = pyqtSignal(str)  # status message
+    loading_failed = Signal(str, str)  # file_path, error_message
+    progress_updated = Signal(str)  # status message
 
     def __init__(self, file_path: str, parent=None):
         """Initialize file loader thread.
@@ -53,7 +57,7 @@ class FileLoaderThread(QThread):
             file_name = file_path_obj.name
 
             # Get file size
-            from PyQt6.QtCore import QCoreApplication
+            from PySide6.QtCore import QCoreApplication
 
             self.progress_updated.emit(
                 QCoreApplication.translate(
@@ -70,7 +74,7 @@ class FileLoaderThread(QThread):
                 return
 
             # Get duration using MoviePy
-            from PyQt6.QtCore import QCoreApplication
+            from PySide6.QtCore import QCoreApplication
 
             self.progress_updated.emit(
                 QCoreApplication.translate(
@@ -88,7 +92,7 @@ class FileLoaderThread(QThread):
             )
 
         except FileNotFoundError:
-            from PyQt6.QtCore import QCoreApplication
+            from PySide6.QtCore import QCoreApplication
 
             msg = (
                 QCoreApplication.translate(
@@ -99,7 +103,7 @@ class FileLoaderThread(QThread):
             )
             self.loading_failed.emit(self.file_path, msg)
         except PermissionError:
-            from PyQt6.QtCore import QCoreApplication
+            from PySide6.QtCore import QCoreApplication
 
             msg = (
                 QCoreApplication.translate(
@@ -110,7 +114,7 @@ class FileLoaderThread(QThread):
             )
             self.loading_failed.emit(self.file_path, msg)
         except Exception as e:
-            from PyQt6.QtCore import QCoreApplication
+            from PySide6.QtCore import QCoreApplication
 
             msg = QCoreApplication.translate(
                 "ControlPanel",
@@ -119,18 +123,18 @@ class FileLoaderThread(QThread):
             self.loading_failed.emit(self.file_path, msg)
 
     def _get_file_duration(self, file_path: str) -> Optional[float]:
-        """Get file duration in seconds using MoviePy."""
-        if not MOVIEPY_AVAILABLE or VideoFileClip is None:
-            return self._get_audio_duration_pydub(file_path)
-
+        """Get file duration in seconds using FFprobe."""
         try:
-            clip = VideoFileClip(file_path)
-            duration = clip.duration
-            clip.close()  # Release resources
-            return duration
-        except Exception:
-            # Try alternative method with pydub for audio files
-            return self._get_audio_duration_pydub(file_path)
+            from src.utils.media_utils import get_duration
+
+            duration = get_duration(file_path)
+            if duration > 0:
+                return duration
+        except Exception as e:
+            logger.warning(f"Error getting duration with FFprobe: {e}")
+
+        # Fallback to pydub for audio files if FFprobe fails
+        return self._get_audio_duration_pydub(file_path)
 
     def _get_audio_duration_pydub(self, file_path: str) -> Optional[float]:
         """Get audio file duration using pydub as fallback."""
@@ -155,20 +159,7 @@ class FileLoaderThread(QThread):
         return f"{size_bytes:.1f} TB"
 
 
-try:
-    # MoviePy 2.x uses different import path
-    from moviepy import VideoFileClip  # type: ignore
-
-    MOVIEPY_AVAILABLE = True
-except ImportError:
-    # Fallback for older versions
-    try:
-        from moviepy.editor import VideoFileClip  # type: ignore
-
-        MOVIEPY_AVAILABLE = True
-    except ImportError:
-        VideoFileClip = None
-        MOVIEPY_AVAILABLE = False
+# MoviePy imports removed - now using media_utils with FFprobe
 
 try:
     from pydub import AudioSegment  # type: ignore
@@ -183,16 +174,16 @@ class ControlPanel(QWidget):
     """Control panel for loading media files."""
 
     # Signal emitted when a file is loaded
-    file_loaded = pyqtSignal(str)  # Emits file path
+    file_loaded = Signal(str)  # Emits file path
 
     # Signal emitted when manual synchronization is requested
-    manual_sync_requested = pyqtSignal()
+    manual_sync_requested = Signal()
 
     # Signal emitted when export video is requested
-    export_video_requested = pyqtSignal()
+    export_video_requested = Signal()
 
     # Signal emitted when playback speed changes
-    playback_speed_changed = pyqtSignal(float)  # Emits speed multiplier
+    playback_speed_changed = Signal(float)  # Emits speed multiplier
 
     def __init__(self, parent=None, project_manager=None):
         """Initialize the control panel widget."""

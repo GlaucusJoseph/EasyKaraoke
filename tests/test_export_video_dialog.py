@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
 
-from PyQt6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication
 
 from src.models import LyricsModel
 from src.ui.dialogs.export_video_dialog import ExportVideoDialog, VideoExportWorker

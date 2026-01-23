@@ -1,8 +1,8 @@
 """Main window for the EasyKaraoke application."""
 
-from PyQt6.QtCore import QEvent, Qt
-from PyQt6.QtGui import QKeyEvent
-from PyQt6.QtWidgets import QApplication, QGridLayout, QMainWindow, QMessageBox, QWidget
+from PySide6.QtCore import QEvent, Qt
+from PySide6.QtGui import QKeyEvent
+from PySide6.QtWidgets import QApplication, QGridLayout, QMainWindow, QMessageBox, QWidget
 
 from src.core.project_manager import ProjectManager
 from src.models import LyricsModel

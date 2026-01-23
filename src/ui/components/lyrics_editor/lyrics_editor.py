@@ -2,8 +2,8 @@
 
 from typing import Optional
 
-from PyQt6.QtCore import pyqtSignal
-from PyQt6.QtWidgets import QLabel, QTextEdit, QVBoxLayout, QWidget
+from PySide6.QtCore import Signal
+from PySide6.QtWidgets import QLabel, QTextEdit, QVBoxLayout, QWidget
 
 from src.core.parser import parse_lyrics_to_model, parse_lyrics_with_preserved_timings
 from src.core.project_manager import ProjectManager
@@ -14,9 +14,9 @@ class LyricsEditor(QWidget):
     """Text editor for lyrics with auto-save functionality."""
 
     # Signal emitted when text changes (for updating TimelineWidget)
-    text_changed = pyqtSignal(str)  # Emits the new text content
+    text_changed = Signal(str)  # Emits the new text content
     # Signal emitted when blocks are parsed from text
-    blocks_parsed = pyqtSignal(LyricsModel)  # Emits the parsed blocks model
+    blocks_parsed = Signal(LyricsModel)  # Emits the parsed blocks model
 
     def __init__(self, parent=None, project_manager: Optional[ProjectManager] = None):
         """Initialize the lyrics editor widget."""

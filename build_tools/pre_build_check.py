@@ -54,8 +54,8 @@ def check_dependencies():
 
     # Core dependencies
     deps = {
-        "PyQt6": "pip install PyQt6",
-        "moviepy": "pip install moviepy",
+        "PySide6": "pip install PySide6>=6.6.0",
+        "OpenGL": "pip install PyOpenGL>=3.1.6",
         "librosa": "pip install librosa",
         "numpy": "pip install numpy",
         "scipy": "pip install scipy",

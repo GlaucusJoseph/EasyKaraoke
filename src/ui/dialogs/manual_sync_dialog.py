@@ -2,10 +2,10 @@
 
 from typing import Optional
 
-from PyQt6.QtCore import Qt, QThread, QTimer, QUrl, pyqtSignal
-from PyQt6.QtGui import QColor, QKeyEvent, QPainter, QPen
-from PyQt6.QtMultimedia import QAudioOutput, QMediaPlayer
-from PyQt6.QtWidgets import (
+from PySide6.QtCore import Qt, QThread, QTimer, QUrl, Signal
+from PySide6.QtGui import QColor, QKeyEvent, QPainter, QPen
+from PySide6.QtMultimedia import QAudioOutput, QMediaPlayer
+from PySide6.QtWidgets import (
     QDialog,
     QHBoxLayout,
     QLabel,
@@ -33,8 +33,8 @@ class WaveformLoaderThread(QThread):
     """Thread for loading waveform data without blocking the UI."""
 
     # Signals
-    waveform_loaded = pyqtSignal(list, float)  # waveform_data, duration
-    loading_failed = pyqtSignal(str)  # error_message
+    waveform_loaded = Signal(list, float)  # waveform_data, duration
+    loading_failed = Signal(str)  # error_message
 
     def __init__(self, file_path: str, parent=None):
         """Initialize the waveform loader thread."""
@@ -69,9 +69,9 @@ class WaveformLoaderThread(QThread):
 class WaveformWidget(QWidget):
     """Widget for displaying audio waveform with markers."""
 
-    seek_requested = pyqtSignal(float)  # Emits position in seconds
-    drag_started = pyqtSignal()  # Emits when dragging starts
-    drag_ended = pyqtSignal()  # Emits when dragging ends
+    seek_requested = Signal(float)  # Emits position in seconds
+    drag_started = Signal()  # Emits when dragging starts
+    drag_ended = Signal()  # Emits when dragging ends
 
     def __init__(self, parent=None):
         """Initialize the waveform widget."""
@@ -352,7 +352,7 @@ class ManualSyncDialog(QDialog):
     """Dialog for manual synchronization of lyrics with audio."""
 
     # Signal emitted when synchronization is complete
-    sync_completed = pyqtSignal(LyricsModel)
+    sync_completed = Signal(LyricsModel)
 
     def __init__(
         self,

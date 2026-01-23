@@ -2,8 +2,8 @@
 
 from pathlib import Path
 
-from PyQt6.QtCore import QEvent, pyqtSignal
-from PyQt6.QtWidgets import QApplication, QFileDialog, QMenuBar, QMessageBox, QMenu
+from PySide6.QtCore import QEvent, Signal
+from PySide6.QtWidgets import QApplication, QFileDialog, QMenuBar, QMessageBox, QMenu
 
 from src.core.project_manager import ProjectManager
 from src.ui.components.menu_bar.preferences_dialog import PreferencesDialog
@@ -13,8 +13,8 @@ from src.utils.translator import TranslationManager
 class MenuBar(QMenuBar):
     """Menu bar with placeholder menus."""
 
-    project_state_changed = pyqtSignal()
-    export_video_requested = pyqtSignal()  # Signal for export video action
+    project_state_changed = Signal()
+    export_video_requested = Signal()  # Signal for export video action
 
     def __init__(
         self,

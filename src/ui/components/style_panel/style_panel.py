@@ -2,9 +2,9 @@
 
 from typing import Any, Dict, Optional
 
-from PyQt6.QtCore import QEvent, Qt, pyqtSignal
-from PyQt6.QtGui import QColor, QFont
-from PyQt6.QtWidgets import (
+from PySide6.QtCore import QEvent, Qt, Signal
+from PySide6.QtGui import QColor, QFont
+from PySide6.QtWidgets import (
     QCheckBox,
     QColorDialog,
     QComboBox,
@@ -30,7 +30,7 @@ class StylePanel(QWidget):
     """Widget for editing styles of selected lyric blocks."""
 
     # Signal emitted when a block's style is changed
-    style_changed = pyqtSignal(int)  # Emits block_id
+    style_changed = Signal(int)  # Emits block_id
 
     def __init__(self, parent=None):
         """Initialize the style panel widget."""
@@ -1247,7 +1247,7 @@ class StylePanel(QWidget):
         font_size = self._current_block.styles.get("font_size", 48)
         current_font = QFont(font_family, font_size)
 
-        # Open font dialog (PyQt6 returns (font, ok))
+        # Open font dialog (PySide6 returns (font, ok))
         font, ok = QFontDialog.getFont(current_font, self, self.tr("Select Font"))
 
         if ok:
@@ -2029,7 +2029,7 @@ class StylePanel(QWidget):
             return
         font_family = styles.get("font_family", "Arial")
         font_size = styles.get("font_size", 48)
-        # Open font dialog (PyQt6 returns (font, ok))
+        # Open font dialog (PySide6 returns (font, ok))
         font, ok = QFontDialog.getFont(
             QFont(font_family, font_size), self, self.tr("Select Group Font")
         )

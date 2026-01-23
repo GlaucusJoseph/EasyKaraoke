@@ -6,7 +6,7 @@ import sys
 import time
 from pathlib import Path
 
-from PyQt6.QtWidgets import QApplication, QMessageBox
+from PySide6.QtWidgets import QApplication, QMessageBox
 
 from resources.styles import get_main_stylesheet
 from src.core.project_manager import ProjectManager
@@ -16,7 +16,7 @@ from src.utils.translator import TranslationManager
 
 
 def main():
-    """Initialize and run the PyQt6 application."""
+    """Initialize and run the PySide6 application."""
     # Check if hot reload is enabled
     if "--reload" in sys.argv:
         _run_with_hot_reload()

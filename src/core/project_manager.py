@@ -6,7 +6,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, Optional
 
-from PyQt6.QtCore import QObject, QTimer, pyqtSignal
+from PySide6.QtCore import QObject, QTimer, Signal
 
 from src.utils.config import (
     get_auto_save_enabled,
@@ -26,7 +26,7 @@ class ProjectManager(QObject):
     MIN_SUPPORTED_VERSION = "1.0"
 
     # Signals
-    auto_save_status_changed = pyqtSignal(
+    auto_save_status_changed = Signal(
         str
     )  # Emits status: "Guardado", "Guardando...", "Cambios sin guardar"
 

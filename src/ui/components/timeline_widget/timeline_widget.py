@@ -3,9 +3,9 @@
 from pathlib import Path
 from typing import Optional
 
-from PyQt6.QtCore import Qt, QThread, pyqtSignal
-from PyQt6.QtGui import QBrush, QColor, QFont, QPainter, QPen
-from PyQt6.QtWidgets import QScrollBar, QVBoxLayout, QWidget
+from PySide6.QtCore import Qt, QThread, Signal
+from PySide6.QtGui import QBrush, QColor, QFont, QPainter, QPen
+from PySide6.QtWidgets import QScrollBar, QVBoxLayout, QWidget
 
 from src.core.project_manager import ProjectManager
 from src.models import LyricBlock, LyricsModel
@@ -25,8 +25,8 @@ class TimelineWaveformLoaderThread(QThread):
     """Thread for loading waveform data without blocking the UI."""
 
     # Signals
-    waveform_loaded = pyqtSignal(list)  # waveform_data
-    loading_failed = pyqtSignal(str)  # error_message
+    waveform_loaded = Signal(list)  # waveform_data
+    loading_failed = Signal(str)  # error_message
 
     def __init__(self, file_path: str, parent=None):
         """Initialize the waveform loader thread."""
@@ -55,13 +55,13 @@ class TimelineWidget(QWidget):
     """Widget for displaying timeline with lyric blocks."""
 
     # Signal emitted when user clicks on timeline to seek
-    seek_requested = pyqtSignal(float)  # Emits position in seconds
+    seek_requested = Signal(float)  # Emits position in seconds
     # Signal emitted when a block's timing is updated
-    block_timing_changed = pyqtSignal(
+    block_timing_changed = Signal(
         int, float, float
     )  # Emits block_id, start_time, end_time
     # Signal emitted when a block is selected
-    block_selected = pyqtSignal(object)  # Emits LyricBlock or None
+    block_selected = Signal(object)  # Emits LyricBlock or None
 
     def __init__(self, parent=None, project_manager: Optional[ProjectManager] = None):
         """Initialize the timeline widget."""

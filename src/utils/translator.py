@@ -3,8 +3,8 @@
 from pathlib import Path
 from typing import Optional
 
-from PyQt6.QtCore import QLocale, QTranslator
-from PyQt6.QtWidgets import QApplication
+from PySide6.QtCore import QLocale, QTranslator
+from PySide6.QtWidgets import QApplication
 
 from src.utils.config import load_config, save_config
 
@@ -95,7 +95,7 @@ class TranslationManager:
 
         # Emit LanguageChange event to all widgets to reload texts
         # This must be done AFTER installing the translator
-        from PyQt6.QtCore import QEvent
+        from PySide6.QtCore import QEvent
         # Process events first to ensure translator is installed
         self.app.processEvents()
         # Now send LanguageChange events to all widgets

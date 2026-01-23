@@ -4,8 +4,8 @@ import logging
 from pathlib import Path
 from typing import Optional
 
-from PyQt6.QtCore import QThread, pyqtSignal
-from PyQt6.QtWidgets import (
+from PySide6.QtCore import QThread, Signal
+from PySide6.QtWidgets import (
     QComboBox,
     QDialog,
     QDialogButtonBox,
@@ -31,8 +31,8 @@ class VideoExportWorker(QThread):
     """Worker thread for video export to avoid blocking UI."""
 
     # Signals
-    progress_updated = pyqtSignal(float, str)  # progress (0.0-1.0), status message
-    export_finished = pyqtSignal(bool, str)  # success, message
+    progress_updated = Signal(float, str)  # progress (0.0-1.0), status message
+    export_finished = Signal(bool, str)  # success, message
 
     def __init__(
         self,

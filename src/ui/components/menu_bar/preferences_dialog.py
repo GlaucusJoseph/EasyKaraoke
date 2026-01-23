@@ -1,7 +1,7 @@
 """Preferences dialog for EasyKaraoke application."""
 
-from PyQt6.QtCore import QEvent, Qt
-from PyQt6.QtWidgets import (
+from PySide6.QtCore import QEvent, Qt
+from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
     QDialog,

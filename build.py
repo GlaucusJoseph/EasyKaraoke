@@ -71,7 +71,7 @@ def check_dependencies():
     """Check if all required dependencies are installed."""
     print_header("Checking Dependencies")
 
-    dependencies = ["PyQt6", "moviepy", "librosa", "numpy", "scipy", "vlc"]
+    dependencies = ["PySide6", "librosa", "numpy", "scipy", "vlc"]
     missing = []
 
     for dep in dependencies:
@@ -156,7 +156,7 @@ def compile_translations():
         return
 
     # Check if lrelease is available
-    lrelease_commands = ["lrelease-qt6", "lrelease", "pyside6-lrelease"]
+    lrelease_commands = ["pyside6-lrelease", "lrelease-qt6", "lrelease"]
     lrelease = None
 
     for cmd in lrelease_commands:

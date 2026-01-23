@@ -49,18 +49,17 @@ if ffmpeg_dir.exists():
 
 # Hidden imports that PyInstaller might miss
 hiddenimports = [
-    'PyQt6',
-    'PyQt6.QtCore',
-    'PyQt6.QtGui',
-    'PyQt6.QtWidgets',
-    'PyQt6.QtMultimedia',
-    'PyQt6.QtMultimediaWidgets',
-    'moviepy',
-    'moviepy.video.io.VideoFileClip',
-    'moviepy.video.VideoClip',
-    'moviepy.audio.AudioClip',
-    'moviepy.video.compositing.CompositeVideoClip',
-    'moviepy.video.fx',
+    'PySide6',
+    'PySide6.QtCore',
+    'PySide6.QtGui',
+    'PySide6.QtWidgets',
+    'PySide6.QtMultimedia',
+    'PySide6.QtMultimediaWidgets',
+    'PySide6.QtOpenGL',
+    'PySide6.QtOpenGLWidgets',
+    'OpenGL',
+    'OpenGL.GL',
+    'OpenGL.GL.shaders',
     'librosa',
     'soundfile',
     'scipy',
@@ -82,12 +81,14 @@ a = Analysis(
     runtime_hooks=[],
     excludes=[
         'matplotlib',  # Exclude matplotlib if not needed
-        'tkinter',     # Exclude tkinter (not used in PyQt6 apps)
+        'tkinter',     # Exclude tkinter (not used in PySide6 apps)
         'PIL',         # Exclude Pillow if not needed
         'pandas',      # Exclude pandas if not used
         'jupyter',     # Exclude jupyter
         'IPython',     # Exclude IPython
         'sphinx',      # Exclude sphinx
+        'PyQt6',       # Exclude PyQt6 (migrated to PySide6)
+        'moviepy',     # Exclude moviepy (migrated to OpenGL/FFmpeg)
     ],
     win_no_prefer_redirects=False,
     win_private_assemblies=False,
