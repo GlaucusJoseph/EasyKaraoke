@@ -2,11 +2,12 @@
 
 from pathlib import Path
 
-from PyQt6.QtCore import pyqtSignal
-from PyQt6.QtWidgets import QApplication, QFileDialog, QMenuBar, QMessageBox
+from PyQt6.QtCore import QEvent, pyqtSignal
+from PyQt6.QtWidgets import QApplication, QFileDialog, QMenuBar, QMessageBox, QMenu
 
 from src.core.project_manager import ProjectManager
 from src.ui.components.menu_bar.preferences_dialog import PreferencesDialog
+from src.utils.translator import TranslationManager
 
 
 class MenuBar(QMenuBar):
@@ -15,84 +16,100 @@ class MenuBar(QMenuBar):
     project_state_changed = pyqtSignal()
     export_video_requested = pyqtSignal()  # Signal for export video action
 
-    def __init__(self, parent=None, project_manager: ProjectManager = None):
+    def __init__(
+        self,
+        parent=None,
+        project_manager: ProjectManager = None,
+        translation_manager: TranslationManager = None,
+    ):
         """Initialize the menu bar."""
         super().__init__(parent)
         self.project_manager = project_manager or ProjectManager()
+        self.translation_manager = translation_manager
         self._setup_menus()
         self._update_menu_state()
 
     def _setup_menus(self):
         """Set up placeholder menus."""
         # File menu
-        file_menu = self.addMenu("File")
+        file_menu = self.addMenu(self.tr("File"))
 
-        new_action = file_menu.addAction("New Project")
+        new_action = file_menu.addAction(self.tr("New Project"))
         new_action.setShortcut("Ctrl+N")
-        new_action.setToolTip("Crear un nuevo proyecto de karaoke (Ctrl+N)")
+        new_action.setToolTip(self.tr("Crear un nuevo proyecto de karaoke (Ctrl+N)"))
         new_action.triggered.connect(self._new_project)
 
-        open_action = file_menu.addAction("Open Project")
+        open_action = file_menu.addAction(self.tr("Open Project"))
         open_action.setShortcut("Ctrl+O")
-        open_action.setToolTip("Abrir un proyecto existente (Ctrl+O)")
+        open_action.setToolTip(self.tr("Abrir un proyecto existente (Ctrl+O)"))
         open_action.triggered.connect(self._open_project)
 
         file_menu.addSeparator()
 
-        save_action = file_menu.addAction("Save Project")
+        save_action = file_menu.addAction(self.tr("Save Project"))
         save_action.setShortcut("Ctrl+S")
-        save_action.setToolTip("Guardar el proyecto actual (Ctrl+S)")
+        save_action.setToolTip(self.tr("Guardar el proyecto actual (Ctrl+S)"))
         save_action.triggered.connect(self._save_project)
 
-        save_as_action = file_menu.addAction("Save Project As...")
+        save_as_action = file_menu.addAction(self.tr("Save Project As..."))
         save_as_action.setShortcut("Ctrl+Shift+S")
         save_as_action.setToolTip(
-            "Guardar el proyecto en una nueva ubicación (Ctrl+Shift+S)"
+            self.tr("Guardar el proyecto en una nueva ubicación (Ctrl+Shift+S)")
         )
         save_as_action.triggered.connect(self._save_project_as)
 
         file_menu.addSeparator()
 
-        export_video_action = file_menu.addAction("Export Video...")
+        export_video_action = file_menu.addAction(self.tr("Export Video..."))
         export_video_action.setShortcut("Ctrl+E")
-        export_video_action.setToolTip("Exportar el video karaoke final (Ctrl+E)")
+        export_video_action.setToolTip(
+            self.tr("Exportar el video karaoke final (Ctrl+E)")
+        )
         export_video_action.triggered.connect(self._export_video)
 
         file_menu.addSeparator()
-        exit_action = file_menu.addAction("Exit")
+        exit_action = file_menu.addAction(self.tr("Exit"))
         exit_action.setShortcut("Ctrl+Q")
-        exit_action.setToolTip("Salir de la aplicación (Ctrl+Q)")
+        exit_action.setToolTip(self.tr("Salir de la aplicación (Ctrl+Q)"))
         exit_action.triggered.connect(self._exit_application)
 
         # Edit menu
-        edit_menu = self.addMenu("Edit")
-        self.undo_action = edit_menu.addAction("Undo")
+        edit_menu = self.addMenu(self.tr("Edit"))
+        self.undo_action = edit_menu.addAction(self.tr("Undo"))
         self.undo_action.setShortcut("Ctrl+Z")
-        self.undo_action.setToolTip("Deshacer la última acción (Ctrl+Z)")
+        self.undo_action.setToolTip(self.tr("Deshacer la última acción (Ctrl+Z)"))
 
-        self.redo_action = edit_menu.addAction("Redo")
+        self.redo_action = edit_menu.addAction(self.tr("Redo"))
         self.redo_action.setShortcut("Ctrl+Y")
-        self.redo_action.setToolTip("Rehacer la última acción deshecha (Ctrl+Y)")
+        self.redo_action.setToolTip(
+            self.tr("Rehacer la última acción deshecha (Ctrl+Y)")
+        )
 
         edit_menu.addSeparator()
 
-        preferences_action = edit_menu.addAction("Preferences...")
-        preferences_action.setToolTip("Configurar las preferencias de la aplicación")
+        preferences_action = edit_menu.addAction(self.tr("Preferences..."))
+        preferences_action.setToolTip(
+            self.tr("Configurar las preferencias de la aplicación")
+        )
         preferences_action.triggered.connect(self._show_preferences)
 
         # View menu
-        view_menu = self.addMenu("View")
-        self.zoom_in_action = view_menu.addAction("Zoom In")
+        view_menu = self.addMenu(self.tr("View"))
+        self.zoom_in_action = view_menu.addAction(self.tr("Zoom In"))
         self.zoom_in_action.setShortcut("Ctrl++")
-        self.zoom_in_action.setToolTip("Acercar la vista del timeline (Ctrl++)")
+        self.zoom_in_action.setToolTip(
+            self.tr("Acercar la vista del timeline (Ctrl++)")
+        )
 
-        self.zoom_out_action = view_menu.addAction("Zoom Out")
+        self.zoom_out_action = view_menu.addAction(self.tr("Zoom Out"))
         self.zoom_out_action.setShortcut("Ctrl+-")
-        self.zoom_out_action.setToolTip("Alejar la vista del timeline (Ctrl+-)")
+        self.zoom_out_action.setToolTip(
+            self.tr("Alejar la vista del timeline (Ctrl+-)")
+        )
 
         # Help menu
-        help_menu = self.addMenu("Help")
-        help_menu.addAction("About")
+        help_menu = self.addMenu(self.tr("Help"))
+        help_menu.addAction(self.tr("About"))
 
         # Store actions that need to be enabled/disabled
         self.save_action = save_action
@@ -261,7 +278,11 @@ class MenuBar(QMenuBar):
 
     def _show_preferences(self):
         """Show preferences dialog."""
-        dialog = PreferencesDialog(self, project_manager=self.project_manager)
+        dialog = PreferencesDialog(
+            self,
+            project_manager=self.project_manager,
+            translation_manager=self.translation_manager,
+        )
         dialog.exec()
 
     def _export_video(self):
@@ -305,3 +326,53 @@ class MenuBar(QMenuBar):
                     return
 
         QApplication.instance().quit()
+
+    def changeEvent(self, event: QEvent):
+        """Handle language change events."""
+        if event.type() == QEvent.Type.LanguageChange:
+            self._retranslate_ui()
+        super().changeEvent(event)
+
+    def _retranslate_ui(self):
+        """Retranslate UI elements when language changes."""
+        # Retranslate menus
+        for menu in self.findChildren(QMenu):
+            menu_title = menu.title()
+            if menu_title in ["File", "Archivo"]:
+                menu.setTitle(self.tr("File"))
+            elif menu_title in ["Edit", "Editar"]:
+                menu.setTitle(self.tr("Edit"))
+            elif menu_title in ["View", "Ver"]:
+                menu.setTitle(self.tr("View"))
+            elif menu_title in ["Help", "Ayuda"]:
+                menu.setTitle(self.tr("Help"))
+            
+            # Retranslate menu actions
+            for action in menu.actions():
+                if action.isSeparator():
+                    continue
+                text = action.text().replace("&", "")  # Remove accelerator
+                if "New Project" in text or "Nuevo Proyecto" in text:
+                    action.setText(self.tr("New Project"))
+                elif "Open Project" in text or "Abrir Proyecto" in text:
+                    action.setText(self.tr("Open Project"))
+                elif "Save Project As" in text or "Guardar Proyecto Como" in text:
+                    action.setText(self.tr("Save Project As..."))
+                elif text in ["Save Project", "Guardar Proyecto"]:
+                    action.setText(self.tr("Save Project"))
+                elif "Export Video" in text or "Exportar Video" in text:
+                    action.setText(self.tr("Export Video..."))
+                elif text in ["Exit", "Salir"]:
+                    action.setText(self.tr("Exit"))
+                elif text in ["Undo", "Deshacer"]:
+                    action.setText(self.tr("Undo"))
+                elif text in ["Redo", "Rehacer"]:
+                    action.setText(self.tr("Redo"))
+                elif "Preferences" in text or "Preferencias" in text:
+                    action.setText(self.tr("Preferences..."))
+                elif "Zoom In" in text or "Acercar" in text:
+                    action.setText(self.tr("Zoom In"))
+                elif "Zoom Out" in text or "Alejar" in text:
+                    action.setText(self.tr("Zoom Out"))
+                elif text in ["About", "Acerca de"]:
+                    action.setText(self.tr("About"))

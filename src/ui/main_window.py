@@ -2,7 +2,7 @@
 
 from PyQt6.QtCore import QEvent, Qt
 from PyQt6.QtGui import QKeyEvent
-from PyQt6.QtWidgets import QGridLayout, QMainWindow, QMessageBox, QWidget
+from PyQt6.QtWidgets import QApplication, QGridLayout, QMainWindow, QMessageBox, QWidget
 
 from src.core.project_manager import ProjectManager
 from src.models import LyricsModel
@@ -16,15 +16,17 @@ from src.ui.components import (
 )
 from src.ui.dialogs import ManualSyncDialog
 from src.ui.dialogs.export_video_dialog import ExportVideoDialog
+from src.utils.translator import TranslationManager
 
 
 class MainWindow(QMainWindow):
     """Main application window."""
 
-    def __init__(self):
+    def __init__(self, translation_manager: TranslationManager = None):
         """Initialize the main window."""
         super().__init__()
         self.project_manager = ProjectManager()
+        self.translation_manager = translation_manager
         self._setup_ui()
         self._connect_signals()
         self._update_project_state()
@@ -67,11 +69,15 @@ class MainWindow(QMainWindow):
 
     def _setup_ui(self):
         """Set up the user interface."""
-        self.setWindowTitle("EasyKaraoke")
+        self.setWindowTitle(self.tr("EasyKaraoke"))
         self.setMinimumSize(1200, 800)
 
         # Add menu bar
-        self.menu_bar = MenuBar(self, project_manager=self.project_manager)
+        self.menu_bar = MenuBar(
+            self,
+            project_manager=self.project_manager,
+            translation_manager=self.translation_manager,
+        )
         self.menu_bar.project_state_changed.connect(self._update_project_state)
         self.setMenuBar(self.menu_bar)
 
@@ -120,18 +126,18 @@ class MainWindow(QMainWindow):
         if has_project:
             project_name = self.project_manager.get_project_name()
             if project_name:
-                self.setWindowTitle(f"EasyKaraoke - {project_name}")
+                self.setWindowTitle(f"{self.tr('EasyKaraoke')} - {project_name}")
             else:
-                self.setWindowTitle("EasyKaraoke")
+                self.setWindowTitle(self.tr("EasyKaraoke"))
         else:
-            self.setWindowTitle("EasyKaraoke")
+            self.setWindowTitle(self.tr("EasyKaraoke"))
 
         # Update save status
         if has_project:
             if self.project_manager.has_unsaved_changes():
-                self._update_save_status("Cambios sin guardar")
+                self._update_save_status(self.tr("Cambios sin guardar"))
             else:
-                self._update_save_status("Guardado")
+                self._update_save_status(self.tr("Guardado"))
         else:
             self._update_save_status("")
 
@@ -151,14 +157,16 @@ class MainWindow(QMainWindow):
         project_name = self.project_manager.get_project_name()
         if project_name:
             if status:
-                self.setWindowTitle(f"EasyKaraoke - {project_name} [{status}]")
+                self.setWindowTitle(
+                    f"{self.tr('EasyKaraoke')} - {project_name} [{status}]"
+                )
             else:
-                self.setWindowTitle(f"EasyKaraoke - {project_name}")
+                self.setWindowTitle(f"{self.tr('EasyKaraoke')} - {project_name}")
         else:
             if status:
-                self.setWindowTitle(f"EasyKaraoke [{status}]")
+                self.setWindowTitle(f"{self.tr('EasyKaraoke')} [{status}]")
             else:
-                self.setWindowTitle("EasyKaraoke")
+                self.setWindowTitle(self.tr("EasyKaraoke"))
 
     def _on_manual_sync_requested(self):
         """Handle manual synchronization request from control panel."""
@@ -177,9 +185,11 @@ class MainWindow(QMainWindow):
         if not blocks_data:
             QMessageBox.warning(
                 self,
-                "Error",
-                "No hay bloques de letra para sincronizar.\n"
-                "Primero escribe la letra en el editor.",
+                self.tr("Error"),
+                self.tr(
+                    "No hay bloques de letra para sincronizar.\n"
+                    "Primero escribe la letra en el editor."
+                ),
             )
             return
 
@@ -188,8 +198,8 @@ class MainWindow(QMainWindow):
         if not audio_file:
             QMessageBox.warning(
                 self,
-                "Error",
-                "No hay archivo de audio cargado.",
+                self.tr("Error"),
+                self.tr("No hay archivo de audio cargado."),
             )
             return
 
@@ -227,9 +237,12 @@ class MainWindow(QMainWindow):
 
         QMessageBox.information(
             self,
-            "Sincronización Guardada",
-            f"Se han sincronizado {synced_count} de {total_count} bloques.\n"
-            "Los timings se han guardado en el proyecto.",
+            self.tr("Sincronización Guardada"),
+            self.tr(
+                "Se han sincronizado %1 de %2 bloques.\n"
+                "Los timings se han guardado en el proyecto."
+            )
+            % (synced_count, total_count),
         )
 
     def _on_style_changed(self, block_id: int):
@@ -261,8 +274,8 @@ class MainWindow(QMainWindow):
         if not project_data:
             QMessageBox.warning(
                 self,
-                "Error",
-                "No hay datos de proyecto disponibles.",
+                self.tr("Error"),
+                self.tr("No hay datos de proyecto disponibles."),
             )
             return
 
@@ -271,9 +284,11 @@ class MainWindow(QMainWindow):
         if not media_file:
             QMessageBox.warning(
                 self,
-                "No hay archivo de media",
-                "No hay archivo de audio o video cargado.\n\n"
-                "Por favor carga un archivo de media antes de exportar.",
+                self.tr("No hay archivo de media"),
+                self.tr(
+                    "No hay archivo de audio o video cargado.\n\n"
+                    "Por favor carga un archivo de media antes de exportar."
+                ),
             )
             return
 
@@ -321,8 +336,8 @@ class MainWindow(QMainWindow):
                 if not success:
                     QMessageBox.warning(
                         self,
-                        "Error al Guardar",
-                        f"No se pudo guardar el proyecto.\n\n{error_message or 'Error desconocido'}",
+                        self.tr("Error al Guardar"),
+                        f"{self.tr('No se pudo guardar el proyecto.')}\n\n{error_message or self.tr('Unknown error')}",
                     )
             event.accept()
             return
@@ -522,8 +537,10 @@ class MainWindow(QMainWindow):
         if self.project_manager.has_unsaved_changes():
             reply = QMessageBox.question(
                 self,
-                "Unsaved Changes",
-                "You have unsaved changes. Do you want to save before exiting?",
+                self.tr("Unsaved Changes"),
+                self.tr(
+                    "You have unsaved changes. Do you want to save before exiting?"
+                ),
                 QMessageBox.StandardButton.Save
                 | QMessageBox.StandardButton.Discard
                 | QMessageBox.StandardButton.Cancel,
@@ -540,11 +557,70 @@ class MainWindow(QMainWindow):
                 if not success:
                     QMessageBox.warning(
                         self,
-                        "Error",
-                        f"Failed to save project. Cannot exit.\n\n{error_message or 'Unknown error'}",
+                        self.tr("Error"),
+                        f"{self.tr('Failed to save project. Cannot exit.')}\n\n{error_message or self.tr('Unknown error')}",
                     )
                     event.ignore()
                     return
 
         # Allow closing
         event.accept()
+
+    def changeEvent(self, event: QEvent):
+        """Handle language change events."""
+        if event.type() == QEvent.Type.LanguageChange:
+            self._retranslate_ui()
+        super().changeEvent(event)
+
+    def _retranslate_ui(self):
+        """Retranslate UI elements when language changes."""
+        # Update window title
+        if self.project_manager.is_project_open:
+            project_name = self.project_manager.get_project_name()
+            if project_name:
+                self.setWindowTitle(f"{self.tr('EasyKaraoke')} - {project_name}")
+            else:
+                self.setWindowTitle(self.tr("EasyKaraoke"))
+        else:
+            self.setWindowTitle(self.tr("EasyKaraoke"))
+        # Update save status
+        if self.project_manager.is_project_open:
+            if self.project_manager.has_unsaved_changes():
+                self._update_save_status(self.tr("Cambios sin guardar"))
+            else:
+                self._update_save_status(self.tr("Guardado"))
+        # Retranslate menu bar
+        if hasattr(self, "menu_bar") and hasattr(self.menu_bar, "_retranslate_ui"):
+            self.menu_bar._retranslate_ui()
+        # Retranslate all child widgets recursively
+        self._retranslate_child_widgets(self)
+
+    def _retranslate_child_widgets(self, parent):
+        """Recursively retranslate all child widgets."""
+        # Update ControlPanel
+        if hasattr(self, "control_panel") and hasattr(self.control_panel, "_retranslate_ui"):
+            try:
+                self.control_panel._retranslate_ui()
+            except Exception:
+                pass  # Ignore errors in retranslation
+        # Update MenuBar
+        if hasattr(self, "menu_bar") and hasattr(self.menu_bar, "_retranslate_ui"):
+            try:
+                self.menu_bar._retranslate_ui()
+            except Exception:
+                pass  # Ignore errors in retranslation
+        # Update all other child widgets
+        app = QApplication.instance()
+        if app:
+            for widget in parent.findChildren(QWidget):
+                if widget == self:  # Skip self
+                    continue
+                if hasattr(widget, "changeEvent"):
+                    change_event = QEvent(QEvent.Type.LanguageChange)
+                    QApplication.sendEvent(widget, change_event)
+                # Also call _retranslate_ui if it exists
+                if hasattr(widget, "_retranslate_ui"):
+                    try:
+                        widget._retranslate_ui()
+                    except Exception:
+                        pass  # Ignore errors in retranslation

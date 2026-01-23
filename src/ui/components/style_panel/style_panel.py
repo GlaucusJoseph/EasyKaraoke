@@ -2,7 +2,7 @@
 
 from typing import Any, Dict, Optional
 
-from PyQt6.QtCore import Qt, pyqtSignal
+from PyQt6.QtCore import QEvent, Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QFont
 from PyQt6.QtWidgets import (
     QCheckBox,
@@ -41,6 +41,142 @@ class StylePanel(QWidget):
         self._current_group: Optional[str] = None
         self._setup_ui()
 
+    def changeEvent(self, event):
+        """Handle change events, particularly language changes."""
+        if event.type() == QEvent.Type.LanguageChange:
+            self._retranslate_ui()
+        super().changeEvent(event)
+
+    def _retranslate_ui(self):
+        """Update UI texts when language changes."""
+        # Title
+        self.title_label.setText(self.tr("Style Panel"))
+        self.title_label.setToolTip(
+            self.tr("Configure visual styles for subtitles\n"
+            "- Global Styles: apply to entire project\n"
+            "- Group Styles: apply to grouped blocks\n"
+            "- Individual Styles: apply to specific block")
+        )
+        
+        # Global styles group
+        self.global_styles_group.setTitle(self.tr("Global Styles (Project)"))
+        self.global_styles_group.setToolTip(self.tr("Styles that apply to all blocks by default"))
+        self.global_color_label.setText(self.tr("Color:"))
+        self.global_font_row_label.setText(self.tr("Font:"))
+        self.global_size_label.setText(self.tr("Size:"))
+        self.global_position_label.setText(self.tr("Position:"))
+        self.global_font_button.setText(self.tr("Select Font"))
+        
+        # Group styles group  
+        self.group_styles_group.setTitle(self.tr("Group Styles"))
+        self.group_styles_group.setToolTip(
+            self.tr("Styles that apply to all blocks in a specific group\n"
+            "Group styles override global styles")
+        )
+        self.group_row_label.setText(self.tr("Group:"))
+        self.group_color_row_label.setText(self.tr("Color:"))
+        self.group_font_row_label.setText(self.tr("Font:"))
+        self.group_size_row_label.setText(self.tr("Size:"))
+        self.group_position_row_label.setText(self.tr("Position:"))
+        self.group_font_button.setText(self.tr("Select Font"))
+        
+        # Block info group
+        self.block_info_group.setTitle(self.tr("Block Information"))
+        self.block_id_row_label.setText(self.tr("ID:"))
+        self.block_text_row_label.setText(self.tr("Text:"))
+        self.block_start_row_label.setText(self.tr("Start:"))
+        self.block_end_row_label.setText(self.tr("End:"))
+        self.block_duration_row_label.setText(self.tr("Duration:"))
+        self.block_group_row_label.setText(self.tr("Group:"))
+        self.style_source_row_label.setText(self.tr("Style source:"))
+        
+        # Style preview group
+        self.style_preview_group.setTitle(self.tr("Style Preview"))
+        self.preview_info.setText(self.tr("Styles are applied in real-time to the selected block"))
+        
+        # Style controls group
+        self.style_controls_group.setTitle(self.tr("Styles"))
+        self.color_row_label.setText(self.tr("Color:"))
+        self.font_row_label.setText(self.tr("Font:"))
+        self.size_row_label.setText(self.tr("Size:"))
+        self.position_row_label.setText(self.tr("Position:"))
+        self.font_button.setText(self.tr("Select Font"))
+        
+        # Effects group
+        self.effects_group.setTitle(self.tr("Effects"))
+        self.fade_in_row_label.setText(self.tr("Fade In:"))
+        self.fade_in_duration_label.setText(self.tr("Duration:"))
+        self.fade_out_row_label.setText(self.tr("Fade Out:"))
+        self.fade_out_duration_label.setText(self.tr("Duration:"))
+        self.slide_row_label.setText(self.tr("Slide:"))
+        self.slide_direction_label.setText(self.tr("Direction:"))
+        self.slide_duration_label.setText(self.tr("Duration:"))
+        self.highlight_row_label.setText(self.tr("Highlight:"))
+        self.highlight_color_label.setText(self.tr("Color:"))
+        
+        # Group assignment group
+        self.group_assignment_group.setTitle(self.tr("Group Assignment"))
+        self.group_assignment_label.setText(self.tr("Group:"))
+        self.new_group_input.setPlaceholderText(self.tr("New group name"))
+        self.create_group_button.setText(self.tr("Create Group"))
+        self.apply_group_button.setText(self.tr("Apply Group"))
+        self.remove_group_button.setText(self.tr("Remove Group"))
+        self.apply_group_style_button.setText(self.tr("Apply group style"))
+        self.sync_with_group_button.setText(self.tr("Sync with group"))
+        
+        # Update combo boxes
+        self._update_position_combos()
+        self._update_slide_direction_combo()
+        self._update_style_mode_combo()
+        self._update_checkboxes()
+
+    def _update_position_combos(self):
+        """Update position combo box items."""
+        # Save current selections
+        global_pos = self.global_position_combo.currentText()
+        group_pos = self.group_position_combo.currentText()
+        pos = self.position_combo.currentText()
+        
+        # Update items
+        self.global_position_combo.blockSignals(True)
+        self.global_position_combo.clear()
+        self.global_position_combo.addItems([self.tr("Center"), self.tr("Top"), self.tr("Bottom")])
+        self.global_position_combo.blockSignals(False)
+        
+        self.group_position_combo.blockSignals(True)
+        self.group_position_combo.clear()
+        self.group_position_combo.addItems([self.tr("Center"), self.tr("Top"), self.tr("Bottom")])
+        self.group_position_combo.blockSignals(False)
+        
+        self.position_combo.blockSignals(True)
+        self.position_combo.clear()
+        self.position_combo.addItems([self.tr("Center"), self.tr("Top"), self.tr("Bottom")])
+        self.position_combo.blockSignals(False)
+
+    def _update_slide_direction_combo(self):
+        """Update slide direction combo box items."""
+        current = self.slide_direction.currentText()
+        self.slide_direction.blockSignals(True)
+        self.slide_direction.clear()
+        self.slide_direction.addItems([self.tr("Left"), self.tr("Right"), self.tr("Top"), self.tr("Bottom")])
+        self.slide_direction.blockSignals(False)
+
+    def _update_style_mode_combo(self):
+        """Update style mode combo box items."""
+        self.style_mode_combo.blockSignals(True)
+        self.style_mode_combo.clear()
+        self.style_mode_combo.addItems([self.tr("Global"), self.tr("Group"), self.tr("Individual")])
+        if self._current_block:
+            self._update_style_mode_selection()
+        self.style_mode_combo.blockSignals(False)
+
+    def _update_checkboxes(self):
+        """Update checkbox labels."""
+        self.fade_in_checkbox.setText(self.tr("Enable"))
+        self.fade_out_checkbox.setText(self.tr("Enable"))
+        self.slide_checkbox.setText(self.tr("Enable"))
+        self.highlight_checkbox.setText(self.tr("Enable"))
+
     def _setup_ui(self):
         """Set up the UI."""
         main_layout = QVBoxLayout()
@@ -48,16 +184,16 @@ class StylePanel(QWidget):
         self.setLayout(main_layout)
 
         # Title label
-        title_label = QLabel("Panel de Estilos")
-        title_label.setProperty("heading", True)
-        title_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        title_label.setToolTip(
-            "Configura los estilos visuales de los subtítulos\n"
-            "- Estilos Globales: aplican a todo el proyecto\n"
-            "- Estilos de Grupo: aplican a bloques agrupados\n"
-            "- Estilos Individuales: aplican a un bloque específico"
+        self.title_label = QLabel(self.tr("Style Panel"))
+        self.title_label.setProperty("heading", True)
+        self.title_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.title_label.setToolTip(
+            self.tr("Configure visual styles for subtitles\n"
+            "- Global Styles: apply to entire project\n"
+            "- Group Styles: apply to grouped blocks\n"
+            "- Individual Styles: apply to specific block")
         )
-        main_layout.addWidget(title_label)
+        main_layout.addWidget(self.title_label)
 
         # Add separator
         separator = QFrame()
@@ -79,9 +215,9 @@ class StylePanel(QWidget):
         scroll_area.setWidget(content_widget)
 
         # Global styles editor
-        self.global_styles_group = QGroupBox("Estilos Globales (Proyecto)")
+        self.global_styles_group = QGroupBox(self.tr("Global Styles (Project)"))
         self.global_styles_group.setToolTip(
-            "Estilos que se aplican a todos los bloques por defecto"
+            self.tr("Styles that apply to all blocks by default")
         )
         global_styles_layout = QFormLayout()
         self.global_styles_group.setLayout(global_styles_layout)
@@ -92,64 +228,69 @@ class StylePanel(QWidget):
         self.global_color_button.setStyleSheet(
             "background-color: white; border: 1px solid gray;"
         )
-        self.global_color_button.setToolTip("Selecciona el color del texto")
+        self.global_color_button.setToolTip(self.tr("Select text color"))
         self.global_color_button.clicked.connect(self._on_global_color_clicked)
         global_color_layout.addWidget(self.global_color_button)
         global_color_layout.addStretch()
-        global_styles_layout.addRow("Color:", global_color_layout)
+        self.global_color_label = QLabel(self.tr("Color:"))
+        global_styles_layout.addRow(self.global_color_label, global_color_layout)
 
         global_font_layout = QHBoxLayout()
-        self.global_font_label = QLabel("Sin definir")
-        self.global_font_button = QPushButton("Seleccionar fuente")
-        self.global_font_button.setToolTip("Selecciona la fuente del texto")
+        self.global_font_label = QLabel(self.tr("Undefined"))
+        self.global_font_button = QPushButton(self.tr("Select Font"))
+        self.global_font_button.setToolTip(self.tr("Select text font"))
         self.global_font_button.clicked.connect(self._on_global_font_clicked)
         global_font_layout.addWidget(self.global_font_label)
         global_font_layout.addWidget(self.global_font_button)
-        global_styles_layout.addRow("Fuente:", global_font_layout)
+        self.global_font_row_label = QLabel(self.tr("Font:"))
+        global_styles_layout.addRow(self.global_font_row_label, global_font_layout)
 
         self.global_font_size_spinbox = QSpinBox()
         self.global_font_size_spinbox.setMinimum(8)
         self.global_font_size_spinbox.setMaximum(200)
         self.global_font_size_spinbox.setValue(48)
         self.global_font_size_spinbox.setSuffix(" pt")
-        self.global_font_size_spinbox.setToolTip("Tamaño de la fuente en puntos")
+        self.global_font_size_spinbox.setToolTip(self.tr("Font size in points"))
         self.global_font_size_spinbox.valueChanged.connect(
             self._on_global_font_size_changed
         )
-        global_styles_layout.addRow("Tamaño:", self.global_font_size_spinbox)
+        self.global_size_label = QLabel(self.tr("Size:"))
+        global_styles_layout.addRow(self.global_size_label, self.global_font_size_spinbox)
 
         self.global_position_combo = QComboBox()
-        self.global_position_combo.addItems(["Centro", "Arriba", "Abajo"])
-        self.global_position_combo.setToolTip("Posición de los subtítulos en el video")
+        self.global_position_combo.addItems([self.tr("Center"), self.tr("Top"), self.tr("Bottom")])
+        self.global_position_combo.setToolTip(self.tr("Subtitle position in video"))
         self.global_position_combo.currentTextChanged.connect(
             self._on_global_position_changed
         )
-        global_styles_layout.addRow("Posición:", self.global_position_combo)
+        self.global_position_label = QLabel(self.tr("Position:"))
+        global_styles_layout.addRow(self.global_position_label, self.global_position_combo)
 
         content_layout.addWidget(self.global_styles_group)
 
         # Group styles editor (shown when groups exist)
-        self.group_styles_group = QGroupBox("Estilos de Grupo")
+        self.group_styles_group = QGroupBox(self.tr("Group Styles"))
         self.group_styles_group.setToolTip(
-            "Estilos que se aplican a todos los bloques de un grupo específico\n"
-            "Los estilos de grupo sobrescriben los estilos globales"
+            self.tr("Styles that apply to all blocks in a specific group\n"
+            "Group styles override global styles")
         )
         group_styles_layout = QFormLayout()
         self.group_styles_group.setLayout(group_styles_layout)
 
         self.group_styles_combo = QComboBox()
         self.group_styles_combo.setToolTip(
-            "Selecciona el grupo para editar sus estilos"
+            self.tr("Select group to edit its styles")
         )
         self.group_styles_combo.currentTextChanged.connect(
             self._on_group_styles_selected
         )
-        self.group_blocks_count_label = QLabel("0 bloques")
+        self.group_blocks_count_label = QLabel(self.tr("0 blocks"))
         group_header_layout = QHBoxLayout()
         group_header_layout.addWidget(self.group_styles_combo)
         group_header_layout.addWidget(self.group_blocks_count_label)
         group_header_layout.addStretch()
-        group_styles_layout.addRow("Grupo:", group_header_layout)
+        self.group_row_label = QLabel(self.tr("Group:"))
+        group_styles_layout.addRow(self.group_row_label, group_header_layout)
 
         # Group style controls (subset mirrors block controls)
         group_color_layout = QHBoxLayout()
@@ -161,15 +302,17 @@ class StylePanel(QWidget):
         self.group_color_button.clicked.connect(self._on_group_color_clicked)
         group_color_layout.addWidget(self.group_color_button)
         group_color_layout.addStretch()
-        group_styles_layout.addRow("Color:", group_color_layout)
+        self.group_color_row_label = QLabel(self.tr("Color:"))
+        group_styles_layout.addRow(self.group_color_row_label, group_color_layout)
 
         group_font_layout = QHBoxLayout()
-        self.group_font_label = QLabel("Sin definir")
-        self.group_font_button = QPushButton("Seleccionar fuente")
+        self.group_font_label = QLabel(self.tr("Undefined"))
+        self.group_font_button = QPushButton(self.tr("Select Font"))
         self.group_font_button.clicked.connect(self._on_group_font_clicked)
         group_font_layout.addWidget(self.group_font_label)
         group_font_layout.addWidget(self.group_font_button)
-        group_styles_layout.addRow("Fuente:", group_font_layout)
+        self.group_font_row_label = QLabel(self.tr("Font:"))
+        group_styles_layout.addRow(self.group_font_row_label, group_font_layout)
 
         self.group_font_size_spinbox = QSpinBox()
         self.group_font_size_spinbox.setMinimum(8)
@@ -179,27 +322,29 @@ class StylePanel(QWidget):
         self.group_font_size_spinbox.valueChanged.connect(
             self._on_group_font_size_changed
         )
-        group_styles_layout.addRow("Tamaño:", self.group_font_size_spinbox)
+        self.group_size_row_label = QLabel(self.tr("Size:"))
+        group_styles_layout.addRow(self.group_size_row_label, self.group_font_size_spinbox)
 
         self.group_position_combo = QComboBox()
-        self.group_position_combo.addItems(["Centro", "Arriba", "Abajo"])
+        self.group_position_combo.addItems([self.tr("Center"), self.tr("Top"), self.tr("Bottom")])
         self.group_position_combo.currentTextChanged.connect(
             self._on_group_position_changed
         )
-        group_styles_layout.addRow("Posición:", self.group_position_combo)
+        self.group_position_row_label = QLabel(self.tr("Position:"))
+        group_styles_layout.addRow(self.group_position_row_label, self.group_position_combo)
 
         content_layout.addWidget(self.group_styles_group)
 
         # No selection message (shown when no block is selected)
         self.no_selection_label = QLabel(
-            "Selecciona un bloque en la línea de tiempo\npara editar sus estilos"
+            self.tr("Select a block on the timeline\nto edit its styles")
         )
         self.no_selection_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.no_selection_label.setStyleSheet("color: gray; padding: 20px;")
         content_layout.addWidget(self.no_selection_label)
 
         # Block info group (shown when a block is selected)
-        self.block_info_group = QGroupBox("Información del Bloque")
+        self.block_info_group = QGroupBox(self.tr("Block Information"))
         block_info_layout = QFormLayout()
         self.block_info_group.setLayout(block_info_layout)
         content_layout.addWidget(self.block_info_group)
@@ -213,26 +358,34 @@ class StylePanel(QWidget):
         self.block_duration_label = QLabel("-")
         self.block_group_label = QLabel("-")
 
-        block_info_layout.addRow("ID:", self.block_id_label)
-        block_info_layout.addRow("Texto:", self.block_text_label)
-        block_info_layout.addRow("Inicio:", self.block_start_label)
-        block_info_layout.addRow("Fin:", self.block_end_label)
-        block_info_layout.addRow("Duración:", self.block_duration_label)
-        block_info_layout.addRow("Grupo:", self.block_group_label)
+        self.block_id_row_label = QLabel(self.tr("ID:"))
+        self.block_text_row_label = QLabel(self.tr("Text:"))
+        self.block_start_row_label = QLabel(self.tr("Start:"))
+        self.block_end_row_label = QLabel(self.tr("End:"))
+        self.block_duration_row_label = QLabel(self.tr("Duration:"))
+        self.block_group_row_label = QLabel(self.tr("Group:"))
+        
+        block_info_layout.addRow(self.block_id_row_label, self.block_id_label)
+        block_info_layout.addRow(self.block_text_row_label, self.block_text_label)
+        block_info_layout.addRow(self.block_start_row_label, self.block_start_label)
+        block_info_layout.addRow(self.block_end_row_label, self.block_end_label)
+        block_info_layout.addRow(self.block_duration_row_label, self.block_duration_label)
+        block_info_layout.addRow(self.block_group_row_label, self.block_group_label)
 
         # Style mode selector (global/group/individual)
         self.style_mode_combo = QComboBox()
-        self.style_mode_combo.addItems(["Global", "Grupo", "Individual"])
+        self.style_mode_combo.addItems([self.tr("Global"), self.tr("Group"), self.tr("Individual")])
         self.style_mode_combo.currentTextChanged.connect(self._on_style_mode_changed)
-        block_info_layout.addRow("Fuente de estilo:", self.style_mode_combo)
+        self.style_source_row_label = QLabel(self.tr("Style source:"))
+        block_info_layout.addRow(self.style_source_row_label, self.style_mode_combo)
 
         # Style preview group
-        self.style_preview_group = QGroupBox("Vista Previa de Estilos")
+        self.style_preview_group = QGroupBox(self.tr("Style Preview"))
         preview_layout = QVBoxLayout()
         self.style_preview_group.setLayout(preview_layout)
 
         # Preview label with styled text
-        self.preview_label = QLabel("Texto de ejemplo")
+        self.preview_label = QLabel(self.tr("Sample text"))
         self.preview_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.preview_label.setMinimumHeight(60)
         self.preview_label.setWordWrap(True)
@@ -247,18 +400,18 @@ class StylePanel(QWidget):
         preview_layout.addWidget(self.preview_label)
 
         # Info text
-        preview_info = QLabel(
-            "Los estilos se aplican en tiempo real al bloque seleccionado"
+        self.preview_info = QLabel(
+            self.tr("Styles are applied in real-time to the selected block")
         )
-        preview_info.setStyleSheet("color: gray; font-size: 10pt; font-style: italic;")
-        preview_info.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        preview_info.setWordWrap(True)
-        preview_layout.addWidget(preview_info)
+        self.preview_info.setStyleSheet("color: gray; font-size: 10pt; font-style: italic;")
+        self.preview_info.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.preview_info.setWordWrap(True)
+        preview_layout.addWidget(self.preview_info)
 
         content_layout.addWidget(self.style_preview_group)
 
         # Style controls group
-        self.style_controls_group = QGroupBox("Estilos")
+        self.style_controls_group = QGroupBox(self.tr("Styles"))
         style_controls_layout = QFormLayout()
         self.style_controls_group.setLayout(style_controls_layout)
 
@@ -272,16 +425,18 @@ class StylePanel(QWidget):
         self.color_button.clicked.connect(self._on_color_button_clicked)
         color_layout.addWidget(self.color_button)
         color_layout.addStretch()
-        style_controls_layout.addRow("Color:", color_layout)
+        self.color_row_label = QLabel(self.tr("Color:"))
+        style_controls_layout.addRow(self.color_row_label, color_layout)
 
         # Font control
         font_layout = QHBoxLayout()
-        self.font_label = QLabel("Sin definir")
-        self.font_button = QPushButton("Seleccionar fuente")
+        self.font_label = QLabel(self.tr("Undefined"))
+        self.font_button = QPushButton(self.tr("Select Font"))
         self.font_button.clicked.connect(self._on_font_button_clicked)
         font_layout.addWidget(self.font_label)
         font_layout.addWidget(self.font_button)
-        style_controls_layout.addRow("Fuente:", font_layout)
+        self.font_row_label = QLabel(self.tr("Font:"))
+        style_controls_layout.addRow(self.font_row_label, font_layout)
 
         # Font size control
         self.font_size_spinbox = QSpinBox()
@@ -290,24 +445,26 @@ class StylePanel(QWidget):
         self.font_size_spinbox.setValue(48)
         self.font_size_spinbox.setSuffix(" pt")
         self.font_size_spinbox.valueChanged.connect(self._on_font_size_changed)
-        style_controls_layout.addRow("Tamaño:", self.font_size_spinbox)
+        self.size_row_label = QLabel(self.tr("Size:"))
+        style_controls_layout.addRow(self.size_row_label, self.font_size_spinbox)
 
         # Position control
         self.position_combo = QComboBox()
-        self.position_combo.addItems(["Centro", "Arriba", "Abajo"])
+        self.position_combo.addItems([self.tr("Center"), self.tr("Top"), self.tr("Bottom")])
         self.position_combo.currentTextChanged.connect(self._on_position_changed)
-        style_controls_layout.addRow("Posición:", self.position_combo)
+        self.position_row_label = QLabel(self.tr("Position:"))
+        style_controls_layout.addRow(self.position_row_label, self.position_combo)
 
         content_layout.addWidget(self.style_controls_group)
 
         # Effects group
-        self.effects_group = QGroupBox("Efectos")
+        self.effects_group = QGroupBox(self.tr("Effects"))
         effects_layout = QFormLayout()
         self.effects_group.setLayout(effects_layout)
 
         # Fade in effect
         fade_in_layout = QHBoxLayout()
-        self.fade_in_checkbox = QCheckBox("Activar")
+        self.fade_in_checkbox = QCheckBox(self.tr("Enable"))
         self.fade_in_checkbox.stateChanged.connect(self._on_fade_in_changed)
         self.fade_in_duration = QDoubleSpinBox()
         self.fade_in_duration.setMinimum(0.1)
@@ -318,14 +475,16 @@ class StylePanel(QWidget):
         self.fade_in_duration.setEnabled(False)
         self.fade_in_duration.valueChanged.connect(self._on_fade_in_duration_changed)
         fade_in_layout.addWidget(self.fade_in_checkbox)
-        fade_in_layout.addWidget(QLabel("Duración:"))
+        self.fade_in_duration_label = QLabel(self.tr("Duration:"))
+        fade_in_layout.addWidget(self.fade_in_duration_label)
         fade_in_layout.addWidget(self.fade_in_duration)
         fade_in_layout.addStretch()
-        effects_layout.addRow("Fade In:", fade_in_layout)
+        self.fade_in_row_label = QLabel(self.tr("Fade In:"))
+        effects_layout.addRow(self.fade_in_row_label, fade_in_layout)
 
         # Fade out effect
         fade_out_layout = QHBoxLayout()
-        self.fade_out_checkbox = QCheckBox("Activar")
+        self.fade_out_checkbox = QCheckBox(self.tr("Enable"))
         self.fade_out_checkbox.stateChanged.connect(self._on_fade_out_changed)
         self.fade_out_duration = QDoubleSpinBox()
         self.fade_out_duration.setMinimum(0.1)
@@ -336,17 +495,19 @@ class StylePanel(QWidget):
         self.fade_out_duration.setEnabled(False)
         self.fade_out_duration.valueChanged.connect(self._on_fade_out_duration_changed)
         fade_out_layout.addWidget(self.fade_out_checkbox)
-        fade_out_layout.addWidget(QLabel("Duración:"))
+        self.fade_out_duration_label = QLabel(self.tr("Duration:"))
+        fade_out_layout.addWidget(self.fade_out_duration_label)
         fade_out_layout.addWidget(self.fade_out_duration)
         fade_out_layout.addStretch()
-        effects_layout.addRow("Fade Out:", fade_out_layout)
+        self.fade_out_row_label = QLabel(self.tr("Fade Out:"))
+        effects_layout.addRow(self.fade_out_row_label, fade_out_layout)
 
         # Slide effect
         slide_layout = QHBoxLayout()
-        self.slide_checkbox = QCheckBox("Activar")
+        self.slide_checkbox = QCheckBox(self.tr("Enable"))
         self.slide_checkbox.stateChanged.connect(self._on_slide_changed)
         self.slide_direction = QComboBox()
-        self.slide_direction.addItems(["Izquierda", "Derecha", "Arriba", "Abajo"])
+        self.slide_direction.addItems([self.tr("Left"), self.tr("Right"), self.tr("Top"), self.tr("Bottom")])
         self.slide_direction.setEnabled(False)
         self.slide_direction.currentTextChanged.connect(
             self._on_slide_direction_changed
@@ -360,16 +521,19 @@ class StylePanel(QWidget):
         self.slide_duration.setEnabled(False)
         self.slide_duration.valueChanged.connect(self._on_slide_duration_changed)
         slide_layout.addWidget(self.slide_checkbox)
-        slide_layout.addWidget(QLabel("Dirección:"))
+        self.slide_direction_label = QLabel(self.tr("Direction:"))
+        slide_layout.addWidget(self.slide_direction_label)
         slide_layout.addWidget(self.slide_direction)
-        slide_layout.addWidget(QLabel("Duración:"))
+        self.slide_duration_label = QLabel(self.tr("Duration:"))
+        slide_layout.addWidget(self.slide_duration_label)
         slide_layout.addWidget(self.slide_duration)
         slide_layout.addStretch()
-        effects_layout.addRow("Slide:", slide_layout)
+        self.slide_row_label = QLabel(self.tr("Slide:"))
+        effects_layout.addRow(self.slide_row_label, slide_layout)
 
         # Highlight effect
         highlight_layout = QHBoxLayout()
-        self.highlight_checkbox = QCheckBox("Activar")
+        self.highlight_checkbox = QCheckBox(self.tr("Enable"))
         self.highlight_checkbox.stateChanged.connect(self._on_highlight_changed)
         self.highlight_color_button = QPushButton()
         self.highlight_color_button.setFixedSize(60, 30)
@@ -379,15 +543,17 @@ class StylePanel(QWidget):
         self.highlight_color_button.setEnabled(False)
         self.highlight_color_button.clicked.connect(self._on_highlight_color_clicked)
         highlight_layout.addWidget(self.highlight_checkbox)
-        highlight_layout.addWidget(QLabel("Color:"))
+        self.highlight_color_label = QLabel(self.tr("Color:"))
+        highlight_layout.addWidget(self.highlight_color_label)
         highlight_layout.addWidget(self.highlight_color_button)
         highlight_layout.addStretch()
-        effects_layout.addRow("Highlight:", highlight_layout)
+        self.highlight_row_label = QLabel(self.tr("Highlight:"))
+        effects_layout.addRow(self.highlight_row_label, highlight_layout)
 
         content_layout.addWidget(self.effects_group)
 
         # Group assignment
-        self.group_assignment_group = QGroupBox("Asignación a Grupos")
+        self.group_assignment_group = QGroupBox(self.tr("Group Assignment"))
         group_assignment_layout = QFormLayout()
         self.group_assignment_group.setLayout(group_assignment_layout)
 
@@ -402,22 +568,23 @@ class StylePanel(QWidget):
         # New group name input (hidden by default)
         self.new_group_layout = QHBoxLayout()
         self.new_group_input = QLineEdit()
-        self.new_group_input.setPlaceholderText("Nombre del nuevo grupo")
+        self.new_group_input.setPlaceholderText(self.tr("New group name"))
         self.new_group_input.setVisible(False)
-        self.create_group_button = QPushButton("Crear Grupo")
+        self.create_group_button = QPushButton(self.tr("Create Group"))
         self.create_group_button.setVisible(False)
         self.create_group_button.clicked.connect(self._on_create_group_clicked)
         self.new_group_layout.addWidget(self.new_group_input)
         self.new_group_layout.addWidget(self.create_group_button)
         group_selector_layout.addLayout(self.new_group_layout)
 
-        group_assignment_layout.addRow("Grupo:", group_selector_layout)
+        self.group_assignment_label = QLabel(self.tr("Group:"))
+        group_assignment_layout.addRow(self.group_assignment_label, group_selector_layout)
 
         # Apply/Remove buttons
         buttons_layout = QHBoxLayout()
-        self.apply_group_button = QPushButton("Aplicar Grupo")
+        self.apply_group_button = QPushButton(self.tr("Apply Group"))
         self.apply_group_button.clicked.connect(self._on_apply_group_clicked)
-        self.remove_group_button = QPushButton("Quitar Grupo")
+        self.remove_group_button = QPushButton(self.tr("Remove Group"))
         self.remove_group_button.clicked.connect(self._on_remove_group_clicked)
         buttons_layout.addWidget(self.apply_group_button)
         buttons_layout.addWidget(self.remove_group_button)
@@ -426,11 +593,11 @@ class StylePanel(QWidget):
 
         # Style synchronization actions
         sync_buttons_layout = QHBoxLayout()
-        self.apply_group_style_button = QPushButton("Aplicar estilo grupal")
+        self.apply_group_style_button = QPushButton(self.tr("Apply group style"))
         self.apply_group_style_button.clicked.connect(
             self._on_apply_group_style_clicked
         )
-        self.sync_with_group_button = QPushButton("Sincronizar con grupo")
+        self.sync_with_group_button = QPushButton(self.tr("Sync with group"))
         self.sync_with_group_button.clicked.connect(self._on_sync_with_group_clicked)
         sync_buttons_layout.addWidget(self.apply_group_style_button)
         sync_buttons_layout.addWidget(self.sync_with_group_button)
@@ -461,7 +628,7 @@ class StylePanel(QWidget):
 
         # Show different message if no project
         if not self._has_project:
-            self.no_selection_label.setText("Abre un proyecto para comenzar")
+            self.no_selection_label.setText(self.tr("Open a project to begin"))
             self.no_selection_label.setVisible(True)
 
     def set_project_state(self, has_project: bool):
@@ -472,7 +639,7 @@ class StylePanel(QWidget):
             self._blocks_model = None
             self._current_group = None
             self.group_styles_combo.clear()
-            self.group_blocks_count_label.setText("0 bloques")
+            self.group_blocks_count_label.setText(self.tr("0 blocks"))
         self._update_visibility()
 
     def set_blocks_model(self, blocks_model: Optional[LyricsModel]):
@@ -500,15 +667,15 @@ class StylePanel(QWidget):
             self.block_end_label.setText(f"{block.end_time:.3f}s")
             self.block_duration_label.setText(f"{block.duration():.3f}s")
         else:
-            self.block_start_label.setText("No posicionado")
-            self.block_end_label.setText("No posicionado")
+            self.block_start_label.setText(self.tr("Not positioned"))
+            self.block_end_label.setText(self.tr("Not positioned"))
             self.block_duration_label.setText("-")
 
         # Show group information
         if block.group:
             self.block_group_label.setText(block.group)
         else:
-            self.block_group_label.setText("Sin grupo")
+            self.block_group_label.setText(self.tr("No group"))
 
         # Load styles from block
         self._load_block_styles()
@@ -631,7 +798,7 @@ class StylePanel(QWidget):
 
         # Set preview text
         preview_text = (
-            self._current_block.text if self._current_block.text else "Texto de ejemplo"
+            self._current_block.text if self._current_block.text else self.tr("Sample text")
         )
 
         # Build style string
@@ -646,11 +813,11 @@ class StylePanel(QWidget):
         ]
 
         # Apply alignment based on position
-        if position == "Arriba":
+        if position == self.tr("Top"):
             alignment = Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignHCenter
-        elif position == "Abajo":
+        elif position == self.tr("Bottom"):
             alignment = Qt.AlignmentFlag.AlignBottom | Qt.AlignmentFlag.AlignHCenter
-        else:  # Centro
+        else:  # Center
             alignment = Qt.AlignmentFlag.AlignCenter
 
         # Build final stylesheet
@@ -675,11 +842,11 @@ class StylePanel(QWidget):
         if not self._current_block:
             return
         mode = (self._current_block.style_mode or "global").lower()
-        text = "Global"
+        text = self.tr("Global")
         if mode == "group":
-            text = "Grupo"
+            text = self.tr("Group")
         elif mode == "individual":
-            text = "Individual"
+            text = self.tr("Individual")
         self.style_mode_combo.blockSignals(True)
         idx = self.style_mode_combo.findText(text)
         if idx >= 0:
@@ -692,16 +859,16 @@ class StylePanel(QWidget):
             return
 
         desired = "global"
-        if text == "Grupo":
+        if text == self.tr("Group"):
             desired = "group"
-        elif text == "Individual":
+        elif text == self.tr("Individual"):
             desired = "individual"
 
-        # If user selects "Grupo" but the block has no group, fallback to global
+        # If user selects "Group" but the block has no group, fallback to global
         if desired == "group" and not self._current_block.group:
             desired = "global"
             self.style_mode_combo.blockSignals(True)
-            self.style_mode_combo.setCurrentText("Global")
+            self.style_mode_combo.setCurrentText(self.tr("Global"))
             self.style_mode_combo.blockSignals(False)
 
         self._current_block.style_mode = desired
@@ -749,7 +916,7 @@ class StylePanel(QWidget):
         current_color = QColor(current_color_str)
 
         # Open color dialog
-        color = QColorDialog.getColor(current_color, self, "Seleccionar Color de Texto")
+        color = QColorDialog.getColor(current_color, self, self.tr("Select Text Color"))
 
         if color.isValid():
             # Update button color
@@ -776,7 +943,7 @@ class StylePanel(QWidget):
         current_font = QFont(font_family, font_size)
 
         # Open font dialog (PyQt6 returns (font, ok))
-        font, ok = QFontDialog.getFont(current_font, self, "Seleccionar Fuente")
+        font, ok = QFontDialog.getFont(current_font, self, self.tr("Select Font"))
 
         if ok:
             # Update font label
@@ -1014,7 +1181,7 @@ class StylePanel(QWidget):
 
         # Open color dialog
         color = QColorDialog.getColor(
-            current_color, self, "Seleccionar Color de Highlight"
+            current_color, self, self.tr("Select Highlight Color")
         )
 
         if color.isValid():
@@ -1047,15 +1214,15 @@ class StylePanel(QWidget):
 
         # Clear and repopulate
         self.group_combo.clear()
-        self.group_combo.addItem("(Sin grupo)")
+        self.group_combo.addItem(self.tr("(No group)"))
 
         # Add existing groups
         groups = self._blocks_model.get_groups()
         for group in groups:
             self.group_combo.addItem(group)
 
-        # Add "Nuevo grupo" option
-        self.group_combo.addItem("+ Nuevo grupo")
+        # Add "New group" option
+        self.group_combo.addItem(self.tr("+ New group"))
 
         # Restore selection if it still exists
         index = self.group_combo.findText(current_text)
@@ -1077,7 +1244,7 @@ class StylePanel(QWidget):
         current = self.group_styles_combo.currentText()
         self.group_styles_combo.clear()
         if not groups:
-            self.group_styles_combo.addItem("(Sin grupos)")
+            self.group_styles_combo.addItem(self.tr("(No groups)"))
             self._current_group = None
             self.group_styles_group.setVisible(False)
         else:
@@ -1115,7 +1282,7 @@ class StylePanel(QWidget):
         self.global_font_size_spinbox.setValue(font_size)
         self.global_font_size_spinbox.blockSignals(False)
 
-        position = styles.get("position", "Abajo")
+        position = styles.get("position", self.tr("Bottom"))
         self.global_position_combo.blockSignals(True)
         idx = self.global_position_combo.findText(position)
         if idx >= 0:
@@ -1137,7 +1304,7 @@ class StylePanel(QWidget):
             return
         current_color_str = styles.get("text_color", "#FFFFFF")
         current_color = QColor(current_color_str)
-        color = QColorDialog.getColor(current_color, self, "Seleccionar Color Global")
+        color = QColorDialog.getColor(current_color, self, self.tr("Select Global Color"))
         if color.isValid():
             styles["text_color"] = color.name()
             self.global_color_button.setStyleSheet(
@@ -1155,7 +1322,7 @@ class StylePanel(QWidget):
         font_family = styles.get("font_family", "Arial")
         font_size = styles.get("font_size", 48)
         font, ok = QFontDialog.getFont(
-            QFont(font_family, font_size), self, "Seleccionar Fuente Global"
+            QFont(font_family, font_size), self, self.tr("Select Global Font")
         )
         if ok:
             styles["font_family"] = font.family()
@@ -1202,16 +1369,16 @@ class StylePanel(QWidget):
             if index >= 0:
                 self.group_combo.setCurrentIndex(index)
             else:
-                self.group_combo.setCurrentIndex(0)  # "(Sin grupo)"
+                self.group_combo.setCurrentIndex(0)  # "(No group)"
         else:
-            self.group_combo.setCurrentIndex(0)  # "(Sin grupo)"
+            self.group_combo.setCurrentIndex(0)  # "(No group)"
 
         self.group_combo.blockSignals(False)
 
     def _on_group_combo_changed(self, text: str):
         """Handle group combo box selection change."""
         # Show/hide new group input based on selection
-        is_new_group = text == "+ Nuevo grupo"
+        is_new_group = text == self.tr("+ New group")
         self.new_group_input.setVisible(is_new_group)
         self.create_group_button.setVisible(is_new_group)
 
@@ -1250,14 +1417,14 @@ class StylePanel(QWidget):
 
         selected_text = self.group_combo.currentText()
 
-        # Don't allow applying "Nuevo grupo" option
-        if selected_text == "+ Nuevo grupo":
+        # Don't allow applying "+ New group" option
+        if selected_text == self.tr("+ New group"):
             return
 
-        # Apply group (or remove if "(Sin grupo)" is selected)
-        if selected_text == "(Sin grupo)":
+        # Apply group (or remove if "(No group)" is selected)
+        if selected_text == self.tr("(No group)"):
             self._current_block.group = None
-            self.block_group_label.setText("Sin grupo")
+            self.block_group_label.setText(self.tr("No group"))
         else:
             self._current_block.group = selected_text
             self.block_group_label.setText(selected_text)
@@ -1275,11 +1442,11 @@ class StylePanel(QWidget):
 
         # Remove group from block
         self._current_block.group = None
-        self.block_group_label.setText("Sin grupo")
+        self.block_group_label.setText(self.tr("No group"))
 
         # Update combo selection
         self.group_combo.blockSignals(True)
-        self.group_combo.setCurrentIndex(0)  # "(Sin grupo)"
+        self.group_combo.setCurrentIndex(0)  # "(No group)"
         self.group_combo.blockSignals(False)
 
         # Emit signal to save changes
@@ -1342,7 +1509,7 @@ class StylePanel(QWidget):
             if self._blocks_model
             else 0
         )
-        self.group_blocks_count_label.setText(f"{blocks_in_group} bloques")
+        self.group_blocks_count_label.setText(self.tr("%1 blocks").replace("%1", str(blocks_in_group)))
 
         # Color
         color_str = styles.get("text_color", "#FFFFFF")
@@ -1359,7 +1526,7 @@ class StylePanel(QWidget):
         self.group_font_size_spinbox.blockSignals(False)
 
         # Position
-        position = styles.get("position", "Centro")
+        position = styles.get("position", self.tr("Center"))
         self.group_position_combo.blockSignals(True)
         idx = self.group_position_combo.findText(position)
         if idx >= 0:
@@ -1378,7 +1545,7 @@ class StylePanel(QWidget):
             return
         current_color_str = styles.get("text_color", "#FFFFFF")
         current_color = QColor(current_color_str)
-        color = QColorDialog.getColor(current_color, self, "Seleccionar Color de Grupo")
+        color = QColorDialog.getColor(current_color, self, self.tr("Select Group Color"))
         if color.isValid():
             styles["text_color"] = color.name()
             self.group_color_button.setStyleSheet(
@@ -1398,7 +1565,7 @@ class StylePanel(QWidget):
         font_size = styles.get("font_size", 48)
         # Open font dialog (PyQt6 returns (font, ok))
         font, ok = QFontDialog.getFont(
-            QFont(font_family, font_size), self, "Seleccionar Fuente de Grupo"
+            QFont(font_family, font_size), self, self.tr("Select Group Font")
         )
         if ok:
             styles["font_family"] = font.family()

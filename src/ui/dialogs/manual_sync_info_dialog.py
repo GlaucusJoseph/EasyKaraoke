@@ -1,6 +1,6 @@
 """Information dialog for manual synchronization process."""
 
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import QEvent, Qt
 from PyQt6.QtWidgets import (
     QDialog,
     QDialogButtonBox,
@@ -15,7 +15,7 @@ class ManualSyncInfoDialog(QDialog):
     def __init__(self, parent=None):
         """Initialize the manual sync info dialog."""
         super().__init__(parent)
-        self.setWindowTitle("Sincronización Manual")
+        self.setWindowTitle(self.tr("Manual Synchronization"))
         self.setModal(True)
         self.setMinimumWidth(500)
         self._setup_ui()
@@ -26,32 +26,32 @@ class ManualSyncInfoDialog(QDialog):
         self.setLayout(layout)
 
         # Title
-        title_label = QLabel("<h2>Sincronización Manual de Letra</h2>")
+        title_label = QLabel(f"<h2>{self.tr('Manual Lyrics Synchronization')}</h2>")
         title_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         layout.addWidget(title_label)
 
         # Explanation text
-        explanation_text = """
-        <p>Estás a punto de iniciar el proceso de sincronización manual de la letra con el audio.</p>
+        explanation_text = self.tr("""
+        <p>You are about to start the manual synchronization process of lyrics with audio.</p>
 
-        <p><b>¿Cómo funciona?</b></p>
+        <p><b>How does it work?</b></p>
         <ul>
-            <li>Escucharás el audio mientras ves cada bloque de texto de la letra.</li>
-            <li>Deberás marcar el <b>inicio</b> y el <b>fin</b> de cada bloque presionando la tecla <b>ESPACIO</b>.</li>
-            <li>El primer ESPACIO marca el inicio del bloque.</li>
-            <li>El segundo ESPACIO marca el fin del bloque y avanza al siguiente.</li>
+            <li>You will listen to the audio while viewing each lyrics text block.</li>
+            <li>You must mark the <b>start</b> and <b>end</b> of each block by pressing the <b>SPACE</b> key.</li>
+            <li>The first SPACE marks the start of the block.</li>
+            <li>The second SPACE marks the end of the block and advances to the next one.</li>
         </ul>
 
-        <p><b>Controles disponibles:</b></p>
+        <p><b>Available controls:</b></p>
         <ul>
-            <li><b>ESPACIO:</b> Marcar inicio/fin de bloque</li>
-            <li><b>Regresar:</b> Deshacer última acción</li>
-            <li><b>Reiniciar:</b> Reiniciar bloque actual</li>
-            <li><b>Velocidad:</b> Ajustar velocidad de reproducción</li>
+            <li><b>SPACE:</b> Mark start/end of block</li>
+            <li><b>Back:</b> Undo last action</li>
+            <li><b>Restart:</b> Restart current block</li>
+            <li><b>Speed:</b> Adjust playback speed</li>
         </ul>
 
-        <p><b>Consejo:</b> Puedes pausar el audio en cualquier momento para tomar tu tiempo.</p>
-        """
+        <p><b>Tip:</b> You can pause the audio at any time to take your time.</p>
+        """)
 
         info_label = QLabel(explanation_text)
         info_label.setWordWrap(True)
@@ -67,10 +67,58 @@ class ManualSyncInfoDialog(QDialog):
         button_box.rejected.connect(self.reject)
         layout.addWidget(button_box)
 
-        # Change button text to Spanish
+        # Change button text
         ok_button = button_box.button(QDialogButtonBox.StandardButton.Ok)
         cancel_button = button_box.button(QDialogButtonBox.StandardButton.Cancel)
         if ok_button:
-            ok_button.setText("Comenzar")
+            ok_button.setText(self.tr("Start"))
         if cancel_button:
-            cancel_button.setText("Cancelar")
+            cancel_button.setText(self.tr("Cancel"))
+
+    def changeEvent(self, event: QEvent):
+        """Handle language change events."""
+        if event.type() == QEvent.Type.LanguageChange:
+            self._retranslate_ui()
+        super().changeEvent(event)
+
+    def _retranslate_ui(self):
+        """Retranslate UI elements when language changes."""
+        self.setWindowTitle(self.tr("Manual Synchronization"))
+        # Update title label
+        title_label = self.findChild(QLabel)
+        if title_label:
+            title_label.setText(f"<h2>{self.tr('Manual Lyrics Synchronization')}</h2>")
+        # Update explanation text
+        info_label = self.findChildren(QLabel)
+        if len(info_label) > 1:
+            explanation_text = self.tr("""
+        <p>You are about to start the manual synchronization process of lyrics with audio.</p>
+
+        <p><b>How does it work?</b></p>
+        <ul>
+            <li>You will listen to the audio while viewing each lyrics text block.</li>
+            <li>You must mark the <b>start</b> and <b>end</b> of each block by pressing the <b>SPACE</b> key.</li>
+            <li>The first SPACE marks the start of the block.</li>
+            <li>The second SPACE marks the end of the block and advances to the next one.</li>
+        </ul>
+
+        <p><b>Available controls:</b></p>
+        <ul>
+            <li><b>SPACE:</b> Mark start/end of block</li>
+            <li><b>Back:</b> Undo last action</li>
+            <li><b>Restart:</b> Restart current block</li>
+            <li><b>Speed:</b> Adjust playback speed</li>
+        </ul>
+
+        <p><b>Tip:</b> You can pause the audio at any time to take your time.</p>
+        """)
+            info_label[1].setText(explanation_text)
+        # Update buttons
+        button_box = self.findChild(QDialogButtonBox)
+        if button_box:
+            ok_button = button_box.button(QDialogButtonBox.StandardButton.Ok)
+            cancel_button = button_box.button(QDialogButtonBox.StandardButton.Cancel)
+            if ok_button:
+                ok_button.setText(self.tr("Start"))
+            if cancel_button:
+                cancel_button.setText(self.tr("Cancel"))

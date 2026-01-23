@@ -91,3 +91,16 @@ def save_auto_save_interval(interval: int) -> None:
     config = load_config()
     config["auto_save_interval"] = interval
     save_config(config)
+
+
+def get_language() -> Optional[str]:
+    """Get the selected language code."""
+    config = load_config()
+    return config.get("language")
+
+
+def save_language(language_code: str) -> None:
+    """Save the selected language code."""
+    config = load_config()
+    config["language"] = language_code
+    save_config(config)

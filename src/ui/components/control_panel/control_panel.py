@@ -3,19 +3,157 @@
 from pathlib import Path
 from typing import Optional
 
-from PyQt6.QtCore import Qt, pyqtSignal
+from PyQt6.QtCore import QEvent, Qt, QThread, pyqtSignal
 from PyQt6.QtWidgets import (
     QComboBox,
     QFileDialog,
     QHBoxLayout,
     QLabel,
     QMessageBox,
+    QProgressBar,
     QPushButton,
     QVBoxLayout,
     QWidget,
 )
 
 from src.ui.dialogs.manual_sync_info_dialog import ManualSyncInfoDialog
+
+
+class FileLoaderThread(QThread):
+    """Worker thread for loading and processing media files without blocking UI."""
+
+    # Signals
+    file_processed = pyqtSignal(
+        str, str, float, str
+    )  # file_path, file_name, duration, size_str
+    loading_failed = pyqtSignal(str, str)  # file_path, error_message
+    progress_updated = pyqtSignal(str)  # status message
+
+    def __init__(self, file_path: str, parent=None):
+        """Initialize file loader thread.
+
+        Args:
+            file_path: Path to the file to load
+        """
+        super().__init__(parent)
+        self.file_path = file_path
+        self._cancelled = False
+
+    def cancel(self):
+        """Request cancellation of the loading process."""
+        self._cancelled = True
+
+    def run(self):
+        """Load and process file in background thread."""
+        try:
+            if self._cancelled:
+                return
+
+            file_path_obj = Path(self.file_path)
+            file_name = file_path_obj.name
+
+            # Get file size
+            from PyQt6.QtCore import QCoreApplication
+
+            self.progress_updated.emit(
+                QCoreApplication.translate(
+                    "ControlPanel", "Obteniendo información del archivo..."
+                )
+            )
+            try:
+                file_size = file_path_obj.stat().st_size
+                size_str = self._format_file_size(file_size)
+            except OSError:
+                size_str = "N/A"
+
+            if self._cancelled:
+                return
+
+            # Get duration using MoviePy
+            from PyQt6.QtCore import QCoreApplication
+
+            self.progress_updated.emit(
+                QCoreApplication.translate(
+                    "ControlPanel", "Analizando duración del archivo..."
+                )
+            )
+            duration = self._get_file_duration(self.file_path)
+
+            if self._cancelled:
+                return
+
+            # Emit success signal
+            self.file_processed.emit(
+                self.file_path, file_name, duration or 0.0, size_str
+            )
+
+        except FileNotFoundError:
+            from PyQt6.QtCore import QCoreApplication
+
+            msg = (
+                QCoreApplication.translate(
+                    "ControlPanel",
+                    "El archivo no se encontró:\n%1\n\nEl archivo puede haber sido movido o eliminado.",
+                )
+                % self.file_path
+            )
+            self.loading_failed.emit(self.file_path, msg)
+        except PermissionError:
+            from PyQt6.QtCore import QCoreApplication
+
+            msg = (
+                QCoreApplication.translate(
+                    "ControlPanel",
+                    "No tienes permisos para acceder al archivo:\n%1\n\nVerifica los permisos del archivo o ejecuta la aplicación con permisos de administrador.",
+                )
+                % self.file_path
+            )
+            self.loading_failed.emit(self.file_path, msg)
+        except Exception as e:
+            from PyQt6.QtCore import QCoreApplication
+
+            msg = QCoreApplication.translate(
+                "ControlPanel",
+                "Error inesperado al cargar el archivo:\n%1\n\nArchivo: %2\n\nAsegúrate de que el archivo no esté corrupto y que sea un formato de audio o video válido.",
+            ) % (str(e), self.file_path)
+            self.loading_failed.emit(self.file_path, msg)
+
+    def _get_file_duration(self, file_path: str) -> Optional[float]:
+        """Get file duration in seconds using MoviePy."""
+        if not MOVIEPY_AVAILABLE or VideoFileClip is None:
+            return self._get_audio_duration_pydub(file_path)
+
+        try:
+            clip = VideoFileClip(file_path)
+            duration = clip.duration
+            clip.close()  # Release resources
+            return duration
+        except Exception:
+            # Try alternative method with pydub for audio files
+            return self._get_audio_duration_pydub(file_path)
+
+    def _get_audio_duration_pydub(self, file_path: str) -> Optional[float]:
+        """Get audio file duration using pydub as fallback."""
+        if not PYDUB_AVAILABLE or AudioSegment is None:
+            return None
+
+        try:
+            audio = AudioSegment.from_file(file_path)
+            duration_seconds = (
+                len(audio) / 1000.0
+            )  # pydub returns duration in milliseconds
+            return duration_seconds
+        except Exception:
+            return None
+
+    def _format_file_size(self, size_bytes: int) -> str:
+        """Format file size in bytes to human-readable format."""
+        for unit in ["B", "KB", "MB", "GB"]:
+            if size_bytes < 1024.0:
+                return f"{size_bytes:.1f} {unit}"
+            size_bytes /= 1024.0
+        return f"{size_bytes:.1f} TB"
+
 
 try:
     # MoviePy 2.x uses different import path
@@ -63,6 +201,7 @@ class ControlPanel(QWidget):
         self.current_file_path: Optional[str] = None
         self._has_audio = False
         self._has_blocks = False
+        self._file_loader_thread: Optional[FileLoaderThread] = None
         self._setup_ui()
 
     def _setup_ui(self):
@@ -71,61 +210,73 @@ class ControlPanel(QWidget):
         self.setLayout(layout)
 
         # Load file button
-        self.load_button = QPushButton("Cargar Archivo")
+        self.load_button = QPushButton(self.tr("Load File"))
         self.load_button.clicked.connect(self._load_file)
         self.load_button.setToolTip(
-            "Carga un archivo de audio (MP3, WAV, M4A) o video (MP4, AVI, MKV)\n"
-            "para comenzar a crear tu karaoke"
+            self.tr(
+                "Load an audio file (MP3, WAV, M4A) or video file (MP4, AVI, MKV)\n"
+                "to start creating your karaoke"
+            )
         )
         layout.addWidget(self.load_button)
 
         # File information label
-        self.info_label = QLabel("No hay archivo cargado")
+        self.info_label = QLabel(self.tr("No file loaded"))
         self.info_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.info_label.setWordWrap(True)
         self.info_label.setStyleSheet("color: gray; padding: 10px;")
         layout.addWidget(self.info_label)
 
+        # Progress bar for file loading (initially hidden)
+        self.progress_bar = QProgressBar()
+        self.progress_bar.setRange(0, 0)  # Indeterminate progress
+        self.progress_bar.setVisible(False)
+        layout.addWidget(self.progress_bar)
+
         # Manual sync button (initially hidden)
-        self.manual_sync_button = QPushButton("Configuración Manual")
+        self.manual_sync_button = QPushButton(self.tr("Manual Sync"))
         self.manual_sync_button.clicked.connect(self._on_manual_sync_clicked)
         self.manual_sync_button.setVisible(False)
         self.manual_sync_button.setToolTip(
-            "Sincroniza manualmente la letra con el audio\n"
-            "Presiona ESPACIO o haz clic mientras escuchas el audio\n"
-            "para marcar el inicio de cada bloque de letra"
+            self.tr(
+                "Manually synchronize lyrics with audio\n"
+                "Press SPACE or click while listening to the audio\n"
+                "to mark the start of each lyrics block"
+            )
         )
         layout.addWidget(self.manual_sync_button)
 
         # Export video button (initially hidden)
-        self.export_video_button = QPushButton("Exportar Video")
+        self.export_video_button = QPushButton(self.tr("Export Video"))
         self.export_video_button.setProperty("primary", True)
         self.export_video_button.clicked.connect(self._on_export_video_clicked)
         self.export_video_button.setVisible(False)
         self.export_video_button.setToolTip(
-            "Genera el video karaoke final con subtítulos estilizados\n"
-            "Puedes elegir resolución, calidad y formato de salida\n"
-            "El proceso puede tardar varios minutos dependiendo del video"
+            self.tr(
+                "Generate the final karaoke video with styled subtitles\n"
+                "You can choose resolution, quality and output format\n"
+                "The process may take several minutes depending on the video"
+            )
         )
         layout.addWidget(self.export_video_button)
 
         # Playback speed control
         speed_layout = QHBoxLayout()
-        speed_label = QLabel("Velocidad:")
+        speed_label = QLabel(self.tr("Speed:"))
         speed_label.setStyleSheet("color: black; font-weight: bold;")
         speed_layout.addWidget(speed_label)
 
         self.speed_combo = QComboBox()
         self.speed_combo.addItem("0.5x", 0.5)
         self.speed_combo.addItem("0.75x", 0.75)
-        self.speed_combo.addItem("1x (Normal)", 1.0)
+        self.speed_combo.addItem(self.tr("1x (Normal)"), 1.0)
         self.speed_combo.addItem("1.25x", 1.25)
         self.speed_combo.addItem("1.5x", 1.5)
         self.speed_combo.addItem("2x", 2.0)
         self.speed_combo.setCurrentIndex(2)  # Default to 1x
         self.speed_combo.currentIndexChanged.connect(self._on_speed_changed)
         self.speed_combo.setToolTip(
-            "Cambia la velocidad de reproducción para ajustar timings con más precisión"
+            self.tr("Change playback speed to adjust timings with more precision")
         )
         speed_layout.addWidget(self.speed_combo)
         layout.addLayout(speed_layout)
@@ -160,8 +311,25 @@ class ControlPanel(QWidget):
             )
             return
 
-        # Load and process the file
-        self._process_file(file_path)
+        # Cancel any ongoing file loading
+        if self._file_loader_thread and self._file_loader_thread.isRunning():
+            self._file_loader_thread.cancel()
+            self._file_loader_thread.wait(1000)  # Wait up to 1 second
+
+        # Show progress bar
+        self.progress_bar.setVisible(True)
+        self.progress_bar.setRange(0, 0)  # Indeterminate
+        self.info_label.setText(self.tr("Loading file..."))
+        self.info_label.setStyleSheet("color: blue; padding: 10px;")
+        self.load_button.setEnabled(False)
+
+        # Create and start file loader thread
+        self._file_loader_thread = FileLoaderThread(file_path)
+        self._file_loader_thread.file_processed.connect(self._on_file_loaded)
+        self._file_loader_thread.loading_failed.connect(self._on_file_load_failed)
+        self._file_loader_thread.progress_updated.connect(self._on_loading_progress)
+        self._file_loader_thread.finished.connect(self._on_loader_finished)
+        self._file_loader_thread.start()
 
     def _validate_file(self, file_path: str) -> Optional[str]:
         """
@@ -234,129 +402,76 @@ class ControlPanel(QWidget):
 
         return None  # File is valid
 
-    def _process_file(self, file_path: str):
-        """Process the loaded file and update UI."""
-        try:
-            self.current_file_path = file_path
-            file_path_obj = Path(file_path)
+    def _on_file_loaded(
+        self, file_path: str, file_name: str, duration: float, size_str: str
+    ):
+        """Handle successful file loading from thread."""
+        self.current_file_path = file_path
 
-            # Get file information
-            file_name = file_path_obj.name
+        # Format duration
+        duration_str = self._format_duration(duration) if duration else "N/A"
 
-            # Get duration using MoviePy
-            duration = self._get_file_duration(file_path)
-            duration_str = self._format_duration(duration) if duration else "N/A"
+        # Update info label
+        info_text = (
+            f"<b>Archivo:</b> {file_name}<br>"
+            f"<b>Duración:</b> {duration_str}<br>"
+            f"<b>Tamaño:</b> {size_str}"
+        )
+        self.info_label.setText(info_text)
+        self.info_label.setStyleSheet("color: black; padding: 10px;")
 
-            # Get file size
-            try:
-                file_size = file_path_obj.stat().st_size
-                size_str = self._format_file_size(file_size)
-            except OSError:
-                size_str = "N/A"
-
-            # Update info label
-            info_text = (
-                f"<b>Archivo:</b> {file_name}<br>"
-                f"<b>Duración:</b> {duration_str}<br>"
-                f"<b>Tamaño:</b> {size_str}"
-            )
-            self.info_label.setText(info_text)
-            self.info_label.setStyleSheet("color: black; padding: 10px;")
-
-            # Update project data if project manager is available
-            if self.project_manager and self.project_manager.is_project_open:
-                # Save relative path to project
-                project_path = self.project_manager.get_project_path()
-                if project_path:
-                    try:
-                        relative_path = Path(file_path).relative_to(project_path)
-                    except ValueError:
-                        # File is outside project directory, use absolute path
-                        relative_path = Path(file_path)
-                else:
+        # Update project data if project manager is available
+        if self.project_manager and self.project_manager.is_project_open:
+            # Save relative path to project
+            project_path = self.project_manager.get_project_path()
+            if project_path:
+                try:
+                    relative_path = Path(file_path).relative_to(project_path)
+                except ValueError:
+                    # File is outside project directory, use absolute path
                     relative_path = Path(file_path)
+            else:
+                relative_path = Path(file_path)
 
-                self.project_manager.update_project_data(
-                    {"media_file": str(relative_path)}
-                )
+            self.project_manager.update_project_data({"media_file": str(relative_path)})
 
-            # Mark that we have audio loaded
-            self._has_audio = True
-            self._update_manual_sync_button_visibility()
+        # Mark that we have audio loaded
+        self._has_audio = True
+        self._update_manual_sync_button_visibility()
 
-            # Emit signal for other components
-            self.file_loaded.emit(file_path)
+        # Emit signal for other components
+        self.file_loaded.emit(file_path)
 
-        except FileNotFoundError:
-            error_msg = (
-                f"El archivo no se encontró:\n{file_path}\n\n"
-                "El archivo puede haber sido movido o eliminado."
-            )
-            self._show_file_error(error_msg)
-        except PermissionError:
-            error_msg = (
-                f"No tienes permisos para acceder al archivo:\n{file_path}\n\n"
-                "Verifica los permisos del archivo o ejecuta la aplicación "
-                "con permisos de administrador."
-            )
-            self._show_file_error(error_msg)
-        except Exception as e:
-            error_msg = (
-                f"Error inesperado al cargar el archivo:\n{str(e)}\n\n"
-                f"Archivo: {file_path}\n\n"
-                "Asegúrate de que el archivo no esté corrupto y que sea un "
-                "formato de audio o video válido."
-            )
-            self._show_file_error(error_msg)
+    def _on_file_load_failed(self, file_path: str, error_message: str):
+        """Handle file loading failure from thread."""
+        self._show_file_error(error_message)
+
+    def _on_loading_progress(self, status_message: str):
+        """Handle progress updates during file loading."""
+        self.info_label.setText(f"{self.tr('Cargando archivo...')}\n{status_message}")
+        self.info_label.setStyleSheet("color: blue; padding: 10px;")
+
+    def _on_loader_finished(self):
+        """Handle file loader thread completion."""
+        # Hide progress bar
+        self.progress_bar.setVisible(False)
+        self.load_button.setEnabled(True)
 
     def _show_file_error(self, error_message: str):
         """Show file error message in UI and optionally in message box."""
-        self.info_label.setText(f"<b style='color: red;'>Error:</b><br>{error_message}")
+        self.info_label.setText(
+            f"<b style='color: red;'>{self.tr('Error')}:</b><br>{error_message}"
+        )
         self.info_label.setStyleSheet("color: red; padding: 10px;")
         self._has_audio = False
         self._update_manual_sync_button_visibility()
-        QMessageBox.critical(self, "Error al Cargar Archivo", error_message)
-
-    def _get_file_duration(self, file_path: str) -> Optional[float]:
-        """Get file duration in seconds using MoviePy."""
-        if not MOVIEPY_AVAILABLE or VideoFileClip is None:
-            print("Warning: MoviePy not available, trying pydub...")
-            return self._get_audio_duration_pydub(file_path)
-
-        try:
-            clip = VideoFileClip(file_path)
-            duration = clip.duration
-            clip.close()  # Release resources
-            return duration
-        except Exception as e:
-            # Log the error for debugging
-            print(f"Error getting file duration with MoviePy: {e}")
-            print(f"File path: {file_path}")
-            # Try alternative method with pydub for audio files
-            return self._get_audio_duration_pydub(file_path)
+        QMessageBox.critical(self, self.tr("Error al Cargar Archivo"), error_message)
 
     def _format_duration(self, seconds: float) -> str:
         """Format duration in seconds to MM:SS format."""
         minutes = int(seconds // 60)
         secs = int(seconds % 60)
         return f"{minutes:02d}:{secs:02d}"
-
-    def _get_audio_duration_pydub(self, file_path: str) -> Optional[float]:
-        """Get audio file duration using pydub as fallback."""
-        if not PYDUB_AVAILABLE or AudioSegment is None:
-            print("Warning: pydub not available, cannot get file duration")
-            return None
-
-        try:
-            audio = AudioSegment.from_file(file_path)
-            duration_seconds = (
-                len(audio) / 1000.0
-            )  # pydub returns duration in milliseconds
-            return duration_seconds
-        except Exception as e:
-            print(f"Error getting audio duration with pydub: {e}")
-            print(f"File path: {file_path}")
-            return None
 
     def _format_file_size(self, size_bytes: int) -> str:
         """Format file size in bytes to human-readable format."""
@@ -368,10 +483,16 @@ class ControlPanel(QWidget):
 
     def set_project_state(self, has_project: bool):
         """Update widget state based on project status."""
+        # Cancel any ongoing file loading
+        if self._file_loader_thread and self._file_loader_thread.isRunning():
+            self._file_loader_thread.cancel()
+            self._file_loader_thread.wait(1000)
+
         self.load_button.setEnabled(has_project)
         if not has_project:
-            self.info_label.setText("Abre un proyecto para comenzar")
+            self.info_label.setText(self.tr("Open a project to begin"))
             self.info_label.setStyleSheet("color: gray; padding: 10px;")
+            self.progress_bar.setVisible(False)
             self.current_file_path = None
             self._has_audio = False
             self._has_blocks = False
@@ -395,17 +516,41 @@ class ControlPanel(QWidget):
 
         # Resolve file path (could be relative or absolute)
         project_path = self.project_manager.get_project_path()
+        file_path = None
+
         if project_path:
             # Try relative path first
             relative_path = project_path / media_file
             if relative_path.exists():
-                self._process_file(str(relative_path))
-                return
+                file_path = str(relative_path)
 
-        # Try absolute path
-        absolute_path = Path(media_file)
-        if absolute_path.exists():
-            self._process_file(str(absolute_path))
+        # Try absolute path if relative didn't work
+        if not file_path:
+            absolute_path = Path(media_file)
+            if absolute_path.exists():
+                file_path = str(absolute_path)
+
+        # Load file if found
+        if file_path:
+            # Cancel any ongoing file loading
+            if self._file_loader_thread and self._file_loader_thread.isRunning():
+                self._file_loader_thread.cancel()
+                self._file_loader_thread.wait(1000)
+
+            # Show progress bar
+            self.progress_bar.setVisible(True)
+            self.progress_bar.setRange(0, 0)  # Indeterminate
+            self.info_label.setText(self.tr("Loading project file..."))
+            self.info_label.setStyleSheet("color: blue; padding: 10px;")
+            self.load_button.setEnabled(False)
+
+            # Create and start file loader thread
+            self._file_loader_thread = FileLoaderThread(file_path)
+            self._file_loader_thread.file_processed.connect(self._on_file_loaded)
+            self._file_loader_thread.loading_failed.connect(self._on_file_load_failed)
+            self._file_loader_thread.progress_updated.connect(self._on_loading_progress)
+            self._file_loader_thread.finished.connect(self._on_loader_finished)
+            self._file_loader_thread.start()
 
     def get_current_file_path(self) -> Optional[str]:
         """Get the path of the currently loaded file."""
@@ -432,6 +577,71 @@ class ControlPanel(QWidget):
 
         # Export video button has same requirements
         self.export_video_button.setVisible(should_show)
+
+    def changeEvent(self, event: QEvent):
+        """Handle language change events."""
+        if event.type() == QEvent.Type.LanguageChange:
+            self._retranslate_ui()
+        super().changeEvent(event)
+
+    def _retranslate_ui(self):
+        """Retranslate UI elements when language changes."""
+        # Update buttons
+        self.load_button.setText(self.tr("Load File"))
+        self.load_button.setToolTip(
+            self.tr(
+                "Load an audio file (MP3, WAV, M4A) or video file (MP4, AVI, MKV)\n"
+                "to start creating your karaoke"
+            )
+        )
+        if hasattr(self, "manual_sync_button"):
+            self.manual_sync_button.setText(self.tr("Manual Sync"))
+            self.manual_sync_button.setToolTip(
+                self.tr(
+                    "Manually synchronize lyrics with audio\n"
+                    "Press SPACE or click while listening to the audio\n"
+                    "to mark the start of each lyrics block"
+                )
+            )
+        if hasattr(self, "export_video_button"):
+            self.export_video_button.setText(self.tr("Export Video"))
+            self.export_video_button.setToolTip(
+                self.tr(
+                    "Generate the final karaoke video with styled subtitles\n"
+                    "You can choose resolution, quality and output format\n"
+                    "The process may take several minutes depending on the video"
+                )
+            )
+        # Update speed label - find it in the layout
+        for widget in self.findChildren(QLabel):
+            text = widget.text()
+            if text in ["Velocidad:", "Speed:"]:
+                widget.setText(self.tr("Speed:"))
+                break
+        # Update speed combo items (keep numeric values, update "Normal")
+        if hasattr(self, "speed_combo"):
+            normal_index = 2
+            if self.speed_combo.count() > normal_index:
+                self.speed_combo.setItemText(normal_index, self.tr("1x (Normal)"))
+            self.speed_combo.setToolTip(
+                self.tr("Change playback speed to adjust timings with more precision")
+            )
+        # Update info label if it's showing default text
+        current_text = self.info_label.text()
+        if current_text in ["No hay archivo cargado", "No file loaded"]:
+            self.info_label.setText(self.tr("No file loaded"))
+        elif current_text in [
+            "Abre un proyecto para comenzar",
+            "Open a project to begin",
+        ]:
+            self.info_label.setText(self.tr("Open a project to begin"))
+        elif current_text in ["Cargando archivo...", "Loading file..."]:
+            self.info_label.setText(self.tr("Loading file..."))
+        elif current_text in [
+            "Cargando archivo del proyecto...",
+            "Loading project file...",
+        ]:
+            self.info_label.setText(self.tr("Loading project file..."))
 
     def _on_manual_sync_clicked(self):
         """Handle manual sync button click."""

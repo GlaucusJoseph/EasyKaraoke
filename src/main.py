@@ -12,6 +12,7 @@ from resources.styles import get_main_stylesheet
 from src.core.project_manager import ProjectManager
 from src.ui.main_window import MainWindow
 from src.utils.config import get_last_project
+from src.utils.translator import TranslationManager
 
 
 def main():
@@ -23,12 +24,16 @@ def main():
 
     app = QApplication(sys.argv)
 
+    # Load translations
+    translation_manager = TranslationManager(app)
+    translation_manager.load_translation()
+
     # Apply global stylesheet
     stylesheet = get_main_stylesheet()
     if stylesheet:
         app.setStyleSheet(stylesheet)
 
-    window = MainWindow()
+    window = MainWindow(translation_manager=translation_manager)
 
     # Show window first
     window.show()
@@ -46,26 +51,28 @@ def main():
         ):
             reply = QMessageBox.question(
                 window,
-                "Open Last Project",
-                f"Do you want to open the last project?\n\n{project_path}",
+                window.tr("Open Last Project"),
+                f"{window.tr('Do you want to open the last project?')}\n\n{project_path}",
                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
                 QMessageBox.StandardButton.Yes,
             )
 
             if reply == QMessageBox.StandardButton.Yes:
-                success, error_message = window.project_manager.open_project(project_path)
+                success, error_message = window.project_manager.open_project(
+                    project_path
+                )
                 if success:
                     window._update_project_state()
                     QMessageBox.information(
                         window,
-                        "Success",
-                        f"Project opened successfully:\n{project_path}",
+                        window.tr("Success"),
+                        f"{window.tr('Project opened successfully:')}\n{project_path}",
                     )
                 else:
                     QMessageBox.warning(
                         window,
-                        "Error",
-                        f"Failed to open the last project.\n\n{error_message or 'Unknown error'}",
+                        window.tr("Error"),
+                        f"{window.tr('Failed to open the last project.')}\n\n{error_message or window.tr('Unknown error')}",
                     )
 
     sys.exit(app.exec())
