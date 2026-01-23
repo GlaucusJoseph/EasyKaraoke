@@ -79,10 +79,10 @@ class SubtitleGraphicsItem(QGraphicsTextItem):
         self._text_color = QColor(block_styles.get("text_color", "#FFFFFF"))
         self._base_font_family = block_styles.get("font_family", "Arial")
         self._base_font_size = block_styles.get("font_size", 48)
-        self._position = block_styles.get("position", "Centro")
+        self._position = block_styles.get("position", 50)  # Default to 50% (center)
 
-        print(f"🎨 [SubtitleItem] Applying block styles - Position: {self._position}, Font: {self._base_font_family}, Size: {self._base_font_size}")
-        print(f"📋 [SubtitleItem] Full block_styles: {block_styles}")
+        # Only log on DEBUG - this is called frequently
+        # print(f"🎨 [SubtitleItem] Applying block styles - Position: {self._position}, Font: {self._base_font_family}, Size: {self._base_font_size}")
 
         # Apply text color
         self.setDefaultTextColor(self._text_color)
@@ -96,7 +96,8 @@ class SubtitleGraphicsItem(QGraphicsTextItem):
 
     def get_position(self) -> str:
         """Get the desired position for the subtitle."""
-        print(f"📍 [SubtitleItem] get_position() returning: {self._position}")
+        # Silenced - called very frequently
+        # print(f"📍 [SubtitleItem] get_position() returning: {self._position}")
         return self._position
 
     def boundingRect(self):
@@ -365,6 +366,9 @@ class VideoGraphicsView(QGraphicsView):
         self.subtitle_item: Optional[SubtitleGraphicsItem] = None
         self._subtitle_base_pos: Optional[QPointF] = None
 
+        # Track last subtitle text to avoid redundant logging
+        self._last_subtitle_text = ""
+
         # Video resolution for scaling reference (default 1920x1080)
         self._video_resolution = (1920, 1080)
 
@@ -402,17 +406,23 @@ class VideoGraphicsView(QGraphicsView):
             return
 
         if text:
-            print(f"\n{'='*60}")
-            print(f"🔄 [VideoGraphicsView] update_subtitle called")
-            print(f"   Text: '{text[:50]}...'")
-            print(f"   block_styles provided: {block_styles is not None}")
-            
+            # Only log when the subtitle text changes (not on every effect update)
+            text_changed = text != self._last_subtitle_text
+
+            if text_changed:
+                print("\n" + "=" * 60)
+                print("🔄 [VideoGraphicsView] Subtitle TEXT CHANGED")
+                print(f"   New text: '{text[:50]}...'")
+                print(f"   block_styles provided: {block_styles is not None}")
+
+                if block_styles:
+                    print(f"   Applying block_styles: {block_styles}")
+
+                self._last_subtitle_text = text
+
             # Apply block styles if provided
             if block_styles:
-                print(f"   Applying block_styles: {block_styles}")
                 self.subtitle_item.apply_block_styles(block_styles)
-            else:
-                print("   ⚠️ No block_styles provided, using defaults")
 
             # Set text first
             self.subtitle_item.setPlainText(text)
@@ -424,18 +434,22 @@ class VideoGraphicsView(QGraphicsView):
             )
 
             # Position subtitle based on current styles
-            print("   📍 Calling _position_subtitle()")
+            if text_changed:
+                print("   📍 Calling _position_subtitle()")
             self._position_subtitle()
             self.subtitle_item.show()
-            print(f"{'='*60}\n")
+
+            if text_changed:
+                print("=" * 60 + "\n")
         else:
+            if self._last_subtitle_text:
+                self._last_subtitle_text = ""
             self._subtitle_base_pos = None
             self.subtitle_item.hide()
 
     def _position_subtitle(self):
         """Position subtitle based on block style preferences."""
         if not self.subtitle_item:
-            print("   ⚠️ [_position_subtitle] No subtitle_item")
             return
 
         # Get subtitle dimensions (includes stroke padding from boundingRect override)
@@ -446,40 +460,44 @@ class VideoGraphicsView(QGraphicsView):
         if scene_rect.isEmpty():
             scene_rect = QRectF(0, 0, self.width(), self.height())
 
-        print(f"   📐 Scene: {scene_rect.width():.0f}x{scene_rect.height():.0f}, Subtitle: {subtitle_rect.width():.0f}x{subtitle_rect.height():.0f}")
-
         # Get position preference from subtitle
         position = self.subtitle_item.get_position()
-        print(f"   🎯 Position preference: '{position}'")
 
         # Calculate centered X position (always center horizontally)
         x = (scene_rect.width() - subtitle_rect.width()) / 2
         # Ensure X is not negative
         x = max(0, x)
 
-        # Calculate Y position based on preference
-        # Using smaller margin (5% of height, minimum 15px) to maximize usable space
-        # while ensuring text never touches edges or gets clipped
-        margin = max(15, int(scene_rect.height() * 0.05))
-        print(f"   📏 Margin: {margin}px")
+        # Calculate Y position based on preference (percentage or preset name)
+        # Position can be either a percentage (int) or a preset name (str)
 
-        # Normalize position to handle both Spanish and English values
-        position_normalized = position.lower()
-        
-        if position_normalized in ("arriba", "top"):
-            # Near top with margin
-            y = margin
-            print(f"   ⬆️  Position=Arriba/Top, Y={y:.0f}")
-        elif position_normalized in ("abajo", "bottom"):
-            # Near bottom with margin, ensuring text is fully visible
-            y = scene_rect.height() - subtitle_rect.height() - margin
-            # Additional safety: ensure Y is within valid range
-            y = max(margin, min(y, scene_rect.height() - subtitle_rect.height() - 5))
-            print(f"   ⬇️  Position=Abajo/Bottom, Y={y:.0f}")
-        else:  # Centro/Center (default)
-            # Centered vertically
-            y = (scene_rect.height() - subtitle_rect.height()) / 2
-            print(f"   ➡️  Position=Centro/Center (default), Y={y:.0f}")
+        if isinstance(position, (int, float)):
+            # Percentage-based positioning (0-100%)
+            percentage = max(0, min(100, position))
+            # Calculate Y from percentage: 0% = top, 100% = bottom
+            # Adjust for subtitle height so it's properly positioned
+            y = (scene_rect.height() * percentage / 100) - (subtitle_rect.height() / 2)
+        else:
+            # Legacy preset-based positioning (for backward compatibility)
+            # Using smaller margin (5% of height, minimum 15px)
+            margin = max(15, int(scene_rect.height() * 0.05))
+
+            # Normalize position to handle both Spanish and English values
+            position_normalized = str(position).lower()
+
+            if position_normalized in ("arriba", "top"):
+                # Near top with margin
+                y = margin
+            elif position_normalized in ("abajo", "bottom"):
+                # Near bottom with margin, ensuring text is fully visible
+                y = scene_rect.height() - subtitle_rect.height() - margin
+                # Additional safety: ensure Y is within valid range
+                y = max(
+                    margin, min(y, scene_rect.height() - subtitle_rect.height() - 5)
+                )
+            else:  # Centro/Center (default)
+                # Centered vertically
+                y = (scene_rect.height() - subtitle_rect.height()) / 2
 
         # Final safety check: ensure Y is not negative
         y = max(0, y)
@@ -487,8 +505,6 @@ class VideoGraphicsView(QGraphicsView):
         base_pos = QPointF(x, y)
         self._subtitle_base_pos = base_pos
         self.subtitle_item.setPos(base_pos)
-        
-        print(f"   ✅ Final position: X={x:.0f}, Y={y:.0f}")
 
     def apply_block_effects(
         self,
@@ -723,6 +739,9 @@ class VideoPreview(QWidget):
 
         # Subtitle visibility toggle
         self._subtitles_visible = True  # Default: show subtitles
+
+        # Track last active block to avoid redundant logging
+        self._last_logged_block_id = None
 
         self._setup_ui()
 
@@ -1327,21 +1346,41 @@ class VideoPreview(QWidget):
 
         # Update subtitle in graphics view (only if subtitles are visible)
         if active_block and self._subtitles_visible:
-            print(f"\n🎵 [VideoPreview] Active block: ID={active_block.id}, Text='{active_block.text[:30]}...'")
-            print(f"   Block raw styles: {active_block.styles}")
-            print(f"   Block style_mode: {getattr(active_block, 'style_mode', 'N/A')}")
-            print(f"   Block group: {getattr(active_block, 'group', 'N/A')}")
-            
-            # Render using effective styles (global/group/individual hierarchy)
-            if self.blocks_model and hasattr(self.blocks_model, "resolve_block_styles"):
-                styles = self.blocks_model.resolve_block_styles(active_block)
-                print(f"   ✨ Resolved styles from model: {styles}")
+            # Only log when the active block changes (not on every frame)
+            if self._last_logged_block_id != active_block.id:
+                print(
+                    f"\n🎵 [VideoPreview] Active block CHANGED: ID={active_block.id}, Text='{active_block.text[:30]}...'"
+                )
+                print(f"   Block raw styles: {active_block.styles}")
+                print(
+                    f"   Block style_mode: {getattr(active_block, 'style_mode', 'N/A')}"
+                )
+                print(f"   Block group: {getattr(active_block, 'group', 'N/A')}")
+
+                # Render using effective styles (global/group/individual hierarchy)
+                if self.blocks_model and hasattr(
+                    self.blocks_model, "resolve_block_styles"
+                ):
+                    styles = self.blocks_model.resolve_block_styles(active_block)
+                    print(f"   ✨ Resolved styles from model: {styles}")
+                else:
+                    styles = active_block.styles
+                    print(f"   📝 Using block.styles directly: {styles}")
+
+                print(
+                    f"   🎯 Final position in styles: '{styles.get('position', 'NOT_FOUND')}'"
+                )
+
+                self._last_logged_block_id = active_block.id
             else:
-                styles = active_block.styles
-                print(f"   📝 Using block.styles directly: {styles}")
-            
-            print(f"   🎯 Final position in styles: '{styles.get('position', 'NOT_FOUND')}'")
-            
+                # Block hasn't changed, resolve styles silently
+                if self.blocks_model and hasattr(
+                    self.blocks_model, "resolve_block_styles"
+                ):
+                    styles = self.blocks_model.resolve_block_styles(active_block)
+                else:
+                    styles = active_block.styles
+
             self.graphics_view.update_subtitle(active_block.text, styles)
             # Apply time-based effects (fade/slide) if configured
             if styles and hasattr(self.graphics_view, "apply_block_effects"):
@@ -1353,5 +1392,8 @@ class VideoPreview(QWidget):
                 )
         else:
             # Hide subtitle when no block is active or subtitles are hidden
+            if self._last_logged_block_id is not None:
+                print("\n🔇 [VideoPreview] No active block - hiding subtitles")
+                self._last_logged_block_id = None
             self._last_active_block = None
             self.graphics_view.update_subtitle("")

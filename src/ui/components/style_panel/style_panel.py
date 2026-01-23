@@ -52,26 +52,32 @@ class StylePanel(QWidget):
         # Title
         self.title_label.setText(self.tr("Style Panel"))
         self.title_label.setToolTip(
-            self.tr("Configure visual styles for subtitles\n"
-            "- Global Styles: apply to entire project\n"
-            "- Group Styles: apply to grouped blocks\n"
-            "- Individual Styles: apply to specific block")
+            self.tr(
+                "Configure visual styles for subtitles\n"
+                "- Global Styles: apply to entire project\n"
+                "- Group Styles: apply to grouped blocks\n"
+                "- Individual Styles: apply to specific block"
+            )
         )
-        
+
         # Global styles group
         self.global_styles_group.setTitle(self.tr("Global Styles (Project)"))
-        self.global_styles_group.setToolTip(self.tr("Styles that apply to all blocks by default"))
+        self.global_styles_group.setToolTip(
+            self.tr("Styles that apply to all blocks by default")
+        )
         self.global_color_label.setText(self.tr("Color:"))
         self.global_font_row_label.setText(self.tr("Font:"))
         self.global_size_label.setText(self.tr("Size:"))
         self.global_position_label.setText(self.tr("Position:"))
         self.global_font_button.setText(self.tr("Select Font"))
-        
-        # Group styles group  
+
+        # Group styles group
         self.group_styles_group.setTitle(self.tr("Group Styles"))
         self.group_styles_group.setToolTip(
-            self.tr("Styles that apply to all blocks in a specific group\n"
-            "Group styles override global styles")
+            self.tr(
+                "Styles that apply to all blocks in a specific group\n"
+                "Group styles override global styles"
+            )
         )
         self.group_row_label.setText(self.tr("Group:"))
         self.group_color_row_label.setText(self.tr("Color:"))
@@ -79,7 +85,7 @@ class StylePanel(QWidget):
         self.group_size_row_label.setText(self.tr("Size:"))
         self.group_position_row_label.setText(self.tr("Position:"))
         self.group_font_button.setText(self.tr("Select Font"))
-        
+
         # Block info group
         self.block_info_group.setTitle(self.tr("Block Information"))
         self.block_id_row_label.setText(self.tr("ID:"))
@@ -89,11 +95,13 @@ class StylePanel(QWidget):
         self.block_duration_row_label.setText(self.tr("Duration:"))
         self.block_group_row_label.setText(self.tr("Group:"))
         self.style_source_row_label.setText(self.tr("Style source:"))
-        
+
         # Style preview group
         self.style_preview_group.setTitle(self.tr("Style Preview"))
-        self.preview_info.setText(self.tr("Styles are applied in real-time to the selected block"))
-        
+        self.preview_info.setText(
+            self.tr("Styles are applied in real-time to the selected block")
+        )
+
         # Style controls group
         self.style_controls_group.setTitle(self.tr("Styles"))
         self.color_row_label.setText(self.tr("Color:"))
@@ -101,7 +109,7 @@ class StylePanel(QWidget):
         self.size_row_label.setText(self.tr("Size:"))
         self.position_row_label.setText(self.tr("Position:"))
         self.font_button.setText(self.tr("Select Font"))
-        
+
         # Effects group
         self.effects_group.setTitle(self.tr("Effects"))
         self.fade_in_row_label.setText(self.tr("Fade In:"))
@@ -113,7 +121,7 @@ class StylePanel(QWidget):
         self.slide_duration_label.setText(self.tr("Duration:"))
         self.highlight_row_label.setText(self.tr("Highlight:"))
         self.highlight_color_label.setText(self.tr("Color:"))
-        
+
         # Group assignment group
         self.group_assignment_group.setTitle(self.tr("Group Assignment"))
         self.group_assignment_label.setText(self.tr("Group:"))
@@ -123,7 +131,7 @@ class StylePanel(QWidget):
         self.remove_group_button.setText(self.tr("Remove Group"))
         self.apply_group_style_button.setText(self.tr("Apply group style"))
         self.sync_with_group_button.setText(self.tr("Sync with group"))
-        
+
         # Update combo boxes
         self._update_position_combos()
         self._update_slide_direction_combo()
@@ -132,40 +140,46 @@ class StylePanel(QWidget):
 
     def _update_position_combos(self):
         """Update position combo box items."""
-        # Save current selections
-        global_pos = self.global_position_combo.currentText()
-        group_pos = self.group_position_combo.currentText()
-        pos = self.position_combo.currentText()
-        
+        # Position options
+        position_options = [
+            self.tr("Top"),
+            self.tr("Center"),
+            self.tr("Bottom"),
+            self.tr("Custom"),
+        ]
+
         # Update items
         self.global_position_combo.blockSignals(True)
         self.global_position_combo.clear()
-        self.global_position_combo.addItems([self.tr("Center"), self.tr("Top"), self.tr("Bottom")])
+        self.global_position_combo.addItems(position_options)
         self.global_position_combo.blockSignals(False)
-        
+
         self.group_position_combo.blockSignals(True)
         self.group_position_combo.clear()
-        self.group_position_combo.addItems([self.tr("Center"), self.tr("Top"), self.tr("Bottom")])
+        self.group_position_combo.addItems(position_options)
         self.group_position_combo.blockSignals(False)
-        
+
         self.position_combo.blockSignals(True)
         self.position_combo.clear()
-        self.position_combo.addItems([self.tr("Center"), self.tr("Top"), self.tr("Bottom")])
+        self.position_combo.addItems(position_options)
         self.position_combo.blockSignals(False)
 
     def _update_slide_direction_combo(self):
         """Update slide direction combo box items."""
-        current = self.slide_direction.currentText()
         self.slide_direction.blockSignals(True)
         self.slide_direction.clear()
-        self.slide_direction.addItems([self.tr("Left"), self.tr("Right"), self.tr("Top"), self.tr("Bottom")])
+        self.slide_direction.addItems(
+            [self.tr("Left"), self.tr("Right"), self.tr("Top"), self.tr("Bottom")]
+        )
         self.slide_direction.blockSignals(False)
 
     def _update_style_mode_combo(self):
         """Update style mode combo box items."""
         self.style_mode_combo.blockSignals(True)
         self.style_mode_combo.clear()
-        self.style_mode_combo.addItems([self.tr("Global"), self.tr("Group"), self.tr("Individual")])
+        self.style_mode_combo.addItems(
+            [self.tr("Global"), self.tr("Group"), self.tr("Individual")]
+        )
         if self._current_block:
             self._update_style_mode_selection()
         self.style_mode_combo.blockSignals(False)
@@ -188,10 +202,12 @@ class StylePanel(QWidget):
         self.title_label.setProperty("heading", True)
         self.title_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.title_label.setToolTip(
-            self.tr("Configure visual styles for subtitles\n"
-            "- Global Styles: apply to entire project\n"
-            "- Group Styles: apply to grouped blocks\n"
-            "- Individual Styles: apply to specific block")
+            self.tr(
+                "Configure visual styles for subtitles\n"
+                "- Global Styles: apply to entire project\n"
+                "- Group Styles: apply to grouped blocks\n"
+                "- Individual Styles: apply to specific block"
+            )
         )
         main_layout.addWidget(self.title_label)
 
@@ -255,32 +271,68 @@ class StylePanel(QWidget):
             self._on_global_font_size_changed
         )
         self.global_size_label = QLabel(self.tr("Size:"))
-        global_styles_layout.addRow(self.global_size_label, self.global_font_size_spinbox)
+        global_styles_layout.addRow(
+            self.global_size_label, self.global_font_size_spinbox
+        )
+
+        # Global position control
+        global_position_container = QVBoxLayout()
 
         self.global_position_combo = QComboBox()
-        self.global_position_combo.addItems([self.tr("Center"), self.tr("Top"), self.tr("Bottom")])
+        self.global_position_combo.addItems(
+            [self.tr("Top"), self.tr("Center"), self.tr("Bottom"), self.tr("Custom")]
+        )
         self.global_position_combo.setToolTip(self.tr("Subtitle position in video"))
         self.global_position_combo.currentTextChanged.connect(
             self._on_global_position_changed
         )
+        global_position_container.addWidget(self.global_position_combo)
+
+        # Custom position percentage control (initially hidden)
+        global_custom_position_layout = QHBoxLayout()
+        self.global_position_percentage_label = QLabel(self.tr("Vertical:"))
+        self.global_position_percentage_spinbox = QSpinBox()
+        self.global_position_percentage_spinbox.setMinimum(0)
+        self.global_position_percentage_spinbox.setMaximum(100)
+        self.global_position_percentage_spinbox.setValue(50)
+        self.global_position_percentage_spinbox.setSuffix("%")
+        self.global_position_percentage_spinbox.setToolTip(
+            self.tr("0% = top, 50% = center, 100% = bottom")
+        )
+        self.global_position_percentage_spinbox.valueChanged.connect(
+            self._on_global_position_percentage_changed
+        )
+        global_custom_position_layout.addWidget(self.global_position_percentage_label)
+        global_custom_position_layout.addWidget(self.global_position_percentage_spinbox)
+        global_custom_position_layout.addStretch()
+
+        self.global_custom_position_widget = QWidget()
+        self.global_custom_position_widget.setLayout(global_custom_position_layout)
+        self.global_custom_position_widget.setVisible(False)  # Hidden by default
+        global_position_container.addWidget(self.global_custom_position_widget)
+
+        print("✅ [StylePanel] Global custom_position_widget created")
+
         self.global_position_label = QLabel(self.tr("Position:"))
-        global_styles_layout.addRow(self.global_position_label, self.global_position_combo)
+        global_styles_layout.addRow(
+            self.global_position_label, global_position_container
+        )
 
         content_layout.addWidget(self.global_styles_group)
 
         # Group styles editor (shown when groups exist)
         self.group_styles_group = QGroupBox(self.tr("Group Styles"))
         self.group_styles_group.setToolTip(
-            self.tr("Styles that apply to all blocks in a specific group\n"
-            "Group styles override global styles")
+            self.tr(
+                "Styles that apply to all blocks in a specific group\n"
+                "Group styles override global styles"
+            )
         )
         group_styles_layout = QFormLayout()
         self.group_styles_group.setLayout(group_styles_layout)
 
         self.group_styles_combo = QComboBox()
-        self.group_styles_combo.setToolTip(
-            self.tr("Select group to edit its styles")
-        )
+        self.group_styles_combo.setToolTip(self.tr("Select group to edit its styles"))
         self.group_styles_combo.currentTextChanged.connect(
             self._on_group_styles_selected
         )
@@ -323,15 +375,51 @@ class StylePanel(QWidget):
             self._on_group_font_size_changed
         )
         self.group_size_row_label = QLabel(self.tr("Size:"))
-        group_styles_layout.addRow(self.group_size_row_label, self.group_font_size_spinbox)
+        group_styles_layout.addRow(
+            self.group_size_row_label, self.group_font_size_spinbox
+        )
+
+        # Group position control
+        group_position_container = QVBoxLayout()
 
         self.group_position_combo = QComboBox()
-        self.group_position_combo.addItems([self.tr("Center"), self.tr("Top"), self.tr("Bottom")])
+        self.group_position_combo.addItems(
+            [self.tr("Top"), self.tr("Center"), self.tr("Bottom"), self.tr("Custom")]
+        )
         self.group_position_combo.currentTextChanged.connect(
             self._on_group_position_changed
         )
+        group_position_container.addWidget(self.group_position_combo)
+
+        # Custom position percentage control (initially hidden)
+        group_custom_position_layout = QHBoxLayout()
+        self.group_position_percentage_label = QLabel(self.tr("Vertical:"))
+        self.group_position_percentage_spinbox = QSpinBox()
+        self.group_position_percentage_spinbox.setMinimum(0)
+        self.group_position_percentage_spinbox.setMaximum(100)
+        self.group_position_percentage_spinbox.setValue(50)
+        self.group_position_percentage_spinbox.setSuffix("%")
+        self.group_position_percentage_spinbox.setToolTip(
+            self.tr("0% = top, 50% = center, 100% = bottom")
+        )
+        self.group_position_percentage_spinbox.valueChanged.connect(
+            self._on_group_position_percentage_changed
+        )
+        group_custom_position_layout.addWidget(self.group_position_percentage_label)
+        group_custom_position_layout.addWidget(self.group_position_percentage_spinbox)
+        group_custom_position_layout.addStretch()
+
+        self.group_custom_position_widget = QWidget()
+        self.group_custom_position_widget.setLayout(group_custom_position_layout)
+        self.group_custom_position_widget.setVisible(False)  # Hidden by default
+        group_position_container.addWidget(self.group_custom_position_widget)
+
+        print("✅ [StylePanel] Group custom_position_widget created")
+
         self.group_position_row_label = QLabel(self.tr("Position:"))
-        group_styles_layout.addRow(self.group_position_row_label, self.group_position_combo)
+        group_styles_layout.addRow(
+            self.group_position_row_label, group_position_container
+        )
 
         content_layout.addWidget(self.group_styles_group)
 
@@ -364,17 +452,21 @@ class StylePanel(QWidget):
         self.block_end_row_label = QLabel(self.tr("End:"))
         self.block_duration_row_label = QLabel(self.tr("Duration:"))
         self.block_group_row_label = QLabel(self.tr("Group:"))
-        
+
         block_info_layout.addRow(self.block_id_row_label, self.block_id_label)
         block_info_layout.addRow(self.block_text_row_label, self.block_text_label)
         block_info_layout.addRow(self.block_start_row_label, self.block_start_label)
         block_info_layout.addRow(self.block_end_row_label, self.block_end_label)
-        block_info_layout.addRow(self.block_duration_row_label, self.block_duration_label)
+        block_info_layout.addRow(
+            self.block_duration_row_label, self.block_duration_label
+        )
         block_info_layout.addRow(self.block_group_row_label, self.block_group_label)
 
         # Style mode selector (global/group/individual)
         self.style_mode_combo = QComboBox()
-        self.style_mode_combo.addItems([self.tr("Global"), self.tr("Group"), self.tr("Individual")])
+        self.style_mode_combo.addItems(
+            [self.tr("Global"), self.tr("Group"), self.tr("Individual")]
+        )
         self.style_mode_combo.currentTextChanged.connect(self._on_style_mode_changed)
         self.style_source_row_label = QLabel(self.tr("Style source:"))
         block_info_layout.addRow(self.style_source_row_label, self.style_mode_combo)
@@ -403,7 +495,9 @@ class StylePanel(QWidget):
         self.preview_info = QLabel(
             self.tr("Styles are applied in real-time to the selected block")
         )
-        self.preview_info.setStyleSheet("color: gray; font-size: 10pt; font-style: italic;")
+        self.preview_info.setStyleSheet(
+            "color: gray; font-size: 10pt; font-style: italic;"
+        )
         self.preview_info.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.preview_info.setWordWrap(True)
         preview_layout.addWidget(self.preview_info)
@@ -449,11 +543,42 @@ class StylePanel(QWidget):
         style_controls_layout.addRow(self.size_row_label, self.font_size_spinbox)
 
         # Position control
+        position_container = QVBoxLayout()
+
         self.position_combo = QComboBox()
-        self.position_combo.addItems([self.tr("Center"), self.tr("Top"), self.tr("Bottom")])
+        self.position_combo.addItems(
+            [self.tr("Top"), self.tr("Center"), self.tr("Bottom"), self.tr("Custom")]
+        )
         self.position_combo.currentTextChanged.connect(self._on_position_changed)
+        position_container.addWidget(self.position_combo)
+
+        # Custom position percentage control (initially hidden)
+        custom_position_layout = QHBoxLayout()
+        self.position_percentage_label = QLabel(self.tr("Vertical:"))
+        self.position_percentage_spinbox = QSpinBox()
+        self.position_percentage_spinbox.setMinimum(0)
+        self.position_percentage_spinbox.setMaximum(100)
+        self.position_percentage_spinbox.setValue(50)
+        self.position_percentage_spinbox.setSuffix("%")
+        self.position_percentage_spinbox.setToolTip(
+            self.tr("0% = top, 50% = center, 100% = bottom")
+        )
+        self.position_percentage_spinbox.valueChanged.connect(
+            self._on_position_percentage_changed
+        )
+        custom_position_layout.addWidget(self.position_percentage_label)
+        custom_position_layout.addWidget(self.position_percentage_spinbox)
+        custom_position_layout.addStretch()
+
+        self.custom_position_widget = QWidget()
+        self.custom_position_widget.setLayout(custom_position_layout)
+        self.custom_position_widget.setVisible(False)  # Hidden by default
+        position_container.addWidget(self.custom_position_widget)
+
+        print("✅ [StylePanel] Individual custom_position_widget created")
+
         self.position_row_label = QLabel(self.tr("Position:"))
-        style_controls_layout.addRow(self.position_row_label, self.position_combo)
+        style_controls_layout.addRow(self.position_row_label, position_container)
 
         content_layout.addWidget(self.style_controls_group)
 
@@ -507,7 +632,9 @@ class StylePanel(QWidget):
         self.slide_checkbox = QCheckBox(self.tr("Enable"))
         self.slide_checkbox.stateChanged.connect(self._on_slide_changed)
         self.slide_direction = QComboBox()
-        self.slide_direction.addItems([self.tr("Left"), self.tr("Right"), self.tr("Top"), self.tr("Bottom")])
+        self.slide_direction.addItems(
+            [self.tr("Left"), self.tr("Right"), self.tr("Top"), self.tr("Bottom")]
+        )
         self.slide_direction.setEnabled(False)
         self.slide_direction.currentTextChanged.connect(
             self._on_slide_direction_changed
@@ -578,7 +705,9 @@ class StylePanel(QWidget):
         group_selector_layout.addLayout(self.new_group_layout)
 
         self.group_assignment_label = QLabel(self.tr("Group:"))
-        group_assignment_layout.addRow(self.group_assignment_label, group_selector_layout)
+        group_assignment_layout.addRow(
+            self.group_assignment_label, group_selector_layout
+        )
 
         # Apply/Remove buttons
         buttons_layout = QHBoxLayout()
@@ -611,6 +740,45 @@ class StylePanel(QWidget):
 
         # Initially hide block info (no block selected)
         self._update_visibility()
+
+    def _position_preset_to_percentage(self, position: str) -> int:
+        """Convert position preset name to percentage value.
+
+        Args:
+            position: Position preset name ("Top", "Center", "Bottom", etc.)
+
+        Returns:
+            Percentage value (0-100)
+        """
+        position_lower = position.lower()
+
+        if position_lower in ("top", "arriba"):
+            return 15  # 15% from top
+        elif position_lower in ("center", "centro"):
+            return 50  # 50% centered
+        elif position_lower in ("bottom", "abajo"):
+            return 85  # 85% from top (near bottom)
+        else:
+            # Default to center if unknown
+            return 50
+
+    def _percentage_to_position_preset(self, percentage: int) -> str:
+        """Convert percentage value to closest position preset name.
+
+        Args:
+            percentage: Percentage value (0-100)
+
+        Returns:
+            Position preset name
+        """
+        if percentage <= 25:
+            return self.tr("Top")
+        elif percentage >= 75:
+            return self.tr("Bottom")
+        elif 40 <= percentage <= 60:
+            return self.tr("Center")
+        else:
+            return self.tr("Custom")
 
     def _update_visibility(self):
         """Update visibility of widgets based on current state."""
@@ -710,13 +878,47 @@ class StylePanel(QWidget):
         self.font_size_spinbox.setValue(font_size)
         self.font_size_spinbox.blockSignals(False)
 
-        # Load position
-        position = styles.get("position", "Centro")
+        # Load position (can be percentage or preset name)
+        position_value = styles.get("position", 50)  # Default to 50% (center)
+
+        print(
+            f"📥 [_load_block_styles] Loading position: {position_value} (type: {type(position_value).__name__})"
+        )
+
         self.position_combo.blockSignals(True)
-        index = self.position_combo.findText(position)
-        if index >= 0:
-            self.position_combo.setCurrentIndex(index)
+        self.position_percentage_spinbox.blockSignals(True)
+
+        if isinstance(position_value, (int, float)):
+            # It's a percentage value
+            percentage = int(position_value)
+            self.position_percentage_spinbox.setValue(percentage)
+
+            # Try to match to a preset, otherwise use "Custom"
+            preset = self._percentage_to_position_preset(percentage)
+            print(f"   Percentage {percentage}% maps to preset: '{preset}'")
+            index = self.position_combo.findText(preset)
+            if index >= 0:
+                self.position_combo.setCurrentIndex(index)
+
+            # Show custom widget if it's "Custom"
+            is_custom = preset == self.tr("Custom")
+            self.custom_position_widget.setVisible(is_custom)
+            print(f"   Setting custom_position_widget visible: {is_custom}")
+        else:
+            # It's a preset name (legacy)
+            print(f"   Legacy preset name: '{position_value}'")
+            index = self.position_combo.findText(str(position_value))
+            if index >= 0:
+                self.position_combo.setCurrentIndex(index)
+            else:
+                # Unknown preset, default to Center
+                index = self.position_combo.findText(self.tr("Center"))
+                if index >= 0:
+                    self.position_combo.setCurrentIndex(index)
+            self.custom_position_widget.setVisible(False)
+
         self.position_combo.blockSignals(False)
+        self.position_percentage_spinbox.blockSignals(False)
 
         # Update preview
         self._update_style_preview()
@@ -798,7 +1000,9 @@ class StylePanel(QWidget):
 
         # Set preview text
         preview_text = (
-            self._current_block.text if self._current_block.text else self.tr("Sample text")
+            self._current_block.text
+            if self._current_block.text
+            else self.tr("Sample text")
         )
 
         # Build style string
@@ -981,8 +1185,47 @@ class StylePanel(QWidget):
         if (self._current_block.style_mode or "global").lower() != "individual":
             return
 
-        # Save to block
-        self._current_block.styles["position"] = position
+        # Show/hide custom percentage widget
+        is_custom = position == self.tr("Custom")
+        print(
+            f"🔧 [StylePanel] Position changed to: '{position}', is_custom={is_custom}"
+        )
+        self.custom_position_widget.setVisible(is_custom)
+        print(
+            f"   custom_position_widget visible: {self.custom_position_widget.isVisible()}"
+        )
+
+        # Convert preset to percentage or use custom
+        if not is_custom:
+            percentage = self._position_preset_to_percentage(position)
+            print(f"   Preset '{position}' converted to {percentage}%")
+            self.position_percentage_spinbox.blockSignals(True)
+            self.position_percentage_spinbox.setValue(percentage)
+            self.position_percentage_spinbox.blockSignals(False)
+            # Save as percentage
+            self._current_block.styles["position"] = percentage
+        else:
+            # Use current spinbox value
+            percentage = self.position_percentage_spinbox.value()
+            print(f"   Using custom percentage: {percentage}%")
+            self._current_block.styles["position"] = percentage
+
+        # Update preview
+        self._update_style_preview()
+        # Emit signal
+        self.style_changed.emit(self._current_block.id)
+
+    def _on_position_percentage_changed(self, percentage: int):
+        """Handle custom position percentage change."""
+        if not self._current_block:
+            return
+        if (self._current_block.style_mode or "global").lower() != "individual":
+            return
+        if self.position_combo.currentText() != self.tr("Custom"):
+            return
+
+        # Save percentage
+        self._current_block.styles["position"] = percentage
         # Update preview
         self._update_style_preview()
         # Emit signal
@@ -1282,12 +1525,47 @@ class StylePanel(QWidget):
         self.global_font_size_spinbox.setValue(font_size)
         self.global_font_size_spinbox.blockSignals(False)
 
-        position = styles.get("position", self.tr("Bottom"))
+        # Load position (can be percentage or preset name)
+        position_value = styles.get("position", 85)  # Default to 85% (bottom)
+
+        print(
+            f"📥 [_load_global_styles] Loading position: {position_value} (type: {type(position_value).__name__})"
+        )
+
         self.global_position_combo.blockSignals(True)
-        idx = self.global_position_combo.findText(position)
-        if idx >= 0:
-            self.global_position_combo.setCurrentIndex(idx)
+        self.global_position_percentage_spinbox.blockSignals(True)
+
+        if isinstance(position_value, (int, float)):
+            # It's a percentage value
+            percentage = int(position_value)
+            self.global_position_percentage_spinbox.setValue(percentage)
+
+            # Try to match to a preset, otherwise use "Custom"
+            preset = self._percentage_to_position_preset(percentage)
+            print(f"   Percentage {percentage}% maps to preset: '{preset}'")
+            index = self.global_position_combo.findText(preset)
+            if index >= 0:
+                self.global_position_combo.setCurrentIndex(index)
+
+            # Show custom widget if it's "Custom"
+            is_custom = preset == self.tr("Custom")
+            self.global_custom_position_widget.setVisible(is_custom)
+            print(f"   Setting global_custom_position_widget visible: {is_custom}")
+        else:
+            # It's a preset name (legacy)
+            print(f"   Legacy preset name: '{position_value}'")
+            index = self.global_position_combo.findText(str(position_value))
+            if index >= 0:
+                self.global_position_combo.setCurrentIndex(index)
+            else:
+                # Unknown preset, default to Bottom
+                index = self.global_position_combo.findText(self.tr("Bottom"))
+                if index >= 0:
+                    self.global_position_combo.setCurrentIndex(index)
+            self.global_custom_position_widget.setVisible(False)
+
         self.global_position_combo.blockSignals(False)
+        self.global_position_percentage_spinbox.blockSignals(False)
 
     def _get_global_styles_dict(self) -> Optional[Dict[str, Any]]:
         if not self._blocks_model:
@@ -1304,7 +1582,9 @@ class StylePanel(QWidget):
             return
         current_color_str = styles.get("text_color", "#FFFFFF")
         current_color = QColor(current_color_str)
-        color = QColorDialog.getColor(current_color, self, self.tr("Select Global Color"))
+        color = QColorDialog.getColor(
+            current_color, self, self.tr("Select Global Color")
+        )
         if color.isValid():
             styles["text_color"] = color.name()
             self.global_color_button.setStyleSheet(
@@ -1350,7 +1630,47 @@ class StylePanel(QWidget):
         styles = self._get_global_styles_dict()
         if styles is None:
             return
-        styles["position"] = position
+
+        # Show/hide custom percentage widget
+        is_custom = position == self.tr("Custom")
+        print(
+            f"🌍 [StylePanel-Global] Position changed to: '{position}', is_custom={is_custom}"
+        )
+        self.global_custom_position_widget.setVisible(is_custom)
+        print(
+            f"   global_custom_position_widget visible: {self.global_custom_position_widget.isVisible()}"
+        )
+
+        # Convert preset to percentage or use custom
+        if not is_custom:
+            percentage = self._position_preset_to_percentage(position)
+            print(f"   Preset '{position}' converted to {percentage}%")
+            self.global_position_percentage_spinbox.blockSignals(True)
+            self.global_position_percentage_spinbox.setValue(percentage)
+            self.global_position_percentage_spinbox.blockSignals(False)
+            # Save as percentage
+            styles["position"] = percentage
+        else:
+            # Use current spinbox value
+            percentage = self.global_position_percentage_spinbox.value()
+            print(f"   Using custom percentage: {percentage}%")
+            styles["position"] = percentage
+
+        self.style_changed.emit(-1)
+        if self._current_block:
+            self._load_block_styles()
+            self._update_style_preview()
+
+    def _on_global_position_percentage_changed(self, percentage: int):
+        """Handle global custom position percentage change."""
+        if self.global_position_combo.currentText() != self.tr("Custom"):
+            return
+
+        styles = self._get_global_styles_dict()
+        if styles is None:
+            return
+
+        styles["position"] = percentage
         self.style_changed.emit(-1)
         if self._current_block:
             self._load_block_styles()
@@ -1509,7 +1829,9 @@ class StylePanel(QWidget):
             if self._blocks_model
             else 0
         )
-        self.group_blocks_count_label.setText(self.tr("%1 blocks").replace("%1", str(blocks_in_group)))
+        self.group_blocks_count_label.setText(
+            self.tr("%1 blocks").replace("%1", str(blocks_in_group))
+        )
 
         # Color
         color_str = styles.get("text_color", "#FFFFFF")
@@ -1525,13 +1847,47 @@ class StylePanel(QWidget):
         self.group_font_size_spinbox.setValue(font_size)
         self.group_font_size_spinbox.blockSignals(False)
 
-        # Position
-        position = styles.get("position", self.tr("Center"))
+        # Load position (can be percentage or preset name)
+        position_value = styles.get("position", 50)  # Default to 50% (center)
+
+        print(
+            f"📥 [_load_group_styles] Loading position: {position_value} (type: {type(position_value).__name__})"
+        )
+
         self.group_position_combo.blockSignals(True)
-        idx = self.group_position_combo.findText(position)
-        if idx >= 0:
-            self.group_position_combo.setCurrentIndex(idx)
+        self.group_position_percentage_spinbox.blockSignals(True)
+
+        if isinstance(position_value, (int, float)):
+            # It's a percentage value
+            percentage = int(position_value)
+            self.group_position_percentage_spinbox.setValue(percentage)
+
+            # Try to match to a preset, otherwise use "Custom"
+            preset = self._percentage_to_position_preset(percentage)
+            print(f"   Percentage {percentage}% maps to preset: '{preset}'")
+            index = self.group_position_combo.findText(preset)
+            if index >= 0:
+                self.group_position_combo.setCurrentIndex(index)
+
+            # Show custom widget if it's "Custom"
+            is_custom = preset == self.tr("Custom")
+            self.group_custom_position_widget.setVisible(is_custom)
+            print(f"   Setting group_custom_position_widget visible: {is_custom}")
+        else:
+            # It's a preset name (legacy)
+            print(f"   Legacy preset name: '{position_value}'")
+            index = self.group_position_combo.findText(str(position_value))
+            if index >= 0:
+                self.group_position_combo.setCurrentIndex(index)
+            else:
+                # Unknown preset, default to Center
+                index = self.group_position_combo.findText(self.tr("Center"))
+                if index >= 0:
+                    self.group_position_combo.setCurrentIndex(index)
+            self.group_custom_position_widget.setVisible(False)
+
         self.group_position_combo.blockSignals(False)
+        self.group_position_percentage_spinbox.blockSignals(False)
 
     def _get_current_group_styles_dict(self) -> Optional[Dict[str, Any]]:
         if not self._blocks_model or not self._current_group:
@@ -1545,7 +1901,9 @@ class StylePanel(QWidget):
             return
         current_color_str = styles.get("text_color", "#FFFFFF")
         current_color = QColor(current_color_str)
-        color = QColorDialog.getColor(current_color, self, self.tr("Select Group Color"))
+        color = QColorDialog.getColor(
+            current_color, self, self.tr("Select Group Color")
+        )
         if color.isValid():
             styles["text_color"] = color.name()
             self.group_color_button.setStyleSheet(
@@ -1593,7 +1951,47 @@ class StylePanel(QWidget):
         styles = self._get_current_group_styles_dict()
         if styles is None:
             return
-        styles["position"] = position
+
+        # Show/hide custom percentage widget
+        is_custom = position == self.tr("Custom")
+        print(
+            f"👥 [StylePanel-Group] Position changed to: '{position}', is_custom={is_custom}"
+        )
+        self.group_custom_position_widget.setVisible(is_custom)
+        print(
+            f"   group_custom_position_widget visible: {self.group_custom_position_widget.isVisible()}"
+        )
+
+        # Convert preset to percentage or use custom
+        if not is_custom:
+            percentage = self._position_preset_to_percentage(position)
+            print(f"   Preset '{position}' converted to {percentage}%")
+            self.group_position_percentage_spinbox.blockSignals(True)
+            self.group_position_percentage_spinbox.setValue(percentage)
+            self.group_position_percentage_spinbox.blockSignals(False)
+            # Save as percentage
+            styles["position"] = percentage
+        else:
+            # Use current spinbox value
+            percentage = self.group_position_percentage_spinbox.value()
+            print(f"   Using custom percentage: {percentage}%")
+            styles["position"] = percentage
+
+        self.style_changed.emit(-1)
+        if self._current_block and self._current_block.group == self._current_group:
+            self._load_block_styles()
+            self._update_style_preview()
+
+    def _on_group_position_percentage_changed(self, percentage: int):
+        """Handle group custom position percentage change."""
+        if self.group_position_combo.currentText() != self.tr("Custom"):
+            return
+
+        styles = self._get_current_group_styles_dict()
+        if styles is None:
+            return
+
+        styles["position"] = percentage
         self.style_changed.emit(-1)
         if self._current_block and self._current_block.group == self._current_group:
             self._load_block_styles()

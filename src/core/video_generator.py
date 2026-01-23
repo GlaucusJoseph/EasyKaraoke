@@ -717,33 +717,42 @@ class VideoGenerator:
             return text_clip
 
     def _get_moviepy_position(
-        self, position_name: str, video_size: tuple[int, int]
+        self, position_value, video_size: tuple[int, int]
     ) -> tuple | str:
-        """Convert position name to MoviePy position format.
+        """Convert position value to MoviePy position format.
 
-        Positions are calculated proportionally to video size for consistency
-        with preview rendering.
+        Positions can be either percentages (int/float) or preset names (str).
+        Percentages are calculated proportionally to video size.
 
         Args:
-            position_name: Position name from styles ("Centro", "Arriba", "Abajo")
+            position_value: Position as percentage (0-100) or preset name
             video_size: Tuple of (width, height) for the video
 
         Returns:
             MoviePy position (tuple or string)
         """
-        # Calculate margin as 5% of video height for consistency with preview
-        # Minimum 20px margin to ensure text doesn't touch edges
-        margin = max(20, int(video_size[1] * 0.05))
+        if isinstance(position_value, (int, float)):
+            # Percentage-based positioning (0-100%)
+            percentage = max(0, min(100, position_value))
+            # Calculate Y from percentage: 0% = top, 100% = bottom
+            y = int(video_size[1] * percentage / 100)
+            return ("center", y)
+        else:
+            # Legacy preset-based positioning (for backward compatibility)
+            # Calculate margin as 5% of video height
+            margin = max(20, int(video_size[1] * 0.05))
 
-        if position_name == "Arriba":
-            # Position at top with margin
-            return ("center", margin)
-        elif position_name == "Abajo":
-            # Position at bottom with margin
-            # MoviePy calculates from top-left, so subtract margin
-            return ("center", video_size[1] - margin)
-        else:  # Centro (default)
-            return "center"
+            # Normalize to handle both Spanish and English
+            position_normalized = str(position_value).lower()
+
+            if position_normalized in ("arriba", "top"):
+                # Position at top with margin
+                return ("center", margin)
+            elif position_normalized in ("abajo", "bottom"):
+                # Position at bottom with margin
+                return ("center", video_size[1] - margin)
+            else:  # Centro/Center (default)
+                return "center"
 
     def _is_video_file(self, file_path: str) -> bool:
         """Check if file is a video file based on extension.
