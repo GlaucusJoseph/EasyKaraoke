@@ -450,9 +450,6 @@ class VideoGenerator:
         # Resolve font name to font file path
         font_path = self._resolve_font_path(font_family)
 
-        # Map position name to MoviePy position
-        position = self._get_moviepy_position(position_name, video_size)
-
         # Create base text clip
         try:
             # MoviePy 2.x has a different API for TextClip
@@ -490,6 +487,11 @@ class VideoGenerator:
             text_clip = text_clip.with_duration(block.duration())
             logger.debug(
                 f"  Timing set: start={block.start_time}s, duration={block.duration()}s"
+            )
+
+            # Map position to MoviePy position format (needs text size for accurate centering)
+            position = self._get_moviepy_position(
+                position_name, video_size, text_clip.size
             )
 
             # Set position
@@ -717,28 +719,46 @@ class VideoGenerator:
             return text_clip
 
     def _get_moviepy_position(
-        self, position_value, video_size: tuple[int, int]
+        self,
+        position_value,
+        video_size: tuple[int, int],
+        text_size: tuple[int, int] = None,
     ) -> tuple | str:
         """Convert position value to MoviePy position format.
 
         Positions can be dict with x/y, percentages (int/float), or preset names (str).
-        Percentages are calculated proportionally to video size.
+        Percentages represent where the CENTER of the text should be positioned.
 
         Args:
             position_value: Position as dict {'x': 0-100, 'y': 0-100}, single percentage (0-100), or preset name
             video_size: Tuple of (width, height) for the video
+            text_size: Tuple of (width, height) for the text clip (needed for centering calculations)
 
         Returns:
-            MoviePy position (tuple of (x, y) in pixels)
+            MoviePy position (tuple of (x, y) in pixels for top-left corner, or special strings)
         """
         if isinstance(position_value, dict):
             # New format: dict with 'x' and 'y' percentage keys
+            # Percentages indicate where the CENTER of the text should be
             x_percent = max(0, min(100, position_value.get("x", 50)))
             y_percent = max(0, min(100, position_value.get("y", 50)))
-            # Calculate X and Y from percentages
-            x = int(video_size[0] * x_percent / 100)
-            y = int(video_size[1] * y_percent / 100)
-            return (x, y)
+
+            # Calculate center position in pixels
+            center_x = video_size[0] * x_percent / 100
+            center_y = video_size[1] * y_percent / 100
+
+            # Convert to top-left corner position (MoviePy uses top-left)
+            if text_size:
+                x = int(center_x - text_size[0] / 2)
+                y = int(center_y - text_size[1] / 2)
+                # Ensure text fits in frame
+                x = max(0, min(x, video_size[0] - text_size[0]))
+                y = max(0, min(y, video_size[1] - text_size[1]))
+                return (x, y)
+            else:
+                # Fallback if text size not available (shouldn't happen normally)
+                return (int(center_x), int(center_y))
+
         elif isinstance(position_value, (int, float)):
             # Legacy format: single percentage (vertical only, horizontal centered)
             y_percent = max(0, min(100, position_value))

@@ -476,7 +476,7 @@ class VideoGraphicsView(QGraphicsView):
             # Legacy preset-based positioning (for backward compatibility)
             position_normalized = str(position).lower()
             x_percent = 50  # Always centered horizontally for presets
-            
+
             if position_normalized in ("arriba", "top"):
                 y_percent = 15
             elif position_normalized in ("abajo", "bottom"):
@@ -484,16 +484,18 @@ class VideoGraphicsView(QGraphicsView):
             else:  # Centro/Center (default)
                 y_percent = 50
 
-        # Calculate X position from percentage: 0% = left, 100% = right
-        # Adjust for subtitle width so it's properly positioned
-        x = (scene_rect.width() * x_percent / 100) - (subtitle_rect.width() / 2)
-        # Ensure X is not negative and subtitle fits in scene
-        x = max(0, min(x, scene_rect.width() - subtitle_rect.width()))
+        # Calculate position from percentage
+        # Percentages represent where the CENTER of the text should be
+        # 0% = left/top edge, 50% = center, 100% = right/bottom edge
+        center_x = scene_rect.width() * x_percent / 100
+        center_y = scene_rect.height() * y_percent / 100
 
-        # Calculate Y position from percentage: 0% = top, 100% = bottom
-        # Adjust for subtitle height so it's properly positioned
-        y = (scene_rect.height() * y_percent / 100) - (subtitle_rect.height() / 2)
-        # Ensure Y is not negative and subtitle fits in scene
+        # Convert from center position to top-left corner (what Qt/MoviePy use)
+        x = center_x - (subtitle_rect.width() / 2)
+        y = center_y - (subtitle_rect.height() / 2)
+
+        # Ensure subtitle fits in scene
+        x = max(0, min(x, scene_rect.width() - subtitle_rect.width()))
         y = max(0, min(y, scene_rect.height() - subtitle_rect.height()))
 
         base_pos = QPointF(x, y)
