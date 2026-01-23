@@ -57,7 +57,7 @@ class SubtitleGraphicsItem(QGraphicsTextItem):
         # Disable automatic word wrap - only respect explicit line breaks
         # This matches MoviePy's TextClip behavior
         self.setTextWidth(-1)
-        
+
         # Set document margins to accommodate stroke
         # The stroke is 2px, so we need enough margin to prevent clipping
         doc = self.document()
@@ -90,27 +90,35 @@ class SubtitleGraphicsItem(QGraphicsTextItem):
     def get_position(self) -> str:
         """Get the desired position for the subtitle."""
         return self._position
-    
+
     def boundingRect(self):
         """
         Return bounding rectangle with extra padding for stroke/outline.
-        
+
         This prevents text from being clipped at edges due to the 2px stroke.
         """
         # Get the original bounding rect from parent
         rect = super().boundingRect()
-        
+
         # Add extra padding for the stroke (2px) plus a buffer
         # This ensures the stroke is never clipped even at edges
         stroke_padding = 6  # 2px stroke + 4px buffer for safety
-        
-        return rect.adjusted(-stroke_padding, -stroke_padding, stroke_padding, stroke_padding)
 
-    def update_font_size(self, view_width: int, view_height: int, video_width: int = None, video_height: int = None):
+        return rect.adjusted(
+            -stroke_padding, -stroke_padding, stroke_padding, stroke_padding
+        )
+
+    def update_font_size(
+        self,
+        view_width: int,
+        view_height: int,
+        video_width: int = None,
+        video_height: int = None,
+    ):
         """
         Update font size proportionally to match video output.
-        
-        The font size is calculated to match exactly how it will appear in the 
+
+        The font size is calculated to match exactly how it will appear in the
         generated video, regardless of preview window size. This ensures WYSIWYG
         (What You See Is What You Get).
 
@@ -128,8 +136,16 @@ class SubtitleGraphicsItem(QGraphicsTextItem):
             return
 
         # Use provided video resolution or fall back to reference resolution
-        ref_width = video_width if video_width and video_width > 0 else self.VIDEO_REFERENCE_WIDTH
-        ref_height = video_height if video_height and video_height > 0 else self.VIDEO_REFERENCE_HEIGHT
+        ref_width = (
+            video_width
+            if video_width and video_width > 0
+            else self.VIDEO_REFERENCE_WIDTH
+        )
+        ref_height = (
+            video_height
+            if video_height and video_height > 0
+            else self.VIDEO_REFERENCE_HEIGHT
+        )
 
         # Calculate scale factor based on video reference resolution
         # This ensures the preview always shows text at the correct relative size
@@ -137,10 +153,10 @@ class SubtitleGraphicsItem(QGraphicsTextItem):
         # to the reference video resolution
         scale_x = float(view_width) / ref_width
         scale_y = float(view_height) / ref_height
-        
+
         # Use the smaller scale to maintain aspect ratio and ensure text fits
         scale = min(scale_x, scale_y)
-        
+
         # Apply scale to base font size
         # This makes the preview text size match what will appear in the final video
         font_size = int(max(8, min(200, round(self._base_font_size * scale))))
@@ -179,7 +195,7 @@ class SubtitleGraphicsItem(QGraphicsTextItem):
     def _paint_text_with_outline(self, painter, option, widget):
         """
         Paint text with black outline to match video generator output.
-        
+
         This matches the stroke_color="black" and stroke_width=2 from MoviePy's TextClip.
         Only respects explicit line breaks (\n), no automatic word wrapping.
         """
@@ -199,29 +215,37 @@ class SubtitleGraphicsItem(QGraphicsTextItem):
 
         # Create text path for outline
         path = QPainterPath()
-        
+
         # Get document margin and font metrics
         margin = doc.documentMargin()
         fm = painter.fontMetrics()
         line_height = fm.lineSpacing()
-        
+
         # Split text by explicit newlines only (no automatic word wrap)
-        lines = text.split('\n')
-        
+        lines = text.split("\n")
+
         # Draw each line with outline
         y = margin + fm.ascent()
-        
+
         for line in lines:
             if line:  # Skip empty lines
                 # Add this line to the path
                 path.addText(margin, y, font, line)
             y += line_height
-        
+
         # Draw outline (stroke) - 2px black stroke to match video generator
-        painter.setPen(QPen(QColor(0, 0, 0), 2, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
+        painter.setPen(
+            QPen(
+                QColor(0, 0, 0),
+                2,
+                Qt.PenStyle.SolidLine,
+                Qt.PenCapStyle.RoundCap,
+                Qt.PenJoinStyle.RoundJoin,
+            )
+        )
         painter.setBrush(Qt.BrushStyle.NoBrush)
         painter.drawPath(path)
-        
+
         # Draw fill (text color)
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(QBrush(self._text_color))
@@ -229,7 +253,7 @@ class SubtitleGraphicsItem(QGraphicsTextItem):
 
     def _paint_text_with_highlight(self, painter, option, widget):
         """Paint text with progressive highlight effect and outline.
-        
+
         Only respects explicit line breaks (\n), no automatic word wrapping.
         """
         text = self.toPlainText()
@@ -239,35 +263,35 @@ class SubtitleGraphicsItem(QGraphicsTextItem):
         # Get font metrics
         font = self.font()
         fm = painter.fontMetrics()
-        
+
         # Get document info
         doc = self.document()
         margin = doc.documentMargin() if doc else 0
         line_height = fm.lineSpacing()
 
         # Split text by explicit newlines only (no automatic word wrap)
-        lines = text.split('\n')
+        lines = text.split("\n")
 
         # Calculate total character count for highlight progress
-        total_chars = len(text.replace('\n', ''))
+        total_chars = len(text.replace("\n", ""))
         highlight_chars = int(total_chars * self._highlight_progress)
-        
+
         # Draw each line word by word with highlight
         char_count = 0
         y = margin + fm.ascent()
-        
+
         for line in lines:
             if not line:  # Skip empty lines
                 y += line_height
                 continue
-                
+
             # Split line into words (preserving spaces)
             words = re.findall(r"\S+|\s+", line)
-            
+
             x = margin
             for word in words:
                 word_char_count = len(word)
-                
+
                 # Determine word color based on highlight progress
                 if char_count + word_char_count <= highlight_chars:
                     # Fully highlighted word
@@ -286,12 +310,20 @@ class SubtitleGraphicsItem(QGraphicsTextItem):
                 # Create path for this word
                 path = QPainterPath()
                 path.addText(x, y, font, word)
-                
+
                 # Draw outline (stroke) - 2px black stroke
-                painter.setPen(QPen(QColor(0, 0, 0), 2, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
+                painter.setPen(
+                    QPen(
+                        QColor(0, 0, 0),
+                        2,
+                        Qt.PenStyle.SolidLine,
+                        Qt.PenCapStyle.RoundCap,
+                        Qt.PenJoinStyle.RoundJoin,
+                    )
+                )
                 painter.setBrush(Qt.BrushStyle.NoBrush)
                 painter.drawPath(path)
-                
+
                 # Draw fill (word color)
                 painter.setPen(Qt.PenStyle.NoPen)
                 painter.setBrush(QBrush(word_color))
@@ -299,7 +331,7 @@ class SubtitleGraphicsItem(QGraphicsTextItem):
 
                 x += fm.horizontalAdvance(word)
                 char_count += word_char_count
-            
+
             y += line_height
 
 
@@ -324,7 +356,7 @@ class VideoGraphicsView(QGraphicsView):
         self.video_item: Optional[QGraphicsVideoItem] = None
         self.subtitle_item: Optional[SubtitleGraphicsItem] = None
         self._subtitle_base_pos: Optional[QPointF] = None
-        
+
         # Video resolution for scaling reference (default 1920x1080)
         self._video_resolution = (1920, 1080)
 
@@ -336,10 +368,10 @@ class VideoGraphicsView(QGraphicsView):
         self.video_item = video_item
         self.scene.addItem(video_item)
         video_item.setZValue(0)  # Video in background
-    
+
     def set_video_resolution(self, width: int, height: int):
         """Set the video resolution for subtitle scaling reference.
-        
+
         Args:
             width: Video width in pixels
             height: Video height in pixels
@@ -368,13 +400,13 @@ class VideoGraphicsView(QGraphicsView):
 
             # Set text first
             self.subtitle_item.setPlainText(text)
-            
+
             # Update font size based on current view dimensions and video resolution
             video_width, video_height = self._video_resolution
             self.subtitle_item.update_font_size(
                 self.width(), self.height(), video_width, video_height
             )
-            
+
             # Position subtitle based on current styles
             self._position_subtitle()
             self.subtitle_item.show()
@@ -407,7 +439,7 @@ class VideoGraphicsView(QGraphicsView):
         # Using smaller margin (5% of height, minimum 15px) to maximize usable space
         # while ensuring text never touches edges or gets clipped
         margin = max(15, int(scene_rect.height() * 0.05))
-        
+
         if position == "Arriba":
             # Near top with margin
             y = margin
@@ -419,7 +451,7 @@ class VideoGraphicsView(QGraphicsView):
         else:  # Centro (default)
             # Centered vertically
             y = (scene_rect.height() - subtitle_rect.height()) / 2
-        
+
         # Final safety check: ensure Y is not negative
         y = max(0, y)
 
@@ -619,7 +651,7 @@ class VideoPreview(QWidget):
         self.current_file_path: Optional[str] = None
         self.is_video: bool = False
         self.duration: float = 0.0
-        
+
         # Video resolution (width, height) - defaults to 1920x1080
         self.video_resolution: tuple[int, int] = (1920, 1080)
 
@@ -765,7 +797,7 @@ class VideoPreview(QWidget):
         self.graphics_view.setSizePolicy(
             QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding
         )
-        
+
         # Set video resolution for subtitle scaling
         self.graphics_view.set_video_resolution(*self.video_resolution)
 
@@ -816,7 +848,7 @@ class VideoPreview(QWidget):
         self.graphics_view.setSizePolicy(
             QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding
         )
-        
+
         # Set video resolution for subtitle scaling (uses default 1920x1080 for audio)
         self.graphics_view.set_video_resolution(*self.video_resolution)
 

@@ -80,7 +80,7 @@ class VideoGenerator:
             )
 
         self.lyrics_model = lyrics_model
-        
+
         # Ensure model has default global styles if none are set
         if not self.lyrics_model.global_styles:
             logger.warning("No global styles found, using defaults")
@@ -89,26 +89,28 @@ class VideoGenerator:
                 "font_family": "Arial",
                 "font_size": 48,
                 "position": "Abajo",
-                "effects": {}
+                "effects": {},
             }
-        
-        logger.info(f"VideoGenerator initialized with {self.lyrics_model.count()} blocks")
+
+        logger.info(
+            f"VideoGenerator initialized with {self.lyrics_model.count()} blocks"
+        )
         logger.debug(f"Global styles: {self.lyrics_model.global_styles}")
 
     def _resolve_font_path(self, font_name: str) -> str:
         """Resolve font name to font file path.
-        
+
         On Windows, MoviePy/Pillow requires full paths to font files.
         This method attempts to find the font file in system directories.
-        
+
         Args:
             font_name: Name of the font (e.g., "Arial", "Times New Roman")
-            
+
         Returns:
             Path to font file, or fallback font if not found
         """
         system = platform.system()
-        
+
         # Common font name to filename mappings
         font_mappings = {
             "Arial": ["arial.ttf", "Arial.ttf", "ArialMT.ttf"],
@@ -120,69 +122,75 @@ class VideoGenerator:
             "Impact": ["impact.ttf", "Impact.ttf"],
             "Calibri": ["calibri.ttf", "Calibri.ttf"],
         }
-        
+
         # Try to get font filenames for the requested font
-        font_filenames = font_mappings.get(font_name, [f"{font_name.lower()}.ttf", f"{font_name}.ttf"])
-        
+        font_filenames = font_mappings.get(
+            font_name, [f"{font_name.lower()}.ttf", f"{font_name}.ttf"]
+        )
+
         if system == "Windows":
             # Windows font directories
             font_dirs = [
                 Path("C:/Windows/Fonts"),
                 Path.home() / "AppData/Local/Microsoft/Windows/Fonts",
             ]
-            
+
             for font_dir in font_dirs:
                 if not font_dir.exists():
                     continue
-                    
+
                 for font_filename in font_filenames:
                     font_path = font_dir / font_filename
                     if font_path.exists():
                         logger.debug(f"Resolved font '{font_name}' to: {font_path}")
                         return str(font_path)
-            
+
             # Fallback: try to find any .ttf font in Windows/Fonts
             fallback_fonts = ["arial.ttf", "calibri.ttf", "segoeui.ttf", "tahoma.ttf"]
             for fallback in fallback_fonts:
                 fallback_path = Path("C:/Windows/Fonts") / fallback
                 if fallback_path.exists():
-                    logger.warning(f"Could not find font '{font_name}', using fallback: {fallback_path}")
+                    logger.warning(
+                        f"Could not find font '{font_name}', using fallback: {fallback_path}"
+                    )
                     return str(fallback_path)
-        
+
         elif system == "Darwin":  # macOS
             font_dirs = [
                 Path("/System/Library/Fonts"),
                 Path("/Library/Fonts"),
                 Path.home() / "Library/Fonts",
             ]
-            
+
             for font_dir in font_dirs:
                 if not font_dir.exists():
                     continue
-                    
+
                 for font_filename in font_filenames:
                     font_path = font_dir / font_filename
                     if font_path.exists():
                         logger.debug(f"Resolved font '{font_name}' to: {font_path}")
                         return str(font_path)
-        
+
         elif system == "Linux":
             font_dirs = [
                 Path("/usr/share/fonts/truetype"),
                 Path("/usr/share/fonts/TTF"),
                 Path.home() / ".fonts",
             ]
-            
+
             for font_dir in font_dirs:
                 if not font_dir.exists():
                     continue
-                    
+
                 # On Linux, fonts are often in subdirectories
                 for font_path in font_dir.rglob("*.ttf"):
-                    if any(fn.lower() in font_path.name.lower() for fn in font_filenames):
+                    if any(
+                        fn.lower() in font_path.name.lower() for fn in font_filenames
+                    ):
                         logger.debug(f"Resolved font '{font_name}' to: {font_path}")
                         return str(font_path)
-        
+
         # If all else fails, return the original name and let MoviePy try
         logger.warning(f"Could not resolve font path for '{font_name}', using as-is")
         return font_name
@@ -251,7 +259,7 @@ class VideoGenerator:
                 f"Total blocks in model: {total_blocks}, "
                 f"Positioned blocks: {len(blocks)}"
             )
-            
+
             if not blocks:
                 logger.warning(
                     "No positioned blocks found, generating video without subtitles"
@@ -297,11 +305,13 @@ class VideoGenerator:
                         text_clips.append(text_clip)
                         logger.debug(f"✓ Text clip created for block {block.id}")
                     else:
-                        logger.warning(f"✗ Text clip returned None for block {block.id}")
+                        logger.warning(
+                            f"✗ Text clip returned None for block {block.id}"
+                        )
                 except Exception as e:
                     logger.error(
                         f"Error creating text clip for block {block.id}: {e}",
-                        exc_info=True
+                        exc_info=True,
                     )
                     # Continue with other blocks even if one fails
 
@@ -447,8 +457,10 @@ class VideoGenerator:
         try:
             # MoviePy 2.x has a different API for TextClip
             # We need to be compatible with both versions
-            logger.debug(f"  Creating TextClip with: font={font_path}, size={font_size}, color={text_color}")
-            
+            logger.debug(
+                f"  Creating TextClip with: font={font_path}, size={font_size}, color={text_color}"
+            )
+
             # Try to create text clip with available parameters
             try:
                 # MoviePy 2.x simplified API
@@ -460,7 +472,7 @@ class VideoGenerator:
                     stroke_color="black",
                     stroke_width=2,
                 )
-                logger.debug(f"  TextClip created with basic parameters")
+                logger.debug("  TextClip created with basic parameters")
             except TypeError as e:
                 # If that fails, try with even more basic parameters
                 logger.warning(f"  Stroke parameters not supported: {e}")
@@ -470,13 +482,15 @@ class VideoGenerator:
                     font_size=font_size,
                     color=text_color,
                 )
-            
+
             logger.debug(f"  TextClip created successfully, size={text_clip.size}")
 
             # Set timing
             text_clip = text_clip.with_start(block.start_time)
             text_clip = text_clip.with_duration(block.duration())
-            logger.debug(f"  Timing set: start={block.start_time}s, duration={block.duration()}s")
+            logger.debug(
+                f"  Timing set: start={block.start_time}s, duration={block.duration()}s"
+            )
 
             # Set position
             text_clip = text_clip.with_position(position)
@@ -492,8 +506,7 @@ class VideoGenerator:
 
         except Exception as e:
             logger.error(
-                f"✗ Error creating TextClip for block {block.id}: {e}",
-                exc_info=True
+                f"✗ Error creating TextClip for block {block.id}: {e}", exc_info=True
             )
             return None
 
@@ -707,7 +720,7 @@ class VideoGenerator:
         self, position_name: str, video_size: tuple[int, int]
     ) -> tuple | str:
         """Convert position name to MoviePy position format.
-        
+
         Positions are calculated proportionally to video size for consistency
         with preview rendering.
 
@@ -721,7 +734,7 @@ class VideoGenerator:
         # Calculate margin as 5% of video height for consistency with preview
         # Minimum 20px margin to ensure text doesn't touch edges
         margin = max(20, int(video_size[1] * 0.05))
-        
+
         if position_name == "Arriba":
             # Position at top with margin
             return ("center", margin)
