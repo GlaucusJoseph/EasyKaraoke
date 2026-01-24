@@ -455,6 +455,17 @@ class OpenGLTextRenderer:
         GL.glBindTexture(GL.GL_TEXTURE_2D, 0)
         return int(tex)
 
+    def cleanup(self) -> None:
+        """Release cached resources.
+
+        This renderer primarily holds CPU-side caches (glyph bitmaps) and a
+        FreeType face. Calling this method is safe and makes subsequent use
+        require re-setting the style.
+        """
+
+        self._glyph_cache.clear()
+        self._face = None
+
     # -------- Internals --------
 
     def _get_metrics_px(self) -> Tuple[float, float, float]:
