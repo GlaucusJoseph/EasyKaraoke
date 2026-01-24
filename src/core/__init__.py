@@ -1,3 +1,8 @@
 """Core functionality for EasyKaraoke"""
 
-__all__ = []
+from .opengl_renderer import OpenGLRendererError, OpenGLTextRenderer
+
+__all__ = [
+    "OpenGLTextRenderer",
+    "OpenGLRendererError",
+]
