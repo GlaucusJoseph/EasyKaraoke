@@ -7,6 +7,10 @@ from .canvas_renderer import (
     CanvasRendererError,
     VideoComponent,
 )
+from .ffmpeg_video_generator import (
+    FFmpegVideoGenerator,
+    FFmpegVideoGeneratorError,
+)
 from .opengl_renderer import OpenGLRendererError, OpenGLTextRenderer
 from .video_component_renderer import (
     VideoComponentRenderer,
@@ -23,4 +27,6 @@ __all__ = [
     "OpenGLRendererError",
     "VideoComponentRenderer",
     "VideoComponentRendererError",
+    "FFmpegVideoGenerator",
+    "FFmpegVideoGeneratorError",
 ]

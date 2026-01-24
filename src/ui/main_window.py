@@ -307,8 +307,10 @@ class MainWindow(QMainWindow):
         blocks_model.global_styles = project_data.get("global_styles", {}) or {}
         blocks_model.set_groups(project_data.get("groups", {}) or {})
 
-        # Show export dialog (placeholder)
-        dialog = ExportVideoDialog(parent=self)
+        # Show export dialog
+        dialog = ExportVideoDialog(
+            parent=self, project_manager=self.project_manager, lyrics_model=blocks_model
+        )
         dialog.exec()
 
     def keyPressEvent(self, event: QKeyEvent):
