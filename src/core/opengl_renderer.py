@@ -473,15 +473,25 @@ class OpenGLTextRenderer:
 
         assert self._face is not None
         size = self._face.size
-        if size is None or size.metrics is None:
-            # Fallback to font size if metrics aren't available.
+        if size is None:
+            # Fallback to font size if size isn't available.
+            fs = float(self.style.font_size_px)
+            return (0.8 * fs, 0.2 * fs, fs)
+
+        # size.metrics is already a SizeMetrics object, not an object with .metrics
+        try:
+            metrics = size.metrics
+            if metrics is None:
+                raise AttributeError
+        except (AttributeError, TypeError):
+            # Fallback if metrics access fails
             fs = float(self.style.font_size_px)
             return (0.8 * fs, 0.2 * fs, fs)
 
         # 26.6 units -> pixels
-        asc = size.metrics.ascender / 64.0
-        desc = abs(size.metrics.descender / 64.0)
-        height = size.metrics.height / 64.0
+        asc = metrics.ascender / 64.0
+        desc = abs(metrics.descender / 64.0)
+        height = metrics.height / 64.0
         if height <= 0:
             height = float(self.style.font_size_px)
         return (float(asc), float(desc), float(height))
@@ -539,7 +549,19 @@ class OpenGLTextRenderer:
                     else None,
                 }
             else:
-                buf = np.frombuffer(bmp.buffer, dtype=np.ubyte)
+                # Handle different freetype-py buffer formats
+                # Some versions return bytes, others return a list
+                buffer_data = bmp.buffer
+                if isinstance(buffer_data, list):
+                    # Convert list to numpy array directly
+                    buf = np.array(buffer_data, dtype=np.uint8)
+                elif isinstance(buffer_data, (bytes, bytearray)):
+                    # Use frombuffer for bytes-like objects
+                    buf = np.frombuffer(buffer_data, dtype=np.uint8)
+                else:
+                    # Try to convert to array
+                    buf = np.array(buffer_data, dtype=np.uint8)
+
                 # FreeType bitmap is row-major, 8-bit grayscale.
                 bitmap = buf.reshape(rows, width).copy()
                 out = {

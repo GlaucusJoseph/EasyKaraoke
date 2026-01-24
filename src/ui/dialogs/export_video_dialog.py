@@ -113,6 +113,16 @@ class ExportVideoDialog(QDialog):
         self.canvas_renderer = CanvasRenderer(1920, 1080)
         if lyrics_model:
             self.canvas_renderer.set_lyrics_model(lyrics_model)
+            # Ensure project styles are loaded (same as preview)
+            if project_manager and project_manager.is_project_open:
+                project_data = project_manager.get_project_data() or {}
+                lyrics_model.global_styles = project_data.get("global_styles", {}) or {}
+                lyrics_model.set_groups(project_data.get("groups", {}) or {})
+                logger.info(
+                    "Loaded project styles for export: global_styles keys=%s, groups=%s",
+                    list(lyrics_model.global_styles.keys()),
+                    list(lyrics_model.get_groups_config().keys()),
+                )
 
         # Video generator
         self.video_generator: Optional[FFmpegVideoGenerator] = None

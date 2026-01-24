@@ -152,7 +152,13 @@ class CanvasRenderer:
             size=size,
         )
         try:
-            self._video_renderer = VideoComponentRenderer(video_path)
+            # Use larger cache and more aggressive quantization for preview speed
+            # (especially useful when generating preview videos)
+            self._video_renderer = VideoComponentRenderer(
+                video_path,
+                cache_size=200,  # Larger cache for preview generation
+                time_quantum=1.0 / 8.0,  # Match preview FPS for better cache hits
+            )
         except VideoComponentRendererError as e:
             self._video_renderer = None
             raise CanvasRendererError(
@@ -238,6 +244,36 @@ class CanvasRenderer:
             logger.warning("Video frame extraction failed: %s", e)
             return None
 
+    def _normalize_styles(self, styles: Dict[str, Any]) -> Dict[str, Any]:
+        """Normalize and validate styles dict to ensure all required fields exist.
+
+        This ensures the style format matches what the video processor expects.
+
+        Returns:
+            Normalized styles dict with all required fields
+        """
+        normalized = styles.copy() if styles else {}
+
+        # Ensure required fields with defaults
+        normalized.setdefault("text_color", "#FFFFFF")
+        normalized.setdefault("font_family", "Arial")
+        normalized.setdefault("font_size", 48)
+        normalized.setdefault("position", "Abajo")
+        normalized.setdefault("stroke_width", 0)
+        normalized.setdefault("stroke_color", "#000000")
+        normalized.setdefault("effects", {})
+
+        # Normalize effects sub-dict
+        if not isinstance(normalized.get("effects"), dict):
+            normalized["effects"] = {}
+        effects = normalized["effects"]
+        effects.setdefault("fade_in", 0.0)
+        effects.setdefault("fade_out", 0.0)
+        effects.setdefault("slide", None)
+        effects.setdefault("highlight", None)
+
+        return normalized
+
     def _render_text_block(
         self, block: "LyricBlock", current_time: float
     ) -> Optional[Tuple[np.ndarray, Tuple[int, int]]]:
@@ -251,7 +287,19 @@ class CanvasRenderer:
         if not self.lyrics_model:
             return None
 
-        styles = self.lyrics_model.resolve_block_styles(block) or {}
+        # Resolve and normalize styles to ensure consistent format
+        raw_styles = self.lyrics_model.resolve_block_styles(block) or {}
+        styles = self._normalize_styles(raw_styles)
+
+        # Debug: log resolved styles for troubleshooting
+        logger.debug(
+            "Rendering block id=%d, text=%r, font_family=%r, font_size=%d, position=%s",
+            block.id,
+            str(block.text)[:30],
+            styles.get("font_family"),
+            styles.get("font_size"),
+            styles.get("position"),
+        )
 
         # Calculate block progress (0.0-1.0)
         block_duration = max(float(block.duration()), 0.001)
@@ -280,9 +328,22 @@ class CanvasRenderer:
             and str(font_path_cfg).strip()
             else self._resolve_font_path(font_family)
         )
-        if font_path is None:
-            logger.error("Could not resolve font for family=%r", font_family)
-            return None
+        if font_path is None or not font_path.exists():
+            # Try fallback fonts before giving up
+            logger.warning(
+                "Could not resolve font for family=%r, trying fallbacks", font_family
+            )
+            for fallback_family in ["Arial", "DejaVu Sans", "Liberation Sans"]:
+                font_path = self._resolve_font_path(fallback_family)
+                if font_path and font_path.exists():
+                    logger.info("Using fallback font: %s", fallback_family)
+                    break
+            if font_path is None or not font_path.exists():
+                logger.error(
+                    "Failed to resolve any font for block text=%r. Skipping render.",
+                    str(block.text)[:50],
+                )
+                return None
 
         # Effects
         effects_config: Dict[str, Any] = styles.get("effects", {}) or {}
@@ -316,6 +377,12 @@ class CanvasRenderer:
                 highlight=highlight,
             )
 
+            if overlay_frame is None or overlay_frame.size == 0:
+                logger.warning(
+                    "Empty overlay frame for block text=%r", str(block.text)[:50]
+                )
+                return None
+
             overlay_pos = self._compute_overlay_position(
                 overlay_size=(int(overlay_frame.shape[1]), int(overlay_frame.shape[0])),
                 layout=layout,
@@ -325,6 +392,7 @@ class CanvasRenderer:
             return overlay_frame, overlay_pos
         except Exception as e:
             logger.error("Error rendering text block: %s", e, exc_info=True)
+            # Don't let one block failure stop the entire render
             return None
 
     def _compute_overlay_position(
@@ -611,11 +679,16 @@ class CanvasRenderer:
         return fade, slide, highlight
 
     def _resolve_font_path(self, font_family: str) -> Optional[Path]:
-        """Best-effort font path resolution for common OSes."""
+        """Best-effort font path resolution for common OSes.
 
+        Returns:
+            Path to font file if found, None otherwise
+        """
         family = (font_family or "").strip().lower()
         if not family:
             family = "arial"
+
+        logger.debug("Resolving font path for family=%r", font_family)
 
         # Common direct mappings
         windows_map: Dict[str, List[str]] = {
@@ -680,8 +753,10 @@ class CanvasRenderer:
         for d in dirs:
             p = first_existing(d, candidates)
             if p:
+                logger.debug("Resolved font %r -> %s", font_family, p)
                 return p
 
+        logger.warning("Could not resolve font path for family=%r", font_family)
         return None
 
     def cleanup(self) -> None:

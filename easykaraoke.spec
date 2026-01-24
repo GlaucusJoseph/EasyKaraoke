@@ -55,8 +55,6 @@ hiddenimports = [
     'PySide6.QtWidgets',
     'PySide6.QtMultimedia',
     'PySide6.QtMultimediaWidgets',
-    'PySide6.QtOpenGL',
-    'PySide6.QtOpenGLWidgets',
     'OpenGL',
     'OpenGL.GL',
     'OpenGL.GL.shaders',

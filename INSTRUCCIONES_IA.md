@@ -6,13 +6,14 @@ Este archivo contiene instrucciones y preferencias específicas para el desarrol
 
 ## 🚨 Prioridades Críticas
 
-### Performance del Preview (MÁXIMA PRIORIDAD)
+### Sistema de Preview Generado (MÁXIMA PRIORIDAD)
 
-- **NUNCA bloquear la UI** durante el renderizado del preview
-- El preview debe ser **performante y fluido** (objetivo: 30+ FPS)
-- **SIEMPRE** usar renderizado asíncrono para operaciones pesadas
-- Implementar **throttling y frame skipping** si es necesario
-- El preview puede usar resolución más baja que el export (ej: 720p vs 1080p)
+- **PREVIEW GENERADO, NO TIEMPO REAL**: El preview se genera como archivo de video de baja calidad
+- **NUNCA bloquear la UI** durante la generación del preview (usar QThread)
+- **MISMA TECNOLOGÍA** que export final (CanvasRenderer + FFmpeg) para consistencia perfecta
+- **CALIDAD OPTIMIZADA**: Baja resolución (640x360), FPS reducido (15), bitrate mínimo
+- **TIEMPO OBJETIVO**: 5-15 segundos de generación para canciones de 3-5 minutos
+- **WORKFLOW**: Editar → Generar Preview → Ver resultado → Export final
 
 ### Canvas Base
 
@@ -20,11 +21,13 @@ Este archivo contiene instrucciones y preferencias específicas para el desarrol
 - Por defecto: 1920x1080, pero puede adaptarse a cualquier resolución manteniendo 16:9
 - El canvas debe ser flexible y escalable
 
-### Base Limpia
+### Base Limpia y Migración
 
-- Se asume que se parte de una **base limpia** después de eliminar componentes obsoletos
-- No asumir que existen componentes antiguos o código legacy
-- Si encuentras código obsoleto, proponer su eliminación
+- **ELIMINAR COMPONENTES OBSOLETOS**: opengl_preview.py y preview en tiempo real
+- Se debe migrar gradualmente del sistema actual al nuevo preview generado
+- **Mantener durante transición**: Ambos sistemas hasta validar el nuevo
+- **Limpiar después**: Eliminar código legacy una vez validado el nuevo sistema
+- Si encuentras código de preview en tiempo real, marcarlo como obsoleto
 
 ---
 
@@ -48,9 +51,10 @@ Este archivo contiene instrucciones y preferencias específicas para el desarrol
 ### Threading y Asincronía
 
 - **Operaciones pesadas**: SIEMPRE usar `QThread` para no bloquear UI
-- **Renderizado**: Renderizar en thread separado, comunicar con signals/slots
-- **Cache**: Implementar cache agresivo para frames de video (LRU recomendado)
-- **Throttling**: Limitar actualizaciones a máximo 60 FPS (o 30 FPS si es necesario)
+- **Generación de preview**: En thread separado con progress callback
+- **Export final**: En thread separado con progress callback
+- **NO renderizado continuo**: El preview se genera una vez, no en tiempo real
+- **Cache**: Cache de archivos temporales de preview (invalidar si cambian letras)
 
 ### Manejo de Archivos
 
@@ -66,17 +70,19 @@ Este archivo contiene instrucciones y preferencias específicas para el desarrol
 ### Stack Tecnológico
 
 - **UI Framework**: PySide6 (Qt for Python)
-- **Preview**: QOpenGLWidget con OpenGL para renderizado acelerado
-- **Renderizado de Texto**: OpenGL + FreeType
-- **Procesamiento de Video**: FFmpeg
+- **Preview**: Generación con FFmpeg (mismo pipeline que export)
+- **Reproducción Preview**: QMediaPlayer + QVideoWidget (archivos temporales)
+- **Renderizado de Texto**: OpenGL + FreeType (para CanvasRenderer)
+- **Procesamiento de Video**: FFmpeg (preview rápido y export final)
 - **Export**: FFmpeg con encoding optimizado
 
-### Canvas Renderer
+### Canvas Renderer y Preview Generado
 
 - Usar `CanvasRenderer` para composición completa del canvas
-- Preview y export deben usar **exactamente el mismo renderer** (píxel perfecto)
-- El canvas renderiza: fondo + video/audio + textos
-- Mantener compatibilidad visual entre preview y export
+- **UN SOLO PIPELINE**: Preview y export usan exactamente el mismo CanvasRenderer
+- **PreviewGenerator**: Hereda de FFmpegVideoGenerator con configuración optimizada
+- **Consistencia perfecta**: Preview es idéntico al export, solo cambia la calidad
+- El canvas renderiza: fondo + video/audio + textos (igual para preview y export)
 
 ### Modelo de Datos
 
@@ -90,10 +96,11 @@ Este archivo contiene instrucciones y preferencias específicas para el desarrol
 
 ### Testing de Performance
 
-- **Verificar que UI no se bloquea** durante renderizado
-- **Medir FPS del preview** (objetivo: 30+ FPS)
-- **Medir tiempo de export** y optimizar si es necesario
-- **Verificar uso de memoria** (especialmente con cache de frames)
+- **Verificar que UI no se bloquea** durante generación de preview
+- **Medir tiempo de generación de preview** (objetivo: 5-15 segundos)
+- **Medir tiempo de export final** y optimizar si es necesario
+- **Verificar uso de disco** (archivos temporales de preview)
+- **Validar limpieza** de archivos temporales
 
 ### Testing de Compatibilidad Visual
 
@@ -114,25 +121,28 @@ Este archivo contiene instrucciones y preferencias específicas para el desarrol
 
 ## 🎯 Optimizaciones Específicas
 
-### Renderizado de Video
+### Generación de Preview Optimizada
 
-- **Cache LRU**: Implementar cache para frames de video extraídos
-- **Hardware acceleration**: Usar FFmpeg con `-hwaccel auto` cuando esté disponible
-- **Prefetch**: Pre-cargar frames cercanos al tiempo actual
-- **Resolución adaptativa**: Preview puede usar resolución más baja que export
+- **Parámetros FFmpeg optimizados**: preset ultrafast, CRF alto, bitrate bajo
+- **Resolución reducida**: 640x360 vs 1920x1080 del export final
+- **FPS reducido**: 15 FPS vs 30 FPS del export final
+- **Cache inteligente**: Regenerar solo si cambian letras o estilos
+- **Hardware acceleration**: Usar `-hwaccel auto` cuando esté disponible
 
 ### Renderizado de Texto
 
-- **Cache de texto renderizado**: Cachear bloques de texto ya renderizados
-- **Invalidación inteligente**: Limpiar cache cuando cambian estilos o efectos
-- **OpenGL texturas**: Usar texturas OpenGL directamente cuando sea posible
+- **Mismo sistema para preview y export**: CanvasRenderer usa OpenGLTextRenderer
+- **NO cache complejo**: El texto se renderiza durante generación, no tiempo real
+- **Consistencia garantizada**: Mismo pipeline de texto en preview y export
+- **FreeType integration**: Mantener calidad de renderizado de texto
 
 ### UI Responsiva
 
-- **Debouncing**: Limitar actualizaciones durante drag/scroll (ej: cada 50-100ms)
-- **Lazy loading**: Solo renderizar cuando el widget es visible
-- **Pausar renderizado**: Pausar cuando la ventana está minimizada
-- **Progress bars**: Mostrar progress para operaciones largas
+- **Botón "Generar Preview"**: Interfaz simple y clara para usuario
+- **Progress bar**: Mostrar progreso durante generación de preview
+- **Cancelación**: Permitir cancelar generación si tarda mucho
+- **Estados claros**: Indicar si preview está actualizado o necesita regeneración
+- **Feedback visual**: Mostrar cuándo el preview está listo para reproducir
 
 ---
 
@@ -165,11 +175,12 @@ Este archivo contiene instrucciones y preferencias específicas para el desarrol
 
 ### Performance
 
-- ❌ **NO** renderizar en el thread principal
-- ❌ **NO** bloquear UI con operaciones pesadas
-- ❌ **NO** renderizar a resolución completa en preview si no es necesario
-- ❌ **NO** cargar todo el video en memoria
+- ❌ **NO** generar preview en el thread principal (usar QThread)
+- ❌ **NO** bloquear UI durante generación de preview
+- ❌ **NO** usar resolución completa para preview (usar 640x360)
+- ❌ **NO** usar FPS alto para preview (usar 15 FPS, no 30)
 - ❌ **NO** hacer operaciones síncronas con FFmpeg en el thread principal
+- ❌ **NO** regenerar preview si no hay cambios (usar cache inteligente)
 
 ### Código
 
@@ -182,8 +193,10 @@ Este archivo contiene instrucciones y preferencias específicas para el desarrol
 ### Arquitectura
 
 - ❌ **NO** crear lógica de negocio en componentes UI
-- ❌ **NO** duplicar lógica entre preview y export
-- ❌ **NO** asumir que preview y export son diferentes - deben ser idénticos
+- ❌ **NO** duplicar lógica entre preview y export (usar mismo CanvasRenderer)
+- ❌ **NO** crear diferentes pipelines para preview y export
+- ✅ **SÍ** usar PreviewGenerator que hereda de FFmpegVideoGenerator
+- ✅ **SÍ** mantener un solo sistema de renderizado (CanvasRenderer)
 - ❌ **NO** olvidar mantener compatibilidad con proyectos existentes
 
 ---
@@ -207,7 +220,8 @@ Este archivo contiene instrucciones y preferencias específicas para el desarrol
 
 ## 📚 Referencias Importantes
 
-- **Plan Canvas Base**: `PLAN_CANVAS_BASE.md` - Arquitectura y plan de implementación
+- **Plan Preview System**: `PLAN_PREVIEW_SYSTEM.md` - **NUEVO** sistema de preview generado
+- **Plan Canvas Base**: `PLAN_CANVAS_BASE.md` - Arquitectura y plan de implementación base
 - **Guía de Desarrollo**: `GUIA_DESARROLLO.md` - Documentación completa del proyecto
 - **README**: `README.md` - Información general del proyecto
 
@@ -217,16 +231,18 @@ Este archivo contiene instrucciones y preferencias específicas para el desarrol
 
 Este archivo puede ser actualizado según sea necesario. Si encuentras que alguna instrucción necesita ajuste o hay nuevas preferencias, actualiza este archivo.
 
-**Última actualización**: 2026-01-23
+**Última actualización**: 2026-01-24 - **Sistema de Preview Generado**
 
 ---
 
 ## 📌 Notas Finales
 
-- **Siempre priorizar performance del preview** - es crítico para la experiencia del usuario
+- **Prioridad #1: Sistema de Preview Generado** - migrar del preview tiempo real al generado
+- **Un solo pipeline de renderizado** - CanvasRenderer para preview y export
+- **Consistencia perfecta** - preview debe ser idéntico al export (solo calidad diferente)
+- **Limpieza gradual** - eliminar componentes obsoletos de preview tiempo real
 - **Mantener código limpio y mantenible** - documentar decisiones importantes
 - **Testing continuo** - verificar que cambios no rompen funcionalidad existente
-- **Comunicación clara** - explicar decisiones técnicas cuando sea relevante
 
 ---
 

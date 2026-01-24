@@ -1,6 +1,8 @@
-"""Video preview component."""
+"""Video preview component.
 
-from src.ui.components.video_preview.opengl_preview import OpenGLPreviewWidget
-from src.ui.components.video_preview.video_preview import VideoPreview
+DEPRECATED: This module is deprecated and will be removed.
+Use PreviewPanel instead of VideoPreview.
+"""
 
-__all__ = ["VideoPreview", "OpenGLPreviewWidget"]
+# This module is deprecated - use PreviewPanel instead
+__all__ = []

@@ -175,6 +175,8 @@ class ControlPanel(QWidget):
 
     # Signal emitted when a file is loaded
     file_loaded = Signal(str)  # Emits file path
+    # Signal emitted when a file is loaded with duration info
+    file_loaded_with_duration = Signal(str, float)  # Emits file path and duration
 
     # Signal emitted when manual synchronization is requested
     manual_sync_requested = Signal()
@@ -430,8 +432,9 @@ class ControlPanel(QWidget):
         self._has_audio = True
         self._update_manual_sync_button_visibility()
 
-        # Emit signal for other components
+        # Emit signals for other components
         self.file_loaded.emit(file_path)
+        self.file_loaded_with_duration.emit(file_path, duration)
 
     def _on_file_load_failed(self, file_path: str, error_message: str):
         """Handle file loading failure from thread."""

@@ -293,16 +293,34 @@ class TimelineWidget(QWidget):
         if self._duration <= 0:
             # No duration available, show placeholder
             painter.setPen(QPen(Qt.GlobalColor.gray, 1))
-            painter.drawText(
-                timeline_x,
-                timeline_y + timeline_height // 2,
-                "Carga un archivo de audio/video para ver el timeline",
-            )
+            if not LIBROSA_AVAILABLE:
+                painter.drawText(
+                    timeline_x,
+                    timeline_y + timeline_height // 2 - 10,
+                    "Instala librosa para visualizar ondas de sonido:",
+                )
+                painter.drawText(
+                    timeline_x,
+                    timeline_y + timeline_height // 2 + 10,
+                    "pip install librosa",
+                )
+            else:
+                painter.drawText(
+                    timeline_x,
+                    timeline_y + timeline_height // 2,
+                    "Carga un archivo de audio/video para ver el timeline",
+                )
             return
 
         # Draw waveform in background (if available)
         if self._waveform_data and self._duration > 0:
             self._draw_waveform(painter, timeline_x, timeline_width, height)
+        elif not LIBROSA_AVAILABLE and self._duration > 0:
+            # Show a simple background pattern when librosa is not available
+            painter.setPen(QPen(QColor(100, 100, 100, 50), 1))
+            painter.setBrush(QBrush(QColor(50, 50, 50, 30)))
+            axis_y = height // 2
+            painter.drawRect(timeline_x, axis_y - 20, timeline_width, 40)
 
         # Darken background for elapsed time region (behind the current time line)
         # Only darken within the timeline area, not the margins
@@ -869,11 +887,17 @@ class TimelineWidget(QWidget):
         if not LIBROSA_AVAILABLE:
             self._waveform_data = None
             self._waveform_max_amplitude = None  # Invalidate cache
+            print(
+                f"Librosa not available - timeline will show without waveform visualization for {file_path}"
+            )
+            print(
+                "To enable waveform visualization, install librosa: pip install librosa"
+            )
             self.update()
             return
 
         # Load waveform in background thread (slow operation)
-        print("Loading waveform for timeline in background...")
+        print(f"Loading waveform for timeline in background: {file_path}")
         self._waveform_loader = TimelineWaveformLoaderThread(file_path)
         self._waveform_loader.waveform_loaded.connect(self._on_waveform_loaded)
         self._waveform_loader.loading_failed.connect(self._on_waveform_failed)

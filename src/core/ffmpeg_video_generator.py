@@ -148,8 +148,9 @@ class FFmpegVideoGenerator:
                     continue
 
                 # Convert RGBA numpy to PIL Image and save as PNG
+                # Use optimize=False and compress_level=1 for faster saves in preview
                 img = Image.fromarray(frame, mode="RGBA")
-                img.save(frame_path, "PNG")
+                img.save(frame_path, "PNG", optimize=False, compress_level=1)
 
                 # Progress callback
                 if progress_callback is not None:
@@ -200,23 +201,35 @@ class FFmpegVideoGenerator:
         if audio_path and Path(audio_path).exists():
             cmd += ["-i", str(audio_path)]
 
-        # Output settings
+        # Output settings (HIGH QUALITY for final export)
         cmd += [
             "-c:v",
             "libx264",
             "-preset",
-            "medium",
+            "medium",  # Good balance of quality/speed
             "-crf",
-            "23",  # Good quality/size balance
+            "18",  # Higher quality than preview (lower CRF = better quality)
+            "-b:v",
+            "8000k",  # High bitrate for 1080p quality
+            "-maxrate", 
+            "10000k",  # Max bitrate ceiling
+            "-bufsize",
+            "16000k",  # Buffer size for consistent quality
             "-pix_fmt",
             "yuv420p",  # Compatibility
             "-vf",
-            f"scale={w}:{h}",  # Ensure exact size
+            f"scale={w}:{h}:flags=lanczos",  # High quality scaling
         ]
 
-        # Audio codec if audio present
+        # Audio codec if audio present (HIGH QUALITY for final export)
         if audio_path:
-            cmd += ["-c:a", "aac", "-b:a", "192k", "-shortest"]
+            cmd += [
+                "-c:a", "aac", 
+                "-b:a", "256k",  # Higher quality audio than preview
+                "-ar", "48000",  # Full sample rate (vs 22050 in preview)
+                "-ac", "2",      # Stereo
+                "-shortest"
+            ]
 
         cmd.append(str(output_path))
 

@@ -16,9 +16,9 @@ from src.ui.components import (
     ControlPanel,
     LyricsEditor,
     MenuBar,
+    PreviewPanel,
     StylePanel,
     TimelineWidget,
-    VideoPreview,
 )
 from src.ui.dialogs import ManualSyncDialog
 from src.ui.dialogs.export_video_dialog import ExportVideoDialog
@@ -54,6 +54,10 @@ class MainWindow(QMainWindow):
         # Connect ControlPanel file_loaded signal to VideoPreview and TimelineWidget
         self.control_panel.file_loaded.connect(self.preview.load_file)
         self.control_panel.file_loaded.connect(self.timeline_widget.load_waveform)
+        # Connect ControlPanel file_loaded_with_duration signal to TimelineWidget for immediate duration setup
+        self.control_panel.file_loaded_with_duration.connect(
+            self._on_file_loaded_with_duration
+        )
         # Connect LyricsEditor blocks_parsed signal to TimelineWidget, ControlPanel, VideoPreview, and StylePanel
         self.lyrics_editor.blocks_parsed.connect(self.timeline_widget.update_blocks)
         self.lyrics_editor.blocks_parsed.connect(self.preview.update_blocks)
@@ -72,6 +76,13 @@ class MainWindow(QMainWindow):
         self.timeline_widget.block_selected.connect(self.style_panel.set_selected_block)
         # Connect StylePanel style_changed signal to save styles
         self.style_panel.style_changed.connect(self._on_style_changed)
+
+    def _on_file_loaded_with_duration(self, file_path: str, duration: float):
+        """Handle file loaded with duration info to set timeline duration immediately."""
+        # Set duration in timeline widget immediately so it shows the timeline/waveform
+        self.timeline_widget.set_duration(duration)
+        # Also set initial position to 0
+        self.timeline_widget.set_position(0.0)
 
     def _setup_ui(self):
         """Set up the user interface."""
@@ -109,7 +120,7 @@ class MainWindow(QMainWindow):
 
         # Create and add components
         # Row 0: Preview (col 0), ControlPanel (col 1), LyricsEditor (col 2)
-        self.preview = VideoPreview()
+        self.preview = PreviewPanel()  # New preview system using generated preview
         self.control_panel = ControlPanel(project_manager=self.project_manager)
         self.lyrics_editor = LyricsEditor(project_manager=self.project_manager)
 
