@@ -1,10 +1,44 @@
 """Lyrics-related data models."""
 
+import hashlib
 from copy import deepcopy
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional
 
 from src.utils.style_utils import deep_merge
+
+
+@dataclass
+class WordTiming:
+    """Timing individual para una palabra."""
+
+    word: str
+    start_time: float  # Segundos desde inicio del bloque
+    end_time: float  # Segundos desde inicio del bloque
+    effects: Dict[str, Any] = field(default_factory=dict)
+
+    def duration(self) -> float:
+        """Get the duration of the word timing in seconds."""
+        return max(0.0, self.end_time - self.start_time)
+
+    def to_dict(self) -> Dict:
+        """Convert word timing to dictionary for serialization."""
+        return {
+            "word": self.word,
+            "start_time": self.start_time,
+            "end_time": self.end_time,
+            "effects": self.effects,
+        }
+
+    @classmethod
+    def from_dict(cls, data: Dict) -> "WordTiming":
+        """Create word timing from dictionary."""
+        return cls(
+            word=data.get("word", ""),
+            start_time=data.get("start_time", 0.0),
+            end_time=data.get("end_time", 0.0),
+            effects=data.get("effects", {}),
+        )
 
 
 @dataclass
@@ -23,6 +57,10 @@ class LyricBlock:
     # - "individual": use global + group (if any) + block overrides (styles)
     style_mode: str = "global"
 
+    # NEW: Timing palabra por palabra
+    word_timings: List[WordTiming] = field(default_factory=list)
+    enable_word_effects: bool = False
+
     def to_dict(self) -> Dict:
         """Convert block to dictionary for serialization."""
         return {
@@ -33,11 +71,18 @@ class LyricBlock:
             "group": self.group,
             "styles": self.styles,
             "style_mode": self.style_mode,
+            "word_timings": [wt.to_dict() for wt in self.word_timings],
+            "enable_word_effects": self.enable_word_effects,
         }
 
     @classmethod
     def from_dict(cls, data: Dict) -> "LyricBlock":
         """Create block from dictionary."""
+        word_timings = []
+        word_timings_data = data.get("word_timings", [])
+        if isinstance(word_timings_data, list):
+            word_timings = [WordTiming.from_dict(wt) for wt in word_timings_data]
+
         return cls(
             id=data.get("id", 0),
             text=data.get("text", ""),
@@ -46,6 +91,8 @@ class LyricBlock:
             group=data.get("group"),
             styles=data.get("styles", {}),
             style_mode=data.get("style_mode", "global"),
+            word_timings=word_timings,
+            enable_word_effects=data.get("enable_word_effects", False),
         )
 
     def duration(self) -> float:
@@ -55,6 +102,36 @@ class LyricBlock:
     def is_positioned(self) -> bool:
         """Check if the block has been positioned in time (has valid start/end times)."""
         return self.start_time >= 0.0 and self.end_time > self.start_time
+
+    def get_word_at_time(self, time: float) -> Optional[WordTiming]:
+        """Obtiene la palabra activa en un tiempo específico."""
+        for word_timing in self.word_timings:
+            word_start = self.start_time + word_timing.start_time
+            word_end = self.start_time + word_timing.end_time
+            if word_start <= time <= word_end:
+                return word_timing
+        return None
+
+    def split_into_word_blocks(self) -> List["LyricBlock"]:
+        """Divide el bloque en sub-bloques por palabra (para ASS)."""
+        if not self.word_timings:
+            return [self]
+
+        word_blocks = []
+        for word_timing in self.word_timings:
+            word_block = LyricBlock(
+                id=self.id,  # Keep same ID for tracking
+                text=word_timing.word,
+                start_time=self.start_time + word_timing.start_time,
+                end_time=self.start_time + word_timing.end_time,
+                group=self.group,
+                styles={**self.styles, **word_timing.effects},
+                style_mode=self.style_mode,
+                word_timings=[],  # Word blocks don't have sub-word timings
+                enable_word_effects=False,
+            )
+            word_blocks.append(word_block)
+        return word_blocks
 
 
 class LyricsModel:
@@ -68,6 +145,9 @@ class LyricsModel:
         # Project group configuration, stored as:
         # { "GroupName": { "styles": {..} } }
         self._groups: Dict[str, Dict[str, Any]] = {}
+
+        # Change listeners for ASS sync manager
+        self._change_listeners: List[Callable[[str, Dict], None]] = []
 
     def add_block(
         self,
@@ -116,24 +196,63 @@ class LyricsModel:
         group: Optional[str] = None,
         styles: Optional[Dict] = None,
         style_mode: Optional[str] = None,
+        word_timings: Optional[List[WordTiming]] = None,
+        enable_word_effects: Optional[bool] = None,
     ) -> bool:
         """Update a block's properties. Returns True if block was found and updated."""
         block = self.get_block(block_id)
         if not block:
             return False
 
-        if text is not None:
+        changed_fields = []
+
+        if text is not None and block.text != text:
             block.text = text
-        if start_time is not None:
+            changed_fields.append("text")
+        if start_time is not None and block.start_time != start_time:
             block.start_time = start_time
-        if end_time is not None:
+            changed_fields.append("timing")
+        if end_time is not None and block.end_time != end_time:
             block.end_time = end_time
-        if group is not None:
+            changed_fields.append("timing")
+        if group is not None and block.group != group:
             block.group = group
-        if styles is not None:
+            changed_fields.append("group")
+        if styles is not None and block.styles != styles:
             block.styles = styles
-        if style_mode is not None:
+            changed_fields.append("styles")
+        if style_mode is not None and block.style_mode != style_mode:
             block.style_mode = style_mode
+            changed_fields.append("styles")
+        if word_timings is not None:
+            block.word_timings = word_timings
+            changed_fields.append("word_timing")
+        if (
+            enable_word_effects is not None
+            and block.enable_word_effects != enable_word_effects
+        ):
+            block.enable_word_effects = enable_word_effects
+            changed_fields.append("word_effects")
+
+        # Notify listeners if something changed
+        if changed_fields:
+            if any(field in changed_fields for field in ["text", "word_timing"]):
+                self._notify_change(
+                    "text_changed", {"block_id": block_id, "fields": changed_fields}
+                )
+            if any(field in changed_fields for field in ["styles", "style_mode"]):
+                self._notify_change(
+                    "style_changed", {"block_id": block_id, "fields": changed_fields}
+                )
+            if "timing" in changed_fields:
+                self._notify_change(
+                    "timing_changed", {"block_id": block_id, "fields": changed_fields}
+                )
+            if "word_timing" in changed_fields:
+                self._notify_change(
+                    "word_timing_changed",
+                    {"block_id": block_id, "fields": changed_fields},
+                )
 
         return True
 
@@ -212,8 +331,17 @@ class LyricsModel:
         """Set the styles dict for a group."""
         if not group_name:
             return
+
+        old_styles = self.get_group_styles(group_name)
         self.ensure_group(group_name)
-        self._groups[group_name]["styles"] = styles if isinstance(styles, dict) else {}
+        new_styles = styles if isinstance(styles, dict) else {}
+        self._groups[group_name]["styles"] = new_styles
+
+        # Notify if styles changed
+        if old_styles != new_styles:
+            self._notify_change(
+                "style_changed", {"group": group_name, "type": "group_styles"}
+            )
 
     def get_positioned_blocks(self) -> List[LyricBlock]:
         """Get all blocks that have been positioned in time."""
@@ -307,3 +435,34 @@ class LyricsModel:
             "individual_styles": block.styles or {},
             "resolved_styles": self.resolve_block_styles(block),
         }
+
+    def add_change_listener(self, listener: Callable[[str, Dict], None]) -> None:
+        """Register a change listener for ASS sync manager."""
+        if listener not in self._change_listeners:
+            self._change_listeners.append(listener)
+
+    def remove_change_listener(self, listener: Callable[[str, Dict], None]) -> None:
+        """Remove a change listener."""
+        if listener in self._change_listeners:
+            self._change_listeners.remove(listener)
+
+    def _notify_change(self, change_type: str, data: Dict) -> None:
+        """Notify all listeners of a change."""
+        for listener in self._change_listeners:
+            try:
+                listener(change_type, data)
+            except Exception as e:
+                print(f"Error in change listener: {e}")
+
+    def calculate_model_hash(self) -> str:
+        """Calculate a hash of the current model state for change detection."""
+        # Create a string representation of the model state
+        state_data = {
+            "global_styles": self.global_styles,
+            "groups": self._groups,
+            "blocks": [block.to_dict() for block in self._blocks],
+        }
+
+        # Convert to string and hash
+        state_str = str(sorted(state_data.items()))
+        return hashlib.md5(state_str.encode()).hexdigest()
