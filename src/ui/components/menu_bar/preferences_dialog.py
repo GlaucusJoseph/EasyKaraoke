@@ -15,9 +15,11 @@ from PyQt6.QtWidgets import (
 
 from src.core.project_manager import ProjectManager
 from src.utils.config import (
+    get_auto_generate_preview,
     get_auto_save_enabled,
     get_auto_save_interval,
     get_language,
+    save_auto_generate_preview,
     save_auto_save_enabled,
     save_auto_save_interval,
     save_language,
@@ -113,6 +115,38 @@ class PreferencesDialog(QDialog):
         info_label.setStyleSheet("color: gray; font-size: 9pt;")
         form_layout.addRow("", info_label)
 
+        # Preview section
+        preview_label = QLabel(self.tr("Preview"))
+        preview_label.setProperty("subheading", True)
+        preview_label.setAlignment(Qt.AlignmentFlag.AlignLeft)
+        form_layout.addRow(preview_label)
+
+        # Enable auto-generate preview checkbox
+        self.auto_generate_preview_checkbox = QCheckBox(
+            self.tr("Auto-generate preview when styles change")
+        )
+        self.auto_generate_preview_checkbox.setToolTip(
+            self.tr(
+                "Habilita la generación automática de preview cuando se editan estilos.\n"
+                "Si está deshabilitado, puedes generar el preview manualmente con el botón."
+            )
+        )
+        self.auto_generate_preview_checkbox.stateChanged.connect(
+            self._on_auto_generate_preview_toggled
+        )
+        form_layout.addRow(self.auto_generate_preview_checkbox)
+
+        # Preview info label
+        preview_info_label = QLabel(
+            self.tr(
+                "El preview se genera automáticamente cuando cambias estilos. "
+                "Puedes deshabilitarlo si prefieres generarlo manualmente."
+            )
+        )
+        preview_info_label.setWordWrap(True)
+        preview_info_label.setStyleSheet("color: gray; font-size: 9pt;")
+        form_layout.addRow("", preview_info_label)
+
         # Add form to main layout
         layout.addWidget(form_widget)
 
@@ -147,12 +181,20 @@ class PreferencesDialog(QDialog):
         self.auto_save_interval_spinbox.setValue(auto_save_interval)
         self._update_interval_enabled()
 
+        # Load auto-generate preview setting
+        auto_generate_preview = get_auto_generate_preview()
+        self.auto_generate_preview_checkbox.setChecked(auto_generate_preview)
+
     def _on_auto_save_toggled(self, state: int):
         """Handle auto-save checkbox toggle."""
         self._update_interval_enabled()
 
     def _on_interval_changed(self, value: int):
         """Handle interval spinbox change."""
+        pass  # No action needed during editing
+
+    def _on_auto_generate_preview_toggled(self, state: int):
+        """Handle auto-generate preview checkbox toggle."""
         pass  # No action needed during editing
 
     def _update_interval_enabled(self):
@@ -177,6 +219,7 @@ class PreferencesDialog(QDialog):
                 # Force update of main window and all widgets
                 # Find the main window by traversing parent chain
                 from src.ui.main_window import MainWindow
+
                 parent = self.parent()
                 while parent:
                     if isinstance(parent, MainWindow):
@@ -202,6 +245,25 @@ class PreferencesDialog(QDialog):
             self.project_manager.set_auto_save_enabled(auto_save_enabled)
             self.project_manager.set_auto_save_interval(auto_save_interval)
 
+        # Save auto-generate preview setting
+        auto_generate_preview = self.auto_generate_preview_checkbox.isChecked()
+        save_auto_generate_preview(auto_generate_preview)
+
+        # Update MainWindow if available
+        from src.ui.main_window import MainWindow
+
+        parent = self.parent()
+        while parent:
+            if isinstance(parent, MainWindow):
+                parent._auto_generate_preview = auto_generate_preview
+                break
+            try:
+                parent = parent.parent()
+            except AttributeError:
+                break
+            if not parent:
+                break
+
         self.accept()
 
     def changeEvent(self, event: QEvent):
@@ -226,6 +288,8 @@ class PreferencesDialog(QDialog):
                             child.setText(self.tr("Language"))
                         elif text in ["Auto-save", "Auto-guardado"]:
                             child.setText(self.tr("Auto-save"))
+                        elif text in ["Preview"]:
+                            child.setText(self.tr("Preview"))
         # Update form labels
         form_widget = self.findChild(QWidget)
         if form_widget:
@@ -238,7 +302,10 @@ class PreferencesDialog(QDialog):
                         label_text = label.widget().text()
                         if label_text in ["Idioma:", "Language:"]:
                             label.widget().setText(self.tr("Language:"))
-                        elif label_text in ["Intervalo de auto-guardado:", "Auto-save interval:"]:
+                        elif label_text in [
+                            "Intervalo de auto-guardado:",
+                            "Auto-save interval:",
+                        ]:
                             label.widget().setText(self.tr("Auto-save interval:"))
         # Update checkboxes and buttons
         if hasattr(self, "auto_save_checkbox"):
@@ -259,4 +326,14 @@ class PreferencesDialog(QDialog):
         if hasattr(self, "language_combo"):
             self.language_combo.setToolTip(
                 self.tr("Selecciona el idioma de la interfaz de usuario")
+            )
+        if hasattr(self, "auto_generate_preview_checkbox"):
+            self.auto_generate_preview_checkbox.setText(
+                self.tr("Auto-generate preview when styles change")
+            )
+            self.auto_generate_preview_checkbox.setToolTip(
+                self.tr(
+                    "Habilita la generación automática de preview cuando se editan estilos.\n"
+                    "Si está deshabilitado, puedes generar el preview manualmente con el botón."
+                )
             )

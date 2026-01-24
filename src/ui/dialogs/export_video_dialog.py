@@ -22,6 +22,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+from src.core.subtitle_generator import SubtitleGenerator
 from src.core.video_generator import VideoGenerationError, VideoGenerator
 
 logger = logging.getLogger(__name__)
@@ -41,6 +42,9 @@ class VideoExportWorker(QThread):
         output_path: str,
         video_size: Optional[tuple[int, int]],
         fps: int,
+        lyrics_model=None,
+        project_dir: Optional[Path] = None,
+        ass_file_path: Optional[str] = None,
     ):
         """Initialize export worker.
 
@@ -50,6 +54,9 @@ class VideoExportWorker(QThread):
             output_path: Path for output video
             video_size: Optional video size tuple (width, height)
             fps: Frames per second
+            lyrics_model: LyricsModel instance (for ASS generation)
+            project_dir: Project directory (for ASS file location)
+            ass_file_path: Path to ASS subtitle file (will be generated if not provided)
         """
         super().__init__()
         self.video_generator = video_generator
@@ -57,6 +64,9 @@ class VideoExportWorker(QThread):
         self.output_path = output_path
         self.video_size = video_size
         self.fps = fps
+        self.lyrics_model = lyrics_model
+        self.project_dir = project_dir
+        self.ass_file_path = ass_file_path
         self._cancelled = False
 
     def cancel(self):
@@ -74,13 +84,50 @@ class VideoExportWorker(QThread):
             logger.info(
                 f"Starting video export: {self.media_file_path} -> {self.output_path}"
             )
-            self.video_generator.generate_video(
-                media_file_path=self.media_file_path,
-                output_path=self.output_path,
-                video_size=self.video_size,
-                fps=self.fps,
-                progress_callback=self._on_progress,
-            )
+
+            # Step 1: Generate ASS file if needed
+            ass_file_path = self.ass_file_path
+            if not ass_file_path and self.lyrics_model and self.project_dir:
+                self.progress_updated.emit(0.0, "Generando archivo de subtítulos ASS...")
+                logger.info("Generating ASS subtitle file...")
+                subtitle_generator = SubtitleGenerator(
+                    self.lyrics_model, Path(self.project_dir)
+                )
+                if subtitle_generator.generate_ass_file():
+                    ass_file_path = str(subtitle_generator.get_ass_file_path())
+                    logger.info(f"ASS file generated: {ass_file_path}")
+                else:
+                    logger.error("Failed to generate ASS file")
+                    self.export_finished.emit(
+                        False, "No se pudo generar el archivo de subtítulos ASS."
+                    )
+                    return
+
+            # Step 2: Generate video with FFmpeg subtitles
+            # Use use_ffmpeg_subtitles=True to generate base video and insert subtitles
+            if ass_file_path:
+                self.progress_updated.emit(0.1, "Generando video con subtítulos...")
+                logger.info("Generating video with FFmpeg subtitles...")
+                self.video_generator.generate_video(
+                    media_file_path=self.media_file_path,
+                    output_path=self.output_path,
+                    video_size=self.video_size,
+                    fps=self.fps,
+                    is_preview=False,
+                    ass_file_path=ass_file_path,
+                    use_ffmpeg_subtitles=True,
+                    progress_callback=self._on_progress_with_offset,
+                )
+            else:
+                # Fallback: Generate video without subtitles (old method)
+                logger.warning("No ASS file available, generating video without subtitles")
+                self.video_generator.generate_video(
+                    media_file_path=self.media_file_path,
+                    output_path=self.output_path,
+                    video_size=self.video_size,
+                    fps=self.fps,
+                    progress_callback=self._on_progress,
+                )
 
             if self._cancelled:
                 self.export_finished.emit(False, "Exportación cancelada")
@@ -102,6 +149,12 @@ class VideoExportWorker(QThread):
         except Exception as e:
             logger.exception("Unexpected error during video export")
             self.export_finished.emit(False, f"Error inesperado: {e}")
+
+    def _on_progress_with_offset(self, progress: float, status: str):
+        """Handle progress updates with offset (0.1 to 1.0 for video generation step)."""
+        # Map progress from 0.0-1.0 to 0.1-1.0 (since ASS generation is 0.0-0.1)
+        adjusted_progress = 0.1 + (progress * 0.9)
+        self._on_progress(adjusted_progress, status)
 
     def _on_progress(self, progress: float, status: str):
         """Handle progress updates from video generator."""
@@ -168,12 +221,12 @@ class ExportVideoDialog(QDialog):
         if self.lyrics_model:
             positioned_count = len(self.lyrics_model.get_positioned_blocks())
             total_count = self.lyrics_model.count()
-            
+
             info_text = (
                 f"<b>Bloques totales:</b> {total_count}<br>"
                 f"<b>Bloques sincronizados:</b> {positioned_count}"
             )
-            
+
             if positioned_count == 0:
                 info_text += (
                     "<br><br><span style='color: red; font-weight: bold;'>"
@@ -189,7 +242,7 @@ class ExportVideoDialog(QDialog):
                     f"✓ {positioned_count} bloques listos para exportar"
                     "</span>"
                 )
-                
+
                 # Show first few blocks
                 blocks = self.lyrics_model.get_positioned_blocks()
                 info_text += "<br><br><small><b>Primeros bloques:</b></small>"
@@ -399,7 +452,7 @@ class ExportVideoDialog(QDialog):
             logger.info(f"FPS: {fps}")
             logger.info(f"Total blocks: {self.lyrics_model.count()}")
             logger.info(f"Positioned blocks: {len(positioned_blocks)}")
-            
+
             # Log first few blocks
             for i, block in enumerate(positioned_blocks[:5]):
                 logger.info(
@@ -408,11 +461,24 @@ class ExportVideoDialog(QDialog):
                 )
             if len(positioned_blocks) > 5:
                 logger.info(f"  ... and {len(positioned_blocks) - 5} more blocks")
-            
+
             logger.info(f"Global styles: {self.lyrics_model.global_styles}")
             logger.info("=" * 60)
-            
+
             video_generator = VideoGenerator(self.lyrics_model)
+
+            # Get project directory for ASS file generation
+            project_dir = None
+            if self.project_manager and self.project_manager.is_project_open:
+                project_dir = self.project_manager.get_project_path()
+
+            # Check if ASS file already exists
+            ass_file_path = None
+            if project_dir:
+                ass_file = Path(project_dir) / "subtitles.ass"
+                if ass_file.exists():
+                    ass_file_path = str(ass_file)
+                    logger.info(f"Using existing ASS file: {ass_file_path}")
 
             # Create worker thread
             self.worker = VideoExportWorker(
@@ -421,6 +487,9 @@ class ExportVideoDialog(QDialog):
                 output_path=output_path,
                 video_size=video_size,
                 fps=fps,
+                lyrics_model=self.lyrics_model,
+                project_dir=project_dir,
+                ass_file_path=ass_file_path,
             )
 
             # Connect signals

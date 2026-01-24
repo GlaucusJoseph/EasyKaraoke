@@ -104,3 +104,16 @@ def save_language(language_code: str) -> None:
     config = load_config()
     config["language"] = language_code
     save_config(config)
+
+
+def get_auto_generate_preview() -> bool:
+    """Get whether auto-generate preview is enabled."""
+    config = load_config()
+    return config.get("auto_generate_preview", True)  # Default: enabled
+
+
+def save_auto_generate_preview(enabled: bool) -> None:
+    """Save auto-generate preview enabled setting."""
+    config = load_config()
+    config["auto_generate_preview"] = enabled
+    save_config(config)

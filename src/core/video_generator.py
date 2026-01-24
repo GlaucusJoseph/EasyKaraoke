@@ -2,12 +2,21 @@
 
 This module handles the generation of the final karaoke video by combining
 the original audio/video with styled subtitle overlays.
+
+Features:
+- Generates preview videos (720p, lower quality) for faster iteration
+- Generates final videos (full quality) for export
+- Supports FFmpeg subtitle insertion for better performance
+- Supports MoviePy TextClip rendering (legacy method)
+- Applies effects (fade, slide, highlight) to subtitles
 """
 
 from __future__ import annotations
 
 import logging
 import platform
+import subprocess
+import sys
 from pathlib import Path
 from typing import TYPE_CHECKING, Callable, Optional
 
@@ -202,6 +211,10 @@ class VideoGenerator:
         video_size: Optional[tuple[int, int]] = None,
         fps: int = DEFAULT_FPS,
         progress_callback: Optional[Callable[[float, str], None]] = None,
+        is_preview: bool = False,
+        project_dir: Optional[Path] = None,
+        ass_file_path: Optional[str] = None,
+        use_ffmpeg_subtitles: bool = False,
     ) -> None:
         """Generate karaoke video with styled subtitles.
 
@@ -213,11 +226,30 @@ class VideoGenerator:
             fps: Frames per second for the output video
             progress_callback: Optional callback function(progress: float, status: str)
                              where progress is 0.0 to 1.0
+            is_preview: If True, generate a lower quality preview video
+            project_dir: Optional project directory. Required if is_preview=True and
+                        output_path is not provided
+            ass_file_path: Path to ASS subtitle file. Required if use_ffmpeg_subtitles=True
+            use_ffmpeg_subtitles: If True, generate video without subtítulos and insert
+                                them using FFmpeg. If False, use MoviePy TextClip (default)
 
         Raises:
             VideoGenerationError: If video generation fails
         """
         try:
+            # Handle preview mode: adjust output path and settings
+            if is_preview:
+                if project_dir:
+                    output_path = str(Path(project_dir) / "preview.mp4")
+                else:
+                    # If no project_dir provided, use output_path as-is
+                    # but log a warning
+                    logger.warning(
+                        "is_preview=True but project_dir not provided, "
+                        "using provided output_path"
+                    )
+                logger.info(f"Generating preview video: {output_path}")
+
             self._report_progress(
                 progress_callback, 0.0, "Cargando archivo de media..."
             )
@@ -230,15 +262,40 @@ class VideoGenerator:
             # Determine if it's audio or video
             is_video = self._is_video_file(media_file_path)
 
+            # Load media file first to get original size if needed
             if is_video:
                 base_clip = VideoFileClip(media_file_path)
                 duration = base_clip.duration
-                size = video_size or base_clip.size
+                original_size = base_clip.size
             else:
-                # For audio files, create a black video background
                 audio_clip = AudioFileClip(media_file_path)
                 duration = audio_clip.duration
-                size = video_size or self.DEFAULT_VIDEO_SIZE
+                original_size = None
+
+            # Determine video size based on preview mode
+            if is_preview:
+                # For preview, use lower resolution (720p)
+                size = (1280, 720)
+            else:
+                # Normal mode: use provided size or original/default
+                if is_video:
+                    size = video_size or original_size
+                else:
+                    size = video_size or self.DEFAULT_VIDEO_SIZE
+
+            # Apply size adjustments
+            if is_video:
+                # Resize video if needed (preview mode or explicit size change)
+                if is_preview or (video_size and original_size != video_size):
+                    if size and original_size != size:
+                        base_clip = base_clip.resized(size)
+                        logger.info(f"Resized video from {original_size} to {size}")
+                else:
+                    size = original_size
+            else:
+                # For audio files, create a black video background
+                # audio_clip already loaded above
+                # size already determined above
 
                 # Create black background video
                 base_clip = ColorClip(
@@ -248,94 +305,117 @@ class VideoGenerator:
                 )
                 base_clip = base_clip.with_audio(audio_clip)
 
-            self._report_progress(
-                progress_callback, 0.1, "Generando clips de subtítulos..."
-            )
-
-            # Get positioned blocks
-            blocks = self.lyrics_model.get_positioned_blocks()
-            total_blocks = self.lyrics_model.count()
-            logger.info(
-                f"Total blocks in model: {total_blocks}, "
-                f"Positioned blocks: {len(blocks)}"
-            )
-
-            if not blocks:
-                logger.warning(
-                    "No positioned blocks found, generating video without subtitles"
-                )
-            else:
-                # Log first few blocks for debugging
-                for i, block in enumerate(blocks[:3]):
-                    logger.info(
-                        f"Block {block.id}: '{block.text[:30]}...' "
-                        f"[{block.start_time:.2f}s - {block.end_time:.2f}s] "
-                        f"duration={block.duration():.2f}s"
+            # Handle subtitle generation based on method
+            if use_ffmpeg_subtitles:
+                # Generate video base without subtitles (will insert with FFmpeg later)
+                if not ass_file_path:
+                    raise VideoGenerationError(
+                        "ass_file_path is required when use_ffmpeg_subtitles=True"
+                    )
+                ass_file = Path(ass_file_path)
+                if not ass_file.exists():
+                    raise VideoGenerationError(
+                        f"ASS subtitle file not found: {ass_file_path}"
                     )
 
-            # Detect and log overlapping blocks
-            overlaps = self._detect_overlapping_blocks(blocks)
-            if overlaps:
                 logger.info(
-                    f"Detected {len(overlaps)} overlapping block pairs. "
-                    "They will be composited together."
+                    "Using FFmpeg for subtitle insertion - generating base video only"
                 )
-                for block1_id, block2_id, overlap_duration in overlaps[
-                    :5
-                ]:  # Log first 5
-                    logger.debug(
-                        f"Blocks {block1_id} and {block2_id} overlap "
-                        f"for {overlap_duration:.2f}s"
-                    )
-
-            # Generate text clips for each block
-            text_clips = []
-            for i, block in enumerate(blocks):
-                try:
-                    # Report progress for text clip generation
-                    block_progress = 0.1 + (0.7 * (i / max(len(blocks), 1)))
-                    self._report_progress(
-                        progress_callback,
-                        block_progress,
-                        f"Procesando bloque {i + 1}/{len(blocks)}...",
-                    )
-
-                    text_clip = self._create_text_clip_for_block(block, size)
-                    if text_clip:
-                        text_clips.append(text_clip)
-                        logger.debug(f"✓ Text clip created for block {block.id}")
-                    else:
-                        logger.warning(
-                            f"✗ Text clip returned None for block {block.id}"
-                        )
-                except Exception as e:
-                    logger.error(
-                        f"Error creating text clip for block {block.id}: {e}",
-                        exc_info=True,
-                    )
-                    # Continue with other blocks even if one fails
-
-            self._report_progress(progress_callback, 0.8, "Combinando clips...")
-
-            # Combine base clip with text overlays
-            # CompositeVideoClip handles overlapping clips automatically:
-            # - Clips are rendered in the order they appear in the list
-            # - Later clips appear on top of earlier clips (z-index ordering)
-            # - Each clip respects its start_time and duration
-            # - Transparency is handled automatically
-            # - Multiple overlapping text clips will be visible simultaneously
-            if text_clips:
-                final_clip = CompositeVideoClip([base_clip] + text_clips)
-                logger.info(
-                    f"Combined {len(text_clips)} text clips with base video/audio. "
-                    f"Total duration: {final_clip.duration:.2f}s"
-                )
-            else:
                 final_clip = base_clip
                 logger.info(
-                    "No text clips to composite, using base clip only. "
-                    f"Duration: {final_clip.duration:.2f}s"
+                    f"Base video generated. Duration: {final_clip.duration:.2f}s. "
+                    "Subtitles will be inserted with FFmpeg."
                 )
+            else:
+                # Generate subtitles with MoviePy TextClip (original method)
+                self._report_progress(
+                    progress_callback, 0.1, "Generando clips de subtítulos..."
+                )
+
+                # Get positioned blocks
+                blocks = self.lyrics_model.get_positioned_blocks()
+                total_blocks = self.lyrics_model.count()
+                logger.info(
+                    f"Total blocks in model: {total_blocks}, "
+                    f"Positioned blocks: {len(blocks)}"
+                )
+
+                if not blocks:
+                    logger.warning(
+                        "No positioned blocks found, generating video without subtitles"
+                    )
+                else:
+                    # Log first few blocks for debugging
+                    for i, block in enumerate(blocks[:3]):
+                        logger.info(
+                            f"Block {block.id}: '{block.text[:30]}...' "
+                            f"[{block.start_time:.2f}s - {block.end_time:.2f}s] "
+                            f"duration={block.duration():.2f}s"
+                        )
+
+                # Detect and log overlapping blocks
+                overlaps = self._detect_overlapping_blocks(blocks)
+                if overlaps:
+                    logger.info(
+                        f"Detected {len(overlaps)} overlapping block pairs. "
+                        "They will be composited together."
+                    )
+                    for block1_id, block2_id, overlap_duration in overlaps[
+                        :5
+                    ]:  # Log first 5
+                        logger.debug(
+                            f"Blocks {block1_id} and {block2_id} overlap "
+                            f"for {overlap_duration:.2f}s"
+                        )
+
+                # Generate text clips for each block
+                text_clips = []
+                for i, block in enumerate(blocks):
+                    try:
+                        # Report progress for text clip generation
+                        block_progress = 0.1 + (0.7 * (i / max(len(blocks), 1)))
+                        self._report_progress(
+                            progress_callback,
+                            block_progress,
+                            f"Procesando bloque {i + 1}/{len(blocks)}...",
+                        )
+
+                        text_clip = self._create_text_clip_for_block(block, size)
+                        if text_clip:
+                            text_clips.append(text_clip)
+                            logger.debug(f"✓ Text clip created for block {block.id}")
+                        else:
+                            logger.warning(
+                                f"✗ Text clip returned None for block {block.id}"
+                            )
+                    except Exception as e:
+                        logger.error(
+                            f"Error creating text clip for block {block.id}: {e}",
+                            exc_info=True,
+                        )
+                        # Continue with other blocks even if one fails
+
+                self._report_progress(progress_callback, 0.8, "Combinando clips...")
+
+                # Combine base clip with text overlays
+                # CompositeVideoClip handles overlapping clips automatically:
+                # - Clips are rendered in the order they appear in the list
+                # - Later clips appear on top of earlier clips (z-index ordering)
+                # - Each clip respects its start_time and duration
+                # - Transparency is handled automatically
+                # - Multiple overlapping text clips will be visible simultaneously
+                if text_clips:
+                    final_clip = CompositeVideoClip([base_clip] + text_clips)
+                    logger.info(
+                        f"Combined {len(text_clips)} text clips with base video/audio. "
+                        f"Total duration: {final_clip.duration:.2f}s"
+                    )
+                else:
+                    final_clip = base_clip
+                    logger.info(
+                        "No text clips to composite, using base clip only. "
+                        f"Duration: {final_clip.duration:.2f}s"
+                    )
 
             self._report_progress(progress_callback, 0.85, "Exportando video...")
 
@@ -343,20 +423,42 @@ class VideoGenerator:
             output_file = Path(output_path)
             output_file.parent.mkdir(parents=True, exist_ok=True)
 
-            # Configure codec and quality
+            # Configure codec and quality based on preview mode
             codec = "libx264"
             audio_codec = "aac"
-            bitrate = "5000k"
-            audio_bitrate = "192k"
+
+            if is_preview:
+                # Lower quality settings for preview
+                bitrate = "2000k"  # Lower bitrate for faster encoding
+                audio_bitrate = "128k"  # Lower audio bitrate
+                preset = "ultrafast"  # Fastest preset for preview
+                logger.info(
+                    "Using preview settings: 720p, 2000k bitrate, ultrafast preset"
+                )
+            else:
+                # Normal quality settings
+                bitrate = "5000k"
+                audio_bitrate = "192k"
+                preset = "medium"
+                logger.info("Using normal settings: full quality, medium preset")
+
+            # If using FFmpeg subtitles, save to temporary file first
+            if use_ffmpeg_subtitles:
+                temp_output = (
+                    output_file.parent / f"{output_file.stem}_temp{output_file.suffix}"
+                )
+                temp_output_path = str(temp_output)
+            else:
+                temp_output_path = str(output_file)
 
             final_clip.write_videofile(
-                str(output_file),
+                temp_output_path,
                 fps=fps,
                 codec=codec,
                 audio_codec=audio_codec,
                 bitrate=bitrate,
                 audio_bitrate=audio_bitrate,
-                preset="medium",
+                preset=preset,
                 threads=4,
                 logger=None,  # Suppress MoviePy progress bar
             )
@@ -364,6 +466,25 @@ class VideoGenerator:
             # Clean up
             final_clip.close()
             base_clip.close()
+
+            # Insert subtitles with FFmpeg if requested
+            if use_ffmpeg_subtitles:
+                self._report_progress(
+                    progress_callback, 0.9, "Insertando subtítulos con FFmpeg..."
+                )
+                # Insert subtitles: temp file -> final output
+                self.insert_subtitles_with_ffmpeg(
+                    video_path=temp_output_path,
+                    ass_file_path=ass_file_path,
+                    output_path=str(output_file),
+                    progress_callback=progress_callback,
+                )
+                # Remove temporary file
+                try:
+                    temp_output.unlink()
+                    logger.debug(f"Removed temporary file: {temp_output_path}")
+                except Exception as e:
+                    logger.warning(f"Could not remove temporary file: {e}")
 
             self._report_progress(
                 progress_callback, 1.0, "Video generado exitosamente!"
@@ -374,6 +495,227 @@ class VideoGenerator:
         except Exception as e:
             logger.exception("Error generating video")
             raise VideoGenerationError(f"Failed to generate video: {e}") from e
+
+    def _find_ffmpeg_executable(self) -> Optional[str]:
+        """Find FFmpeg executable path.
+
+        Checks in order:
+        1. Bundled FFmpeg in project directory (ffmpeg/ffmpeg.exe or ffmpeg/ffmpeg)
+        2. System PATH
+
+        Returns:
+            Path to FFmpeg executable, or None if not found
+        """
+        # Check for bundled FFmpeg first
+        project_root = Path(__file__).parent.parent.parent
+        ffmpeg_dir = project_root / "ffmpeg"
+
+        if sys.platform == "win32":
+            bundled_ffmpeg = ffmpeg_dir / "ffmpeg.exe"
+        else:
+            bundled_ffmpeg = ffmpeg_dir / "ffmpeg"
+
+        if bundled_ffmpeg.exists():
+            logger.debug(f"Found bundled FFmpeg: {bundled_ffmpeg}")
+            return str(bundled_ffmpeg)
+
+        # Check system PATH
+        try:
+            result = subprocess.run(
+                ["ffmpeg", "-version"],
+                capture_output=True,
+                timeout=5,
+                check=False,
+            )
+            if result.returncode == 0:
+                logger.debug("Found FFmpeg in system PATH")
+                return "ffmpeg"
+        except (subprocess.TimeoutExpired, FileNotFoundError):
+            pass
+
+        return None
+
+    def _check_ffmpeg_available(self) -> bool:
+        """Check if FFmpeg is available on the system.
+
+        Returns:
+            True if FFmpeg is available, False otherwise
+        """
+        ffmpeg_path = self._find_ffmpeg_executable()
+        if ffmpeg_path:
+            try:
+                result = subprocess.run(
+                    [ffmpeg_path, "-version"],
+                    capture_output=True,
+                    timeout=5,
+                    check=False,
+                )
+                return result.returncode == 0
+            except (subprocess.TimeoutExpired, FileNotFoundError, OSError):
+                return False
+        return False
+
+    def insert_subtitles_with_ffmpeg(
+        self,
+        video_path: str,
+        ass_file_path: str,
+        output_path: str,
+        progress_callback: Optional[Callable[[float, str], None]] = None,
+    ) -> None:
+        """Insert ASS subtitles into video using FFmpeg.
+
+        Args:
+            video_path: Path to input video file
+            ass_file_path: Path to ASS subtitle file
+            output_path: Path for output video with subtitles
+            progress_callback: Optional callback function(progress: float, status: str)
+
+        Raises:
+            VideoGenerationError: If FFmpeg is not available or insertion fails
+        """
+        # Check FFmpeg availability
+        if not self._check_ffmpeg_available():
+            raise VideoGenerationError(
+                "FFmpeg is not available. Please install FFmpeg to insert subtitles.\n"
+                "Download from: https://ffmpeg.org/download.html"
+            )
+
+        # Validate input files
+        video_file = Path(video_path)
+        ass_file = Path(ass_file_path)
+
+        if not video_file.exists():
+            raise VideoGenerationError(f"Video file not found: {video_path}")
+
+        if not ass_file.exists():
+            raise VideoGenerationError(f"ASS subtitle file not found: {ass_file_path}")
+
+        # Get FFmpeg executable path
+        ffmpeg_path = self._find_ffmpeg_executable()
+        if not ffmpeg_path:
+            raise VideoGenerationError("Could not find FFmpeg executable")
+
+        # Prepare output directory
+        output_file = Path(output_path)
+        output_file.parent.mkdir(parents=True, exist_ok=True)
+
+        self._report_progress(
+            progress_callback, 0.0, "Insertando subtítulos con FFmpeg..."
+        )
+
+        # Build FFmpeg command
+        # Use absolute paths to avoid issues with spaces in paths
+        video_abs = str(video_file.absolute())
+        ass_abs = str(ass_file.absolute())
+        output_abs = str(output_file.absolute())
+
+        # Always use 1920x1080 as original_size for proportional subtitle positioning
+        # The ASS file is generated with PlayResX: 1920, PlayResY: 1080, so we must
+        # always tell FFmpeg that the original resolution is 1920x1080, regardless of
+        # the actual video resolution. This ensures subtitles maintain their relative
+        # position when the video is resized (e.g., preview at 720p vs final at 1080p).
+        original_size_str = "1920x1080"
+        logger.debug(
+            f"Using fixed original_size={original_size_str} for proportional subtitle positioning"
+        )
+
+        # FFmpeg command: ffmpeg -i input.mp4 -vf "ass=subtitles.ass" output.mp4
+        # Escape the ASS file path properly for Windows (handle spaces and special chars)
+        # On Windows, FFmpeg's ass filter requires special escaping for paths with spaces
+        # Each backslash and colon needs to be escaped, and then those escapes re-escaped
+        # The safest approach: use forward slashes (which FFmpeg accepts on Windows)
+        # and escape colons and spaces properly
+
+        # Convert to forward slashes (FFmpeg accepts these on Windows)
+        ass_path_escaped = ass_abs.replace("\\", "/")
+
+        # Escape colons in the path (e.g., C:/ becomes C\:/)
+        # This is critical because colons are used as parameter separators in FFmpeg filters
+        ass_path_escaped = ass_path_escaped.replace(":", "\\:")
+
+        # Escape spaces by using single quotes around the entire path
+        # FFmpeg filter syntax: ass='path with spaces.ass' or ass=path:original_size=WxH
+        # When we have both a path with spaces AND parameters, we need to quote the path
+
+        # Build filter string with original_size if available
+        # Note: original_size is important when video was resized, as it tells ASS filter
+        # the original video dimensions for proper subtitle positioning
+        if original_size_str:
+            # FFmpeg filter syntax: ass='path':original_size=WxH
+            # The path must be quoted if it has spaces, and colons must be escaped
+            # We've already escaped colons, so now we quote the path
+            filter_str = f"ass='{ass_path_escaped}':original_size={original_size_str}"
+        else:
+            # If path has spaces, quote it
+            if " " in ass_path_escaped:
+                filter_str = f"ass='{ass_path_escaped}'"
+            else:
+                filter_str = f"ass={ass_path_escaped}"
+
+        cmd = [
+            ffmpeg_path,
+            "-i",
+            video_abs,
+            "-vf",
+            filter_str,
+            "-c:v",
+            "libx264",
+            "-c:a",
+            "copy",  # Copy audio without re-encoding
+            "-y",  # Overwrite output file if exists
+            output_abs,
+        ]
+
+        logger.info(f"Running FFmpeg command: {' '.join(cmd)}")
+
+        try:
+            # Run FFmpeg
+            process = subprocess.Popen(
+                cmd,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                universal_newlines=True,
+                bufsize=1,
+            )
+
+            # Monitor progress (FFmpeg outputs progress to stderr)
+            stderr_lines = []
+            while True:
+                output = process.stderr.readline()
+                if output == "" and process.poll() is not None:
+                    break
+                if output:
+                    stderr_lines.append(output.strip())
+                    # Try to extract progress from FFmpeg output
+                    # FFmpeg outputs: frame=  123 fps= 30 q=28.0 size=    1024kB time=00:00:04.12 bitrate=2032.0kbits/s
+                    if "time=" in output:
+                        # Report progress (rough estimate)
+                        self._report_progress(
+                            progress_callback, 0.5, "Procesando subtítulos..."
+                        )
+
+            # Wait for process to complete
+            return_code = process.wait()
+
+            if return_code != 0:
+                error_output = "\n".join(stderr_lines[-10:])  # Last 10 lines
+                raise VideoGenerationError(
+                    f"FFmpeg failed with return code {return_code}.\n"
+                    f"Error output:\n{error_output}"
+                )
+
+            self._report_progress(
+                progress_callback, 1.0, "Subtítulos insertados exitosamente!"
+            )
+            logger.info(f"✓ Subtitles inserted successfully: {output_path}")
+
+        except subprocess.TimeoutExpired:
+            raise VideoGenerationError("FFmpeg process timed out")
+        except FileNotFoundError:
+            raise VideoGenerationError(f"FFmpeg executable not found at: {ffmpeg_path}")
+        except Exception as e:
+            logger.exception("Error running FFmpeg")
+            raise VideoGenerationError(f"Failed to insert subtitles: {e}") from e
 
     def _detect_overlapping_blocks(self, blocks: list) -> list[tuple[int, int, float]]:
         """Detect blocks that overlap in time.

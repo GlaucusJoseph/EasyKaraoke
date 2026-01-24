@@ -1,0 +1,638 @@
+"""Subtitle generator for ASS (Advanced SubStation Alpha) format.
+
+This module generates ASS subtitle files that can be used with FFmpeg
+to burn subtitles into videos.
+
+Features:
+- Generates complete ASS files with Script Info, Styles, and Events sections
+- Supports style hierarchy (global -> group -> individual)
+- Applies effects (fade, slide) using ASS override tags
+- Caches generated files to avoid unnecessary regeneration
+- Converts timings and colors to ASS format
+"""
+
+import hashlib
+import json
+import logging
+from pathlib import Path
+from typing import Dict, List, Tuple
+
+from src.models.lyrics import LyricBlock, LyricsModel
+
+logger = logging.getLogger(__name__)
+
+
+class SubtitleGenerator:
+    """Generates ASS subtitle files from lyrics model."""
+
+    def __init__(self, lyrics_model: LyricsModel, project_dir: Path):
+        """Initialize the subtitle generator.
+
+        Args:
+            lyrics_model: The lyrics model containing blocks and styles
+            project_dir: Path to the project directory where ASS file will be saved
+        """
+        self.lyrics_model = lyrics_model
+        self.project_dir = Path(project_dir)
+        self.ass_file_path = self.project_dir / "subtitles.ass"
+        self._cache_file = self.project_dir / ".ass_cache.json"
+
+    def generate_ass_file(self, force: bool = False) -> bool:
+        """Generate ASS subtitle file from lyrics model.
+
+        Creates a complete ASS file with:
+        - Script Info section
+        - V4+ Styles section (with global, group, and individual styles)
+        - Events section (with subtitle blocks)
+
+        Uses caching to avoid regenerating if content hasn't changed.
+
+        Args:
+            force: If True, regenerate even if cache indicates no changes
+
+        Returns:
+            True if file was generated successfully, False otherwise
+        """
+        try:
+            # Ensure project directory exists
+            self.project_dir.mkdir(parents=True, exist_ok=True)
+
+            # Check cache if not forcing regeneration
+            if not force and self._is_up_to_date():
+                logger.info("ASS file is up to date, skipping regeneration")
+                return True
+
+            # Build ASS file content
+            ass_content = []
+            ass_content.append(self._generate_script_info())
+            ass_content.append(self._generate_styles_section())
+            ass_content.append(self._generate_events_section())
+
+            # Write to file
+            with open(self.ass_file_path, "w", encoding="utf-8") as f:
+                f.write("\n".join(ass_content))
+
+            # Update cache
+            self._update_cache()
+
+            logger.info(f"✓ ASS file generated successfully: {self.ass_file_path}")
+            return True
+
+        except Exception as e:
+            logger.error(f"✗ Error generating ASS file: {e}", exc_info=True)
+            return False
+
+    def _compute_content_hash(self) -> str:
+        """Compute hash of current lyrics model content for cache comparison.
+
+        Returns:
+            SHA256 hash string of the model's relevant data
+        """
+        # Collect all relevant data for hashing
+        data = {
+            "blocks": [
+                {
+                    "id": block.id,
+                    "text": block.text,
+                    "start_time": block.start_time,
+                    "end_time": block.end_time,
+                    "group": block.group,
+                    "style_mode": block.style_mode,
+                    "styles": block.styles,
+                }
+                for block in self.lyrics_model.get_positioned_blocks()
+            ],
+            "global_styles": self.lyrics_model.global_styles,
+            "groups": self.lyrics_model.get_groups_config(),
+        }
+
+        # Convert to JSON string and hash
+        json_str = json.dumps(data, sort_keys=True, ensure_ascii=False)
+        return hashlib.sha256(json_str.encode("utf-8")).hexdigest()
+
+    def _is_up_to_date(self) -> bool:
+        """Check if ASS file is up to date based on cache.
+
+        Returns:
+            True if file exists and cache indicates no changes, False otherwise
+        """
+        # If ASS file doesn't exist, must generate
+        if not self.ass_file_path.exists():
+            return False
+
+        # If cache doesn't exist, must generate
+        if not self._cache_file.exists():
+            return False
+
+        try:
+            # Load cache
+            with open(self._cache_file, "r", encoding="utf-8") as f:
+                cache_data = json.load(f)
+
+            # Compare hashes
+            current_hash = self._compute_content_hash()
+            cached_hash = cache_data.get("content_hash")
+
+            if current_hash == cached_hash:
+                return True  # No changes, file is up to date
+            else:
+                return False  # Changes detected, need to regenerate
+        except Exception as e:
+            logger.warning(f"Error reading cache, will regenerate: {e}")
+            return False
+
+    def _update_cache(self) -> None:
+        """Update cache file with current content hash."""
+        try:
+            cache_data = {
+                "content_hash": self._compute_content_hash(),
+            }
+            with open(self._cache_file, "w", encoding="utf-8") as f:
+                json.dump(cache_data, f, indent=2)
+        except Exception as e:
+            logger.warning(f"Error updating cache: {e}")
+
+    def _generate_script_info(self) -> str:
+        """Generate [Script Info] section of ASS file.
+
+        Returns:
+            String containing Script Info section
+        """
+        # Always use 1920x1080 as the reference resolution for proportional positioning
+        # This ensures subtitles maintain their relative position regardless of video resolution
+        lines = [
+            "[Script Info]",
+            "Title: EasyKaraoke Subtitles",
+            "ScriptType: v4.00+",
+            "Collisions: Normal",
+            "PlayDepth: 0",
+            "PlayResX: 1920",
+            "PlayResY: 1080",
+            "",
+        ]
+        return "\n".join(lines)
+
+    def _generate_styles_section(self) -> str:
+        """Generate [V4+ Styles] section with all necessary styles.
+
+        Creates styles for:
+        - Default (global styles)
+        - Each group (group styles)
+        - Individual blocks use inline styles
+
+        Returns:
+            String containing V4+ Styles section
+        """
+        lines = [
+            "[V4+ Styles]",
+            "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, "
+            "OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, "
+            "ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, "
+            "Alignment, MarginL, MarginR, MarginV, Encoding",
+        ]
+
+        # Default style (global styles)
+        default_style = self._create_style_from_dict(
+            "Default", self.lyrics_model.global_styles
+        )
+        lines.append(default_style)
+
+        # Group styles
+        groups = self.lyrics_model.get_groups()
+        for group_name in groups:
+            group_styles = self.lyrics_model.get_group_styles(group_name)
+            # Merge global + group styles for the group style
+            merged_styles = self._merge_styles(
+                self.lyrics_model.global_styles, group_styles
+            )
+            group_style = self._create_style_from_dict(
+                f"Group_{group_name}", merged_styles
+            )
+            lines.append(group_style)
+
+        lines.append("")  # Empty line at end
+        return "\n".join(lines)
+
+    def _create_style_from_dict(self, style_name: str, styles: Dict) -> str:
+        """Create an ASS Style line from a style dictionary.
+
+        Args:
+            style_name: Name of the style
+            styles: Dictionary with style properties
+
+        Returns:
+            ASS Style line string
+        """
+        # Extract style properties with defaults
+        font_family = styles.get("font_family", "Arial")
+        font_size = styles.get("font_size", 48)
+        text_color = styles.get("text_color", "#FFFFFF")
+
+        # Convert color to ASS format (BGR as &HBBGGRR&)
+        primary_color = self._hex_to_ass_color(text_color)
+
+        # Default ASS style values
+        secondary_color = "&H000000FF&"  # Red (for karaoke)
+        outline_color = "&H00000000&"  # Black
+        back_color = "&H80000000&"  # Semi-transparent black
+        bold = 0
+        italic = 0
+        underline = 0
+        strikeout = 0
+        scale_x = 100
+        scale_y = 100
+        spacing = 0
+        angle = 0
+        border_style = 1  # Opaque box
+        outline = 2  # Outline width
+        shadow = 0  # Shadow depth
+        # For style definition, use center alignment by default
+        # Actual positioning will be done via \pos tags in dialogue lines
+        alignment = 5  # Center alignment (works well with \pos)
+        margin_l = 10
+        margin_r = 10
+        margin_v = 10
+        encoding = 1  # ANSI
+
+        # Build style line
+        style_line = (
+            f"Style: {style_name},{font_family},{font_size},"
+            f"{primary_color},{secondary_color},{outline_color},{back_color},"
+            f"{bold},{italic},{underline},{strikeout},"
+            f"{scale_x},{scale_y},{spacing},{angle},"
+            f"{border_style},{outline},{shadow},"
+            f"{alignment},{margin_l},{margin_r},{margin_v},{encoding}"
+        )
+
+        return style_line
+
+    def _generate_events_section(self) -> str:
+        """Generate [Events] section with all subtitle blocks.
+
+        Returns:
+            String containing Events section
+        """
+        lines = [
+            "[Events]",
+            "Format: Layer, Start, End, Style, Name, MarginL, MarginR, "
+            "MarginV, Effect, Text",
+        ]
+
+        # Get all positioned blocks
+        blocks = self.lyrics_model.get_positioned_blocks()
+        # Sort by start_time
+        blocks = sorted(blocks, key=lambda b: b.start_time)
+
+        for block in blocks:
+            dialogue_line = self._create_dialogue_line(block)
+            lines.append(dialogue_line)
+
+        lines.append("")  # Empty line at end
+        return "\n".join(lines)
+
+    def _create_dialogue_line(self, block: LyricBlock) -> str:
+        """Create a Dialogue line for a subtitle block.
+
+        Args:
+            block: The lyric block to convert
+
+        Returns:
+            ASS Dialogue line string
+        """
+        # Convert timings
+        start_time = self._seconds_to_ass_time(block.start_time)
+        end_time = self._seconds_to_ass_time(block.end_time)
+
+        # Determine style name
+        style_name = "Default"
+        base_styles = self.lyrics_model.global_styles
+        if block.group and block.style_mode in ("group", "individual"):
+            style_name = f"Group_{block.group}"
+            # Get base styles for comparison (global + group)
+            group_styles = self.lyrics_model.get_group_styles(block.group)
+            base_styles = self._merge_styles(
+                self.lyrics_model.global_styles, group_styles
+            )
+
+        # Resolve block styles (global -> group -> individual)
+        resolved_styles = self.lyrics_model.resolve_block_styles(block)
+
+        # Build text with inline styles and effects
+        text = block.text
+        ass_tags = self._build_ass_tags(block, resolved_styles, base_styles)
+
+        if ass_tags:
+            text = f"{ass_tags}{text}"
+
+        # Build dialogue line
+        dialogue_line = (
+            f"Dialogue: 0,{start_time},{end_time},{style_name},,0,0,0,,{text}"
+        )
+
+        return dialogue_line
+
+    def _build_ass_tags(
+        self, block: LyricBlock, styles: Dict, base_styles: Dict
+    ) -> str:
+        """Build ASS override tags for a block.
+
+        This includes:
+        - Color overrides (if different from base style)
+        - Position overrides (if different from base style)
+        - Effects (fade, slide)
+
+        Args:
+            block: The lyric block
+            styles: Resolved styles for the block
+            base_styles: Base styles (from style definition) for comparison
+
+        Returns:
+            String with ASS override tags (e.g., "{\\c&HFFFFFF&\\fad(500,500)}")
+        """
+        tags = []
+
+        # Color override (if different from base style)
+        resolved_color = styles.get("text_color", "#FFFFFF")
+        base_color = base_styles.get("text_color", "#FFFFFF")
+        if resolved_color != base_color:
+            # For override tags, don't include alpha
+            color = self._hex_to_ass_color(resolved_color, include_alpha=False)
+            tags.append(f"\\c{color}")
+
+        # Font size override (if different from base style)
+        resolved_font_size = styles.get("font_size", 48)
+        base_font_size = base_styles.get("font_size", 48)
+        if resolved_font_size != base_font_size:
+            tags.append(f"\\fs{int(resolved_font_size)}")
+
+        # Position override (if different from base style)
+        resolved_position = styles.get("position", "Abajo")
+        base_position = base_styles.get("position", "Abajo")
+
+        # Normalize positions to dict format for comparison
+        resolved_pos_dict = self._normalize_position_to_dict(resolved_position)
+        base_pos_dict = self._normalize_position_to_dict(base_position)
+
+        # Check if position changed
+        if resolved_pos_dict != base_pos_dict:
+            # Convert percentage coordinates to absolute pixels (based on 1920x1080)
+            x_percent = resolved_pos_dict.get("x", 50)
+            y_percent = resolved_pos_dict.get("y", 50)
+
+            # Convert percentages to absolute coordinates (1920x1080 reference)
+            x_abs = int(1920 * x_percent / 100)
+            y_abs = int(1080 * y_percent / 100)
+
+            # Use \pos for absolute positioning
+            tags.append(f"\\pos({x_abs},{y_abs})")
+
+            # Also set alignment based on position (for text alignment within the position)
+            # If position is custom, use center alignment by default
+            if isinstance(resolved_position, dict):
+                alignment = 5  # Center alignment for custom positions
+            else:
+                alignment = self._position_to_alignment(resolved_position)
+            tags.append(f"\\an{alignment}")
+
+        # Effects (always applied if present, regardless of style mode)
+        effects = styles.get("effects", {})
+        if effects:
+            # Fade in/out
+            fade_in = effects.get("fade_in", {})
+            fade_out = effects.get("fade_out", {})
+            fade_in_ms = 0
+            fade_out_ms = 0
+
+            if fade_in.get("enabled"):
+                fade_in_ms = int(fade_in.get("duration", 0.5) * 1000)
+
+            if fade_out.get("enabled"):
+                fade_out_ms = int(fade_out.get("duration", 0.5) * 1000)
+
+            if fade_in_ms > 0 or fade_out_ms > 0:
+                tags.append(f"\\fad({fade_in_ms},{fade_out_ms})")
+
+            # Slide effect
+            slide = effects.get("slide", {})
+            if slide.get("enabled"):
+                slide_tags = self._build_slide_tags(block, slide, resolved_position)
+                if slide_tags:
+                    tags.extend(slide_tags)
+
+        # Combine all tags
+        if tags:
+            return "{" + "".join(tags) + "}"
+        return ""
+
+    def _build_slide_tags(
+        self, block: LyricBlock, slide_config: Dict, position
+    ) -> List[str]:
+        """Build ASS tags for slide effect.
+
+        Args:
+            block: The lyric block
+            slide_config: Slide effect configuration
+            position: Position (dict, string, or number) for calculating base coordinates
+
+        Returns:
+            List of ASS tag strings for slide effect
+        """
+        tags = []
+        direction = slide_config.get("direction", "Izquierda")
+        duration = slide_config.get("duration", 0.5)
+
+        # Calculate slide distance (we'll use a percentage of screen)
+        # Since we don't know video dimensions, we'll use fixed pixel values
+        # that will be scaled by the video renderer
+        # Using 25% of screen width/height as slide distance
+        slide_distance = 480  # pixels (25% of 1920)
+
+        # Get base position from resolved styles
+        base_x, base_y = self._get_position_coords(position)
+
+        # Calculate start and end positions based on direction
+        start_x, start_y = base_x, base_y
+        end_x, end_y = base_x, base_y
+
+        direction_lower = direction.lower()
+        if "izquierda" in direction_lower or "left" in direction_lower:
+            start_x = base_x - slide_distance
+        elif "derecha" in direction_lower or "right" in direction_lower:
+            start_x = base_x + slide_distance
+        elif "arriba" in direction_lower or "top" in direction_lower:
+            start_y = base_y - slide_distance
+        elif "abajo" in direction_lower or "bottom" in direction_lower:
+            start_y = base_y + slide_distance
+
+        # Use \move for slide animation
+        # Format: \move(x1,y1,x2,y2,start_ms,end_ms)
+        start_ms = 0
+        end_ms = int(duration * 1000)
+
+        tags.append(
+            f"\\move({int(start_x)},{int(start_y)},{int(end_x)},{int(end_y)},{start_ms},{end_ms})"
+        )
+
+        return tags
+
+    def _normalize_position_to_dict(self, position) -> Dict[str, int]:
+        """Normalize position value to dict format with x and y percentages.
+
+        Args:
+            position: Can be:
+                - dict with "x" and "y" keys (percentages 0-100)
+                - str preset name ("Abajo", "Centro", "Arriba")
+                - int/float (legacy vertical percentage)
+
+        Returns:
+            Dict with "x" and "y" keys (percentages 0-100)
+        """
+        if isinstance(position, dict):
+            return {
+                "x": max(0, min(100, position.get("x", 50))),
+                "y": max(0, min(100, position.get("y", 50))),
+            }
+        elif isinstance(position, (int, float)):
+            # Legacy format: single percentage (vertical only, horizontal centered)
+            return {"x": 50, "y": max(0, min(100, int(position)))}
+        else:
+            # Preset name
+            position_lower = str(position).lower()
+            if "arriba" in position_lower or "top" in position_lower:
+                return {"x": 50, "y": 15}  # Center top
+            elif "abajo" in position_lower or "bottom" in position_lower:
+                return {"x": 50, "y": 85}  # Center bottom
+            else:  # Centro/Center (default)
+                return {"x": 50, "y": 50}  # Center
+
+    def _get_position_coords(self, position: str) -> Tuple[int, int]:
+        """Get approximate screen coordinates for a position preset.
+
+        Args:
+            position: Position name (e.g., "Abajo", "Centro", "Arriba") or dict
+
+        Returns:
+            Tuple of (x, y) coordinates (assuming 1920x1080 screen)
+        """
+        # Default to 1920x1080 resolution
+        width, height = 1920, 1080
+
+        # Normalize to dict format
+        pos_dict = self._normalize_position_to_dict(position)
+
+        # Convert percentages to absolute coordinates
+        x = int(width * pos_dict["x"] / 100)
+        y = int(height * pos_dict["y"] / 100)
+
+        return (x, y)
+
+    def _position_to_alignment(self, position) -> int:
+        """Convert position name to ASS alignment code.
+
+        ASS alignment codes:
+        1 = Bottom left
+        2 = Bottom center
+        3 = Bottom right
+        4 = Middle left
+        5 = Middle center
+        6 = Middle right
+        7 = Top left
+        8 = Top center
+        9 = Top right
+
+        Args:
+            position: Position name (e.g., "Abajo", "Centro", "Arriba") or dict
+
+        Returns:
+            ASS alignment code (default: 5 = Middle center)
+        """
+        # If position is a dict, use center alignment (positioning done via \pos)
+        if isinstance(position, dict):
+            return 5  # Middle center
+
+        position_lower = str(position).lower()
+
+        if "arriba" in position_lower or "top" in position_lower:
+            return 8  # Top center
+        elif "abajo" in position_lower or "bottom" in position_lower:
+            return 2  # Bottom center
+        else:  # Centro/Center
+            return 5  # Middle center
+
+    def _seconds_to_ass_time(self, seconds: float) -> str:
+        """Convert seconds to ASS time format (HH:MM:SS.CC).
+
+        Args:
+            seconds: Time in seconds (float)
+
+        Returns:
+            ASS time format string (e.g., "0:01:23.45")
+        """
+        hours = int(seconds // 3600)
+        minutes = int((seconds % 3600) // 60)
+        secs = int(seconds % 60)
+        centiseconds = int((seconds % 1) * 100)
+
+        return f"{hours}:{minutes:02d}:{secs:02d}.{centiseconds:02d}"
+
+    def _hex_to_ass_color(self, hex_color: str, include_alpha: bool = True) -> str:
+        """Convert hex color to ASS color format (&HBBGGRR& or &H00BBGGRR&).
+
+        ASS uses BGR (Blue-Green-Red) format, not RGB.
+        - For style definitions: use &H00BBGGRR& (with alpha)
+        - For override tags (\\c): use &HBBGGRR& (without alpha)
+
+        Args:
+            hex_color: Hex color string (e.g., "#FFFFFF" or "FFFFFF")
+            include_alpha: If True, include alpha channel (00 for opaque)
+
+        Returns:
+            ASS color format string (e.g., "&H00FFFFFF&" or "&HFFFFFF&")
+        """
+        # Remove # if present
+        hex_color = hex_color.lstrip("#")
+
+        # Parse RGB
+        if len(hex_color) == 6:
+            r = int(hex_color[0:2], 16)
+            g = int(hex_color[2:4], 16)
+            b = int(hex_color[4:6], 16)
+        elif len(hex_color) == 3:
+            # Short format (e.g., "FFF")
+            r = int(hex_color[0], 16) * 17
+            g = int(hex_color[1], 16) * 17
+            b = int(hex_color[2], 16) * 17
+        else:
+            # Default to white
+            r = g = b = 255
+
+        # Convert to BGR format for ASS
+        if include_alpha:
+            # Format: &H00BBGGRR& (with alpha = 00 for opaque)
+            return f"&H00{b:02X}{g:02X}{r:02X}&"
+        else:
+            # Format: &HBBGGRR& (without alpha, for override tags)
+            return f"&H{b:02X}{g:02X}{r:02X}&"
+
+    def _merge_styles(self, *style_dicts: Dict) -> Dict:
+        """Merge multiple style dictionaries.
+
+        Later dictionaries override earlier ones.
+
+        Args:
+            *style_dicts: Style dictionaries to merge
+
+        Returns:
+            Merged style dictionary
+        """
+        from src.utils.style_utils import deep_merge
+
+        return deep_merge(*style_dicts)
+
+    def get_ass_file_path(self) -> Path:
+        """Get the path to the generated ASS file.
+
+        Returns:
+            Path to the ASS file
+        """
+        return self.ass_file_path
