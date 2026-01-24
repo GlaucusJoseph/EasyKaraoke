@@ -18,7 +18,7 @@ import os
 import sys
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple, Union
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple
 
 import numpy as np
 
@@ -213,7 +213,9 @@ class CanvasRenderer:
         _ = current_time
         return None
 
-    def _render_text_block(self, block: "LyricBlock", current_time: float) -> Optional[np.ndarray]:
+    def _render_text_block(
+        self, block: "LyricBlock", current_time: float
+    ) -> Optional[np.ndarray]:
         """Render a lyric block at given time into a full-canvas RGBA frame."""
 
         if not self.lyrics_model:
@@ -223,7 +225,9 @@ class CanvasRenderer:
 
         # Calculate block progress (0.0-1.0)
         block_duration = max(float(block.duration()), 0.001)
-        block_progress = (float(current_time) - float(block.start_time)) / block_duration
+        block_progress = (
+            float(current_time) - float(block.start_time)
+        ) / block_duration
         block_progress = max(0.0, min(1.0, block_progress))
 
         # Extract style parameters
@@ -242,7 +246,8 @@ class CanvasRenderer:
         font_path_cfg = styles.get("font_path")
         font_path = (
             Path(font_path_cfg)
-            if isinstance(font_path_cfg, (str, os.PathLike)) and str(font_path_cfg).strip()
+            if isinstance(font_path_cfg, (str, os.PathLike))
+            and str(font_path_cfg).strip()
             else self._resolve_font_path(font_family)
         )
         if font_path is None:
@@ -422,7 +427,9 @@ class CanvasRenderer:
             if p in ("centro", "center", "middle"):
                 return _TextLayout(align="center", valign="middle", position_px=(0, 0))
             if p in ("arriba", "top"):
-                return _TextLayout(align="center", valign="top", position_px=(0, margin_top))
+                return _TextLayout(
+                    align="center", valign="top", position_px=(0, margin_top)
+                )
             if p in ("abajo", "bottom"):
                 # bottom margin via negative y offset with valign='bottom'
                 return _TextLayout(
@@ -430,7 +437,9 @@ class CanvasRenderer:
                 )
 
         # Fallback: bottom
-        return _TextLayout(align="center", valign="bottom", position_px=(0, -margin_bottom))
+        return _TextLayout(
+            align="center", valign="bottom", position_px=(0, -margin_bottom)
+        )
 
     def _calculate_effects(
         self,
@@ -451,11 +460,17 @@ class CanvasRenderer:
         alpha = 1.0
         if fade_in_duration > 0 or fade_out_duration > 0:
             alpha = 1.0
-            if fade_in_duration > 0 and block_progress < (fade_in_duration / block_duration):
+            if fade_in_duration > 0 and block_progress < (
+                fade_in_duration / block_duration
+            ):
                 denom = max(fade_in_duration / block_duration, 1e-6)
                 alpha = block_progress / denom
 
-            fade_out_start = 1.0 - (fade_out_duration / block_duration) if block_duration > 0 else 1.0
+            fade_out_start = (
+                1.0 - (fade_out_duration / block_duration)
+                if block_duration > 0
+                else 1.0
+            )
             if fade_out_duration > 0 and block_progress > fade_out_start:
                 denom = max(fade_out_duration / block_duration, 1e-6)
                 alpha = (1.0 - block_progress) / denom
@@ -466,7 +481,9 @@ class CanvasRenderer:
 
         # Slide
         slide_type = cfg.get("slide")
-        slide_progress = max(0.0, min(1.0, float(cfg.get("slide_progress", block_progress))))
+        slide_progress = max(
+            0.0, min(1.0, float(cfg.get("slide_progress", block_progress)))
+        )
 
         offset_px = (0, 0)
         if isinstance(slide_type, str) and slide_type.strip():
@@ -588,4 +605,3 @@ class CanvasRenderer:
             except Exception:
                 pass
         logger.debug("CanvasRenderer cleaned up")
-
