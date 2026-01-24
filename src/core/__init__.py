@@ -8,6 +8,10 @@ from .canvas_renderer import (
     VideoComponent,
 )
 from .opengl_renderer import OpenGLRendererError, OpenGLTextRenderer
+from .video_component_renderer import (
+    VideoComponentRenderer,
+    VideoComponentRendererError,
+)
 
 __all__ = [
     "CanvasRenderer",
@@ -17,4 +21,6 @@ __all__ = [
     "AudioComponent",
     "OpenGLTextRenderer",
     "OpenGLRendererError",
+    "VideoComponentRenderer",
+    "VideoComponentRendererError",
 ]

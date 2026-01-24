@@ -30,6 +30,10 @@ from src.core.opengl_renderer import (
     SlideEffect,
     TextStyle,
 )
+from src.core.video_component_renderer import (
+    VideoComponentRenderer,
+    VideoComponentRendererError,
+)
 
 if TYPE_CHECKING:
     from src.models import LyricBlock, LyricsModel
@@ -121,6 +125,7 @@ class CanvasRenderer:
 
         # Components
         self.video_component: Optional[VideoComponent] = None
+        self._video_renderer: Optional[VideoComponentRenderer] = None
         self.audio_component: Optional[AudioComponent] = None
         self.lyrics_model: Optional[LyricsModel] = None
 
@@ -146,6 +151,13 @@ class CanvasRenderer:
             position=position,
             size=size,
         )
+        try:
+            self._video_renderer = VideoComponentRenderer(video_path)
+        except VideoComponentRendererError as e:
+            self._video_renderer = None
+            raise CanvasRendererError(
+                f"Failed to initialize video renderer: {e}"
+            ) from e
         logger.info("Video component set: %s at %s", video_path, position)
 
     def set_audio_component(self, audio_path: str) -> None:
@@ -208,11 +220,23 @@ class CanvasRenderer:
     def _render_video_component(self, current_time: float) -> Optional[np.ndarray]:
         """Render video component at given time.
 
-        TODO (Phase 3): Implement video frame extraction using FFmpeg.
+        Uses VideoComponentRenderer (FFmpeg + PNG -> numpy RGBA).
         """
 
-        _ = current_time
-        return None
+        if not self.video_component or not self._video_renderer:
+            return None
+
+        output_size = self.video_component.size
+        if output_size is None:
+            output_size = (self.width, self.height)
+
+        try:
+            return self._video_renderer.extract_frame(
+                current_time, output_size=output_size
+            )
+        except VideoComponentRendererError as e:
+            logger.warning("Video frame extraction failed: %s", e)
+            return None
 
     def _render_text_block(
         self, block: "LyricBlock", current_time: float
@@ -662,6 +686,13 @@ class CanvasRenderer:
 
     def cleanup(self) -> None:
         """Clean up resources."""
+
+        if getattr(self, "_video_renderer", None) is not None:
+            try:
+                self._video_renderer.cleanup()
+            except Exception:
+                pass
+        self._video_renderer = None
 
         if getattr(self, "text_renderer", None) is not None:
             try:
