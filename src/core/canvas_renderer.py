@@ -198,9 +198,10 @@ class CanvasRenderer:
         if self.lyrics_model:
             active_blocks = self._get_active_blocks(current_time)
             for block in active_blocks:
-                text_frame = self._render_text_block(block, current_time)
-                if text_frame is not None:
-                    frame = self._composite_frames(frame, text_frame, (0, 0))
+                overlay = self._render_text_block(block, current_time)
+                if overlay is not None:
+                    overlay_frame, overlay_pos = overlay
+                    frame = self._composite_frames(frame, overlay_frame, overlay_pos)
 
         return frame
 
@@ -215,8 +216,13 @@ class CanvasRenderer:
 
     def _render_text_block(
         self, block: "LyricBlock", current_time: float
-    ) -> Optional[np.ndarray]:
-        """Render a lyric block at given time into a full-canvas RGBA frame."""
+    ) -> Optional[Tuple[np.ndarray, Tuple[int, int]]]:
+        """Render a lyric block at given time into an overlay RGBA frame.
+
+        Important: this returns a *tight* overlay (bounding box) plus its
+        top-left position inside the canvas. This avoids rendering a full-canvas
+        RGBA buffer per text block (significant perf/memory win for preview).
+        """
 
         if not self.lyrics_model:
             return None
@@ -260,7 +266,7 @@ class CanvasRenderer:
             effects_config, block_progress, block_duration, text=str(block.text)
         )
 
-        # Render text using OpenGLTextRenderer into full canvas
+        # Render text using OpenGLTextRenderer into a tight overlay.
         try:
             self.text_renderer.set_style(
                 TextStyle(
@@ -271,21 +277,79 @@ class CanvasRenderer:
                     stroke_color=stroke_color,
                 )
             )
-            frame = self.text_renderer.render_text(
+
+            overlay_frame = self.text_renderer.render_text(
                 text=str(block.text),
-                canvas_size=(self.width, self.height),
-                position_px=layout.position_px,
-                align=layout.align,
-                valign=layout.valign,
+                canvas_size=None,  # auto-size to bounding box
+                position_px=(0, 0),
+                align="left",
+                valign="top",
                 background=(0, 0, 0, 0),
                 fade=fade,
-                slide=slide,
+                # Apply slide as an external position offset to avoid clipping
+                # inside the tight bounding box.
+                slide=None,
                 highlight=highlight,
             )
-            return frame
+
+            overlay_pos = self._compute_overlay_position(
+                overlay_size=(int(overlay_frame.shape[1]), int(overlay_frame.shape[0])),
+                layout=layout,
+                slide=slide,
+            )
+
+            return overlay_frame, overlay_pos
         except Exception as e:
             logger.error("Error rendering text block: %s", e, exc_info=True)
             return None
+
+    def _compute_overlay_position(
+        self,
+        *,
+        overlay_size: Tuple[int, int],
+        layout: _TextLayout,
+        slide: SlideEffect,
+    ) -> Tuple[int, int]:
+        """Compute top-left overlay position from layout and slide."""
+
+        overlay_w, overlay_h = int(overlay_size[0]), int(overlay_size[1])
+
+        # Anchor base
+        if layout.align == "left":
+            base_x = 0 + int(layout.position_px[0])
+        elif layout.align == "right":
+            base_x = self.width + int(layout.position_px[0])
+        else:  # center
+            base_x = (self.width // 2) + int(layout.position_px[0])
+
+        if layout.valign == "top":
+            base_y = 0 + int(layout.position_px[1])
+        elif layout.valign == "bottom":
+            base_y = self.height + int(layout.position_px[1])
+        else:  # middle
+            base_y = (self.height // 2) + int(layout.position_px[1])
+
+        # Convert anchor to top-left
+        if layout.align == "left":
+            x = base_x
+        elif layout.align == "right":
+            x = base_x - overlay_w
+        else:
+            x = base_x - (overlay_w // 2)
+
+        if layout.valign == "top":
+            y = base_y
+        elif layout.valign == "bottom":
+            y = base_y - overlay_h
+        else:
+            y = base_y - (overlay_h // 2)
+
+        # Slide: match OpenGLTextRenderer semantics (offset * (1 - progress))
+        progress = max(0.0, min(1.0, float(slide.progress)))
+        dx = int(round(float(slide.offset_px[0]) * (1.0 - progress)))
+        dy = int(round(float(slide.offset_px[1]) * (1.0 - progress)))
+
+        return (int(x + dx), int(y + dy))
 
     def _get_active_blocks(self, current_time: float) -> List["LyricBlock"]:
         """Get active blocks at given time."""
