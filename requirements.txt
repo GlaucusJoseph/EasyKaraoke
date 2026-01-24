@@ -13,6 +13,7 @@ freetype-py  # FreeType bindings para renderizado de texto
 
 # Procesamiento de imágenes
 Pillow  # Para guardar frames renderizados
+opencv-python>=4.8.0  # Para extracción eficiente de frames de video
 
 # Bindings FFmpeg
 ffmpeg-python>=0.2.0

@@ -2,7 +2,13 @@
 
 from PySide6.QtCore import QEvent, Qt
 from PySide6.QtGui import QKeyEvent
-from PySide6.QtWidgets import QApplication, QGridLayout, QMainWindow, QMessageBox, QWidget
+from PySide6.QtWidgets import (
+    QApplication,
+    QGridLayout,
+    QMainWindow,
+    QMessageBox,
+    QWidget,
+)
 
 from src.core.project_manager import ProjectManager
 from src.models import LyricsModel
@@ -301,13 +307,8 @@ class MainWindow(QMainWindow):
         blocks_model.global_styles = project_data.get("global_styles", {}) or {}
         blocks_model.set_groups(project_data.get("groups", {}) or {})
 
-        # Show export dialog
-        dialog = ExportVideoDialog(
-            parent=self,
-            lyrics_model=blocks_model,
-            project_manager=self.project_manager,
-            media_file_path=media_file,
-        )
+        # Show export dialog (placeholder)
+        dialog = ExportVideoDialog(parent=self)
         dialog.exec()
 
     def keyPressEvent(self, event: QKeyEvent):
@@ -598,7 +599,9 @@ class MainWindow(QMainWindow):
     def _retranslate_child_widgets(self, parent):
         """Recursively retranslate all child widgets."""
         # Update ControlPanel
-        if hasattr(self, "control_panel") and hasattr(self.control_panel, "_retranslate_ui"):
+        if hasattr(self, "control_panel") and hasattr(
+            self.control_panel, "_retranslate_ui"
+        ):
             try:
                 self.control_panel._retranslate_ui()
             except Exception:

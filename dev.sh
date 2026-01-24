@@ -19,7 +19,7 @@ else
 fi
 
 # Verifica si las dependencias están instaladas
-if ! python -c "import PyQt6" 2>/dev/null; then
+if ! python -c "import PySide6" 2>/dev/null; then
     echo -e "${YELLOW}⚠️  Dependencias no instaladas. Instalando...${NC}"
     pip install -r requirements.txt
     echo -e "${GREEN}✅ Dependencias instaladas${NC}"
