@@ -14,51 +14,92 @@ import time
 from typing import Optional
 
 import numpy as np
-from PySide6.QtCore import QObject, QThread, QTimer, Signal, Slot
+from PySide6.QtCore import QMutex, QMutexLocker, QThread, Signal, Slot
 from PySide6.QtGui import QImage, QPainter
 from PySide6.QtOpenGLWidgets import QOpenGLWidget
 
 from src.core.canvas_renderer import CanvasRenderer
 
 
-class _CanvasRenderWorker(QObject):
-    """Worker object that renders frames in a background thread.
+class CanvasRenderThread(QThread):
+    """Thread para renderizar frames del canvas sin bloquear UI.
 
-    Strategy: keep only the latest requested timestamp (frame skipping).
+    - Throttling: limita FPS en el thread.
+    - Frame skipping: si se actualiza el tiempo muchas veces, solo renderiza el último.
     """
 
-    frame_ready = Signal(object, float, float)  # frame (np.ndarray), time, render_ms
-    error = Signal(str)
+    frame_ready = Signal(
+        object, float, float
+    )  # frame (np.ndarray), timestamp, render_ms
+    render_error = Signal(str)
 
-    def __init__(self, canvas_renderer: CanvasRenderer):
-        super().__init__()
-        self._canvas_renderer = canvas_renderer
-        self._pending_time: Optional[float] = None
-        self._rendering = False
+    def __init__(
+        self, canvas_renderer: CanvasRenderer, parent=None, *, target_fps: float = 30.0
+    ):
+        super().__init__(parent)
+        self.canvas_renderer = canvas_renderer
+        self._target_fps = float(max(1.0, min(60.0, target_fps)))
 
-    @Slot(float)
-    def request_render(self, t: float) -> None:
-        # Keep only the latest request. If a render is in progress, it will pick this up.
-        self._pending_time = float(t)
-        if self._rendering:
-            return
+        self._lock = QMutex()
+        self._running = True
+        self._current_time = 0.0
+        self._dirty = True  # force first render
 
-        self._rendering = True
-        try:
-            while True:
-                pending = self._pending_time
-                self._pending_time = None
-                if pending is None:
+    def set_target_fps(self, fps: float) -> None:
+        with QMutexLocker(self._lock):
+            self._target_fps = float(max(1.0, min(60.0, fps)))
+
+    def update_time(self, t: float) -> None:
+        """Actualizar tiempo objetivo para renderizado."""
+        with QMutexLocker(self._lock):
+            self._current_time = float(t)
+            self._dirty = True
+
+    def stop(self) -> None:
+        """Detener thread."""
+        with QMutexLocker(self._lock):
+            self._running = False
+        self.wait(2000)
+
+    def run(self) -> None:
+        last_rendered_time: Optional[float] = None
+
+        while True:
+            start = time.perf_counter()
+
+            with QMutexLocker(self._lock):
+                if not self._running:
                     break
+                t = float(self._current_time)
+                dirty = bool(self._dirty)
+                fps = float(self._target_fps)
+                # Clear dirty; any new update_time while rendering will set it again.
+                self._dirty = False
 
-                start = time.perf_counter()
-                frame = self._canvas_renderer.render_frame(pending)
-                ms = (time.perf_counter() - start) * 1000.0
-                self.frame_ready.emit(frame, float(pending), float(ms))
-        except Exception as e:
-            self.error.emit(str(e))
-        finally:
-            self._rendering = False
+            # If nothing changed, sleep a bit and continue (avoid wasting CPU).
+            if (
+                not dirty
+                and last_rendered_time is not None
+                and abs(t - last_rendered_time) < 1e-9
+            ):
+                self.msleep(5)
+                continue
+
+            try:
+                render_start = time.perf_counter()
+                frame = self.canvas_renderer.render_frame(t)
+                render_ms = (time.perf_counter() - render_start) * 1000.0
+                self.frame_ready.emit(frame, t, float(render_ms))
+                last_rendered_time = t
+            except Exception as e:
+                self.render_error.emit(str(e))
+
+            # Throttling: limitar FPS (si el render tarda más, esto ya hace frame-skipping)
+            frame_time = 1.0 / max(1.0, fps)
+            elapsed = time.perf_counter() - start
+            sleep_s = max(0.0, frame_time - elapsed)
+            if sleep_s > 0:
+                self.msleep(int(sleep_s * 1000))
 
 
 class OpenGLPreviewWidget(QOpenGLWidget):
@@ -76,7 +117,7 @@ class OpenGLPreviewWidget(QOpenGLWidget):
         parent=None,
         *,
         canvas_renderer: Optional[CanvasRenderer] = None,
-        target_fps: int = 60,
+        target_fps: int = 30,
     ):
         super().__init__(parent)
 
@@ -85,44 +126,44 @@ class OpenGLPreviewWidget(QOpenGLWidget):
         )
         self.current_time: float = 0.0
 
-        self._target_fps = max(1, min(60, int(target_fps)))
-        self._timer = QTimer(self)
-        self._timer.setInterval(int(round(1000 / self._target_fps)))
-        self._timer.timeout.connect(self._on_tick)
-        self._timer.start()
-
-        self._last_requested_time: Optional[float] = None
-        self._pending_time: Optional[float] = None
         self._has_frame: bool = False
 
         self._latest_frame: Optional[np.ndarray] = None
         self._latest_qimage: Optional[QImage] = None
         self._latest_render_ms: float = 0.0
 
-        # Worker thread for rendering frames
-        self._thread = QThread(self)
-        self._worker = _CanvasRenderWorker(self.canvas_renderer)
-        self._worker.moveToThread(self._thread)
-        self._worker.frame_ready.connect(self._on_frame_ready)
-        self._worker.error.connect(self.render_error.emit)
-        self._thread.start()
+        # Render thread (async)
+        self._render_thread: Optional[CanvasRenderThread] = None
+        self.set_canvas_renderer(self.canvas_renderer, target_fps=target_fps)
 
         # When widget is destroyed, stop thread cleanly.
         self.destroyed.connect(self._shutdown_thread)
 
     # -------- Public API --------
 
-    def set_canvas_renderer(self, canvas_renderer: CanvasRenderer) -> None:
-        """Replace the canvas renderer used for preview."""
+    def set_canvas_renderer(
+        self, canvas_renderer: CanvasRenderer, *, target_fps: Optional[int] = None
+    ) -> None:
+        """Configurar canvas renderer y (re)iniciar thread de renderizado."""
 
         self.canvas_renderer = canvas_renderer
-        # Recreate worker in the same thread (keep things simple/safe).
-        old_worker = self._worker
-        self._worker = _CanvasRenderWorker(self.canvas_renderer)
-        self._worker.moveToThread(self._thread)
-        self._worker.frame_ready.connect(self._on_frame_ready)
-        self._worker.error.connect(self.render_error.emit)
-        old_worker.deleteLater()
+
+        # Stop previous thread
+        if self._render_thread is not None:
+            try:
+                self._render_thread.stop()
+            except Exception:
+                pass
+            self._render_thread = None
+
+        # Start new thread
+        fps = 30 if target_fps is None else int(target_fps)
+        self._render_thread = CanvasRenderThread(
+            self.canvas_renderer, self, target_fps=fps
+        )
+        self._render_thread.frame_ready.connect(self._on_frame_ready)
+        self._render_thread.render_error.connect(self.render_error.emit)
+        self._render_thread.start()
 
         self._latest_frame = None
         self._latest_qimage = None
@@ -133,11 +174,12 @@ class OpenGLPreviewWidget(QOpenGLWidget):
         """Update current time (seconds) and schedule rendering."""
 
         self.current_time = float(t)
-        self._pending_time = self.current_time
+        if self._render_thread is not None:
+            self._render_thread.update_time(self.current_time)
 
     def set_target_fps(self, fps: int) -> None:
-        self._target_fps = max(1, min(60, int(fps)))
-        self._timer.setInterval(int(round(1000 / self._target_fps)))
+        if self._render_thread is not None:
+            self._render_thread.set_target_fps(float(fps))
 
     # -------- QOpenGLWidget overrides --------
 
@@ -194,18 +236,6 @@ class OpenGLPreviewWidget(QOpenGLWidget):
         y = rect.y() + (rect.height() - h) // 2
         return rect.__class__(x, y, w, h)
 
-    def _on_tick(self) -> None:
-        # Throttle to target FPS; skip frames automatically by only rendering latest time.
-        if self._pending_time is None:
-            return
-
-        t = float(self._pending_time)
-        self._pending_time = None
-        self._last_requested_time = t
-
-        # Send request to worker thread
-        QTimer.singleShot(0, lambda: self._worker.request_render(t))
-
     @Slot(object, float, float)
     def _on_frame_ready(self, frame_obj: object, t: float, render_ms: float) -> None:
         _ = t
@@ -233,9 +263,10 @@ class OpenGLPreviewWidget(QOpenGLWidget):
 
     @Slot()
     def _shutdown_thread(self) -> None:
+        if self._render_thread is None:
+            return
         try:
-            if self._thread.isRunning():
-                self._thread.quit()
-                self._thread.wait(2000)
+            self._render_thread.stop()
         except Exception:
             pass
+        self._render_thread = None
