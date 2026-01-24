@@ -10,7 +10,7 @@
 - **OpenGL + FreeType**: Renderizado de texto y componentes
 - **FFmpeg**: Export final rápido y preciso
 
-**Decisión Fundamental:** La aplicación usará un **canvas base fijo (1920x1080)** donde todos los componentes (video, audio, textos) se compondrán. Esto garantiza que el preview y el export sean **idénticos**, ya que ambos usan el mismo motor de renderizado (OpenGL) y la misma lógica de composición.
+**Decisión Fundamental:** La aplicación usará un **canvas base con proporciones 16:9** (por defecto 1920x1080, pero puede ser cualquier resolución manteniendo estas proporciones) donde todos los componentes (video, audio, textos) se compondrán. Esto garantiza que el preview y el export sean **idénticos**, ya que ambos usan el mismo motor de renderizado (OpenGL) y la misma lógica de composición.
 
 ---
 
@@ -18,7 +18,7 @@
 
 Este documento describe el plan de implementación para reestructurar EasyKaraoke y adoptar una arquitectura de **canvas base** donde:
 
-1. **Canvas Base 1920x1080**: Fondo fijo donde se compone todo
+1. **Canvas Base 16:9**: Fondo con proporciones 16:9 (por defecto 1920x1080) donde se compone todo
 2. **Componente Video/Audio**: Se inserta dentro del canvas
    - Si es video: se renderiza como componente dentro del canvas
    - Si es audio: el canvas dura la duración del audio
@@ -45,34 +45,56 @@ Esta arquitectura garantiza:
 
 ## Estado Actual
 
-### Arquitectura Actual (Incorrecta)
+### Arquitectura Actual (Estado Real del Proyecto)
+
+**⚠️ IMPORTANTE: El proyecto está en estado inicial. Los componentes mencionados en este plan NO existen aún.**
 
 ```
 ┌─────────────────────────────────────────┐
-│  PREVIEW ACTUAL                         │
+│  ESTADO ACTUAL DEL PROYECTO             │
 ├─────────────────────────────────────────┤
-│  1. Video/Audio Original                │
-│     └─> QVideoWidget (video)            │
-│     └─> Waveform (audio)                │
+│  ✅ Estructura básica del proyecto      │
+│  ✅ PySide6 configurado                  │
+│  ✅ ProjectManager implementado          │
+│  ✅ LyricsModel implementado             │
 │                                          │
-│  2. Subtítulos como OVERLAY             │
-│     └─> OpenGLPreviewWidget (transparente)│
-│     └─> Renderiza SOLO texto            │
-│     └─> Se superpone sobre video        │
+│  ❌ VideoPreview: Solo placeholder      │
+│  ❌ ExportVideoDialog: Solo placeholder │
+│  ❌ OpenGLPreviewWidget: NO EXISTE     │
+│  ❌ OpenGLTextRenderer: NO EXISTE       │
+│  ❌ FFmpegVideoGenerator: NO EXISTE     │
+│  ❌ CanvasRenderer: NO EXISTE           │
+│  ❌ VideoComponentRenderer: NO EXISTE    │
 │                                          │
-│  ❌ NO hay canvas base fijo              │
-│  ❌ NO se compone todo en un canvas      │
-│  ❌ El video original se muestra tal cual│
+│  📝 TODO debe crearse desde cero        │
 └─────────────────────────────────────────┘
 ```
 
-### Problemas Identificados
+### Componentes Existentes (Verificados)
 
-- ❌ El video/audio se muestra directamente, no como componente
-- ❌ Los subtítulos son un overlay transparente sobre el video
-- ❌ No hay un "canvas base" donde se componga todo
-- ❌ El preview no refleja exactamente cómo será el video final exportado
-- ❌ Preview y export pueden diferir visualmente
+**✅ Implementados:**
+- `src/core/project_manager.py` - Gestión de proyectos
+- `src/models/lyrics.py` - Modelo de letras (LyricsModel)
+- `src/ui/main_window.py` - Ventana principal
+- `src/ui/components/video_preview/video_preview.py` - **Placeholder** (solo muestra texto)
+- `src/ui/dialogs/export_video_dialog.py` - **Placeholder** (solo muestra texto)
+- `src/utils/media_utils.py` - Utilidades para media (get_duration, etc.)
+
+**❌ NO Existen (Deben Crearse):**
+- `src/core/opengl_renderer.py` - OpenGLTextRenderer
+- `src/core/canvas_renderer.py` - CanvasRenderer
+- `src/core/video_component_renderer.py` - VideoComponentRenderer
+- `src/core/ffmpeg_video_generator.py` - FFmpegVideoGenerator
+- `src/ui/components/video_preview/opengl_preview.py` - OpenGLPreviewWidget
+
+### Implicaciones para el Plan
+
+**Cambio Fundamental:** Este plan debe ser de **CREACIÓN** completa, no de **MODIFICACIÓN**.
+
+- ❌ **NO** hay código existente que modificar
+- ✅ **SÍ** hay que crear todos los componentes desde cero
+- ✅ **SÍ** hay que implementar la arquitectura completa
+- ✅ **SÍ** hay que reemplazar los placeholders con implementaciones reales
 
 ---
 
@@ -91,7 +113,7 @@ Esta arquitectura garantiza:
 │                    EasyKaraoke App                       │
 │              (PySide6 - Qt for Python)                   │
 ├─────────────────────────────────────────────────────────┤
-│  CANVAS BASE 1920x1080                                  │
+│  CANVAS BASE 16:9 (1920x1080 por defecto)               │
 │  ├── Fondo (negro o color configurable)                 │
 │  ├── Componente Video/Audio (si existe)                 │
 │  │   └─> Video: Renderizado como textura OpenGL         │
@@ -111,48 +133,268 @@ Esta arquitectura garantiza:
 └─────────────────────────────────────────────────────────┘
 ```
 
-### Componentes a Crear/Modificar
+### Componentes a Crear
 
-**NUEVOS Componentes:**
+**⚠️ NOTA: Todos los componentes deben crearse desde cero. No hay código existente que modificar.**
 
-1. **Canvas Renderer** (`src/core/canvas_renderer.py`):
-   - **NUEVO**: Sistema de composición de canvas completo
-   - **NUEVO**: Manejo de componentes (video, audio, textos)
-   - **NUEVO**: Renderizado frame por frame con OpenGL
+**Componentes Core (Crear):**
+
+1. **OpenGL Text Renderer** (`src/core/opengl_renderer.py`):
+   - **CREAR**: Renderizador de texto usando OpenGL + FreeType
+   - **CREAR**: Soporte para efectos (fade, slide, highlight)
+   - **CREAR**: Renderizado de texto con estilos (color, fuente, tamaño, posición)
+   - **BASE**: Para todos los demás componentes de renderizado
+
+2. **Canvas Renderer** (`src/core/canvas_renderer.py`):
+   - **CREAR**: Sistema de composición de canvas completo
+   - **CREAR**: Manejo de componentes (video, audio, textos)
+   - **CREAR**: Renderizado frame por frame con OpenGL
    - **USA**: `OpenGLTextRenderer` para renderizado de texto
 
-2. **Video Component Renderer** (`src/core/video_component_renderer.py`):
-   - **NUEVO**: Renderizado de video como componente dentro del canvas
-   - **NUEVO**: Extracción de frames de video usando FFmpeg
-   - **NUEVO**: Conversión a texturas OpenGL
+3. **Video Component Renderer** (`src/core/video_component_renderer.py`):
+   - **CREAR**: Renderizado de video como componente dentro del canvas
+   - **CREAR**: Extracción de frames de video usando FFmpeg
+   - **CREAR**: Conversión a arrays numpy RGBA
+   - **CREAR**: Cache LRU para optimización
 
-**MODIFICAR Componentes Existentes:**
+4. **FFmpeg Video Generator** (`src/core/ffmpeg_video_generator.py`):
+   - **CREAR**: Generador de video usando FFmpeg
+   - **CREAR**: Renderizado de frames del canvas completo
+   - **CREAR**: Combinación con video/audio usando FFmpeg
+   - **CREAR**: Encoding optimizado (libx264, aac)
 
-3. **OpenGL Preview Widget** (`src/ui/components/video_preview/opengl_preview.py`):
-   - **MODIFICAR**: Usar `CanvasRenderer` en lugar de solo texto
-   - **MODIFICAR**: Renderizar canvas completo en `paintGL()`
-   - **ELIMINAR**: Lógica de overlay transparente
+**Componentes UI (Crear/Reemplazar):**
 
-4. **Video Preview** (`src/ui/components/video_preview/video_preview.py`):
-   - **MODIFICAR**: Eliminar overlay transparente
-   - **MODIFICAR**: Mostrar canvas completo
-   - **MANTENER**: Lógica de audio playback y controles
+5. **OpenGL Preview Widget** (`src/ui/components/video_preview/opengl_preview.py`):
+   - **CREAR**: Widget QOpenGLWidget para preview
+   - **CREAR**: Renderizado de canvas completo en `paintGL()`
+   - **CREAR**: Renderizado asíncrono con QThread (CRÍTICO)
+   - **CREAR**: Sincronización con audio playback
 
-5. **FFmpeg Video Generator** (`src/core/ffmpeg_video_generator.py`):
-   - **MODIFICAR**: Usar `CanvasRenderer` (mismo que preview)
-   - **MODIFICAR**: Renderizar frames del canvas completo
-   - **MANTENER**: Lógica de combinación con FFmpeg
+6. **Video Preview** (`src/ui/components/video_preview/video_preview.py`):
+   - **REEMPLAZAR**: Placeholder actual con implementación completa
+   - **CREAR**: Integración con OpenGLPreviewWidget
+   - **CREAR**: Lógica de audio playback y controles
+   - **CREAR**: Gestión de video/audio components
+
+7. **Export Video Dialog** (`src/ui/dialogs/export_video_dialog.py`):
+   - **REEMPLAZAR**: Placeholder actual con implementación completa
+   - **CREAR**: Integración con FFmpegVideoGenerator
+   - **CREAR**: UI para configuración de export
+   - **CREAR**: Progress bar y cancelación
 
 ### Principio de Compatibilidad Visual
 
 **Garantía Fundamental:** Tanto el preview (QOpenGLWidget) como el export (FFmpeg con frames OpenGL) usan **exactamente el mismo `CanvasRenderer`**:
-- Mismo canvas base (1920x1080)
+- Mismo canvas base con proporciones 16:9 (por defecto 1920x1080, pero puede adaptarse)
 - Misma lógica de composición
 - Mismo OpenGLTextRenderer para textos
 - Mismo renderizado de video como componente
 - Mismos efectos y estilos
 
 Esto garantiza que el preview y el export sean **idénticos** (píxel perfecto).
+
+---
+
+### Compatibilidad con UI Existente
+
+**⚠️ CRÍTICO: El nuevo sistema de canvas debe mantener compatibilidad total con la UI existente.**
+
+El proyecto ya tiene una UI funcional con múltiples componentes que se integran con `VideoPreview` y `ExportVideoDialog`. **NO debemos romper estas integraciones.**
+
+#### Componentes de UI que NO Necesitan Cambios
+
+Los siguientes componentes funcionan correctamente y **NO requieren modificaciones**:
+
+1. **MainWindow** (`src/ui/main_window.py`):
+   - ✅ Conecta señales entre componentes
+   - ✅ Maneja exportación de video
+   - ✅ Maneja sincronización manual
+   - ✅ Maneja cambios de estilos
+   - **NO necesita cambios** - solo usa la interfaz pública de `VideoPreview` y `ExportVideoDialog`
+
+2. **LyricsEditor** (`src/ui/components/lyrics_editor/lyrics_editor.py`):
+   - ✅ Emite señal `blocks_parsed` con `LyricsModel`
+   - **NO necesita cambios** - el nuevo `VideoPreview` debe aceptar `update_blocks(LyricsModel)`
+
+3. **TimelineWidget** (`src/ui/components/timeline_widget/timeline_widget.py`):
+   - ✅ Emite señal `seek_requested(float)` para hacer seek
+   - ✅ Recibe señales `duration_changed(float)` y `position_changed(float)` del preview
+   - **NO necesita cambios** - el nuevo `VideoPreview` debe mantener estas señales
+
+4. **ControlPanel** (`src/ui/components/control_panel/control_panel.py`):
+   - ✅ Emite señal `file_loaded(str)` cuando se carga un archivo
+   - ✅ Emite señal `playback_speed_changed(float)` para cambiar velocidad
+   - ✅ Emite señal `export_video_requested()` para exportar
+   - **NO necesita cambios** - el nuevo `VideoPreview` debe mantener estas integraciones
+
+5. **StylePanel** (`src/ui/components/style_panel/style_panel.py`):
+   - ✅ Emite señal `style_changed(int)` cuando cambia un estilo
+   - ✅ Recibe `LyricsModel` para mostrar estilos
+   - **NO necesita cambios** - los estilos se aplican a través de `LyricsModel`
+
+6. **MenuBar** (`src/ui/components/menu_bar/menu_bar.py`):
+   - ✅ Emite señal `export_video_requested()` para exportar
+   - **NO necesita cambios**
+
+#### Interfaces que DEBEN Mantenerse
+
+**VideoPreview debe mantener estas interfaces públicas:**
+
+```python
+class VideoPreview(QWidget):
+    # Señales que DEBEN mantenerse
+    position_changed = Signal(float)  # Emitida cuando cambia posición de playback
+    duration_changed = Signal(float)  # Emitida cuando se carga archivo y se conoce duración
+
+    # Métodos públicos que DEBEN mantenerse
+    def load_file(self, file_path: str) -> None:
+        """Cargar archivo de video/audio. DEBE mantenerse."""
+        pass
+
+    def update_blocks(self, blocks_model: LyricsModel) -> None:
+        """Actualizar modelo de letras. DEBE mantenerse."""
+        pass
+
+    def set_playback_speed(self, speed: float) -> None:
+        """Cambiar velocidad de reproducción. DEBE mantenerse."""
+        pass
+
+    def set_position(self, position: float) -> None:
+        """Hacer seek a posición específica. DEBE mantenerse."""
+        pass
+
+    def play(self) -> None:
+        """Iniciar reproducción. DEBE mantenerse."""
+        pass
+
+    def pause(self) -> None:
+        """Pausar reproducción. DEBE mantenerse."""
+        pass
+
+    def stop(self) -> None:
+        """Detener reproducción. DEBE mantenerse."""
+        pass
+
+    def set_project_state(self, has_project: bool) -> None:
+        """Actualizar estado del proyecto. DEBE mantenerse."""
+        pass
+
+    # Propiedades que DEBEN mantenerse (usadas por MainWindow)
+    @property
+    def current_file_path(self) -> Optional[str]:
+        """Ruta del archivo actual. DEBE mantenerse."""
+        return None
+
+    @property
+    def media_player(self) -> Optional[QMediaPlayer]:
+        """Media player interno. DEBE mantenerse (usado por MainWindow para detectar estado)."""
+        return None
+```
+
+**ExportVideoDialog debe mantener esta interfaz:**
+
+```python
+class ExportVideoDialog(QDialog):
+    def __init__(self, parent=None, project_manager=None, lyrics_model=None):
+        """Constructor. DEBE aceptar estos parámetros."""
+        super().__init__(parent)
+        # ...
+
+    def exec(self) -> int:
+        """Mostrar diálogo. DEBE mantenerse."""
+        return super().exec()
+```
+
+#### Integración Interna (Implementación)
+
+**Internamente, el nuevo sistema funciona así:**
+
+1. **VideoPreview internamente:**
+   ```python
+   class VideoPreview(QWidget):
+       def __init__(self):
+           # Crear CanvasRenderer
+           self.canvas_renderer = CanvasRenderer()
+
+           # Crear OpenGLPreviewWidget
+           self.opengl_widget = OpenGLPreviewWidget()
+           self.opengl_widget.set_canvas_renderer(self.canvas_renderer)
+
+           # Crear QMediaPlayer para audio (solo audio, no video output)
+           self.media_player = QMediaPlayer()
+
+       def load_file(self, file_path: str):
+           # Configurar CanvasRenderer con video/audio
+           if es_video(file_path):
+               self.canvas_renderer.set_video_component(file_path)
+           else:
+               self.canvas_renderer.set_audio_component(file_path)
+
+           # Configurar media player para audio playback
+           self.media_player.setSource(QUrl.fromLocalFile(file_path))
+
+           # Emitir duración cuando esté disponible
+           self.duration_changed.emit(self.canvas_renderer.get_duration())
+
+       def update_blocks(self, blocks_model: LyricsModel):
+           # Pasar modelo a CanvasRenderer
+           self.canvas_renderer.set_lyrics_model(blocks_model)
+           # Actualizar OpenGL widget
+           self.opengl_widget.update()
+
+       def set_position(self, position: float):
+           # Actualizar posición en media player
+           self.media_player.setPosition(int(position * 1000))
+           # Actualizar tiempo en OpenGL widget
+           self.opengl_widget.update_time(position)
+
+       # ... resto de métodos mantienen la misma interfaz pública
+   ```
+
+2. **ExportVideoDialog internamente:**
+   ```python
+   class ExportVideoDialog(QDialog):
+       def __init__(self, parent=None, project_manager=None, lyrics_model=None):
+           # Crear CanvasRenderer (mismo que preview)
+           self.canvas_renderer = CanvasRenderer()
+           self.canvas_renderer.set_lyrics_model(lyrics_model)
+
+           # Crear FFmpegVideoGenerator
+           self.video_generator = FFmpegVideoGenerator(
+               canvas_renderer=self.canvas_renderer,
+               # ... otros parámetros
+           )
+
+       def _on_export_clicked(self):
+           # Usar FFmpegVideoGenerator para exportar
+           self.video_generator.generate_video(...)
+   ```
+
+#### Resumen de Compatibilidad
+
+✅ **NO se requieren cambios** en:
+- `MainWindow`
+- `LyricsEditor`
+- `TimelineWidget`
+- `ControlPanel`
+- `StylePanel`
+- `MenuBar`
+- `ProjectManager`
+- `LyricsModel`
+
+✅ **SÍ se requieren cambios** (solo implementación interna):
+- `VideoPreview` - Reemplazar placeholder, mantener interfaz pública
+- `ExportVideoDialog` - Reemplazar placeholder, mantener interfaz pública
+
+✅ **Nuevos componentes** (no afectan UI existente):
+- `OpenGLTextRenderer`
+- `CanvasRenderer`
+- `VideoComponentRenderer`
+- `FFmpegVideoGenerator`
+- `OpenGLPreviewWidget`
+
+**Principio:** La UI existente usa las **interfaces públicas** de `VideoPreview` y `ExportVideoDialog`. Mientras estas interfaces se mantengan, el resto de la aplicación seguirá funcionando sin cambios.
 
 ---
 
@@ -173,124 +415,112 @@ git checkout -b feature/canvas-base-architecture
 git push -u origin feature/canvas-base-architecture
 ```
 
-#### 1.2 Documentar Dependencias Actuales
+#### 1.2 Verificar Estado Real del Proyecto
 
 **Tareas:**
-- [x] Listar todos los componentes que usan `OpenGLPreviewWidget`
-- [x] Listar todos los componentes que usan `OpenGLTextRenderer`
-- [x] Identificar puntos de integración
-- [x] Documentar flujo actual de renderizado
+- [x] Verificar qué componentes existen realmente
+- [x] Identificar placeholders que deben reemplazarse
+- [x] Documentar dependencias necesarias
+- [x] Identificar puntos de integración con código existente
 
-**Archivos a revisar:**
-- `src/ui/components/video_preview/opengl_preview.py`
-- `src/ui/components/video_preview/video_preview.py`
-- `src/core/opengl_renderer.py`
-- `src/core/ffmpeg_video_generator.py`
+**Estado Verificado:**
 
-**Componentes que usan `OpenGLPreviewWidget`:**
+**✅ Componentes Existentes (Funcionales):**
+- `src/core/project_manager.py` - Gestión de proyectos ✅
+- `src/models/lyrics.py` - LyricsModel ✅
+- `src/ui/main_window.py` - Ventana principal ✅
+- `src/utils/media_utils.py` - Utilidades de media ✅
 
-1. **`VideoPreview`** (`src/ui/components/video_preview/video_preview.py`)
-   - **Uso**: Widget principal de preview que contiene `OpenGLPreviewWidget` como overlay transparente
-   - **Integración**:
-     - Crea instancia de `OpenGLPreviewWidget` en `_setup_video_preview()` (línea 252) y `_setup_audio_preview()` (línea 336)
-     - Para video: `OpenGLPreviewWidget` se posiciona como overlay sobre `QVideoWidget`
-     - Para audio: `OpenGLPreviewWidget` se muestra junto con waveform widget
-   - **Señales conectadas**:
-     - `update_blocks()` (línea 802): Actualiza el modelo de letras en `OpenGLPreviewWidget`
-     - `_update_subtitle_display()` (línea 822): Actualiza tiempo de renderizado
-     - `_on_position_changed()` (línea 592): Sincroniza tiempo con playback
-   - **Usado en**: `MainWindow` (`src/ui/main_window.py`, línea 106)
+**⚠️ Placeholders que Deben Reemplazarse:**
+- `src/ui/components/video_preview/video_preview.py` - Solo placeholder, debe implementarse completamente
+- `src/ui/dialogs/export_video_dialog.py` - Solo placeholder, debe implementarse completamente
 
-**Componentes que usan `OpenGLTextRenderer`:**
+**❌ Componentes que NO Existen (Deben Crearse):**
+- `src/core/opengl_renderer.py` - OpenGLTextRenderer
+- `src/core/canvas_renderer.py` - CanvasRenderer
+- `src/core/video_component_renderer.py` - VideoComponentRenderer
+- `src/core/ffmpeg_video_generator.py` - FFmpegVideoGenerator
+- `src/ui/components/video_preview/opengl_preview.py` - OpenGLPreviewWidget
 
-1. **`OpenGLPreviewWidget`** (`src/ui/components/video_preview/opengl_preview.py`)
-   - **Uso**: Renderiza subtítulos en tiempo real durante preview
-   - **Integración**:
-     - Crea instancia de `OpenGLTextRenderer` en `initializeGL()` (línea 106)
-     - Usa `renderer.render_text()` en `_render_block_to_frame()` (línea 381)
-     - Renderiza cada bloque activo y compone frames usando alpha blending
-   - **Responsabilidades**:
-     - Renderizar bloques activos según tiempo actual
-     - Aplicar efectos (fade, slide, highlight)
-     - Compositar múltiples bloques superpuestos
-     - Dibujar frame final en contexto OpenGL del widget
+**Puntos de Integración con Código Existente:**
 
-2. **`FFmpegVideoGenerator`** (`src/core/ffmpeg_video_generator.py`)
-   - **Uso**: Genera frames de video para exportación usando el mismo renderer que preview
-   - **Integración**:
-     - Crea instancia de `OpenGLTextRenderer` en `__init__()` (línea 88)
-     - Usa `renderer.render_text()` en `_render_frame()` (línea 224) - TODO: implementación pendiente
-     - Renderiza frames frame por frame y los guarda como imágenes PNG
-     - Combina frames con video/audio usando FFmpeg
-   - **Usado en**: `ExportVideoDialog` (`src/ui/dialogs/export_video_dialog.py`, línea 415)
+1. **MainWindow** (`src/ui/main_window.py`):
+   - Usa `VideoPreview` (actualmente placeholder)
+   - Necesita integrarse con el nuevo `VideoPreview` completo
 
-**Puntos de Integración:**
+2. **LyricsModel** (`src/models/lyrics.py`):
+   - Fuente de datos para renderizado de texto
+   - Ya implementado, solo necesita integrarse
 
-1. **Preview de Video/Audio**:
-   ```
-   MainWindow
-     └─> VideoPreview
-           ├─> QVideoWidget (solo para video)
-           └─> OpenGLPreviewWidget
-                 └─> OpenGLTextRenderer
-   ```
-   - Flujo: `VideoPreview` actualiza tiempo → `OpenGLPreviewWidget` renderiza bloques activos → `OpenGLTextRenderer` genera frame → Se dibuja en widget OpenGL
+3. **ProjectManager** (`src/core/project_manager.py`):
+   - Gestión de proyectos y archivos
+   - Ya implementado, solo necesita integrarse
 
-2. **Exportación de Video**:
-   ```
-   ExportVideoDialog
-     └─> FFmpegVideoGenerator
-           └─> OpenGLTextRenderer
-                 └─> Renderiza frames → Guarda PNGs → FFmpeg combina
-   ```
-   - Flujo: `FFmpegVideoGenerator` itera sobre tiempo → `OpenGLTextRenderer` renderiza cada frame → Guarda PNGs → FFmpeg combina con video/audio
+4. **MediaUtils** (`src/utils/media_utils.py`):
+   - Funciones como `get_duration()`, `get_video_resolution()`
+   - Ya implementado, puede usarse directamente
 
-3. **Modelo de Datos Compartido**:
-   - Ambos flujos usan `LyricsModel` como fuente de datos
-   - `VideoPreview.update_blocks()` pasa modelo a `OpenGLPreviewWidget`
-   - `FFmpegVideoGenerator.__init__()` recibe modelo directamente
-
-**Flujo Actual de Renderizado:**
+**Flujo Objetivo (A Implementar):**
 
 **Preview (Tiempo Real):**
-1. `VideoPreview` detecta cambio de posición de playback (`_on_position_changed()`)
+1. `VideoPreview` detecta cambio de posición de playback
 2. Calcula tiempo actual en segundos
 3. Llama a `OpenGLPreviewWidget.update_time(current_time)`
-4. `OpenGLPreviewWidget.paintGL()` es invocado por Qt cuando necesita repintar
-5. `_get_active_blocks()` obtiene bloques activos según tiempo
-6. Para cada bloque activo:
-   - `_render_block_to_frame()` llama a `OpenGLTextRenderer.render_text()`
-   - Aplica efectos (fade, slide, highlight) según progreso del bloque
-   - Obtiene estilos del modelo (`lyrics_model.resolve_block_styles()`)
-7. Composita todos los frames de bloques usando alpha blending (`_composite_frames()`)
-8. Dibuja frame compuesto en contexto OpenGL (`_draw_frame_to_opengl()`)
-9. Widget se repinta automáticamente
+4. `OpenGLPreviewWidget` usa `CanvasRenderer` para renderizar frame completo
+5. `CanvasRenderer` compone: fondo + video/audio + textos
+6. Frame se dibuja en widget OpenGL
+7. Widget se repinta automáticamente
 
 **Exportación (Frame por Frame):**
 1. `FFmpegVideoGenerator.generate_video()` inicia proceso
 2. Calcula total de frames: `total_frames = int(duration * fps)`
-3. Para cada frame (línea 203):
+3. Para cada frame:
    - Calcula tiempo: `current_time = frame_num / fps`
-   - `_get_active_blocks()` obtiene bloques activos
-   - `_render_frame()` renderiza frame (TODO: implementación completa pendiente)
-   - Guarda frame como PNG: `Image.fromarray(frame).save(frame_path)`
+   - `CanvasRenderer.render_frame()` renderiza frame completo
+   - Guarda frame como PNG
 4. `_combine_with_ffmpeg()` combina frames con video/audio usando FFmpeg
-5. FFmpeg genera video final con subtítulos superpuestos
+5. FFmpeg genera video final
 
-**Características Clave del Flujo Actual:**
+**Características Objetivo:**
 
-- **Renderizado Consistente**: Ambos flujos usan `OpenGLTextRenderer`, garantizando que preview y export sean visualmente idénticos
-- **FreeType para Fuentes**: `OpenGLTextRenderer` usa FreeType (mismo que FFmpeg), asegurando compatibilidad de fuentes
-- **Efectos Soportados**: Fade in/out, slide (left/right/up/down), highlight con interpolación de color
-- **Composición Multi-bloque**: Soporta múltiples bloques superpuestos con alpha blending correcto
-- **Sincronización Temporal**: Preview se actualiza en tiempo real (~30 FPS), export renderiza todos los frames
+- **Renderizado Consistente**: Preview y export usan exactamente el mismo `CanvasRenderer`
+- **FreeType para Fuentes**: `OpenGLTextRenderer` usa FreeType (mismo que FFmpeg)
+- **Efectos Soportados**: Fade in/out, slide (left/right/up/down), highlight
+- **Composición Multi-bloque**: Soporta múltiples bloques superpuestos con alpha blending
+- **Sincronización Temporal**: Preview en tiempo real (~30 FPS), export frame por frame
 
-**Limitaciones Actuales:**
+---
 
-- `FFmpegVideoGenerator._render_frame()` está incompleto (línea 224-260)
-- No hay renderizado de video base en canvas (solo texto)
-- Efectos de slide "center" (zoom) no implementado (línea 708)
-- Stroke rendering puede fallar si scipy no está disponible (fallback simple implementado)
+### Fase 0: Crear OpenGL Text Renderer (3-4 días) ⚠️ NUEVA FASE
+
+**⚠️ IMPORTANTE: Esta fase debe ejecutarse ANTES de la Fase 2, ya que `CanvasRenderer` depende de `OpenGLTextRenderer`.**
+
+#### 0.1 Crear `src/core/opengl_renderer.py`
+
+**Responsabilidades:**
+- Renderizar texto usando OpenGL + FreeType
+- Soporte para efectos (fade, slide, highlight)
+- Renderizado de texto con estilos (color, fuente, tamaño, posición)
+- Generar arrays numpy RGBA para composición
+
+**Tareas:**
+- [ ] Crear archivo `src/core/opengl_renderer.py`
+- [ ] Implementar clase `OpenGLTextRenderer`
+- [ ] Integrar FreeType para renderizado de fuentes
+- [ ] Implementar renderizado básico de texto
+- [ ] Implementar efectos (fade, slide, highlight)
+- [ ] Implementar soporte para stroke (borde de texto)
+- [ ] Agregar tests básicos (opcional)
+
+**Dependencias:**
+- PyOpenGL (ya en requirements.txt)
+- FreeType (debe instalarse o incluirse)
+
+**Archivos a crear:**
+- `src/core/opengl_renderer.py`
+
+**Archivos a modificar:**
+- `src/core/__init__.py` (exportar `OpenGLTextRenderer`, `OpenGLRendererError`)
 
 ---
 
@@ -367,13 +597,16 @@ class AudioComponent(CanvasComponent):
 class CanvasRenderer:
     """Renderer for complete canvas composition.
 
-    This class handles the composition of a fixed-size canvas (1920x1080)
+    This class handles the composition of a canvas with 16:9 aspect ratio
+    (default 1920x1080, but can be any resolution maintaining 16:9 proportions)
     with video/audio components and text overlays. It uses OpenGL for
     rendering to ensure compatibility with the preview widget.
     """
 
+    # Aspect ratio 16:9
     DEFAULT_WIDTH = 1920
     DEFAULT_HEIGHT = 1080
+    ASPECT_RATIO = 16.0 / 9.0
     DEFAULT_BACKGROUND_COLOR = (0, 0, 0)  # Black
 
     def __init__(self, width: int = DEFAULT_WIDTH, height: int = DEFAULT_HEIGHT,
@@ -849,14 +1082,15 @@ class VideoComponentRenderer:
 
 ---
 
-### Fase 4: Modificar OpenGL Preview Widget (2-3 días)
+### Fase 4: Crear OpenGL Preview Widget (3-4 días)
 
-#### 4.1 Actualizar `src/ui/components/video_preview/opengl_preview.py`
+#### 4.1 Crear `src/ui/components/video_preview/opengl_preview.py`
 
 **Cambios Principales:**
-- Reemplazar lógica de solo texto con `CanvasRenderer`
-- Renderizar canvas completo en `paintGL()`
-- Eliminar lógica de overlay transparente
+- **CREAR**: Widget QOpenGLWidget desde cero
+- **CREAR**: Integración con `CanvasRenderer`
+- **CREAR**: Renderizado de canvas completo en `paintGL()`
+- **CRÍTICO**: Implementar renderizado asíncrono para no bloquear UI
 
 **Modificaciones:**
 ```python
@@ -878,76 +1112,294 @@ def paintGL(self):
 ```
 
 **Tareas:**
-- [x] Modificar `OpenGLPreviewWidget` para usar `CanvasRenderer`
-- [x] Eliminar lógica de overlay transparente (código antiguo completamente reemplazado)
-- [x] Actualizar métodos de inicialización (ahora usa `CanvasRenderer`)
-- [x] Actualizar métodos de actualización de tiempo (mantiene interfaz, usa `CanvasRenderer` internamente)
+- [ ] Crear archivo `src/ui/components/video_preview/opengl_preview.py`
+- [ ] Implementar clase `OpenGLPreviewWidget` (QOpenGLWidget)
+- [ ] Integrar con `CanvasRenderer`
+- [ ] Implementar métodos de inicialización (`initializeGL()`, `resizeGL()`, `paintGL()`)
+- [ ] Implementar método `update_time()` para actualizar tiempo de renderizado
+- [ ] **Implementar renderizado asíncrono con QThread** (CRÍTICO - ver sección 4.2)
+- [ ] Implementar throttling de actualizaciones (máximo 60 FPS)
+- [ ] Implementar frame skipping si render es lento
 - [ ] Probar renderizado de canvas completo (requiere ejecución de la aplicación)
+- [ ] Verificar que UI no se bloquea durante renderizado
 
-**Archivos modificados:**
-- `src/ui/components/video_preview/opengl_preview.py` ✅ (reescrito completamente)
-- `src/ui/components/video_preview/video_preview.py` ✅ (actualizado para usar `set_canvas_size()` y `set_video_path()`)
+**Archivos a crear:**
+- `src/ui/components/video_preview/opengl_preview.py`
 
-**Cambios principales:**
-- Eliminada toda la lógica antigua de renderizado de texto individual
-- Eliminados métodos: `_render_block_to_frame()`, `_composite_frames()`, `_calculate_effects()`, `_parse_color()`, `_calculate_position()`, `_get_active_blocks()`, `_draw_test_rectangle()`
-- Reemplazado por uso directo de `CanvasRenderer.render_frame()`
-- Nuevo método `set_video_path()` para configurar video en el canvas
-- Método `set_canvas_size()` reemplaza `set_video_size()` (más semánticamente correcto)
-- Código simplificado de ~690 líneas a ~350 líneas
+**Archivos a modificar:**
+- `src/ui/components/video_preview/__init__.py` (exportar `OpenGLPreviewWidget`)
+
+#### 4.2 Implementar Renderizado Asíncrono (CRÍTICO)
+
+**Objetivo:** El renderizado del canvas NO debe bloquear el thread principal de la UI.
+
+**Estrategia Recomendada:**
+
+```python
+class CanvasRenderThread(QThread):
+    """Thread para renderizar frames del canvas sin bloquear UI."""
+
+    frame_ready = pyqtSignal(np.ndarray, float)  # frame, timestamp
+
+    def __init__(self, canvas_renderer, parent=None):
+        super().__init__(parent)
+        self.canvas_renderer = canvas_renderer
+        self.current_time = 0.0
+        self._running = True
+        self._lock = QMutex()
+
+    def update_time(self, time: float):
+        """Actualizar tiempo objetivo para renderizado."""
+        with QMutexLocker(self._lock):
+            self.current_time = time
+
+    def stop(self):
+        """Detener thread."""
+        self._running = False
+        self.wait()
+
+    def run(self):
+        """Loop principal de renderizado."""
+        last_render_time = 0.0
+        target_fps = 30.0  # Limitar a 30 FPS
+        frame_time = 1.0 / target_fps
+
+        while self._running:
+            start_time = time.time()
+
+            with QMutexLocker(self._lock):
+                render_time = self.current_time
+
+            # Renderizar frame
+            try:
+                frame = self.canvas_renderer.render_frame(render_time)
+                if frame is not None:
+                    self.frame_ready.emit(frame, render_time)
+            except Exception as e:
+                logger.error(f"Error rendering frame: {e}")
+
+            # Throttling: esperar si renderizamos muy rápido
+            elapsed = time.time() - start_time
+            sleep_time = max(0, frame_time - elapsed)
+            if sleep_time > 0:
+                self.msleep(int(sleep_time * 1000))
+```
+
+**Integración en OpenGLPreviewWidget:**
+
+```python
+class OpenGLPreviewWidget(QOpenGLWidget):
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.canvas_renderer = None
+        self.render_thread = None
+        self.pending_frame = None
+        self.pending_time = 0.0
+
+    def set_canvas_renderer(self, renderer):
+        """Configurar canvas renderer y iniciar thread de renderizado."""
+        self.canvas_renderer = renderer
+        if renderer:
+            self.render_thread = CanvasRenderThread(renderer, self)
+            self.render_thread.frame_ready.connect(self._on_frame_ready)
+            self.render_thread.start()
+
+    def update_time(self, current_time: float):
+        """Actualizar tiempo - no bloquea, solo actualiza objetivo."""
+        if self.render_thread:
+            self.render_thread.update_time(current_time)
+
+    def _on_frame_ready(self, frame: np.ndarray, timestamp: float):
+        """Callback cuando frame está listo - se ejecuta en thread principal."""
+        self.pending_frame = frame
+        self.pending_time = timestamp
+        self.update()  # Solicitar repaint (no bloquea)
+
+    def paintGL(self):
+        """Dibujar frame pendiente - debe ser rápido."""
+        if self.pending_frame is not None:
+            self._draw_frame_to_opengl(self.pending_frame)
+            # No limpiar pending_frame aquí - se actualiza en _on_frame_ready
+
+    def cleanup(self):
+        """Limpiar recursos."""
+        if self.render_thread:
+            self.render_thread.stop()
+            self.render_thread = None
+```
+
+**Consideraciones:**
+- El thread de renderizado debe tener su propio contexto OpenGL o compartir el del widget correctamente
+- Usar `makeCurrent()` y `doneCurrent()` apropiadamente
+- Manejar casos donde el render es más lento que el target FPS (frame skipping automático)
+- Limpiar thread al destruir widget
 
 ---
 
-### Fase 5: Modificar Video Preview (1-2 días)
+### Fase 5: Reemplazar Video Preview (1-2 días)
 
-#### 5.1 Actualizar `src/ui/components/video_preview/video_preview.py`
+#### 5.1 Reemplazar `src/ui/components/video_preview/video_preview.py`
+
+**⚠️ CRÍTICO: Mantener Compatibilidad con UI Existente**
+
+Esta fase debe **mantener exactamente la misma interfaz pública** que el placeholder actual para que el resto de la UI siga funcionando sin cambios.
 
 **Cambios Principales:**
-- Eliminar overlay transparente
-- Configurar `CanvasRenderer` con video/audio
-- Mostrar canvas completo
+- **REEMPLAZAR**: Placeholder actual con implementación completa
+- **CREAR**: Integración con `OpenGLPreviewWidget`
+- **CREAR**: Configurar `CanvasRenderer` con video/audio
+- **CREAR**: Lógica de audio playback y controles
+- **MANTENER**: Todas las señales y métodos públicos existentes
 
-**Modificaciones:**
+**Interfaz Pública que DEBE Mantenerse:**
+
 ```python
-# ANTES:
-# - QVideoWidget para video
-# - OpenGLPreviewWidget como overlay transparente
+class VideoPreview(QWidget):
+    # Señales (DEBEN mantenerse)
+    position_changed = Signal(float)
+    duration_changed = Signal(float)
 
-# DESPUÉS:
-# - Solo OpenGLPreviewWidget mostrando canvas completo
-# - CanvasRenderer configurado con video/audio
+    # Métodos públicos (DEBEN mantenerse)
+    def load_file(self, file_path: str) -> None: ...
+    def update_blocks(self, blocks_model: LyricsModel) -> None: ...
+    def set_playback_speed(self, speed: float) -> None: ...
+    def set_position(self, position: float) -> None: ...
+    def play(self) -> None: ...
+    def pause(self) -> None: ...
+    def stop(self) -> None: ...
+    def set_project_state(self, has_project: bool) -> None: ...
+
+    # Propiedades (DEBEN mantenerse)
+    @property
+    def current_file_path(self) -> Optional[str]: ...
+    @property
+    def media_player(self) -> Optional[QMediaPlayer]: ...
+```
+
+**Implementación Interna (Nueva):**
+
+```python
+class VideoPreview(QWidget):
+    def __init__(self):
+        # Crear CanvasRenderer
+        self.canvas_renderer = CanvasRenderer()
+
+        # Crear OpenGLPreviewWidget
+        self.opengl_widget = OpenGLPreviewWidget()
+        self.opengl_widget.set_canvas_renderer(self.canvas_renderer)
+
+        # Crear QMediaPlayer para audio playback
+        self.media_player = QMediaPlayer()
+        self.media_player.positionChanged.connect(self._on_position_changed)
+        self.media_player.durationChanged.connect(self._on_duration_changed)
+
+        # Layout
+        layout = QVBoxLayout()
+        layout.addWidget(self.opengl_widget)
+        self.setLayout(layout)
+
+    def load_file(self, file_path: str):
+        """Mantener esta interfaz exactamente."""
+        self.current_file_path = file_path
+
+        # Configurar CanvasRenderer
+        if es_video(file_path):
+            self.canvas_renderer.set_video_component(file_path)
+        else:
+            self.canvas_renderer.set_audio_component(file_path)
+
+        # Configurar media player
+        self.media_player.setSource(QUrl.fromLocalFile(file_path))
+
+    def update_blocks(self, blocks_model: LyricsModel):
+        """Mantener esta interfaz exactamente."""
+        self.canvas_renderer.set_lyrics_model(blocks_model)
+        self.opengl_widget.update()
+
+    # ... resto de métodos mantienen la misma interfaz
 ```
 
 **Tareas:**
-- [x] Modificar `_setup_video_preview()` para usar canvas completo
-- [x] Modificar `_setup_audio_preview()` para usar canvas completo
-- [x] Configurar `CanvasRenderer` con video/audio components
-- [x] Eliminar lógica de overlay (QVideoWidget y overlay completamente eliminados)
+- [ ] Reemplazar placeholder con implementación completa
+- [ ] **MANTENER** todas las señales públicas (`position_changed`, `duration_changed`)
+- [ ] **MANTENER** todos los métodos públicos (`load_file`, `update_blocks`, `set_playback_speed`, `set_position`, `play`, `pause`, `stop`, `set_project_state`)
+- [ ] **MANTENER** todas las propiedades públicas (`current_file_path`, `media_player`)
+- [ ] Crear `CanvasRenderer` interno
+- [ ] Crear `OpenGLPreviewWidget` interno
+- [ ] Integrar `QMediaPlayer` para audio playback (sin video output)
+- [ ] Conectar señales de `QMediaPlayer` a `OpenGLPreviewWidget.update_time()`
+- [ ] Implementar método `_setup_video_preview()` para usar canvas completo
+- [ ] Implementar método `_setup_audio_preview()` para usar canvas completo
+- [ ] Probar que todas las integraciones con `MainWindow` siguen funcionando
 - [ ] Probar preview con video y audio (requiere ejecución de la aplicación)
 
-**Archivos modificados:**
-- `src/ui/components/video_preview/video_preview.py` ✅ (reescrito completamente)
+**Archivos a modificar:**
+- `src/ui/components/video_preview/video_preview.py` (reemplazar placeholder completo, mantener interfaz pública)
 
-**Cambios principales:**
-- Eliminado `QVideoWidget` - ya no se necesita porque el video se renderiza en el canvas
-- Eliminada toda la lógica de overlay (containers, posicionamiento manual, etc.)
-- `_setup_video_preview()` ahora solo crea `OpenGLPreviewWidget` que renderiza el canvas completo
-- `_setup_audio_preview()` simplificado - waveform es opcional, canvas es principal
-- Media player ahora solo se usa para audio (no tiene video output)
-- Código simplificado de ~835 líneas a ~650 líneas
-- Eliminado código duplicado que existía en `_setup_audio_preview()`
-- Eliminadas referencias a `_video_container`, `video_widget`, etc.
+**Verificación de Compatibilidad:**
+- [ ] Verificar que `MainWindow` puede llamar a todos los métodos sin errores
+- [ ] Verificar que todas las señales se emiten correctamente
+- [ ] Verificar que `TimelineWidget` recibe `position_changed` y `duration_changed`
+- [ ] Verificar que `ControlPanel` puede cargar archivos y cambiar velocidad
+- [ ] Verificar que `LyricsEditor` puede actualizar bloques
 
 ---
 
-### Fase 6: Modificar FFmpeg Video Generator (2-3 días)
+### Fase 6: Crear FFmpeg Video Generator y Reemplazar Export Dialog (2-3 días)
 
-#### 6.1 Actualizar `src/core/ffmpeg_video_generator.py`
+#### 6.1 Crear `src/core/ffmpeg_video_generator.py`
 
 **Cambios Principales:**
-- Usar `CanvasRenderer` en lugar de solo texto
-- Renderizar frames del canvas completo
-- Mantener lógica de combinación con FFmpeg
+- **CREAR**: Clase `FFmpegVideoGenerator` desde cero
+- **CREAR**: Integración con `CanvasRenderer`
+- **CREAR**: Renderizado de frames del canvas completo
+- **CREAR**: Lógica de combinación con FFmpeg
+
+#### 6.2 Reemplazar `src/ui/dialogs/export_video_dialog.py`
+
+**⚠️ CRÍTICO: Mantener Compatibilidad con UI Existente**
+
+Esta fase debe **mantener la misma interfaz pública** que el placeholder actual.
+
+**Interfaz Pública que DEBE Mantenerse:**
+
+```python
+class ExportVideoDialog(QDialog):
+    def __init__(self, parent=None, project_manager=None, lyrics_model=None):
+        """Constructor debe aceptar estos parámetros."""
+        super().__init__(parent)
+        # ...
+
+    def exec(self) -> int:
+        """Mostrar diálogo. DEBE mantenerse."""
+        return super().exec()
+```
+
+**Implementación Interna (Nueva):**
+
+```python
+class ExportVideoDialog(QDialog):
+    def __init__(self, parent=None, project_manager=None, lyrics_model=None):
+        super().__init__(parent)
+
+        # Crear CanvasRenderer (mismo que preview)
+        self.canvas_renderer = CanvasRenderer()
+        self.canvas_renderer.set_lyrics_model(lyrics_model)
+
+        # Crear FFmpegVideoGenerator
+        self.video_generator = FFmpegVideoGenerator(
+            canvas_renderer=self.canvas_renderer,
+            # ... otros parámetros
+        )
+
+        # UI para configuración de export
+        self._setup_ui()
+
+    def _on_export_clicked(self):
+        """Iniciar exportación."""
+        # Usar FFmpegVideoGenerator para exportar
+        self.video_generator.generate_video(...)
+```
 
 **Modificaciones:**
 ```python
@@ -966,15 +1418,39 @@ def _render_frame(self, current_time):
     return self.canvas_renderer.render_frame(current_time)
 ```
 
-**Tareas:**
-- [ ] Modificar `FFmpegVideoGenerator` para usar `CanvasRenderer`
-- [ ] Actualizar método `_render_frames()`
+**Tareas Fase 6.1 (FFmpegVideoGenerator):**
+- [ ] Crear archivo `src/core/ffmpeg_video_generator.py`
+- [ ] Implementar clase `FFmpegVideoGenerator`
+- [ ] Integrar con `CanvasRenderer`
+- [ ] Implementar método `generate_video()`
+- [ ] Implementar método `_render_frames()` que usa `CanvasRenderer`
+- [ ] Implementar método `_combine_with_ffmpeg()` para combinar frames
 - [ ] Configurar `CanvasRenderer` con video/audio
 - [ ] Probar export con canvas completo
 - [ ] Verificar que export = preview
 
-**Archivos a modificar:**
+**Tareas Fase 6.2 (ExportVideoDialog):**
+- [ ] Reemplazar placeholder con implementación completa
+- [ ] **MANTENER** interfaz pública del constructor (`parent`, `project_manager`, `lyrics_model`)
+- [ ] **MANTENER** método `exec()` para mostrar diálogo
+- [ ] Crear UI para configuración de export (resolución, calidad, formato, etc.)
+- [ ] Integrar con `FFmpegVideoGenerator`
+- [ ] Crear `CanvasRenderer` interno (mismo que preview)
+- [ ] Implementar progress bar para mostrar progreso de export
+- [ ] Implementar cancelación de export
+- [ ] Probar que `MainWindow._on_export_video_requested()` sigue funcionando
+
+**Archivos a crear:**
 - `src/core/ffmpeg_video_generator.py`
+
+**Archivos a modificar:**
+- `src/core/__init__.py` (exportar `FFmpegVideoGenerator`)
+- `src/ui/dialogs/export_video_dialog.py` (reemplazar placeholder completo, mantener interfaz pública)
+
+**Verificación de Compatibilidad:**
+- [ ] Verificar que `MainWindow._on_export_video_requested()` puede crear y mostrar el diálogo
+- [ ] Verificar que el diálogo acepta los parámetros correctos
+- [ ] Verificar que el export funciona correctamente
 
 ---
 
@@ -1033,28 +1509,34 @@ def _render_frame(self, current_time):
 
 | Fase | Descripción | Tiempo Estimado |
 |------|-------------|-----------------|
+| Fase 0 | Crear OpenGL Text Renderer | 3-4 días |
 | Fase 1 | Preparación y Análisis | 1 día |
 | Fase 2 | Crear Canvas Renderer | 3-4 días |
 | Fase 3 | Renderizado de Video | 2-3 días |
-| Fase 4 | Modificar OpenGL Preview | 2-3 días |
-| Fase 5 | Modificar Video Preview | 1-2 días |
-| Fase 6 | Modificar FFmpeg Generator | 2-3 días |
+| Fase 4 | Crear OpenGL Preview + Async Rendering | 3-4 días |
+| Fase 5 | Reemplazar Video Preview | 1-2 días |
+| Fase 6 | Crear FFmpeg Generator | 2-3 días |
 | Fase 7 | Testing y Validación | 2-3 días |
 | Fase 8 | Limpieza y Documentación | 1 día |
-| **TOTAL** | | **14-20 días** |
+| **TOTAL** | | **18-26 días** |
 
 ---
 
 ## Riesgos y Mitigaciones
 
-### Riesgo 1: Performance del Preview
+### Riesgo 1: Performance del Preview (CRÍTICO)
 
-**Riesgo:** Renderizar canvas completo puede ser más lento que overlay.
+**Riesgo:** Renderizar canvas completo puede ser más lento que overlay y bloquear la aplicación.
 
-**Mitigación:**
-- Optimizar renderizado de video (usar texturas OpenGL)
-- Cachear frames de video cuando sea posible
-- Reducir resolución de preview si es necesario
+**Mitigación (PRIORITARIA):**
+- **Renderizado asíncrono**: Usar QThread para renderizado fuera del thread principal
+- **Cache agresivo**: Cache LRU para frames de video y texto renderizado
+- **Throttling de actualizaciones**: Limitar actualizaciones a 30-60 FPS máximo
+- **Resolución adaptativa**: Preview puede usar resolución más baja (720p) que export (1080p)
+- **Lazy rendering**: Solo renderizar cuando el widget es visible
+- **Debouncing**: Evitar múltiples renders simultáneos
+- **Texturas OpenGL**: Usar texturas OpenGL directamente en lugar de arrays numpy cuando sea posible
+- **Frame skipping**: Si el render es muy lento, saltar frames intermedios en preview
 
 ### Riesgo 2: Compatibilidad Visual
 
@@ -1100,9 +1582,155 @@ def _render_frame(self, current_time):
 
 ---
 
+## Optimizaciones de Performance para Preview
+
+### Principio Fundamental: Preview NO debe bloquear la aplicación
+
+**Estrategias de Implementación:**
+
+1. **Renderizado Asíncrono con QThread**
+   - El renderizado del canvas debe ejecutarse en un thread separado
+   - Usar signals/slots para comunicar entre threads
+   - El thread principal solo actualiza la UI cuando hay un frame listo
+
+2. **Cache Inteligente**
+   - **Video frames**: Cache LRU con límite de memoria (ej: 100-200 MB)
+   - **Texto renderizado**: Cache de bloques de texto ya renderizados
+   - **Invalidación**: Limpiar cache cuando cambian estilos o efectos
+
+3. **Throttling y Frame Skipping**
+   - Limitar actualizaciones a máximo 60 FPS (o 30 FPS si es necesario)
+   - Si el render tarda más de 16ms (60 FPS), saltar el siguiente frame
+   - Usar QTimer para controlar frecuencia de actualización
+
+4. **Resolución Adaptativa**
+   - Preview puede renderizar a 720p o 480p para mejor performance
+   - Export siempre usa resolución completa (1080p o la configurada)
+   - Escalar el preview renderizado al tamaño del widget
+
+5. **Lazy Loading y Rendering**
+   - Solo renderizar cuando el widget es visible
+   - Pausar renderizado cuando la ventana está minimizada
+   - Cargar frames de video solo cuando se necesitan (no precargar todo)
+
+6. **Optimizaciones de OpenGL**
+   - Usar VBOs (Vertex Buffer Objects) para geometría reutilizable
+   - Usar texturas OpenGL directamente en lugar de convertir arrays numpy
+   - Minimizar cambios de estado OpenGL (shaders, texturas, etc.)
+   - Usar framebuffers para composición cuando sea posible
+
+7. **Procesamiento de Video Optimizado**
+   - Usar FFmpeg con hardware acceleration cuando esté disponible
+   - Extraer frames en chunks (no uno por uno)
+   - Pre-cargar frames cercanos al tiempo actual (prefetch)
+
+## Tecnologías Adicionales para Mejor Performance
+
+### Opciones a Considerar:
+
+1. **QThreadOpenGLWidget (qthreadopenglwidget)**
+   - Biblioteca que proporciona QThreadOpenGLWidget
+   - Renderizado en thread separado automáticamente
+   - Similar API a QOpenGLWidget pero no bloquea UI
+   - **Recomendación**: Evaluar si vale la pena la dependencia adicional
+
+2. **FFmpeg Hardware Acceleration**
+   - Usar `-hwaccel auto` o específico (cuda, videotoolbox, etc.)
+   - Acelera extracción de frames de video significativamente
+   - **Recomendación**: Implementar con fallback a software
+
+3. **NumPy Optimizations**
+   - Usar operaciones vectorizadas en lugar de loops
+   - Considerar usar `numba` para JIT compilation de funciones críticas
+   - **Recomendación**: Solo si hay cuellos de botella medidos
+
+4. **OpenGL ES 2.0/3.0**
+   - Usar versiones más modernas de OpenGL si están disponibles
+   - Mejor soporte de shaders y texturas
+   - **Recomendación**: Ya se usa implícitamente con QOpenGLWidget
+
+5. **Memory Mapping para Video**
+   - Usar mmap para acceso eficiente a frames de video grandes
+   - **Recomendación**: Solo si hay problemas de memoria
+
+### Prioridad de Implementación:
+
+1. **ALTA**: Renderizado asíncrono (QThread) - **CRÍTICO para no bloquear UI**
+2. **ALTA**: Cache LRU para frames de video - **CRÍTICO para performance**
+3. **MEDIA**: Throttling y frame skipping - **IMPORTANTE para fluidez**
+4. **MEDIA**: Resolución adaptativa para preview - **IMPORTANTE para performance**
+5. **BAJA**: Otras optimizaciones según necesidad medida
+
 ## Notas Adicionales
 
-- Este plan asume que `OpenGLTextRenderer` ya está implementado y funcionando
+- ⚠️ **ESTADO REAL**: El proyecto está en estado inicial. Todos los componentes deben crearse desde cero.
+- ⚠️ **FASE 0 OBLIGATORIA**: `OpenGLTextRenderer` debe crearse PRIMERO (Fase 0) antes de `CanvasRenderer` (Fase 2).
 - Si hay problemas con el renderizado de video, se puede usar una implementación simplificada inicialmente
 - El testing es crítico para garantizar que preview = export
 - Se recomienda hacer commits frecuentes por fase
+- **IMPORTANTE**: El preview debe ser performante y NO bloquear la aplicación - esto es prioritario
+- El canvas base usa proporciones 16:9, no necesariamente 1920x1080 exacto
+- Los placeholders actuales (`VideoPreview`, `ExportVideoDialog`) deben reemplazarse completamente
+
+---
+
+## Instrucciones Específicas para el Asistente de IA
+
+### Sobre Agregar Instrucciones Permanentes
+
+**Pregunta:** ¿Si agrego instrucciones específicas en este MD sin hacer quote, las obedecerías?
+
+**Respuesta:**
+
+**NO automáticamente** - Si agregas instrucciones en este archivo sin hacer `@PLAN_CANVAS_BASE.md` o quote explícito, **NO las veré automáticamente** en conversaciones futuras. Solo veo el contenido cuando:
+1. Haces quote explícito del archivo (`@PLAN_CANVAS_BASE.md`)
+2. El archivo está abierto en tu editor
+3. Lo mencionas específicamente en tu mensaje
+
+**Opciones Recomendadas:**
+
+1. **Archivo `.cursorrules` o similar** (MEJOR OPCIÓN)
+   - Cursor puede leer automáticamente archivos como `.cursorrules`, `.cursor/instructions.md`, o similares
+   - Las instrucciones se aplican automáticamente a todas las conversaciones
+   - **Recomendación**: Crear `INSTRUCCIONES_IA.md` o `.cursorrules` en la raíz del proyecto
+
+2. **Memoria de Cursor** (BUENA OPCIÓN)
+   - Usar la función de "memoria" de Cursor para guardar preferencias
+   - Se aplica automáticamente en futuras conversaciones
+   - **Recomendación**: Guardar instrucciones importantes como memorias
+
+3. **Archivo separado con quote** (OPCIÓN VÁLIDA)
+   - Crear `INSTRUCCIONES_IA.md` y hacer `@INSTRUCCIONES_IA.md` cuando las necesites
+   - Tienes control explícito sobre cuándo aplicarlas
+   - **Recomendación**: Si prefieres control manual
+
+4. **En este MD con quote** (FUNCIONA PERO MENOS IDEAL)
+   - Puedes agregar instrucciones aquí y hacer `@PLAN_CANVAS_BASE.md` cuando las necesites
+   - Requiere quote explícito cada vez
+   - **Recomendación**: Solo si las instrucciones están muy relacionadas con este plan
+
+**Mi Recomendación:**
+- Crear `INSTRUCCIONES_IA.md` en la raíz del proyecto con tus preferencias
+- O usar la función de memoria de Cursor para instrucciones importantes
+- Este archivo (`PLAN_CANVAS_BASE.md`) es mejor para documentación técnica del plan, no para instrucciones generales
+
+**Ejemplo de `INSTRUCCIONES_IA.md`:**
+```markdown
+# Instrucciones para el Asistente de IA
+
+## Preferencias Generales
+- Siempre priorizar performance del preview
+- No bloquear la UI bajo ninguna circunstancia
+- Usar proporciones 16:9 para canvas, no necesariamente 1920x1080
+- Partir de base limpia (componentes obsoletos eliminados)
+
+## Estilo de Código
+- Preferir código asíncrono para operaciones pesadas
+- Usar QThread para renderizado
+- Implementar cache agresivo para frames de video
+
+## Testing
+- Verificar que UI no se bloquea durante renderizado
+- Medir FPS del preview (objetivo: 30+ FPS)
+- Comparar preview vs export (deben ser idénticos)
+```
