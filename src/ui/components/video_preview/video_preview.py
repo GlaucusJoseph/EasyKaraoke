@@ -13,7 +13,13 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Optional
 
 from PySide6.QtCore import Qt, Signal, Slot
-from PySide6.QtWidgets import QLabel, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (
+    QHBoxLayout,
+    QLabel,
+    QPushButton,
+    QVBoxLayout,
+    QWidget,
+)
 
 from src.core.canvas_renderer import CanvasRenderer
 from src.ui.components.video_preview.opengl_preview import OpenGLPreviewWidget
@@ -77,6 +83,12 @@ class VideoPreview(QWidget):
 
             self._media_player.positionChanged.connect(self._on_position_changed)
             self._media_player.durationChanged.connect(self._on_duration_changed)
+            self._media_player.playbackStateChanged.connect(
+                self._on_playback_state_changed
+            )
+
+        # Control buttons
+        self._setup_control_buttons(layout)
 
         self.setLayout(layout)
 
@@ -111,6 +123,9 @@ class VideoPreview(QWidget):
         if self._media_player is not None and QUrl is not None:
             self._media_player.setPlaybackRate(self._playback_speed)
             self._media_player.setSource(QUrl.fromLocalFile(file_path))
+
+        # Update control buttons
+        self._update_control_buttons_state()
 
         # Force a render at t=0
         self.opengl_widget.update_time(0.0)
@@ -178,8 +193,62 @@ class VideoPreview(QWidget):
             self.stop()
             self._current_file_path = None
             self.canvas_renderer.set_lyrics_model(None)
+            self._update_control_buttons_state()
 
     # -------- Internals --------
+
+    def _setup_control_buttons(self, parent_layout: QVBoxLayout) -> None:
+        """Set up playback control buttons."""
+        controls_layout = QHBoxLayout()
+        controls_layout.setContentsMargins(5, 5, 5, 5)
+
+        # Play/Pause button (toggles)
+        self.play_pause_btn = QPushButton(self.tr("▶ Play"))
+        self.play_pause_btn.setEnabled(False)  # Disabled until file is loaded
+        self.play_pause_btn.clicked.connect(self._on_play_pause_clicked)
+        controls_layout.addWidget(self.play_pause_btn)
+
+        # Stop button
+        self.stop_btn = QPushButton(self.tr("⏹ Stop"))
+        self.stop_btn.setEnabled(False)  # Disabled until file is loaded
+        self.stop_btn.clicked.connect(self.stop)
+        controls_layout.addWidget(self.stop_btn)
+
+        controls_layout.addStretch()
+
+        parent_layout.addLayout(controls_layout)
+
+    def _on_play_pause_clicked(self) -> None:
+        """Toggle play/pause."""
+        if self._media_player is None:
+            return
+
+        state = self._media_player.playbackState()
+        if state == self._media_player.PlaybackState.PlayingState:
+            self.pause()
+        else:
+            self.play()
+
+    def _update_control_buttons_state(self) -> None:
+        """Update control buttons based on media player state."""
+        has_file = bool(self._current_file_path)
+        self.play_pause_btn.setEnabled(has_file)
+        self.stop_btn.setEnabled(has_file)
+
+        if self._media_player is None:
+            self.play_pause_btn.setText(self.tr("▶ Play"))
+            return
+
+        state = self._media_player.playbackState()
+        if state == self._media_player.PlaybackState.PlayingState:
+            self.play_pause_btn.setText(self.tr("⏸ Pausa"))
+        else:
+            self.play_pause_btn.setText(self.tr("▶ Play"))
+
+    @Slot()
+    def _on_playback_state_changed(self) -> None:
+        """Update UI when playback state changes."""
+        self._update_control_buttons_state()
 
     def _setup_video_preview(self, file_path: str) -> None:
         # Video component: frames are extracted via FFmpeg inside CanvasRenderer.
