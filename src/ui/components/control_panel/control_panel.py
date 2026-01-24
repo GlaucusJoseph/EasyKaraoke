@@ -46,6 +46,7 @@ class FileLoaderThread(QThread):
     def cancel(self):
         """Request cancellation of the loading process."""
         self._cancelled = True
+        self._cancelled = True
 
     def run(self):
         """Load and process file in background thread."""
@@ -73,7 +74,7 @@ class FileLoaderThread(QThread):
             if self._cancelled:
                 return
 
-            # Get duration using MoviePy
+            # Get duration with aggressive timeout
             from PySide6.QtCore import QCoreApplication
 
             self.progress_updated.emit(
@@ -81,7 +82,7 @@ class FileLoaderThread(QThread):
                     "ControlPanel", "Analizando duración del archivo..."
                 )
             )
-            duration = self._get_file_duration(self.file_path)
+            duration = self._get_file_duration_fast(self.file_path)
 
             if self._cancelled:
                 return
@@ -121,6 +122,26 @@ class FileLoaderThread(QThread):
                 "Error inesperado al cargar el archivo:\n%1\n\nArchivo: %2\n\nAsegúrate de que el archivo no esté corrupto y que sea un formato de audio o video válido.",
             ) % (str(e), self.file_path)
             self.loading_failed.emit(self.file_path, msg)
+
+    def _get_file_duration_fast(self, file_path: str) -> Optional[float]:
+        """Get file duration with aggressive timeout and fast fallback."""
+        if self._cancelled:
+            return None
+
+        try:
+            from src.utils.media_utils import get_duration_fast
+
+            duration = get_duration_fast(file_path)
+            if duration and duration > 0:
+                return duration
+        except Exception:
+            pass
+
+        if self._cancelled:
+            return None
+
+        # Quick fallback to pydub for audio files
+        return self._get_audio_duration_pydub(file_path)
 
     def _get_file_duration(self, file_path: str) -> Optional[float]:
         """Get file duration in seconds using FFprobe."""
@@ -184,6 +205,9 @@ class ControlPanel(QWidget):
     # Signal emitted when export video is requested
     export_video_requested = Signal()
 
+    # Signal emitted when preview generation is requested
+    preview_generation_requested = Signal()
+
     # Signal emitted when playback speed changes
     playback_speed_changed = Signal(float)  # Emits speed multiplier
 
@@ -195,6 +219,7 @@ class ControlPanel(QWidget):
         self._has_audio = False
         self._has_blocks = False
         self._file_loader_thread: Optional[FileLoaderThread] = None
+        self._project_file_path: Optional[str] = None
         self._setup_ui()
 
     def _setup_ui(self):
@@ -212,6 +237,32 @@ class ControlPanel(QWidget):
             )
         )
         layout.addWidget(self.load_button)
+
+        # Generate preview button (initially hidden)
+        self.generate_preview_button = QPushButton(self.tr("🎬 Generate Preview"))
+        self.generate_preview_button.clicked.connect(self._on_generate_preview_clicked)
+        self.generate_preview_button.setVisible(False)
+        self.generate_preview_button.setToolTip(
+            self.tr("Generate a preview video with lyrics overlay")
+        )
+        self.generate_preview_button.setStyleSheet(
+            """
+            QPushButton {
+                background-color: #2196F3;
+                color: white;
+                padding: 8px 16px;
+                border-radius: 4px;
+                font-weight: bold;
+            }
+            QPushButton:hover {
+                background-color: #1976D2;
+            }
+            QPushButton:pressed {
+                background-color: #0D47A1;
+            }
+            """
+        )
+        layout.addWidget(self.generate_preview_button)
 
         # File information label
         self.info_label = QLabel(self.tr("No file loaded"))
@@ -278,7 +329,20 @@ class ControlPanel(QWidget):
         layout.addStretch()
 
     def _load_file(self):
-        """Open file dialog to select audio/video file."""
+        """Load file - either from project or via file dialog."""
+        # If we have a project file available, load it directly
+        if hasattr(self, "_project_file_path") and self._project_file_path:
+            file_path = self._project_file_path
+            self._project_file_path = None  # Clear after use
+
+            # Reset button text
+            self.load_button.setText(self.tr("🎵 Load Audio/Video"))
+
+            # Load the project file
+            self._load_file_async(file_path)
+            return
+
+        # Otherwise, open file dialog to select audio/video file
         # File filters for audio and video formats
         filters = (
             "Media Files (*.mp3 *.wav *.m4a *.mp4 *.avi *.mkv);;"
@@ -294,6 +358,11 @@ class ControlPanel(QWidget):
         if not file_path:
             return  # User cancelled
 
+        # Load the selected file
+        self._load_file_async(file_path)
+
+    def _load_file_async(self, file_path: str):
+        """Load a file asynchronously."""
         # Validate file before processing
         validation_error = self._validate_file(file_path)
         if validation_error:
@@ -432,6 +501,9 @@ class ControlPanel(QWidget):
         self._has_audio = True
         self._update_manual_sync_button_visibility()
 
+        # Reset button text
+        self.load_button.setText(self.tr("🎵 Load Audio/Video"))
+
         # Emit signals for other components
         self.file_loaded.emit(file_path)
         self.file_loaded_with_duration.emit(file_path, duration)
@@ -450,6 +522,10 @@ class ControlPanel(QWidget):
         # Hide progress bar
         self.progress_bar.setVisible(False)
         self.load_button.setEnabled(True)
+
+        # Reset button text if it was changed for project files
+        if self.load_button.text() != self.tr("🎵 Load Audio/Video"):
+            self.load_button.setText(self.tr("🎵 Load Audio/Video"))
 
     def _show_file_error(self, error_message: str):
         """Show file error message in UI and optionally in message box."""
@@ -482,18 +558,71 @@ class ControlPanel(QWidget):
             self._file_loader_thread.cancel()
             self._file_loader_thread.wait(1000)
 
-        self.load_button.setEnabled(has_project)
         if not has_project:
+            self.load_button.setText(self.tr("🎵 Load Audio/Video"))
+            self.load_button.setEnabled(has_project)
             self.info_label.setText(self.tr("Open a project to begin"))
             self.info_label.setStyleSheet("color: gray; padding: 10px;")
             self.progress_bar.setVisible(False)
             self.current_file_path = None
             self._has_audio = False
             self._has_blocks = False
+            self._project_file_path = None
             self._update_manual_sync_button_visibility()
         else:
-            # Try to load media file from project if it exists
-            self._load_file_from_project()
+            self.load_button.setEnabled(True)
+            # Show project media info without automatically loading it
+            self._show_project_media_info()
+
+    def _show_project_media_info(self):
+        """Show project media file info without loading it."""
+        if not self.project_manager or not self.project_manager.is_project_open:
+            return
+
+        project_data = self.project_manager.get_project_data()
+        if not project_data:
+            return
+
+        media_file = project_data.get("media_file")
+        if not media_file:
+            self.info_label.setText(self.tr("No media file in project"))
+            self.info_label.setStyleSheet("color: gray; padding: 10px;")
+            return
+
+        # Check if file exists
+        project_path = self.project_manager.get_project_path()
+        file_path = None
+
+        if project_path:
+            # Try relative path first
+            relative_path = project_path / media_file
+            if relative_path.exists():
+                file_path = str(relative_path)
+
+        # Try absolute path if relative didn't work
+        if not file_path:
+            absolute_path = Path(media_file)
+            if absolute_path.exists():
+                file_path = str(absolute_path)
+
+        if file_path:
+            # Show file info without loading
+            file_name = Path(file_path).name
+            self.info_label.setText(f"📁 {self.tr('Project file')}: {file_name}")
+            self.info_label.setStyleSheet("color: green; padding: 10px;")
+
+            # Change button text to indicate we can load the project file
+            self.load_button.setText(self.tr("🎵 Load Project File"))
+            self.load_button.setEnabled(True)
+
+            # Store the project file path for loading
+            self._project_file_path = file_path
+        else:
+            self.info_label.setText(
+                f"❌ {self.tr('Project file not found')}: {media_file}"
+            )
+            self.info_label.setStyleSheet("color: red; padding: 10px;")
+            self._project_file_path = None
 
     def _load_file_from_project(self):
         """Load media file from project data if it exists."""
@@ -571,6 +700,9 @@ class ControlPanel(QWidget):
 
         # Export video button has same requirements
         self.export_video_button.setVisible(should_show)
+
+        # Generate preview button has same requirements
+        self.generate_preview_button.setVisible(should_show)
 
     def changeEvent(self, event: QEvent):
         """Handle language change events."""
@@ -651,6 +783,11 @@ class ControlPanel(QWidget):
         """Handle export video button click."""
         # Emit signal to request video export
         self.export_video_requested.emit()
+
+    def _on_generate_preview_clicked(self):
+        """Handle generate preview button click."""
+        # Emit signal to request preview generation
+        self.preview_generation_requested.emit()
 
     def _on_speed_changed(self, index: int):
         """Handle playback speed change."""

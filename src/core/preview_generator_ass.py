@@ -21,10 +21,8 @@ from src.core.ffmpeg_ass_video_generator import (
     FFmpegConfig,
     FFmpegError,
 )
-from src.utils.media_utils import is_video_file
 
 if TYPE_CHECKING:
-    from src.core.canvas_renderer import CanvasRenderer
     from src.models.lyrics import LyricsModel
 
 logger = logging.getLogger(__name__)
@@ -61,21 +59,24 @@ class PreviewGenerator_ASS:
 
     def __init__(
         self,
-        canvas_renderer: Optional["CanvasRenderer"] = None,
-        lyrics_model: Optional["LyricsModel"] = None,
-        media_file: Optional[str] = None,
+        lyrics_model: "LyricsModel",
+        media_file: str,
         sync_manager: Optional[ASS_SyncManager] = None,
     ):
         """
         Initialize ASS preview generator.
 
         Args:
-            canvas_renderer: Canvas renderer (opcional, solo para compatibilidad)
-            lyrics_model: Modelo de letras
-            media_file: Archivo de media
-            sync_manager: Sync manager para gestión automática ASS
+            lyrics_model: Modelo de letras (requerido)
+            media_file: Archivo de media (requerido)
+            sync_manager: Sync manager para gestión automática ASS (opcional)
         """
-        self.canvas_renderer = canvas_renderer
+        # Validate required arguments
+        if not lyrics_model:
+            raise ValueError("lyrics_model is required")
+        if not media_file:
+            raise ValueError("media_file is required")
+
         self.lyrics_model = lyrics_model
         self.media_file = media_file
 
@@ -88,31 +89,11 @@ class PreviewGenerator_ASS:
         self._cancelled = False
         self._temp_files = []  # Para limpieza automática
 
-        # Extraer datos del canvas renderer si se proporciona
-        if canvas_renderer:
-            self._extract_from_canvas_renderer()
-
         logger.info(
             "PreviewGenerator_ASS initialized: media=%s, lyrics_blocks=%d",
             self.media_file,
             len(self.lyrics_model.get_positioned_blocks()) if self.lyrics_model else 0,
         )
-
-    def _extract_from_canvas_renderer(self) -> None:
-        """Extrae información del canvas renderer para compatibilidad."""
-        if not self.canvas_renderer:
-            return
-
-        # Extraer modelo de letras
-        if not self.lyrics_model and self.canvas_renderer.lyrics_model:
-            self.lyrics_model = self.canvas_renderer.lyrics_model
-
-        # Extraer archivo de media
-        if not self.media_file:
-            if self.canvas_renderer.video_component:
-                self.media_file = self.canvas_renderer.video_component.video_path
-            elif self.canvas_renderer.audio_component:
-                self.media_file = self.canvas_renderer.audio_component.audio_path
 
     def generate_preview(
         self,
@@ -344,14 +325,12 @@ class PreviewGenerator_ASS:
 
     def get_duration(self) -> float:
         """
-        Obtiene duración del contenido (compatibilidad con API original).
+        Obtiene duración del contenido.
 
         Returns:
             Duración en segundos
         """
-        if self.canvas_renderer:
-            return self.canvas_renderer.get_duration()
-        elif self.lyrics_model:
+        if self.lyrics_model:
             positioned_blocks = self.lyrics_model.get_positioned_blocks()
             if positioned_blocks:
                 return max(block.end_time for block in positioned_blocks)
@@ -390,41 +369,15 @@ class PreviewGenerator_ASS:
             except (OSError, ValueError) as e:
                 logger.warning("Failed to remove temp ASS file %s: %s", file_path, e)
 
-    # -------- API Compatibility Methods --------
-    # Estos métodos mantienen compatibilidad con PreviewGenerator original
-
-    @classmethod
-    def from_canvas_renderer(
-        cls,
-        canvas_renderer: "CanvasRenderer",
-        sync_manager: Optional[ASS_SyncManager] = None,
-    ) -> "PreviewGenerator_ASS":
-        """
-        Crea PreviewGenerator_ASS desde un CanvasRenderer (compatibilidad).
-
-        Args:
-            canvas_renderer: Canvas renderer existente
-            sync_manager: Sync manager opcional
-
-        Returns:
-            Nueva instancia PreviewGenerator_ASS
-        """
-        return cls(canvas_renderer=canvas_renderer, sync_manager=sync_manager)
+    # -------- Public API Methods --------
 
     def set_lyrics_model(self, lyrics_model: "LyricsModel") -> None:
-        """Establece modelo de letras (compatibilidad)."""
+        """Establece modelo de letras."""
         self.lyrics_model = lyrics_model
-        if self.canvas_renderer:
-            self.canvas_renderer.set_lyrics_model(lyrics_model)
 
     def set_media_file(self, media_file: str) -> None:
-        """Establece archivo de media (compatibilidad)."""
+        """Establece archivo de media."""
         self.media_file = media_file
-        if self.canvas_renderer:
-            if is_video_file(media_file):
-                self.canvas_renderer.set_video_component(media_file)
-            else:
-                self.canvas_renderer.set_audio_component(media_file)
 
     def get_system_info(self) -> dict:
         """
@@ -454,32 +407,26 @@ class PreviewGenerator_ASS:
             pass  # No lanzar excepciones en __del__
 
 
-# Función de compatibilidad para migración gradual
+# Factory function for creating preview generators
 def create_preview_generator(
-    canvas_renderer: Optional["CanvasRenderer"] = None,
-    use_ass_system: bool = True,
+    lyrics_model: "LyricsModel",
+    media_file: str,
     sync_manager: Optional[ASS_SyncManager] = None,
-) -> "PreviewGenerator_ASS":
+) -> PreviewGenerator_ASS:
     """
-    Crea preview generator con el sistema especificado.
+    Crea preview generator ASS (única opción disponible).
 
     Args:
-        canvas_renderer: Canvas renderer (opcional)
-        use_ass_system: Si usar sistema ASS (True) o clásico (False)
-        sync_manager: Sync manager para sistema ASS
+        lyrics_model: Modelo de letras (requerido)
+        media_file: Archivo de media (requerido)
+        sync_manager: Sync manager para sistema ASS (opcional)
 
     Returns:
-        Preview generator apropiado
+        Preview generator ASS
     """
-    if use_ass_system:
-        return PreviewGenerator_ASS.from_canvas_renderer(canvas_renderer, sync_manager)
-    else:
-        # Fallback al sistema clásico (importación tardía para evitar ciclos)
-        from src.core.preview_generator import PreviewGenerator
-
-        if canvas_renderer is None:
-            raise ValueError("CanvasRenderer required for classic preview system")
-        return PreviewGenerator(canvas_renderer)
+    return PreviewGenerator_ASS(
+        lyrics_model=lyrics_model, media_file=media_file, sync_manager=sync_manager
+    )
 
 
 # Singleton para sync manager global (opcional)

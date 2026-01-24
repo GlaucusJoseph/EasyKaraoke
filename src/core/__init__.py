@@ -1,32 +1,61 @@
-"""Core functionality for EasyKaraoke"""
+"""Core functionality for EasyKaraoke - ASS System Only (Fase 5)"""
 
-from .canvas_renderer import (
-    AudioComponent,
-    CanvasComponent,
-    CanvasRenderer,
-    CanvasRendererError,
-    VideoComponent,
+# ASS System imports (Fase 5: Solo sistema ASS)
+from .ass_subtitle_generator import (
+    ASS_SubtitleGenerator,
+    ASS_GenerationError,
+    ASS_StyleConfig,
+    ASS_KaraokeGenerator,
+    WordEffectConfig,
+    KaraokeEffectType,
+    generate_karaoke_ass_from_model,
 )
-from .ffmpeg_video_generator import (
-    FFmpegVideoGenerator,
-    FFmpegVideoGeneratorError,
+from .ass_sync_manager import (
+    ASS_SyncManager,
+    ASS_FileInfo,
+    get_global_sync_manager,
 )
-from .opengl_renderer import OpenGLRendererError, OpenGLTextRenderer
+from .ffmpeg_ass_video_generator import (
+    FFmpeg_ASS_VideoGenerator,
+    FFmpegConfig,
+    FFmpegError,
+)
+from .preview_generator_ass import (
+    PreviewGenerator_ASS,
+    PreviewGeneratorError,
+    create_preview_generator,
+)
 from .video_component_renderer import (
     VideoComponentRenderer,
     VideoComponentRendererError,
 )
 
 __all__ = [
-    "CanvasRenderer",
-    "CanvasRendererError",
-    "CanvasComponent",
-    "VideoComponent",
-    "AudioComponent",
-    "OpenGLTextRenderer",
-    "OpenGLRendererError",
+    # ASS Subtitle Generation
+    "ASS_SubtitleGenerator",
+    "ASS_GenerationError", 
+    "ASS_StyleConfig",
+    "ASS_KaraokeGenerator",
+    "WordEffectConfig",
+    "KaraokeEffectType",
+    "generate_karaoke_ass_from_model",
+    
+    # ASS Sync Management
+    "ASS_SyncManager",
+    "ASS_FileInfo", 
+    "get_global_sync_manager",
+    
+    # FFmpeg ASS Video Generation
+    "FFmpeg_ASS_VideoGenerator",
+    "FFmpegConfig",
+    "FFmpegError",
+    
+    # ASS Preview Generation
+    "PreviewGenerator_ASS",
+    "PreviewGeneratorError",
+    "create_preview_generator",
+    
+    # Video Component (legacy support)
     "VideoComponentRenderer",
     "VideoComponentRendererError",
-    "FFmpegVideoGenerator",
-    "FFmpegVideoGeneratorError",
 ]

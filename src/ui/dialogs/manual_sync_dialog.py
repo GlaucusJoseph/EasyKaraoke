@@ -21,12 +21,10 @@ from src.models import LyricsModel
 # Try to import librosa for waveform
 try:
     import librosa
-    import numpy as np
 
     LIBROSA_AVAILABLE = True
 except ImportError:
     LIBROSA_AVAILABLE = False
-    np = None
 
 
 class WaveformLoaderThread(QThread):

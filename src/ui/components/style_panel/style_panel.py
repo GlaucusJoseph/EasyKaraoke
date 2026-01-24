@@ -2,7 +2,7 @@
 
 from typing import Any, Dict, Optional
 
-from PySide6.QtCore import QEvent, Qt, Signal
+from PySide6.QtCore import QEvent, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QFont
 from PySide6.QtWidgets import (
     QCheckBox,
@@ -903,10 +903,49 @@ class StylePanel(QWidget):
 
     def set_blocks_model(self, blocks_model: Optional[LyricsModel]):
         """Set the blocks model for accessing group information."""
+        # Store model immediately
         self._blocks_model = blocks_model
+
+        # Execute heavy operations asynchronously to prevent blocking
+        # Use QTimer.singleShot to defer execution to next event loop cycle
+        QTimer.singleShot(0, self._process_blocks_model_async)
+
+    def _process_blocks_model_async(self):
+        """Process blocks model asynchronously (called after set_blocks_model)."""
+        if not self._blocks_model:
+            return
+
+        print("DEBUG: Processing StylePanel blocks model asynchronously...")
+
+        # Process each operation separately with delays to prevent blocking
+        print("DEBUG: Loading global styles...")
         self._load_global_styles()
+        print("DEBUG: Global styles loaded ✅")
+
+        # Use QTimer to space out operations
+        QTimer.singleShot(10, self._process_group_list_async)
+
+    def _process_group_list_async(self):
+        """Process group list asynchronously."""
+        if not self._blocks_model:
+            return
+
+        print("DEBUG: Updating group list...")
         self._update_group_list()
+        print("DEBUG: Group list updated ✅")
+
+        # Continue with group styles after another delay
+        QTimer.singleShot(10, self._process_group_styles_async)
+
+    def _process_group_styles_async(self):
+        """Process group styles asynchronously."""
+        if not self._blocks_model:
+            return
+
+        print("DEBUG: Updating group styles list...")
         self._update_group_styles_list()
+        print("DEBUG: Group styles list updated ✅")
+        print("DEBUG: StylePanel blocks model processed successfully! ✅")
 
     def set_selected_block(self, block: Optional[LyricBlock]):
         """Update the panel with information from the selected block."""
@@ -1609,8 +1648,9 @@ class StylePanel(QWidget):
             self.group_styles_group.setVisible(True)
         self.group_styles_combo.blockSignals(False)
 
-        # Load selected group styles
-        self._on_group_styles_selected(self.group_styles_combo.currentText())
+        # Load selected group styles asynchronously to prevent blocking
+        current_text = self.group_styles_combo.currentText()
+        QTimer.singleShot(20, lambda: self._on_group_styles_selected(current_text))
 
     def _load_global_styles(self):
         """Load global styles from the model into the global editor controls."""
@@ -1933,9 +1973,13 @@ class StylePanel(QWidget):
 
     def _load_group_styles(self):
         """Load current group's style values into the group editor controls."""
+        print(f"DEBUG: _load_group_styles called for group: {self._current_group}")
         if not self._blocks_model or not self._current_group:
+            print("DEBUG: _load_group_styles returning early (no model or group)")
             return
+        print("DEBUG: Getting group styles from model...")
         styles = self._blocks_model.get_group_styles(self._current_group)
+        print("DEBUG: Group styles retrieved ✅")
 
         # Update count label
         blocks_in_group = (

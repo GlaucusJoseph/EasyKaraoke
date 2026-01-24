@@ -102,8 +102,11 @@ class LyricsEditor(QWidget):
         self._print_parsed_blocks(blocks_model)
 
         # Emit signals for other components (e.g., TimelineWidget)
+        print("DEBUG: Emitting text_changed signal...")
         self.text_changed.emit(text)
+        print("DEBUG: Emitting blocks_parsed signal (parse)...")
         self.blocks_parsed.emit(blocks_model)
+        print("DEBUG: blocks_parsed signal (parse) emitted successfully! ✅")
 
     def set_project_state(self, has_project: bool):
         """Update widget state based on project status."""
@@ -153,8 +156,11 @@ class LyricsEditor(QWidget):
         self._print_parsed_blocks(blocks_model)
 
         # Emit signals with loaded data
+        print("DEBUG: Emitting text_changed signal (project load)...")
         self.text_changed.emit(lyrics_text)
+        print("DEBUG: Emitting blocks_parsed signal (project load)...")
         self.blocks_parsed.emit(blocks_model)
+        print("DEBUG: blocks_parsed signal (project load) emitted successfully! ✅")
 
     def get_text(self) -> str:
         """Get the current lyrics text."""

@@ -7,13 +7,11 @@ resolution, and other metadata using FFprobe instead of MoviePy.
 from __future__ import annotations
 
 import json
-import logging
 import subprocess
 from pathlib import Path
 from typing import Optional, Tuple
 
 # Configure logging
-logger = logging.getLogger(__name__)
 
 
 class MediaUtilsError(Exception):
@@ -28,13 +26,19 @@ def get_ffprobe_path() -> Optional[str]:
     Returns:
         Ruta a ffprobe o None si no se encuentra
     """
-    # Primero intentar ffprobe en el PATH
+    # Primero intentar ffprobe en el PATH con timeout ultra agresivo
     try:
-        result = subprocess.run(
-            ["ffprobe", "-version"], capture_output=True, timeout=5, check=True
+        # Use shell=False and muy timeout agresivo para evitar bloqueos
+        subprocess.run(
+            ["ffprobe", "-version"],
+            capture_output=True,
+            timeout=0.5,  # Medio segundo solamente
+            check=True,
+            shell=False,
         )
         return "ffprobe"
-    except (subprocess.TimeoutExpired, FileNotFoundError, subprocess.CalledProcessError):
+    except Exception:
+        # Captura TODAS las excepciones para evitar bloqueos
         pass
 
     # Intentar en directorio ffmpeg del proyecto
@@ -46,6 +50,46 @@ def get_ffprobe_path() -> Optional[str]:
             return str(ffmpeg_dir / "ffprobe")
 
     return None
+
+
+def get_media_info_fast(file_path: str) -> dict:
+    """Obtener información del archivo con timeout súper agresivo.
+
+    Args:
+        file_path: Ruta al archivo de media
+
+    Returns:
+        Diccionario con información del archivo (formato JSON de FFprobe)
+
+    Raises:
+        MediaUtilsError: Si FFprobe no está disponible o falla
+    """
+    ffprobe = get_ffprobe_path()
+    if not ffprobe:
+        raise MediaUtilsError("FFprobe not available")
+
+    if not Path(file_path).exists():
+        raise MediaUtilsError(f"File not found: {file_path}")
+
+    cmd = [
+        ffprobe,
+        "-v",
+        "quiet",
+        "-print_format",
+        "json",
+        "-show_format",
+        file_path,  # Only show format, not streams for speed
+    ]
+
+    try:
+        result = subprocess.run(
+            cmd, capture_output=True, text=True, check=True, timeout=2
+        )
+        return json.loads(result.stdout)
+    except subprocess.TimeoutExpired:
+        raise MediaUtilsError("FFprobe timeout (fast)")
+    except (subprocess.CalledProcessError, json.JSONDecodeError):
+        raise MediaUtilsError("FFprobe failed (fast)")
 
 
 def get_media_info(file_path: str) -> dict:
@@ -81,7 +125,9 @@ def get_media_info(file_path: str) -> dict:
     ]
 
     try:
-        result = subprocess.run(cmd, capture_output=True, text=True, check=True, timeout=30)
+        result = subprocess.run(
+            cmd, capture_output=True, text=True, check=True, timeout=1
+        )
         return json.loads(result.stdout)
     except subprocess.TimeoutExpired:
         raise MediaUtilsError(f"FFprobe timeout while analyzing: {file_path}")
@@ -140,6 +186,26 @@ def is_audio_file(file_path: str) -> bool:
         return Path(file_path).suffix.lower() in audio_extensions
 
 
+def get_duration_fast(file_path: str) -> float:
+    """Obtener duración en segundos con timeout agresivo.
+
+    Args:
+        file_path: Ruta al archivo
+
+    Returns:
+        Duración en segundos, o 0.0 si no se puede obtener
+    """
+    try:
+        info = get_media_info_fast(file_path)
+        duration = info.get("format", {}).get("duration")
+        if duration:
+            return float(duration)
+    except MediaUtilsError:
+        pass  # Fail silently with fast version
+
+    return 0.0
+
+
 def get_duration(file_path: str) -> float:
     """Obtener duración en segundos.
 
@@ -150,12 +216,13 @@ def get_duration(file_path: str) -> float:
         Duración en segundos, o 0.0 si no se puede obtener
     """
     try:
-        info = get_media_info(file_path)
+        # Use fast version by default to prevent blocking
+        info = get_media_info_fast(file_path)
         duration = info.get("format", {}).get("duration")
         if duration:
             return float(duration)
-    except MediaUtilsError as e:
-        logger.warning(f"Could not get duration for {file_path}: {e}")
+    except MediaUtilsError:
+        pass  # Fail silently to prevent blocking
 
     return 0.0
 
@@ -170,6 +237,7 @@ def get_video_resolution(file_path: str) -> Optional[Tuple[int, int]]:
         Tupla (width, height) en píxeles, o None si no es video o no se puede obtener
     """
     try:
+        # Use regular version since we need stream info, but fail fast
         info = get_media_info(file_path)
         for stream in info.get("streams", []):
             if stream.get("codec_type") == "video":
@@ -177,8 +245,8 @@ def get_video_resolution(file_path: str) -> Optional[Tuple[int, int]]:
                 height = stream.get("height")
                 if width and height:
                     return (int(width), int(height))
-    except MediaUtilsError as e:
-        logger.warning(f"Could not get resolution for {file_path}: {e}")
+    except MediaUtilsError:
+        pass  # Fail silently to prevent blocking
 
     return None
 
@@ -197,8 +265,8 @@ def get_audio_codec(file_path: str) -> Optional[str]:
         for stream in info.get("streams", []):
             if stream.get("codec_type") == "audio":
                 return stream.get("codec_name")
-    except MediaUtilsError as e:
-        logger.warning(f"Could not get audio codec for {file_path}: {e}")
+    except MediaUtilsError:
+        pass  # Fail silently to prevent blocking
 
     return None
 
@@ -217,8 +285,8 @@ def get_video_codec(file_path: str) -> Optional[str]:
         for stream in info.get("streams", []):
             if stream.get("codec_type") == "video":
                 return stream.get("codec_name")
-    except MediaUtilsError as e:
-        logger.warning(f"Could not get video codec for {file_path}: {e}")
+    except MediaUtilsError:
+        pass  # Fail silently to prevent blocking
 
     return None
 
@@ -237,7 +305,7 @@ def get_bitrate(file_path: str) -> Optional[int]:
         bitrate_str = info.get("format", {}).get("bit_rate")
         if bitrate_str:
             return int(bitrate_str)
-    except MediaUtilsError as e:
-        logger.warning(f"Could not get bitrate for {file_path}: {e}")
+    except MediaUtilsError:
+        pass  # Fail silently to prevent blocking
 
     return None

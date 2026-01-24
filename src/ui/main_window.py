@@ -51,29 +51,38 @@ class MainWindow(QMainWindow):
         self.control_panel.playback_speed_changed.connect(
             self.preview.set_playback_speed
         )
-        # Connect ControlPanel file_loaded signal to VideoPreview and TimelineWidget
+        # Connect ControlPanel file_loaded signal to VideoPreview
         self.control_panel.file_loaded.connect(self.preview.load_file)
-        self.control_panel.file_loaded.connect(self.timeline_widget.load_waveform)
-        # Connect ControlPanel file_loaded_with_duration signal to TimelineWidget for immediate duration setup
-        self.control_panel.file_loaded_with_duration.connect(
-            self._on_file_loaded_with_duration
-        )
-        # Connect LyricsEditor blocks_parsed signal to TimelineWidget, ControlPanel, VideoPreview, and StylePanel
-        self.lyrics_editor.blocks_parsed.connect(self.timeline_widget.update_blocks)
+        # TEMPORARILY DISABLED FOR DEBUGGING: Timeline waveform loading
+        # self.control_panel.file_loaded.connect(self.timeline_widget.load_waveform)
+        # TEMPORARILY DISABLED FOR DEBUGGING: Timeline duration setup
+        # self.control_panel.file_loaded_with_duration.connect(
+        #     self._on_file_loaded_with_duration
+        # )
+        # TEMPORARILY DISABLED FOR DEBUGGING: Connect LyricsEditor blocks_parsed signal to TimelineWidget
+        # self.lyrics_editor.blocks_parsed.connect(self.timeline_widget.update_blocks)
+        # Preview blocks processing - TESTING (reactivated to identify problem)
         self.lyrics_editor.blocks_parsed.connect(self.preview.update_blocks)
-        self.lyrics_editor.blocks_parsed.connect(self.style_panel.set_blocks_model)
+        # StylePanel blocks processing - Using QueuedConnection to prevent blocking
+        self.lyrics_editor.blocks_parsed.connect(
+            self.style_panel.set_blocks_model, Qt.ConnectionType.QueuedConnection
+        )
+        # ControlPanel blocks connection - REACTIVATED
         self.lyrics_editor.blocks_parsed.connect(
             lambda model: self.control_panel.set_has_blocks(model.count() > 0)
         )
         # Connect ControlPanel manual_sync_requested signal
         self.control_panel.manual_sync_requested.connect(self._on_manual_sync_requested)
-        # Connect VideoPreview signals to TimelineWidget
-        self.preview.duration_changed.connect(self.timeline_widget.set_duration)
-        self.preview.position_changed.connect(self.timeline_widget.set_position)
-        # Connect TimelineWidget seek signal to VideoPreview
-        self.timeline_widget.seek_requested.connect(self.preview.set_position)
-        # Connect TimelineWidget block_selected signal to StylePanel
-        self.timeline_widget.block_selected.connect(self.style_panel.set_selected_block)
+        # Connect ControlPanel preview_generation_requested signal
+        self.control_panel.preview_generation_requested.connect(
+            self._on_preview_generation_requested
+        )
+        # TEMPORARILY DISABLED FOR DEBUGGING: Preview-Timeline connections
+        # self.preview.duration_changed.connect(self.timeline_widget.set_duration)
+        # self.preview.position_changed.connect(self.timeline_widget.set_position)
+        # self.timeline_widget.seek_requested.connect(self.preview.set_position)
+        # TEMPORARILY DISABLED FOR DEBUGGING: Timeline-StylePanel connection
+        # self.timeline_widget.block_selected.connect(self.style_panel.set_selected_block)
         # Connect StylePanel style_changed signal to save styles
         self.style_panel.style_changed.connect(self._on_style_changed)
 
@@ -159,11 +168,27 @@ class MainWindow(QMainWindow):
             self._update_save_status("")
 
         # Update components (this will also load media file if it exists in project)
+        print("DEBUG: Updating preview...")
         self.preview.set_project_state(has_project)
+        print("DEBUG: Preview updated ✅")
+
+        print("DEBUG: Updating control panel...")
         self.control_panel.set_project_state(has_project)
+        print("DEBUG: Control panel updated ✅")
+
+        print("DEBUG: Updating lyrics editor...")
         self.lyrics_editor.set_project_state(has_project)
+        print("DEBUG: Lyrics editor updated ✅")
+
+        print("DEBUG: Updating timeline widget...")
         self.timeline_widget.set_project_state(has_project)
+        print("DEBUG: Timeline widget updated ✅")
+
+        print("DEBUG: Updating style panel...")
         self.style_panel.set_project_state(has_project)
+        print("DEBUG: Style panel updated ✅")
+
+        print("DEBUG: All components updated successfully! 🎉")
 
     def _update_save_status(self, status: str):
         """Update save status indicator in window title."""
@@ -323,6 +348,59 @@ class MainWindow(QMainWindow):
             parent=self, project_manager=self.project_manager, lyrics_model=blocks_model
         )
         dialog.exec()
+
+    def _on_preview_generation_requested(self):
+        """Handle preview generation request from control panel."""
+        # Get project data
+        project_data = self.project_manager.get_project_data()
+        if not project_data:
+            QMessageBox.warning(
+                self,
+                self.tr("Error"),
+                self.tr("No hay datos de proyecto disponibles."),
+            )
+            return
+
+        # Get media file path
+        media_file = self.control_panel.get_current_file_path()
+        if not media_file:
+            QMessageBox.warning(
+                self,
+                self.tr("No hay archivo de media"),
+                self.tr(
+                    "No hay archivo de audio o video cargado.\n\n"
+                    "Por favor carga un archivo de media antes de generar el preview."
+                ),
+            )
+            return
+
+        # Create blocks model from project data
+        blocks_model = LyricsModel()
+        blocks_data = project_data.get("blocks", [])
+        blocks_model.from_dict_list(blocks_data)
+
+        # Load style configuration
+        blocks_model.global_styles = project_data.get("global_styles", {}) or {}
+        blocks_model.set_groups(project_data.get("groups", {}) or {})
+
+        # Request preview generation from preview panel
+        try:
+            self.preview.set_media_file(media_file)
+            self.preview.set_lyrics_model(blocks_model)
+            self.preview.load_project_styles(project_data)
+
+            # Trigger preview generation (this will be handled by the PreviewPanel)
+            QMessageBox.information(
+                self,
+                self.tr("Preview Generation"),
+                self.tr("Preview generation started. This may take a few moments..."),
+            )
+        except Exception as e:
+            QMessageBox.critical(
+                self,
+                self.tr("Error"),
+                self.tr(f"Failed to generate preview: {str(e)}"),
+            )
 
     def keyPressEvent(self, event: QKeyEvent):
         """

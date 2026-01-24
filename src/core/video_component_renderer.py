@@ -103,8 +103,8 @@ class VideoComponentRenderer:
         """
 
         self.video_path = str(video_path)
-        self.duration = float(get_duration(video_path))
-        self.resolution = get_video_resolution(video_path) or (1920, 1080)
+        self._duration = None  # Lazy-loaded
+        self._resolution = None  # Lazy-loaded
 
         self._cache = _LRUFrameCache(max_items=cache_size)
         self._time_quantum = float(max(1e-6, time_quantum))
@@ -118,6 +118,26 @@ class VideoComponentRenderer:
         self._ffmpeg = ffmpeg
 
         logger.info("VideoComponentRenderer initialized: %s", video_path)
+
+    @property
+    def duration(self) -> float:
+        """Get video duration (lazy-loaded to prevent blocking during init)."""
+        if self._duration is None:
+            try:
+                self._duration = float(get_duration(self.video_path))
+            except Exception:
+                self._duration = 0.0  # Fallback to prevent blocking
+        return self._duration
+
+    @property
+    def resolution(self) -> tuple[int, int]:
+        """Get video resolution (lazy-loaded to prevent blocking during init)."""
+        if self._resolution is None:
+            try:
+                self._resolution = get_video_resolution(self.video_path) or (1920, 1080)
+            except Exception:
+                self._resolution = (1920, 1080)  # Fallback to prevent blocking
+        return self._resolution
 
     def extract_frame(
         self, time: float, output_size: Optional[Tuple[int, int]] = None

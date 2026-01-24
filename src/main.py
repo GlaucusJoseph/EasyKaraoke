@@ -41,9 +41,10 @@ def main():
     # Process events to ensure window is rendered
     app.processEvents()
 
-    # Check for last project and ask user if they want to open it
-    last_project_path = get_last_project()
-    if last_project_path:
+    # TEMPORARILY DISABLED: Check for last project and ask user if they want to open it
+    # This is disabled to prevent blocking during startup while we debug
+    last_project_path = None  # get_last_project()
+    if False and last_project_path:  # Disabled
         project_path = Path(last_project_path)
         if (
             project_path.exists()

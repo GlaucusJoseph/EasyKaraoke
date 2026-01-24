@@ -1,41 +1,42 @@
+# ========================================
+# EASYKARAOKE REQUIREMENTS - ASS SYSTEM
+# ========================================
+# Fase 5: Dependencias optimizadas tras migración a sistema ASS
+# Eliminadas: PyOpenGL, freetype-py, opencv-python, python-vlc, PyQtGraph
+
 # UI Framework
 PySide6>=6.6.0
 
-# Procesamiento de Media
-librosa
-pydub
-soundfile
+# Procesamiento de Media y Audio
+librosa>=0.10.0      # Análisis de audio para sincronización
+pydub>=0.25.0        # Manipulación de archivos de audio
+soundfile>=0.12.0    # Lectura/escritura de archivos de audio
 
-# OpenGL para renderizado de video
-PyOpenGL>=3.1.6
-PyOpenGL-accelerate>=3.1.6
-freetype-py  # FreeType bindings para renderizado de texto
-
-# Procesamiento de imágenes
-Pillow  # Para guardar frames renderizados
-opencv-python>=4.8.0  # Para extracción eficiente de frames de video
-
-# Bindings FFmpeg
-ffmpeg-python>=0.2.0
+# Procesamiento de Video con FFmpeg (Sistema ASS)
+ffmpeg-python>=0.2.0  # Bindings Python para FFmpeg
+Pillow>=10.0.0       # Procesamiento básico de imágenes
 
 # Análisis y Sincronización
-numpy
-scipy
-# vosk  # Opcional: Solo si necesitas alineación palabra por palabra más precisa
+numpy>=1.24.0        # Operaciones numéricas para análisis
+scipy>=1.10.0        # Algoritmos científicos para procesamiento de señales
 
-# Playback
-python-vlc
+# Utilidades del Sistema
+watchdog>=3.0.0      # Monitoreo de cambios en archivos
+python-dotenv>=1.0.0 # Gestión de variables de entorno
 
-# Visualización
-PyQtGraph
+# Desarrollo y Testing
+pytest>=7.0.0        # Framework de testing
+ruff>=0.1.0          # Linter y formateador rápido
 
-# Utilidades
-watchdog
-python-dotenv
+# Empaquetado y Distribución
+pyinstaller>=5.0.0   # Creación de ejecutables
 
-# Desarrollo
-pytest
-ruff
-
-# Empaquetado
-pyinstaller
+# ========================================
+# NOTAS SOBRE DEPENDENCIAS ELIMINADAS:
+# ========================================
+# - PyOpenGL/PyOpenGL-accelerate: Reemplazadas por aceleración FFmpeg nativa
+# - freetype-py: Texto renderizado por ASS subtitles en FFmpeg
+# - opencv-python: Frames manejados directamente por FFmpeg
+# - python-vlc: Playback manejado por PySide6.QtMultimedia
+# - PyQtGraph: No utilizado en el sistema actual
+# ========================================
