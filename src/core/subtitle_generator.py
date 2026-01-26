@@ -99,6 +99,14 @@ class SubtitleGenerator:
                     "group": block.group,
                     "style_mode": block.style_mode,
                     "styles": block.styles,
+                    "word_timings": [
+                        {
+                            "word": wt.word,
+                            "start_time": wt.start_time,
+                            "end_time": wt.end_time,
+                        }
+                        for wt in block.word_timings
+                    ],
                 }
                 for block in self.lyrics_model.get_positioned_blocks()
             ],
@@ -318,10 +326,12 @@ class SubtitleGenerator:
         resolved_styles = self.lyrics_model.resolve_block_styles(block)
 
         # Build text with inline styles and effects
-        text = block.text
-        # Convert newlines to ASS line break format (\N)
-        # This preserves the exact line breaks as entered by the user
-        text = text.replace("\n", "\\N")
+        # NEW: Apply word-by-word karaoke effect if word timings exist
+        if block.has_word_timings() and len(block.word_timings) > 0:
+            text = self._apply_karaoke_effect(block)
+        else:
+            # Original text handling
+            text = block.text.replace("\n", "\\N")
 
         ass_tags = self._build_ass_tags(block, resolved_styles, base_styles)
 
@@ -636,6 +646,85 @@ class SubtitleGenerator:
         from src.utils.style_utils import deep_merge
 
         return deep_merge(*style_dicts)
+
+    def _apply_karaoke_effect(self, block: LyricBlock) -> str:
+        """Apply karaoke effect (word-by-word color change) to block text.
+
+        Este método genera el texto ASS con tags de karaoke para que las palabras
+        cambien de color progresivamente durante su tiempo de duración.
+
+        Algoritmo:
+        1. Verificar que el número de palabras coincida con el número de timings
+        2. Para cada palabra:
+           - Si NO es la última: duración = tiempo hasta que empieza la siguiente palabra
+           - Si es la última: duración = tiempo de duración de la palabra misma
+        3. Convertir duración a centisegundos (multiplicar por 100)
+        4. Agregar tag {\k<duration>} antes de cada palabra
+        5. Unir palabras con espacios y convertir newlines a \\N
+
+        Ejemplo:
+            Palabras: ["Hola", "mundo"]
+            Timings: [WordTiming("Hola", 0.0, 0.5), WordTiming("mundo", 0.5, 1.0)]
+            Resultado: "{\\k50}Hola {\\k50}mundo"
+
+            Explicación:
+            - "Hola" tiene duración 0.5s hasta que empieza "mundo" -> {\k50}
+            - "mundo" tiene duración 0.5s (1.0 - 0.5) -> {\k50}
+
+        Uses ASS karaoke tags: {\k<duration>} for each word.
+        Duration is in centiseconds (1/100th of a second).
+
+        Args:
+            block: LyricBlock with word timings
+
+        Returns:
+            ASS formatted text with karaoke tags
+        """
+        words = block.get_words()
+        word_timings = block.word_timings
+
+        # Validación: número de palabras debe coincidir con número de timings
+        if len(words) != len(word_timings):
+            # Mismatch: puede ocurrir si el usuario editó el texto después de sincronizar
+            # En este caso, no podemos aplicar el efecto de karaoke de manera segura
+            logger.warning(
+                f"Word count mismatch for block {block.id}: "
+                f"{len(words)} words but {len(word_timings)} timings. "
+                f"Using plain text without karaoke effect"
+            )
+            return block.text.replace("\n", "\\N")
+
+        # Construir texto con tags de karaoke
+        # Formato: {\k<duration>}word
+        # Para cada palabra, la duración es el tiempo hasta que la SIGUIENTE palabra
+        # empieza (o hasta que la palabra actual termina si es la última)
+        result_parts = []
+
+        for i, (word, timing) in enumerate(zip(words, word_timings)):
+            if i < len(word_timings) - 1:
+                # NO es la última palabra: duración = tiempo hasta que empieza la siguiente
+                # Esto hace que el color cambie justo cuando empieza la siguiente palabra
+                next_timing = word_timings[i + 1]
+                duration_seconds = next_timing.start_time - timing.start_time
+                duration_cs = int(duration_seconds * 100)
+            else:
+                # Es la última palabra: duración = tiempo de duración de la palabra misma
+                # Esto hace que el color cambie durante toda la duración de la palabra
+                duration_seconds = timing.end_time - timing.start_time
+                duration_cs = int(duration_seconds * 100)
+
+            # Agregar tag de karaoke y palabra
+            # Nota: Los backslashes se duplican porque estamos en un string Python
+            # y ASS requiere backslashes en los tags
+            result_parts.append(f"{{\\k{duration_cs}}}{word}")
+
+        # Unir palabras con espacios (preservando el formato original)
+        result = " ".join(result_parts)
+
+        # Convertir newlines a formato ASS (\N)
+        result = result.replace("\n", "\\N")
+
+        return result
 
     def get_ass_file_path(self) -> Path:
         """Get the path to the generated ASS file.

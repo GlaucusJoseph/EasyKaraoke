@@ -2,8 +2,8 @@
 
 from typing import Optional
 
-from PyQt6.QtCore import Qt, QThread, QTimer, QUrl, pyqtSignal
-from PyQt6.QtGui import QColor, QKeyEvent, QPainter, QPen
+from PyQt6.QtCore import QEvent, Qt, QTimer, QUrl, pyqtSignal
+from PyQt6.QtGui import QKeyEvent
 from PyQt6.QtMultimedia import QAudioOutput, QMediaPlayer
 from PyQt6.QtWidgets import (
     QDialog,
@@ -11,341 +11,12 @@ from PyQt6.QtWidgets import (
     QLabel,
     QMessageBox,
     QPushButton,
-    QSizePolicy,
     QVBoxLayout,
     QWidget,
 )
 
-from src.models import LyricsModel
-
-# Try to import librosa for waveform
-try:
-    import librosa
-    import numpy as np
-
-    LIBROSA_AVAILABLE = True
-except ImportError:
-    LIBROSA_AVAILABLE = False
-    np = None
-
-
-class WaveformLoaderThread(QThread):
-    """Thread for loading waveform data without blocking the UI."""
-
-    # Signals
-    waveform_loaded = pyqtSignal(list, float)  # waveform_data, duration
-    loading_failed = pyqtSignal(str)  # error_message
-
-    def __init__(self, file_path: str, parent=None):
-        """Initialize the waveform loader thread."""
-        super().__init__(parent)
-        self.file_path = file_path
-
-    def run(self):
-        """Load waveform data in background."""
-        if not LIBROSA_AVAILABLE:
-            self.loading_failed.emit("librosa no está disponible")
-            return
-
-        try:
-            # Load audio file
-            y, sr = librosa.load(self.file_path, sr=22050, mono=True)
-
-            # Downsample for visualization
-            downsample_factor = len(y) // 2000
-            if downsample_factor > 1:
-                waveform = y[::downsample_factor].tolist()
-            else:
-                waveform = y.tolist()
-
-            duration = len(y) / sr
-
-            # Emit the loaded data
-            self.waveform_loaded.emit(waveform, duration)
-        except Exception as e:
-            self.loading_failed.emit(str(e))
-
-
-class WaveformWidget(QWidget):
-    """Widget for displaying audio waveform with markers."""
-
-    seek_requested = pyqtSignal(float)  # Emits position in seconds
-    drag_started = pyqtSignal()  # Emits when dragging starts
-    drag_ended = pyqtSignal()  # Emits when dragging ends
-
-    def __init__(self, parent=None):
-        """Initialize the waveform widget."""
-        super().__init__(parent)
-        self.waveform_data: Optional[list[float]] = None
-        self.duration: float = 0.0
-        self.current_position: float = 0.0
-        self.start_marker: Optional[float] = None
-        self.end_marker: Optional[float] = None
-        self.completed_blocks: list[tuple[float, float]] = []
-        self.current_block: Optional[tuple[float, float]] = (
-            None  # (start, end) for current block being edited
-        )
-        self._is_dragging: bool = False
-        self._was_playing_before_drag: bool = False
-
-        self.setMinimumHeight(150)
-        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-        self.setStyleSheet("background-color: #1e1e1e;")
-        self.setMouseTracking(True)
-        self.setCursor(Qt.CursorShape.PointingHandCursor)
-
-    def set_waveform_data(self, data: list[float], duration: float):
-        """Set waveform data."""
-        self.waveform_data = data
-        self.duration = duration
-        self.update()
-
-    def set_position(self, position: float):
-        """Set current playback position."""
-        self.current_position = position
-        self.update()
-
-    def set_markers(self, start: Optional[float], end: Optional[float]):
-        """Set start and end markers."""
-        self.start_marker = start
-        self.end_marker = end
-        self.update()
-
-    def add_completed_block(self, start: float, end: float):
-        """Add a completed block to display."""
-        self.completed_blocks.append((start, end))
-        self.update()
-
-    def clear_completed_blocks(self):
-        """Clear all completed blocks."""
-        self.completed_blocks.clear()
-        self.update()
-
-    def set_current_block(self, start: Optional[float], end: Optional[float]):
-        """Set the current block being edited (for highlighting)."""
-        if start is not None and end is not None:
-            self.current_block = (start, end)
-        else:
-            self.current_block = None
-        self.update()
-
-    def paintEvent(self, event):
-        """Paint the waveform."""
-        painter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-
-        width = self.width()
-        height = self.height()
-
-        # Draw background
-        painter.fillRect(0, 0, width, height, QColor(30, 30, 30))
-
-        if not self.waveform_data or self.duration <= 0:
-            # No waveform data
-            painter.setPen(QPen(Qt.GlobalColor.gray, 1))
-            painter.drawText(width // 2 - 100, height // 2, "Cargando waveform...")
-            return
-
-        # Draw waveform
-        self._draw_waveform(painter, width, height)
-
-        # Draw completed blocks
-        for start, end in self.completed_blocks:
-            start_x = int((start / self.duration) * width)
-            end_x = int((end / self.duration) * width)
-
-            # Fill with semi-transparent green
-            painter.fillRect(
-                start_x, 0, end_x - start_x, height, QColor(100, 200, 100, 100)
-            )
-
-            # Draw border
-            painter.setPen(QPen(QColor(100, 255, 100, 180), 2))
-            painter.drawRect(start_x, 0, end_x - start_x, height - 1)
-
-        # Draw current block highlight (if it has timing)
-        if self.current_block is not None:
-            start, end = self.current_block
-            start_x = int((start / self.duration) * width)
-            end_x = int((end / self.duration) * width)
-
-            # Fill with semi-transparent yellow/orange to highlight
-            painter.fillRect(
-                start_x, 0, end_x - start_x, height, QColor(255, 200, 0, 80)
-            )
-
-            # Draw bright border to make it stand out
-            painter.setPen(QPen(QColor(255, 220, 0, 255), 3))
-            painter.drawRect(start_x, 0, end_x - start_x, height - 1)
-
-            # Draw additional outer glow
-            painter.setPen(QPen(QColor(255, 220, 0, 120), 5))
-            painter.drawRect(start_x - 2, -2, end_x - start_x + 4, height + 3)
-
-        # Draw shaded area between markers
-        if self.start_marker is not None and self.end_marker is not None:
-            start_x = int((self.start_marker / self.duration) * width)
-            end_x = int((self.end_marker / self.duration) * width)
-
-            # Fill area with semi-transparent blue
-            painter.fillRect(
-                start_x, 0, end_x - start_x, height, QColor(100, 200, 255, 60)
-            )
-
-            # Draw border around the area
-            painter.setPen(QPen(QColor(100, 200, 255, 150), 2, Qt.PenStyle.DashLine))
-            painter.drawRect(start_x, 0, end_x - start_x, height - 1)
-
-        # Draw start marker (green line)
-        if self.start_marker is not None:
-            x = int((self.start_marker / self.duration) * width)
-
-            # Draw thick green line
-            painter.setPen(QPen(QColor(0, 255, 0), 4))
-            painter.drawLine(x, 0, x, height)
-
-            # Draw semi-transparent glow effect
-            painter.setPen(QPen(QColor(0, 255, 0, 100), 8))
-            painter.drawLine(x, 0, x, height)
-
-            # Draw label with background
-            label_text = "INICIO"
-            painter.setFont(painter.font())
-            painter.setPen(QPen(QColor(0, 0, 0), 1))
-            painter.drawText(x + 6, 21, label_text)
-            painter.setPen(QPen(QColor(0, 255, 0), 1))
-            painter.drawText(x + 5, 20, label_text)
-
-            # Draw time below
-            time_str = self._format_marker_time(self.start_marker)
-            painter.setPen(QPen(QColor(0, 0, 0), 1))
-            painter.drawText(x + 6, 36, time_str)
-            painter.setPen(QPen(QColor(200, 255, 200), 1))
-            painter.drawText(x + 5, 35, time_str)
-
-        # Draw end marker (red line)
-        if self.end_marker is not None:
-            x = int((self.end_marker / self.duration) * width)
-
-            # Draw thick red line
-            painter.setPen(QPen(QColor(255, 0, 0), 4))
-            painter.drawLine(x, 0, x, height)
-
-            # Draw semi-transparent glow effect
-            painter.setPen(QPen(QColor(255, 0, 0, 100), 8))
-            painter.drawLine(x, 0, x, height)
-
-            # Draw label with background
-            label_text = "FIN"
-            painter.setFont(painter.font())
-            painter.setPen(QPen(QColor(0, 0, 0), 1))
-            painter.drawText(x + 6, 21, label_text)
-            painter.setPen(QPen(QColor(255, 0, 0), 1))
-            painter.drawText(x + 5, 20, label_text)
-
-            # Draw time below
-            time_str = self._format_marker_time(self.end_marker)
-            painter.setPen(QPen(QColor(0, 0, 0), 1))
-            painter.drawText(x + 6, 36, time_str)
-            painter.setPen(QPen(QColor(255, 200, 200), 1))
-            painter.drawText(x + 5, 35, time_str)
-
-        # Draw darkened area for already played region
-        if self.duration > 0:
-            x = int((self.current_position / self.duration) * width)
-            # Darken the area from start to current position
-            painter.fillRect(0, 0, x, height, QColor(0, 0, 0, 100))
-
-        # Draw current position indicator (white line only, no arrow)
-        if self.duration > 0:
-            x = int((self.current_position / self.duration) * width)
-
-            # Draw thick white line with glow
-            painter.setPen(QPen(QColor(255, 255, 255, 100), 6))
-            painter.drawLine(x, 0, x, height)
-            painter.setPen(QPen(Qt.GlobalColor.white, 2))
-            painter.drawLine(x, 0, x, height)
-
-    def _draw_waveform(self, painter: QPainter, width: int, height: int):
-        """Draw the waveform visualization."""
-        if not self.waveform_data:
-            return
-
-        center_y = height // 2
-        max_amplitude = max(abs(min(self.waveform_data)), abs(max(self.waveform_data)))
-        if max_amplitude == 0:
-            max_amplitude = 1
-
-        # Draw waveform
-        painter.setPen(QPen(QColor(70, 130, 180), 1))
-
-        num_samples = len(self.waveform_data)
-        samples_per_pixel = max(1, num_samples // width)
-
-        for x in range(width):
-            start_idx = x * samples_per_pixel
-            end_idx = min(start_idx + samples_per_pixel, num_samples)
-
-            if start_idx >= num_samples:
-                break
-
-            # Get min/max for this pixel
-            segment = self.waveform_data[start_idx:end_idx]
-            if segment:
-                min_val = min(segment)
-                max_val = max(segment)
-
-                # Scale to widget height
-                y1 = center_y - int((max_val / max_amplitude) * (height // 2 - 10))
-                y2 = center_y - int((min_val / max_amplitude) * (height // 2 - 10))
-
-                painter.drawLine(x, y1, x, y2)
-
-    def _format_marker_time(self, seconds: float) -> str:
-        """Format time for marker labels."""
-        minutes = int(seconds // 60)
-        secs = int(seconds % 60)
-        milliseconds = int((seconds % 1) * 1000)
-        return f"{minutes}:{secs:02d}.{milliseconds:03d}"
-
-    def mousePressEvent(self, event):
-        """Handle mouse click to seek (works whether playing or paused)."""
-        if event.button() == Qt.MouseButton.LeftButton and self.duration > 0:
-            self._is_dragging = True
-            self.setCursor(Qt.CursorShape.ClosedHandCursor)
-
-            # Emit signal to pause playback if playing
-            self.drag_started.emit()
-
-            x = event.position().x()
-            position = (x / self.width()) * self.duration
-            self.seek_requested.emit(position)
-
-    def mouseMoveEvent(self, event):
-        """Handle mouse drag to seek (works whether playing or paused)."""
-        if self._is_dragging and self.duration > 0:
-            x = max(0, min(event.position().x(), self.width()))
-            position = (x / self.width()) * self.duration
-            self.seek_requested.emit(position)
-
-            # Show tooltip with current time
-            time_str = self._format_marker_time(position)
-            self.setToolTip(f"Posición: {time_str}")
-        elif self.duration > 0:
-            # Show tooltip on hover even when not dragging
-            x = event.position().x()
-            position = (x / self.width()) * self.duration
-            time_str = self._format_marker_time(position)
-            self.setToolTip(f"Click para ir a: {time_str}")
-
-    def mouseReleaseEvent(self, event):
-        """Handle mouse release to stop dragging."""
-        if event.button() == Qt.MouseButton.LeftButton:
-            self._is_dragging = False
-            self.setCursor(Qt.CursorShape.PointingHandCursor)
-
-            # Emit signal that dragging ended
-            self.drag_ended.emit()
+from src.models import LyricBlock, LyricsModel, WordTiming
+from src.ui.components.timeline_widget.timeline_widget import TimelineWidget
 
 
 class ManualSyncDialog(QDialog):
@@ -377,6 +48,15 @@ class ManualSyncDialog(QDialog):
         self.current_start_time: Optional[float] = None
         self.current_end_time: Optional[float] = None
 
+        # Word-by-word sync state
+        self.word_sync_mode = False
+        self.words: list[str] = []
+        self.current_word_index = 0
+        self.word_timings: list[WordTiming] = []
+        self.current_word_start: Optional[float] = None
+        self.current_word_end: Optional[float] = None
+        self.saved_playback_rate = 1.0  # Save original playback rate
+
         # Media player
         self.media_player = QMediaPlayer()
         self.audio_output = QAudioOutput()
@@ -388,9 +68,6 @@ class ManualSyncDialog(QDialog):
         self.position_timer.timeout.connect(self._update_position)
         self.position_timer.setInterval(50)  # Update every 50ms
 
-        # Waveform loader thread
-        self.waveform_loader: Optional[WaveformLoaderThread] = None
-
         self._setup_ui()
         self._connect_signals()
 
@@ -398,7 +75,11 @@ class ManualSyncDialog(QDialog):
         if audio_file:
             self._load_audio(audio_file)
 
-        # Load previously synced blocks into waveform
+        # Set blocks model to timeline widget
+        if self.blocks_model:
+            self.timeline_widget.update_blocks(self.blocks_model)
+
+        # Load previously synced blocks into timeline
         self._load_existing_timings()
 
         # Show current block (might not be the first one)
@@ -409,7 +90,7 @@ class ManualSyncDialog(QDialog):
         layout = QVBoxLayout()
         self.setLayout(layout)
 
-        # Progress indicator
+        # Progress indicator (shared)
         self.progress_label = QLabel()
         self.progress_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.progress_label.setStyleSheet(
@@ -417,7 +98,12 @@ class ManualSyncDialog(QDialog):
         )
         layout.addWidget(self.progress_label)
 
-        # Current block text (large and centered)
+        # ===== BLOCK SYNC MODE UI =====
+        self.block_mode_widget = QWidget()
+        block_layout = QVBoxLayout()
+        self.block_mode_widget.setLayout(block_layout)
+
+        # Current block text
         self.block_text_label = QLabel()
         self.block_text_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.block_text_label.setWordWrap(True)
@@ -425,12 +111,48 @@ class ManualSyncDialog(QDialog):
             "font-size: 24px; font-weight: bold; padding: 20px; "
             "background-color: #2b2b2b; border-radius: 10px; min-height: 100px;"
         )
-        layout.addWidget(self.block_text_label)
+        block_layout.addWidget(self.block_text_label)
 
-        # Waveform widget
-        self.waveform_widget = WaveformWidget()
-        layout.addWidget(self.waveform_widget)
+        # Timeline widget for block editing
+        self.timeline_widget = TimelineWidget()
+        self.timeline_widget.setMinimumHeight(200)
+        # Install event filter to restrict editing to current block only
+        self.timeline_widget.installEventFilter(self)
+        block_layout.addWidget(self.timeline_widget)
 
+        # ===== WORD SYNC MODE UI =====
+        self.word_mode_widget = QWidget()
+        word_layout = QVBoxLayout()
+        self.word_mode_widget.setLayout(word_layout)
+
+        # Current word display
+        self.current_word_label = QLabel()
+        self.current_word_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.current_word_label.setStyleSheet(
+            "font-size: 32px; font-weight: bold; padding: 30px; "
+            "background-color: #3d5f3d; border-radius: 10px; min-height: 120px;"
+        )
+        word_layout.addWidget(self.current_word_label)
+
+        # Block text with highlighted word
+        self.word_block_text_label = QLabel()
+        self.word_block_text_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.word_block_text_label.setWordWrap(True)
+        self.word_block_text_label.setStyleSheet(
+            "font-size: 18px; padding: 15px; "
+            "background-color: #2b2b2b; border-radius: 8px;"
+        )
+        word_layout.addWidget(self.word_block_text_label)
+
+        # Timeline widget is shared between modes (shown in block mode, hidden in word mode)
+        # In word mode, we don't show timeline to keep UI simple
+
+        # Add both mode widgets to main layout
+        layout.addWidget(self.block_mode_widget)
+        layout.addWidget(self.word_mode_widget)
+        self.word_mode_widget.hide()  # Hide word mode by default
+
+        # ===== SHARED CONTROLS =====
         # Time display
         self.time_label = QLabel("0:00.000 / 0:00.000")
         self.time_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -439,15 +161,24 @@ class ManualSyncDialog(QDialog):
         )
         layout.addWidget(self.time_label)
 
-        # Playback controls
-        controls_layout = QHBoxLayout()
+        # ===== BLOCK MODE CONTROLS =====
+        # Playback controls for block mode
+        block_controls_layout = QHBoxLayout()
 
         # Play/Pause button
         self.play_button = QPushButton("▶ Reproducir")
         self.play_button.setMinimumHeight(40)
         self.play_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.play_button.clicked.connect(self._toggle_playback)
-        controls_layout.addWidget(self.play_button)
+        block_controls_layout.addWidget(self.play_button)
+
+        # Play block only button
+        self.play_block_button = QPushButton("▶ Reproducir Bloque")
+        self.play_block_button.setMinimumHeight(40)
+        self.play_block_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.play_block_button.setStyleSheet("background-color: #3d5f3d;")
+        self.play_block_button.clicked.connect(self._play_block_only)
+        block_controls_layout.addWidget(self.play_block_button)
 
         # Speed controls
         speed_layout = QVBoxLayout()
@@ -472,12 +203,12 @@ class ManualSyncDialog(QDialog):
         speed_buttons.addWidget(self.faster_button)
 
         speed_layout.addLayout(speed_buttons)
-        controls_layout.addLayout(speed_layout)
+        block_controls_layout.addLayout(speed_layout)
 
-        layout.addLayout(controls_layout)
+        block_layout.addLayout(block_controls_layout)
 
-        # Marker controls
-        marker_layout = QHBoxLayout()
+        # Block marker controls
+        block_marker_layout = QHBoxLayout()
 
         self.mark_start_button = QPushButton("⬤ Marcar Inicio (ESPACIO)")
         self.mark_start_button.setMinimumHeight(50)
@@ -486,7 +217,7 @@ class ManualSyncDialog(QDialog):
             "background-color: #2d5f2d; font-size: 14px; font-weight: bold;"
         )
         self.mark_start_button.clicked.connect(self._mark_start)
-        marker_layout.addWidget(self.mark_start_button)
+        block_marker_layout.addWidget(self.mark_start_button)
 
         self.mark_end_button = QPushButton("⬤ Marcar Fin (ESPACIO)")
         self.mark_end_button.setMinimumHeight(50)
@@ -496,30 +227,41 @@ class ManualSyncDialog(QDialog):
             "background-color: #5f2d2d; font-size: 14px; font-weight: bold;"
         )
         self.mark_end_button.clicked.connect(self._mark_end)
-        marker_layout.addWidget(self.mark_end_button)
+        block_marker_layout.addWidget(self.mark_end_button)
 
-        layout.addLayout(marker_layout)
+        block_layout.addLayout(block_marker_layout)
 
-        # Action controls
-        action_layout = QHBoxLayout()
+        # Block action controls
+        block_action_layout = QHBoxLayout()
 
         self.back_button = QPushButton("← Regresar")
         self.back_button.setMinimumHeight(40)
         self.back_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.back_button.clicked.connect(self._go_back)
-        action_layout.addWidget(self.back_button)
+        block_action_layout.addWidget(self.back_button)
 
         self.restart_button = QPushButton("⟲ Reiniciar Bloque")
         self.restart_button.setMinimumHeight(40)
         self.restart_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.restart_button.clicked.connect(self._restart_block)
-        action_layout.addWidget(self.restart_button)
+        block_action_layout.addWidget(self.restart_button)
 
         self.skip_button = QPushButton("⤭ Saltar Bloque")
         self.skip_button.setMinimumHeight(40)
         self.skip_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.skip_button.clicked.connect(self._skip_block)
-        action_layout.addWidget(self.skip_button)
+        block_action_layout.addWidget(self.skip_button)
+
+        # Word sync button (shown when block is positioned)
+        self.word_sync_button = QPushButton("🔤 Sincronizar Palabras")
+        self.word_sync_button.setMinimumHeight(40)
+        self.word_sync_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.word_sync_button.setStyleSheet(
+            "background-color: #3d5f3d; font-size: 14px; font-weight: bold;"
+        )
+        self.word_sync_button.clicked.connect(self._toggle_word_sync_mode)
+        self.word_sync_button.hide()
+        block_action_layout.addWidget(self.word_sync_button)
 
         self.next_button = QPushButton("Guardar y Avanzar (ENTER) →")
         self.next_button.setMinimumHeight(40)
@@ -527,9 +269,113 @@ class ManualSyncDialog(QDialog):
         self.next_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.next_button.setStyleSheet("font-size: 14px; font-weight: bold;")
         self.next_button.clicked.connect(self._save_and_next)
-        action_layout.addWidget(self.next_button)
+        block_action_layout.addWidget(self.next_button)
 
-        layout.addLayout(action_layout)
+        block_layout.addLayout(block_action_layout)
+
+        # ===== WORD MODE CONTROLS =====
+        # Playback controls for word mode
+        word_controls_layout = QHBoxLayout()
+
+        # Play/Pause button for word mode
+        self.word_play_button = QPushButton("▶ Reproducir")
+        self.word_play_button.setMinimumHeight(40)
+        self.word_play_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.word_play_button.clicked.connect(self._toggle_playback)
+        word_controls_layout.addWidget(self.word_play_button)
+
+        # Play word only button
+        self.play_word_button = QPushButton("▶ Reproducir Palabra")
+        self.play_word_button.setMinimumHeight(40)
+        self.play_word_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.play_word_button.setStyleSheet("background-color: #3d5f3d;")
+        self.play_word_button.clicked.connect(self._play_word_only)
+        word_controls_layout.addWidget(self.play_word_button)
+
+        # Speed controls for word mode
+        word_speed_layout = QVBoxLayout()
+        word_speed_label = QLabel("Velocidad")
+        word_speed_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        word_speed_layout.addWidget(word_speed_label)
+
+        word_speed_buttons = QHBoxLayout()
+        self.word_slower_button = QPushButton("◀ Lento")
+        self.word_slower_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.word_slower_button.clicked.connect(self._decrease_speed)
+        word_speed_buttons.addWidget(self.word_slower_button)
+
+        self.word_speed_label = QLabel("0.5x")
+        self.word_speed_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.word_speed_label.setStyleSheet("font-weight: bold; min-width: 60px;")
+        word_speed_buttons.addWidget(self.word_speed_label)
+
+        self.word_faster_button = QPushButton("Rápido ▶")
+        self.word_faster_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.word_faster_button.clicked.connect(self._increase_speed)
+        word_speed_buttons.addWidget(self.word_faster_button)
+
+        word_speed_layout.addLayout(word_speed_buttons)
+        word_controls_layout.addLayout(word_speed_layout)
+
+        word_layout.addLayout(word_controls_layout)
+
+        # Word marker controls
+        word_marker_layout = QHBoxLayout()
+
+        self.word_mark_start_button = QPushButton("⬤ Marcar Inicio (ESPACIO)")
+        self.word_mark_start_button.setMinimumHeight(50)
+        self.word_mark_start_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.word_mark_start_button.setStyleSheet(
+            "background-color: #2d5f2d; font-size: 14px; font-weight: bold;"
+        )
+        self.word_mark_start_button.clicked.connect(self._mark_start)
+        word_marker_layout.addWidget(self.word_mark_start_button)
+
+        self.word_mark_end_button = QPushButton("⬤ Marcar Fin (ESPACIO)")
+        self.word_mark_end_button.setMinimumHeight(50)
+        self.word_mark_end_button.setEnabled(False)
+        self.word_mark_end_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.word_mark_end_button.setStyleSheet(
+            "background-color: #5f2d2d; font-size: 14px; font-weight: bold;"
+        )
+        self.word_mark_end_button.clicked.connect(self._mark_end)
+        word_marker_layout.addWidget(self.word_mark_end_button)
+
+        word_layout.addLayout(word_marker_layout)
+
+        # Word action controls
+        word_action_layout = QHBoxLayout()
+
+        self.word_back_button = QPushButton("← Regresar")
+        self.word_back_button.setMinimumHeight(40)
+        self.word_back_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.word_back_button.clicked.connect(self._go_back)
+        word_action_layout.addWidget(self.word_back_button)
+
+        self.word_restart_button = QPushButton("⟲ Reiniciar Palabra")
+        self.word_restart_button.setMinimumHeight(40)
+        self.word_restart_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.word_restart_button.clicked.connect(self._restart_block)
+        word_action_layout.addWidget(self.word_restart_button)
+
+        self.word_sync_done_button = QPushButton("Finalizar Sincronización")
+        self.word_sync_done_button.setMinimumHeight(40)
+        self.word_sync_done_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.word_sync_done_button.setStyleSheet(
+            "background-color: #5f2d2d; font-size: 14px; font-weight: bold;"
+        )
+        self.word_sync_done_button.clicked.connect(self._toggle_word_sync_mode)
+        word_action_layout.addWidget(self.word_sync_done_button)
+
+        self.word_next_button = QPushButton("Guardar y Avanzar (ENTER) →")
+        self.word_next_button.setMinimumHeight(40)
+        self.word_next_button.setEnabled(False)
+        self.word_next_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.word_next_button.setStyleSheet("font-size: 14px; font-weight: bold;")
+        self.word_next_button.clicked.connect(self._save_and_next)
+        word_action_layout.addWidget(self.word_next_button)
+
+        word_layout.addLayout(word_action_layout)
 
         # Status message
         self.status_label = QLabel()
@@ -576,77 +422,22 @@ class ManualSyncDialog(QDialog):
     def _connect_signals(self):
         """Connect signals."""
         self.media_player.durationChanged.connect(self._on_duration_changed)
-        self.waveform_widget.seek_requested.connect(self._seek_to)
-        self.waveform_widget.drag_started.connect(self._on_drag_started)
-        self.waveform_widget.drag_ended.connect(self._on_drag_ended)
+        self.timeline_widget.seek_requested.connect(self._seek_to)
+        self.timeline_widget.block_timing_changed.connect(self._on_block_timing_changed)
+        self.timeline_widget.block_selected.connect(self._on_block_selected)
 
     def _load_audio(self, file_path: str):
         """Load audio file."""
-        # Load audio for playback (fast operation)
+        # Load audio for playback
         self.media_player.setSource(QUrl.fromLocalFile(file_path))
 
-        # Load waveform data in background thread (slow operation)
-        if LIBROSA_AVAILABLE:
-            # Show loading message
-            self.status_label.setText("⏳ Cargando waveform...")
-            self.status_label.setStyleSheet(
-                "font-size: 12px; padding: 10px; color: #5af; font-weight: bold;"
-            )
-
-            # Create and start the loader thread
-            self.waveform_loader = WaveformLoaderThread(file_path)
-            self.waveform_loader.waveform_loaded.connect(self._on_waveform_loaded)
-            self.waveform_loader.loading_failed.connect(self._on_waveform_failed)
-            self.waveform_loader.start()
-        else:
-            # librosa not available
-            self.status_label.setText(
-                "⚠ Librosa no disponible - Waveform no se mostrará"
-            )
-            self.status_label.setStyleSheet(
-                "font-size: 12px; padding: 10px; color: #fa0;"
-            )
+        # Load waveform to timeline widget (it handles loading in background)
+        self.timeline_widget.load_waveform(file_path)
 
     def _on_duration_changed(self, duration_ms: int):
         """Handle duration change."""
-        pass  # Duration is already set from waveform
-
-    def _on_waveform_loaded(self, waveform_data: list[float], duration: float):
-        """Handle waveform data loaded successfully."""
-        # Set waveform data to widget
-        self.waveform_widget.set_waveform_data(waveform_data, duration)
-
-        # Update status message
-        self.status_label.setText("✓ Waveform cargado correctamente")
-        self.status_label.setStyleSheet(
-            "font-size: 12px; padding: 10px; color: #5f5; font-weight: bold;"
-        )
-
-        # Clear the status after 2 seconds
-        QTimer.singleShot(2000, self._update_initial_status)
-
-        # Clean up thread
-        if self.waveform_loader:
-            self.waveform_loader.deleteLater()
-            self.waveform_loader = None
-
-    def _on_waveform_failed(self, error_message: str):
-        """Handle waveform loading failure."""
-        print(f"Error loading waveform: {error_message}")
-
-        # Show error message
-        self.status_label.setText(f"⚠ Error al cargar waveform: {error_message}")
-        self.status_label.setStyleSheet(
-            "font-size: 12px; padding: 10px; color: #f55; font-weight: bold;"
-        )
-
-        # Clear the status after 3 seconds
-        QTimer.singleShot(3000, self._update_initial_status)
-
-        # Clean up thread
-        if self.waveform_loader:
-            self.waveform_loader.deleteLater()
-            self.waveform_loader = None
+        duration_sec = duration_ms / 1000.0
+        self.timeline_widget.set_duration(duration_sec)
 
     def _update_initial_status(self):
         """Update status to initial message based on current block state."""
@@ -690,7 +481,30 @@ class ManualSyncDialog(QDialog):
         position_ms = self.media_player.position()
         position_sec = position_ms / 1000.0
 
-        self.waveform_widget.set_position(position_sec)
+        # Auto-pause when reaching block end (for both block and word sync modes)
+        if self.current_block_index < len(self.blocks):
+            block = self.blocks[self.current_block_index]
+            if block.is_positioned():
+                # Auto-pause when reaching block end
+                if position_sec >= block.end_time:
+                    if (
+                        self.media_player.playbackState()
+                        == QMediaPlayer.PlaybackState.PlayingState
+                    ):
+                        self.media_player.pause()
+                        self.position_timer.stop()
+                        play_button = (
+                            self.word_play_button
+                            if self.word_sync_mode
+                            else self.play_button
+                        )
+                        play_button.setText("▶ Reproducir")
+                        play_button.setStyleSheet("")
+                        # Seek back to block start for next play
+                        self._seek_to(block.start_time)
+
+        # Update timeline widget position
+        self.timeline_widget.set_position(position_sec)
 
         # Update time label
         duration_ms = self.media_player.duration()
@@ -724,19 +538,9 @@ class ManualSyncDialog(QDialog):
         return 0
 
     def _load_existing_timings(self):
-        """Load previously synced blocks into the waveform visualization."""
-        if not self.blocks:
-            return
-
-        # Add all positioned blocks to the waveform as completed
-        for block in self.blocks:
-            if block.is_positioned():
-                self.waveform_widget.add_completed_block(
-                    block.start_time, block.end_time
-                )
-
-        # Note: Status messages are now handled by _update_initial_status
-        # which is called after waveform loading completes
+        """Load previously synced blocks into the timeline visualization."""
+        # Timeline widget already has the blocks model, it will display them automatically
+        pass
 
     def _flash_block_text(self):
         """Flash the block text to give visual feedback."""
@@ -782,43 +586,56 @@ class ManualSyncDialog(QDialog):
         # Update block text
         self.block_text_label.setText(block.text)
 
+        # Update timeline widget to show current block
+        self.timeline_widget.update_blocks(self.blocks_model)
+
+        # Store original timing for all blocks (to revert if edited)
+        for b in self.blocks:
+            if b.is_positioned():
+                b._original_start_time = b.start_time
+                b._original_end_time = b.end_time
+
+        # Set current block as selected and active in timeline
+        self.timeline_widget._selected_block_id = block.id
+        self.timeline_widget._active_block_id = (
+            block.id if block.is_positioned() else None
+        )
+        self.timeline_widget.update()
+
         # Check if this block already has timing
         if block.is_positioned():
             # Show existing timing
             self.current_start_time = block.start_time
             self.current_end_time = block.end_time
-            self.waveform_widget.set_markers(block.start_time, block.end_time)
-            # Highlight current block in waveform
-            self.waveform_widget.set_current_block(block.start_time, block.end_time)
 
-            # Show message about existing timing (only if not loading waveform)
-            if not (self.waveform_loader and self.waveform_loader.isRunning()):
-                duration = block.end_time - block.start_time
-                self.status_label.setText(
-                    f"ℹ️ Este bloque ya tiene timing ({self._format_time(block.start_time)} - "
-                    f"{self._format_time(block.end_time)}, {duration:.2f}s) - "
-                    "Presiona 'Reiniciar' para re-sincronizar o 'Guardar y Avanzar' para continuar"
-                )
-                self.status_label.setStyleSheet(
-                    "font-size: 12px; padding: 10px; color: #fa0; font-weight: bold;"
-                )
+            # Show word sync button if block is positioned
+            self.word_sync_button.show()
+
+            # Show message about existing timing
+            duration = block.end_time - block.start_time
+            self.status_label.setText(
+                f"ℹ️ Este bloque ya tiene timing ({self._format_time(block.start_time)} - "
+                f"{self._format_time(block.end_time)}, {duration:.2f}s) - "
+                "Presiona 'Reiniciar' para re-sincronizar o 'Guardar y Avanzar' para continuar"
+            )
+            self.status_label.setStyleSheet(
+                "font-size: 12px; padding: 10px; color: #fa0; font-weight: bold;"
+            )
         else:
+            # Hide word sync button if block is not positioned
+            self.word_sync_button.hide()
             # Reset timing state for new block
             self.current_start_time = None
             self.current_end_time = None
-            self.waveform_widget.set_markers(None, None)
-            # Clear current block highlight
-            self.waveform_widget.set_current_block(None, None)
 
-            # Update status (only if not loading waveform)
-            if not (self.waveform_loader and self.waveform_loader.isRunning()):
-                if not (self.current_block_index > 0 and synced_count > 0):
-                    self.status_label.setText(
-                        "Presiona ESPACIO para marcar el inicio cuando escuches la voz"
-                    )
-                    self.status_label.setStyleSheet(
-                        "font-size: 12px; padding: 10px; color: #888;"
-                    )
+            # Update status
+            if not (self.current_block_index > 0 and synced_count > 0):
+                self.status_label.setText(
+                    "Presiona ESPACIO para marcar el inicio cuando escuches la voz"
+                )
+                self.status_label.setStyleSheet(
+                    "font-size: 12px; padding: 10px; color: #888;"
+                )
 
         # Update button states
         self._update_button_states()
@@ -874,23 +691,89 @@ class ManualSyncDialog(QDialog):
 
     def _toggle_playback(self):
         """Toggle play/pause."""
+        play_button = self.word_play_button if self.word_sync_mode else self.play_button
+
         if self.media_player.playbackState() == QMediaPlayer.PlaybackState.PlayingState:
             self.media_player.pause()
             self.position_timer.stop()
-            self.play_button.setText("▶ Reproducir")
-            self.play_button.setStyleSheet("")
+            play_button.setText("▶ Reproducir")
+            play_button.setStyleSheet("")
         else:
+            # If in word sync mode, ensure we start from block beginning
+            if self.word_sync_mode and self.current_block_index < len(self.blocks):
+                block = self.blocks[self.current_block_index]
+                if block.is_positioned():
+                    current_pos = self.media_player.position() / 1000.0
+                    # If we're past the block end or at the end, go to block start
+                    if current_pos >= block.end_time or current_pos < block.start_time:
+                        self._seek_to(block.start_time)
+
             self.media_player.play()
             self.position_timer.start()
-            self.play_button.setText("⏸ Pausa")
-            self.play_button.setStyleSheet("background-color: #2d5f2d;")
+            play_button.setText("⏸ Pausa")
+            play_button.setStyleSheet("background-color: #2d5f2d;")
+
+    def _play_block_only(self):
+        """Play only the current block."""
+        if self.current_block_index >= len(self.blocks):
+            return
+
+        block = self.blocks[self.current_block_index]
+        if not block.is_positioned():
+            QMessageBox.warning(
+                self, "Error", "El bloque debe tener timings para reproducirlo."
+            )
+            return
+
+        # Stop current playback
+        if self.media_player.playbackState() == QMediaPlayer.PlaybackState.PlayingState:
+            self.media_player.pause()
+            self.position_timer.stop()
+
+        # Seek to block start
+        self._seek_to(block.start_time)
+
+        # Play (will auto-pause at block end via _update_position)
+        self.media_player.play()
+        self.position_timer.start()
+        self.play_button.setText("⏸ Pausa")
+        self.play_button.setStyleSheet("background-color: #2d5f2d;")
+
+    def _play_word_only(self):
+        """Play only the current word."""
+        if not self.word_sync_mode or self.current_word_index >= len(self.words):
+            return
+
+        if self.current_word_index < len(self.word_timings):
+            word_timing = self.word_timings[self.current_word_index]
+            # Stop current playback
+            if (
+                self.media_player.playbackState()
+                == QMediaPlayer.PlaybackState.PlayingState
+            ):
+                self.media_player.pause()
+                self.position_timer.stop()
+
+            # Seek to word start
+            self._seek_to(word_timing.start_time)
+
+            # Play
+            self.media_player.play()
+            self.position_timer.start()
+            self.word_play_button.setText("⏸ Pausa")
+            self.word_play_button.setStyleSheet("background-color: #2d5f2d;")
+        else:
+            # Word doesn't have timing yet
+            QMessageBox.warning(
+                self, "Error", "La palabra debe tener timings para reproducirla."
+            )
 
     def _seek_to(self, position: float):
         """Seek to position in seconds."""
         self.media_player.setPosition(int(position * 1000))
 
-        # Update waveform position immediately (even if paused)
-        self.waveform_widget.set_position(position)
+        # Update timeline position immediately (even if paused)
+        self.timeline_widget.set_position(position)
 
         # Update time label immediately
         duration_ms = self.media_player.duration()
@@ -899,126 +782,270 @@ class ManualSyncDialog(QDialog):
             f"{self._format_time(position)} / {self._format_time(duration_sec)}"
         )
 
-    def _on_drag_started(self):
-        """Handle when user starts dragging the waveform."""
-        # Check if currently playing
-        if self.media_player.playbackState() == QMediaPlayer.PlaybackState.PlayingState:
-            # Pause playback
-            self.media_player.pause()
-            self.position_timer.stop()
-            self.play_button.setText("▶ Reproducir")
-            self.play_button.setStyleSheet("")
-            # Remember that we were playing
-            self.waveform_widget._was_playing_before_drag = True
-        else:
-            self.waveform_widget._was_playing_before_drag = False
+    def _on_block_timing_changed(
+        self, block_id: int, start_time: float, end_time: float
+    ):
+        """Handle when block timing is changed via timeline drag/resize."""
+        # Only allow editing the current block
+        if self.current_block_index >= len(self.blocks):
+            # Revert change - no current block
+            block = self.blocks_model.get_block(block_id)
+            if block:
+                original_start = getattr(
+                    block, "_original_start_time", block.start_time
+                )
+                original_end = getattr(block, "_original_end_time", block.end_time)
+                self.blocks_model.update_block(
+                    block_id, start_time=original_start, end_time=original_end
+                )
+                self.timeline_widget.update()
+            return
 
-    def _on_drag_ended(self):
-        """Handle when user stops dragging the waveform."""
-        # Don't auto-resume - let user decide when to play again
-        # This gives them time to listen to the exact position they selected
-        pass
+        current_block = self.blocks[self.current_block_index]
+        if current_block.id != block_id:
+            # Not the current block, revert the change
+            block = self.blocks_model.get_block(block_id)
+            if block:
+                original_start = getattr(
+                    block, "_original_start_time", block.start_time
+                )
+                original_end = getattr(block, "_original_end_time", block.end_time)
+                self.blocks_model.update_block(
+                    block_id, start_time=original_start, end_time=original_end
+                )
+                self.timeline_widget.update()
+            return
+
+        # Update block timing
+        current_block.start_time = start_time
+        current_block.end_time = end_time
+
+        # Update our internal state
+        self.current_start_time = start_time
+        self.current_end_time = end_time
+
+        # Update button states
+        self._update_button_states()
+
+    def _on_block_selected(self, block: Optional[LyricBlock]):
+        """Handle when a block is selected in the timeline."""
+        # Only allow selecting the current block
+        if block and self.current_block_index < len(self.blocks):
+            current_block = self.blocks[self.current_block_index]
+            if block.id != current_block.id:
+                # Deselect if not current block and select current block instead
+                self.timeline_widget._selected_block_id = current_block.id
+                self.timeline_widget.update()
+                # Also prevent dragging by clearing drag state
+                self.timeline_widget._dragging_block_id = None
+                self.timeline_widget._resize_edge = None
 
     def _mark_start(self):
         """Mark start time."""
         position_ms = self.media_player.position()
-        self.current_start_time = position_ms / 1000.0
+        position_sec = position_ms / 1000.0
 
-        self.waveform_widget.set_markers(self.current_start_time, None)
-        self._update_button_states()
+        if self.word_sync_mode:
+            # Word sync mode: mark word start
+            if self.current_block_index >= len(self.blocks):
+                return
 
-        # Show feedback in status with green color
-        time_str = self._format_time(self.current_start_time)
-        self.status_label.setText(f"✓ Inicio marcado en {time_str}")
-        self.status_label.setStyleSheet(
-            "font-size: 12px; padding: 10px; color: #0f0; font-weight: bold;"
-        )
+            block = self.blocks[self.current_block_index]
 
-        # Flash the block text to indicate marking
-        self._flash_block_text()
+            # Validate: must be within block range
+            if position_sec < block.start_time:
+                QMessageBox.warning(
+                    self,
+                    "Error",
+                    f"El tiempo de inicio debe ser después del inicio del bloque "
+                    f"({self._format_time(block.start_time)}).",
+                )
+                return
 
-        print(f"Start marked at {time_str}")
+            if position_sec >= block.end_time:
+                QMessageBox.warning(
+                    self,
+                    "Error",
+                    f"El tiempo de inicio debe ser antes del fin del bloque "
+                    f"({self._format_time(block.end_time)}).",
+                )
+                return
+
+            self.current_word_start = position_sec
+            self._update_word_button_states()
+
+            time_str = self._format_time(self.current_word_start)
+            self.status_label.setText(f"✓ Inicio de palabra marcado en {time_str}")
+            self.status_label.setStyleSheet(
+                "font-size: 12px; padding: 10px; color: #0f0; font-weight: bold;"
+            )
+        else:
+            # Block sync mode: mark block start
+            self.current_start_time = position_sec
+            self._update_button_states()
+
+            time_str = self._format_time(self.current_start_time)
+            self.status_label.setText(f"✓ Inicio marcado en {time_str}")
+            self.status_label.setStyleSheet(
+                "font-size: 12px; padding: 10px; color: #0f0; font-weight: bold;"
+            )
+
+            # Flash the block text to indicate marking
+            self._flash_block_text()
+
+        print(f"Start marked at {position_sec}")
 
     def _mark_end(self):
         """Mark end time."""
         position_ms = self.media_player.position()
-        self.current_end_time = position_ms / 1000.0
+        position_sec = position_ms / 1000.0
 
-        # Validate: end must be after start
-        if self.current_end_time <= self.current_start_time:
-            QMessageBox.warning(
-                self, "Error", "El tiempo final debe ser mayor que el tiempo inicial."
-            )
-            self.current_end_time = None
+        if self.word_sync_mode:
+            # Word sync mode: mark word end
+            if self.current_word_start is None:
+                return
+
+            if position_sec <= self.current_word_start:
+                QMessageBox.warning(
+                    self,
+                    "Error",
+                    "El tiempo final debe ser mayor que el tiempo inicial.",
+                )
+                return
+
+            if self.current_block_index >= len(self.blocks):
+                return
+
+            block = self.blocks[self.current_block_index]
+
+            if position_sec > block.end_time:
+                QMessageBox.warning(
+                    self,
+                    "Error",
+                    f"El tiempo final debe ser antes del fin del bloque "
+                    f"({self._format_time(block.end_time)}).",
+                )
+                return
+
+            if position_sec - self.current_word_start < 0.05:
+                QMessageBox.warning(
+                    self,
+                    "Error",
+                    "La palabra debe tener al menos 0.05 segundos de duración.",
+                )
+                return
+
+            self.current_word_end = position_sec
+            self._update_word_button_states()
+
+            duration = self.current_word_end - self.current_word_start
+            time_str = self._format_time(self.current_word_end)
             self.status_label.setText(
-                "⚠ Error: El tiempo final debe ser después del inicial"
+                f"✓ Fin de palabra marcado en {time_str} (duración: {duration:.2f}s)"
             )
             self.status_label.setStyleSheet(
                 "font-size: 12px; padding: 10px; color: #f55; font-weight: bold;"
-            )
-            return
-
-        # Validate: minimum duration
-        if self.current_end_time - self.current_start_time < 0.1:
-            QMessageBox.warning(
-                self, "Error", "El bloque debe tener al menos 0.1 segundos de duración."
-            )
-            self.current_end_time = None
-            self.status_label.setText(
-                "⚠ Error: El bloque debe durar al menos 0.1 segundos"
-            )
-            self.status_label.setStyleSheet(
-                "font-size: 12px; padding: 10px; color: #f55; font-weight: bold;"
-            )
-            return
-
-        self.waveform_widget.set_markers(self.current_start_time, self.current_end_time)
-        # Highlight current block when both markers are set
-        if self.current_start_time is not None and self.current_end_time is not None:
-            self.waveform_widget.set_current_block(
-                self.current_start_time, self.current_end_time
-            )
-        self._update_button_states()
-
-        # Pause playback and rewind 3 seconds for convenience
-        was_playing = (
-            self.media_player.playbackState() == QMediaPlayer.PlaybackState.PlayingState
-        )
-        if was_playing:
-            self.media_player.pause()
-            self.position_timer.stop()
-            self.play_button.setText("▶ Reproducir")
-            self.play_button.setStyleSheet("")
-
-        # Rewind 3 seconds
-        rewind_time = max(0.0, self.current_end_time - 3.0)
-        self._seek_to(rewind_time)
-
-        # Show feedback with duration in red color
-        duration = self.current_end_time - self.current_start_time
-        time_str = self._format_time(self.current_end_time)
-        if was_playing:
-            self.status_label.setText(
-                f"✓ Fin marcado en {time_str} (duración: {duration:.2f}s) - Pausado y retrocedido 3s"
             )
         else:
-            self.status_label.setText(
-                f"✓ Fin marcado en {time_str} (duración: {duration:.2f}s) - Retrocedido 3s"
+            # Block sync mode: mark block end
+            self.current_end_time = position_sec
+
+            # Validate: end must be after start
+            if self.current_end_time <= self.current_start_time:
+                QMessageBox.warning(
+                    self,
+                    "Error",
+                    "El tiempo final debe ser mayor que el tiempo inicial.",
+                )
+                self.current_end_time = None
+                self.status_label.setText(
+                    "⚠ Error: El tiempo final debe ser después del inicial"
+                )
+                self.status_label.setStyleSheet(
+                    "font-size: 12px; padding: 10px; color: #f55; font-weight: bold;"
+                )
+                return
+
+            # Validate: minimum duration
+            if self.current_end_time - self.current_start_time < 0.1:
+                QMessageBox.warning(
+                    self,
+                    "Error",
+                    "El bloque debe tener al menos 0.1 segundos de duración.",
+                )
+                self.current_end_time = None
+                self.status_label.setText(
+                    "⚠ Error: El bloque debe durar al menos 0.1 segundos"
+                )
+                self.status_label.setStyleSheet(
+                    "font-size: 12px; padding: 10px; color: #f55; font-weight: bold;"
+                )
+                return
+
+            self._update_button_states()
+
+            # Update timeline to reflect new timing
+            if self.current_block_index < len(self.blocks):
+                block = self.blocks[self.current_block_index]
+                # Update block in model (timeline will refresh automatically)
+                self.blocks_model.update_block(
+                    block.id,
+                    start_time=self.current_start_time,
+                    end_time=self.current_end_time,
+                )
+                self.timeline_widget.update()
+
+            # Pause playback and rewind 3 seconds for convenience
+            was_playing = (
+                self.media_player.playbackState()
+                == QMediaPlayer.PlaybackState.PlayingState
             )
-        self.status_label.setStyleSheet(
-            "font-size: 12px; padding: 10px; color: #f55; font-weight: bold;"
-        )
+            if was_playing:
+                self.media_player.pause()
+                self.position_timer.stop()
+                self.play_button.setText("▶ Reproducir")
+                self.play_button.setStyleSheet("")
 
-        # Flash the block text to indicate marking
-        self._flash_block_text()
+            # Rewind 3 seconds
+            rewind_time = max(0.0, self.current_end_time - 3.0)
+            self._seek_to(rewind_time)
 
-        # After 2 seconds, show the "ready to continue" message
-        QTimer.singleShot(2000, lambda: self._update_button_states())
+            # Show feedback with duration in red color
+            duration = self.current_end_time - self.current_start_time
+            time_str = self._format_time(self.current_end_time)
+            if was_playing:
+                self.status_label.setText(
+                    f"✓ Fin marcado en {time_str} (duración: {duration:.2f}s) - Pausado y retrocedido 3s"
+                )
+            else:
+                self.status_label.setText(
+                    f"✓ Fin marcado en {time_str} (duración: {duration:.2f}s) - Retrocedido 3s"
+                )
+            self.status_label.setStyleSheet(
+                "font-size: 12px; padding: 10px; color: #f55; font-weight: bold;"
+            )
 
-        print(f"End marked at {time_str}, rewound to {self._format_time(rewind_time)}")
+            # Flash the block text to indicate marking
+            self._flash_block_text()
+
+            # After 2 seconds, show the "ready to continue" message
+            QTimer.singleShot(2000, lambda: self._update_button_states())
+
+            print(
+                f"End marked at {time_str}, rewound to {self._format_time(rewind_time)}"
+            )
 
     def _save_and_next(self):
         """Save current block and advance to next."""
+        # If in word sync mode, save word instead
+        if self.word_sync_mode:
+            if (
+                self.current_word_start is not None
+                and self.current_word_end is not None
+            ):
+                self._save_current_word()
+            return
+
         if self.current_start_time is None or self.current_end_time is None:
             return
 
@@ -1026,29 +1053,33 @@ class ManualSyncDialog(QDialog):
         block = self.blocks[self.current_block_index]
         was_already_synced = block.is_positioned()
 
-        # If the block already had timing, remove it from completed blocks first
-        if was_already_synced:
-            # Clear and reload all completed blocks
-            self.waveform_widget.clear_completed_blocks()
-            for idx, b in enumerate(self.blocks):
-                if idx != self.current_block_index and b.is_positioned():
-                    self.waveform_widget.add_completed_block(b.start_time, b.end_time)
-
         block.start_time = self.current_start_time
         block.end_time = self.current_end_time
 
-        # Add to completed blocks visualization
-        self.waveform_widget.add_completed_block(
-            self.current_start_time, self.current_end_time
-        )
+        # Update timeline widget
+        self.timeline_widget.update_blocks(self.blocks_model)
+        self.timeline_widget.update()
 
         # Show save confirmation
         saved_index = self.current_block_index + 1
         total = len(self.blocks)
         action = "actualizado" if was_already_synced else "guardado"
 
+        # Show word sync button after saving block
+        if block.is_positioned():
+            self.word_sync_button.show()
+
         # Move to next block
         self.current_block_index += 1
+
+        # Ensure playback rate is restored to normal when moving to next block
+        # (in case word sync mode was active)
+        if self.playback_rate == 0.5:
+            self.playback_rate = (
+                self.saved_playback_rate if self.saved_playback_rate != 0.5 else 1.0
+            )
+            self.media_player.setPlaybackRate(self.playback_rate)
+            self.speed_label.setText(f"{self.playback_rate}x")
 
         if self.current_block_index >= len(self.blocks):
             # All blocks completed
@@ -1057,8 +1088,6 @@ class ManualSyncDialog(QDialog):
             # Reset marker state before showing next block
             self.current_start_time = None
             self.current_end_time = None
-            # Clear current block highlight (will be set by _show_current_block if needed)
-            self.waveform_widget.set_current_block(None, None)
 
             # Show next block
             self._show_current_block()
@@ -1080,6 +1109,202 @@ class ManualSyncDialog(QDialog):
 
             # After 2 seconds, update to the appropriate message for the next block
             QTimer.singleShot(2000, self._update_status_after_save)
+
+    def _toggle_word_sync_mode(self):
+        """Toggle word-by-word synchronization mode."""
+        if not self.word_sync_mode:
+            self._start_word_sync_mode()
+        else:
+            self._end_word_sync_mode()
+
+    def _start_word_sync_mode(self):
+        """Start word-by-word synchronization mode."""
+        if self.current_block_index >= len(self.blocks):
+            return
+
+        block = self.blocks[self.current_block_index]
+        if not block.is_positioned():
+            QMessageBox.warning(
+                self,
+                "Error",
+                "El bloque debe tener timings de inicio y fin antes de sincronizar palabras.",
+            )
+            return
+
+        # Enter word sync mode
+        self.word_sync_mode = True
+        self.words = block.get_words()
+        self.current_word_index = 0
+
+        # Load existing word timings if any
+        if block.word_timings:
+            self.word_timings = block.word_timings.copy()
+            # Find first unsynced word
+            if len(self.word_timings) < len(self.words):
+                self.current_word_index = len(self.word_timings)
+            else:
+                self.current_word_index = 0
+        else:
+            self.word_timings = []
+            self.current_word_index = 0
+
+        # Reset word timing state
+        self.current_word_start = None
+        self.current_word_end = None
+
+        # Save current playback rate and set to 0.5x
+        self.saved_playback_rate = self.playback_rate
+        self.playback_rate = 0.5
+        self.media_player.setPlaybackRate(0.5)
+        self.word_speed_label.setText("0.5x")
+
+        # Switch UI to word mode
+        self.block_mode_widget.hide()
+        self.word_mode_widget.show()
+        # Hide timeline in word mode (not needed for word sync)
+        self.timeline_widget.hide()
+
+        # Seek to block start
+        self._seek_to(block.start_time)
+
+        # Show current word
+        self._show_current_word()
+
+    def _end_word_sync_mode(self):
+        """End word-by-word synchronization mode."""
+        if self.current_block_index >= len(self.blocks):
+            return
+
+        block = self.blocks[self.current_block_index]
+
+        # Save current progress if any
+        if self.current_word_start is not None and self.current_word_end is not None:
+            self._save_current_word()
+
+        # Update block with word timings
+        block.word_timings = self.word_timings.copy()
+
+        # Restore playback rate
+        self.playback_rate = self.saved_playback_rate
+        self.media_player.setPlaybackRate(self.playback_rate)
+        self.speed_label.setText(f"{self.playback_rate}x")
+
+        # Exit word sync mode
+        self.word_sync_mode = False
+
+        # Switch UI to block mode
+        self.word_mode_widget.hide()
+        self.block_mode_widget.show()
+        # Show timeline in block mode
+        self.timeline_widget.show()
+
+        # Reset word sync state
+        self.words = []
+        self.current_word_index = 0
+        self.word_timings = []
+        self.current_word_start = None
+        self.current_word_end = None
+
+        # Refresh display
+        self._show_current_block()
+
+    def _show_current_word(self):
+        """Show the current word to synchronize."""
+        if not self.word_sync_mode or not self.words:
+            return
+
+        if self.current_word_index >= len(self.words):
+            # All words synced, end word sync mode
+            self._end_word_sync_mode()
+            return
+
+        block = self.blocks[self.current_block_index]
+        current_word = self.words[self.current_word_index]
+
+        # Update progress
+        synced_count = len(self.word_timings)
+        total_words = len(self.words)
+        self.progress_label.setText(
+            f"Palabra {self.current_word_index + 1} de {total_words} "
+            f"({synced_count} sincronizadas) - Bloque {self.current_block_index + 1}"
+        )
+
+        # Update block text (highlight current word)
+        import re
+
+        words_list = re.findall(r"\S+", block.text)
+        highlighted_words = []
+        for i, word in enumerate(words_list):
+            if i == self.current_word_index:
+                highlighted_words.append(
+                    f'<span style="background-color: #4d6d4d; padding: 2px 5px; border-radius: 3px;">{word}</span>'
+                )
+            else:
+                highlighted_words.append(word)
+        self.word_block_text_label.setText(" ".join(highlighted_words))
+
+        # Update word label
+        self.current_word_label.setText(current_word)
+
+        # Check if this word already has timing
+        if self.current_word_index < len(self.word_timings):
+            existing_timing = self.word_timings[self.current_word_index]
+            self.current_word_start = existing_timing.start_time
+            self.current_word_end = existing_timing.end_time
+            self.status_label.setText(
+                f"ℹ️ Esta palabra ya tiene timing ({self._format_time(existing_timing.start_time)} - "
+                f"{self._format_time(existing_timing.end_time)}) - "
+                "Presiona 'Reiniciar' para re-sincronizar"
+            )
+            self.status_label.setStyleSheet(
+                "font-size: 12px; padding: 10px; color: #fa0; font-weight: bold;"
+            )
+        else:
+            self.current_word_start = None
+            self.current_word_end = None
+            self.status_label.setText(
+                "Presiona ESPACIO para marcar el inicio cuando escuches la palabra"
+            )
+            self.status_label.setStyleSheet(
+                "font-size: 12px; padding: 10px; color: #888;"
+            )
+
+        # Update button states
+        self._update_word_button_states()
+
+    def _update_word_button_states(self):
+        """Update button enabled/disabled states for word sync mode."""
+        has_start = self.current_word_start is not None
+        has_end = self.current_word_end is not None
+
+        # Update word mode buttons
+        self.word_mark_start_button.setEnabled(not has_start)
+        self.word_mark_end_button.setEnabled(has_start and not has_end)
+        self.word_next_button.setEnabled(has_start and has_end)
+
+    def _save_current_word(self):
+        """Save current word timing and advance to next."""
+        if self.current_word_start is None or self.current_word_end is None:
+            return
+
+        current_word = self.words[self.current_word_index]
+
+        word_timing = WordTiming(
+            word=current_word,
+            start_time=self.current_word_start,
+            end_time=self.current_word_end,
+        )
+
+        if self.current_word_index < len(self.word_timings):
+            self.word_timings[self.current_word_index] = word_timing
+        else:
+            self.word_timings.append(word_timing)
+
+        self.current_word_index += 1
+        self.current_word_start = None
+        self.current_word_end = None
+
+        self._show_current_word()
 
     def _update_status_after_save(self):
         """Update status message after saving a block."""
@@ -1110,12 +1335,37 @@ class ManualSyncDialog(QDialog):
 
     def _go_back(self):
         """Go back to previous action."""
+        if self.word_sync_mode:
+            # Word sync mode: go back word
+            if self.current_word_end is not None:
+                # Remove end marker
+                self.current_word_end = None
+                self._update_word_button_states()
+                self.status_label.setText(
+                    "⚠ Marca de fin de palabra eliminada - Presiona ESPACIO para marcar nuevamente"
+                )
+                self.status_label.setStyleSheet(
+                    "font-size: 12px; padding: 10px; color: #fa0;"
+                )
+            elif self.current_word_start is not None:
+                # Remove start marker
+                self.current_word_start = None
+                self._update_word_button_states()
+                self.status_label.setText(
+                    "⚠ Marca de inicio de palabra eliminada - Presiona ESPACIO para marcar nuevamente"
+                )
+                self.status_label.setStyleSheet(
+                    "font-size: 12px; padding: 10px; color: #fa0;"
+                )
+            elif self.current_word_index > 0:
+                # Go to previous word
+                self.current_word_index -= 1
+                self._show_current_word()
+            return
+
         if self.current_end_time is not None:
             # Remove end marker
             self.current_end_time = None
-            self.waveform_widget.set_markers(self.current_start_time, None)
-            # Clear current block highlight (no longer has both markers)
-            self.waveform_widget.set_current_block(None, None)
             self._update_button_states()
             self.status_label.setText(
                 "⚠ Marca de fin eliminada - Presiona ESPACIO para marcar nuevamente"
@@ -1126,9 +1376,6 @@ class ManualSyncDialog(QDialog):
         elif self.current_start_time is not None:
             # Remove start marker
             self.current_start_time = None
-            self.waveform_widget.set_markers(None, None)
-            # Clear current block highlight
-            self.waveform_widget.set_current_block(None, None)
             self._update_button_states()
             self.status_label.setText(
                 "⚠ Marca de inicio eliminada - Presiona ESPACIO para marcar nuevamente"
@@ -1140,21 +1387,11 @@ class ManualSyncDialog(QDialog):
             # Go to previous block
             self.current_block_index -= 1
 
-            # Remove current block from completed if it was positioned
-            current_block = self.blocks[self.current_block_index]
-            if current_block.is_positioned():
-                # Rebuild completed blocks without current one
-                self.waveform_widget.clear_completed_blocks()
-                for idx, b in enumerate(self.blocks):
-                    if idx != self.current_block_index and b.is_positioned():
-                        self.waveform_widget.add_completed_block(
-                            b.start_time, b.end_time
-                        )
-
             self._show_current_block()
 
             # If the previous block doesn't have timing message from _show_current_block
             # show a navigation message
+            current_block = self.blocks[self.current_block_index]
             if not current_block.is_positioned():
                 self.status_label.setText("⬅ Regresaste al bloque anterior")
                 self.status_label.setStyleSheet(
@@ -1169,6 +1406,24 @@ class ManualSyncDialog(QDialog):
 
     def _restart_block(self):
         """Restart current block."""
+        if self.word_sync_mode:
+            # Word sync mode: restart current word
+            self.current_word_start = None
+            self.current_word_end = None
+
+            # Remove word timing if exists
+            if self.current_word_index < len(self.word_timings):
+                self.word_timings.pop(self.current_word_index)
+
+            self._update_word_button_states()
+            self.status_label.setText(
+                "Palabra reiniciada - Presiona ESPACIO para marcar el inicio"
+            )
+            self.status_label.setStyleSheet(
+                "font-size: 12px; padding: 10px; color: #fa0;"
+            )
+            return
+
         # Check if block had timing before
         current_block = self.blocks[self.current_block_index]
         had_timing = current_block.is_positioned()
@@ -1176,16 +1431,15 @@ class ManualSyncDialog(QDialog):
         # Clear timing
         self.current_start_time = None
         self.current_end_time = None
-        self.waveform_widget.set_markers(None, None)
-        # Clear current block highlight
-        self.waveform_widget.set_current_block(None, None)
 
-        # If block had timing, remove it from completed blocks visualization
+        # Update timeline widget
         if had_timing:
-            self.waveform_widget.clear_completed_blocks()
-            for idx, b in enumerate(self.blocks):
-                if idx != self.current_block_index and b.is_positioned():
-                    self.waveform_widget.add_completed_block(b.start_time, b.end_time)
+            # Clear block timing in model
+            self.blocks_model.update_block(
+                current_block.id, start_time=None, end_time=None
+            )
+            self.timeline_widget.update_blocks(self.blocks_model)
+            self.timeline_widget.update()
 
         self._update_button_states()
 
@@ -1324,11 +1578,6 @@ class ManualSyncDialog(QDialog):
         self.media_player.stop()
         self.position_timer.stop()
 
-        # Stop waveform loader thread if still running
-        if self.waveform_loader and self.waveform_loader.isRunning():
-            self.waveform_loader.quit()
-            self.waveform_loader.wait()
-
         # Emit signal with current state to save progress
         self.sync_completed.emit(self.blocks_model)
 
@@ -1338,14 +1587,31 @@ class ManualSyncDialog(QDialog):
         """Handle key press events."""
         if event.key() == Qt.Key.Key_Space:
             # Space key - mark start or end
-            if self.current_start_time is None:
-                self._mark_start()
-            elif self.current_end_time is None:
-                self._mark_end()
+            if self.word_sync_mode:
+                # Word sync mode
+                if self.current_word_start is None:
+                    self._mark_start()
+                elif self.current_word_end is None:
+                    self._mark_end()
+            else:
+                # Block sync mode
+                if self.current_start_time is None:
+                    self._mark_start()
+                elif self.current_end_time is None:
+                    self._mark_end()
         elif event.key() == Qt.Key.Key_Return or event.key() == Qt.Key.Key_Enter:
             # Enter key - save and next
-            if self.next_button.isEnabled():
-                self._save_and_next()
+            if self.word_sync_mode:
+                # Word sync mode: save word if both markers are set
+                if (
+                    self.current_word_start is not None
+                    and self.current_word_end is not None
+                ):
+                    self._save_current_word()
+            else:
+                # Block sync mode
+                if self.next_button.isEnabled():
+                    self._save_and_next()
         elif event.key() == Qt.Key.Key_Escape:
             # Escape key - close
             self._close_dialog()
@@ -1414,11 +1680,6 @@ class ManualSyncDialog(QDialog):
                 self.media_player.stop()
                 self.position_timer.stop()
 
-                # Stop waveform loader thread if still running
-                if self.waveform_loader and self.waveform_loader.isRunning():
-                    self.waveform_loader.quit()
-                    self.waveform_loader.wait()
-
                 # Emit signal to save progress
                 self.sync_completed.emit(self.blocks_model)
 
@@ -1426,9 +1687,24 @@ class ManualSyncDialog(QDialog):
         self.media_player.stop()
         self.position_timer.stop()
 
-        # Stop waveform loader thread if still running
-        if self.waveform_loader and self.waveform_loader.isRunning():
-            self.waveform_loader.quit()
-            self.waveform_loader.wait()
-
         super().closeEvent(event)
+
+    def eventFilter(self, obj, event):
+        """Filter events to restrict timeline editing to current block only."""
+        if obj == self.timeline_widget and not self.word_sync_mode:
+            # Intercept mouse press events on timeline (only in block sync mode)
+            if event.type() == QEvent.Type.MouseButtonPress:
+                if event.button() == Qt.MouseButton.LeftButton:
+                    # Check if clicking on a block
+                    x = event.position().x()
+                    y = event.position().y()
+                    block_info = self.timeline_widget._find_block_at_position(x, y)
+                    if block_info:
+                        block, _, _, _ = block_info
+                        # Only allow editing current block
+                        if self.current_block_index < len(self.blocks):
+                            current_block = self.blocks[self.current_block_index]
+                            if block.id != current_block.id:
+                                # Not current block, prevent editing
+                                return True  # Consume the event
+        return super().eventFilter(obj, event)

@@ -1,10 +1,41 @@
 """Lyrics-related data models."""
 
+import re
 from copy import deepcopy
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
 
 from src.utils.style_utils import deep_merge
+
+
+@dataclass
+class WordTiming:
+    """Represents timing information for a single word."""
+
+    word: str
+    start_time: float
+    end_time: float
+
+    def duration(self) -> float:
+        """Get the duration of the word in seconds."""
+        return max(0.0, self.end_time - self.start_time)
+
+    def to_dict(self) -> Dict:
+        """Convert to dictionary for serialization."""
+        return {
+            "word": self.word,
+            "start_time": self.start_time,
+            "end_time": self.end_time,
+        }
+
+    @classmethod
+    def from_dict(cls, data: Dict) -> "WordTiming":
+        """Create from dictionary."""
+        return cls(
+            word=data.get("word", ""),
+            start_time=data.get("start_time", 0.0),
+            end_time=data.get("end_time", 0.0),
+        )
 
 
 @dataclass
@@ -22,6 +53,8 @@ class LyricBlock:
     # - "group": use global + group styles (if group exists)
     # - "individual": use global + group (if any) + block overrides (styles)
     style_mode: str = "global"
+    # Word-level timings
+    word_timings: List[WordTiming] = field(default_factory=list)
 
     def to_dict(self) -> Dict:
         """Convert block to dictionary for serialization."""
@@ -33,11 +66,15 @@ class LyricBlock:
             "group": self.group,
             "styles": self.styles,
             "style_mode": self.style_mode,
+            "word_timings": [wt.to_dict() for wt in self.word_timings],
         }
 
     @classmethod
     def from_dict(cls, data: Dict) -> "LyricBlock":
         """Create block from dictionary."""
+        word_timings_data = data.get("word_timings", [])
+        word_timings = [WordTiming.from_dict(wt) for wt in word_timings_data]
+
         return cls(
             id=data.get("id", 0),
             text=data.get("text", ""),
@@ -46,6 +83,7 @@ class LyricBlock:
             group=data.get("group"),
             styles=data.get("styles", {}),
             style_mode=data.get("style_mode", "global"),
+            word_timings=word_timings,
         )
 
     def duration(self) -> float:
@@ -55,6 +93,81 @@ class LyricBlock:
     def is_positioned(self) -> bool:
         """Check if the block has been positioned in time (has valid start/end times)."""
         return self.start_time >= 0.0 and self.end_time > self.start_time
+
+    def has_word_timings(self) -> bool:
+        """Check if block has word-level timings."""
+        return len(self.word_timings) > 0
+
+    def get_words(self) -> List[str]:
+        """Extract words from block text.
+
+        IMPORTANTE: Este método debe extraer palabras de la misma manera que
+        se mostrarán en el video. Usa regex para encontrar secuencias de
+        caracteres no-espacio (\S+), lo que preserva la puntuación adjunta
+        a las palabras.
+
+        Ejemplo:
+            Texto: "¡Hola, mundo!"
+            Resultado: ["¡Hola,", "mundo!"]
+
+        Esto es importante porque los timings deben corresponder exactamente
+        a cómo se muestran las palabras en pantalla.
+        """
+        # Split by whitespace, preserving punctuation
+        # \S+ encuentra cualquier secuencia de caracteres no-espacio
+        # Esto incluye letras, números y puntuación adjunta
+        words = re.findall(r"\S+", self.text)
+        return words
+
+    def validate_word_timings(self) -> tuple[bool, Optional[str]]:
+        """Validate that word timings are within block range and sequential.
+
+        Este método valida:
+        1. Que todos los timings estén dentro del rango del bloque
+        2. Que cada palabra tenga un timing válido (start < end)
+        3. Que las palabras sean secuenciales (no se solapen demasiado)
+        4. Que el orden de timings corresponda al orden de las palabras
+
+        Reglas de validación:
+        - start_time de palabra >= start_time del bloque
+        - end_time de palabra <= end_time del bloque
+        - start_time < end_time para cada palabra
+        - Palabras consecutivas pueden tener un solapamiento máximo de 0.1s
+        - La siguiente palabra no puede empezar antes que la anterior
+
+        Returns:
+            Tuple of (is_valid, error_message)
+        """
+        if not self.word_timings:
+            # Sin timings es válido (bloque sin sincronización palabra por palabra)
+            return True, None
+
+        # Validación 1: Verificar que todos los timings estén dentro del rango del bloque
+        for wt in self.word_timings:
+            if wt.start_time < self.start_time:
+                return False, f"Word '{wt.word}' starts before block start time"
+            if wt.end_time > self.end_time:
+                return False, f"Word '{wt.word}' ends after block end time"
+            if wt.start_time >= wt.end_time:
+                return False, f"Word '{wt.word}' has invalid timing (start >= end)"
+
+        # Validación 2: Verificar que las palabras sean secuenciales
+        # Esto previene que palabras se solapen demasiado o estén en orden incorrecto
+        for i in range(len(self.word_timings) - 1):
+            current = self.word_timings[i]
+            next_word = self.word_timings[i + 1]
+
+            # Verificar que la siguiente palabra no empiece antes que la anterior
+            if next_word.start_time < current.start_time:
+                return False, "Words are not in sequential order"
+
+            # Permitir un pequeño solapamiento (hasta 0.1s) para casos donde
+            # una palabra termina justo cuando empieza la siguiente
+            # Pero no permitir solapamientos mayores a 0.1s
+            if next_word.start_time < current.end_time - 0.1:
+                return False, "Words overlap too much (more than 0.1s)"
+
+        return True, None
 
 
 class LyricsModel:
