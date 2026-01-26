@@ -691,11 +691,13 @@ class VideoGenerator:
             stderr_lines = []
 
             def read_stderr():
-                """Read stderr in a separate thread and filter AAC warnings."""
+                """Read stderr in a separate thread and filter non-critical warnings."""
                 try:
                     for line in process.stderr:
-                        # Filter out non-critical AAC warnings to reduce noise
+                        # Filter out non-critical warnings to reduce noise
                         line_lower = line.lower()
+
+                        # Filter AAC warnings
                         is_aac_warning = "[aac @" in line_lower and any(
                             warning in line_lower
                             for warning in [
@@ -709,10 +711,24 @@ class VideoGenerator:
                                 "invalid band type",
                                 "sbr was found",
                                 "input buffer exhausted",
+                                "ms_present",
+                                "pulse tool not allowed",
                             ]
                         )
-                        # Only queue non-AAC warnings or important messages
-                        if not is_aac_warning:
+
+                        # Filter h264 warnings (common and non-critical)
+                        is_h264_warning = "[h264 @" in line_lower and any(
+                            warning in line_lower
+                            for warning in [
+                                "invalid nal unit size",
+                                "missing picture in access unit",
+                                "packet corrupt",
+                                "partial file",
+                            ]
+                        )
+
+                        # Only queue non-filtered warnings or important messages
+                        if not is_aac_warning and not is_h264_warning:
                             stderr_queue.put(line)
                 except Exception as e:
                     logger.warning(f"Error reading stderr: {e}")
@@ -769,30 +785,76 @@ class VideoGenerator:
             # Wait for process to complete
             return_code = process.wait()
 
+            # Verify output file was created and has content
+            output_file = Path(output_abs)
+            if not output_file.exists():
+                raise VideoGenerationError(
+                    f"FFmpeg completed but output file was not created: {output_path}\n"
+                    f"Return code: {return_code}"
+                )
+
+            if output_file.stat().st_size == 0:
+                raise VideoGenerationError(
+                    f"FFmpeg completed but output file is empty: {output_path}\n"
+                    f"Return code: {return_code}"
+                )
+
             if return_code != 0:
-                # Filter out non-critical AAC warnings from error output
-                critical_errors = [
-                    line
-                    for line in stderr_lines
-                    if not (
-                        "[aac @" in line.lower()
-                        and any(
-                            warning in line.lower()
-                            for warning in [
-                                "channel element",
-                                "is not allocated",
-                                "sample rate index",
-                                "number of bands",
-                                "exceeds limit",
-                                "reserved bit set",
-                                "prediction is not allowed",
-                                "invalid band type",
-                                "sbr was found",
-                                "input buffer exhausted",
-                            ]
-                        )
+                # Filter out non-critical warnings from error output
+                # But keep real errors like "Error", "failed", "cannot", etc.
+                critical_errors = []
+                for line in stderr_lines:
+                    line_lower = line.lower()
+
+                    # Skip non-critical AAC warnings
+                    is_aac_warning = "[aac @" in line_lower and any(
+                        warning in line_lower
+                        for warning in [
+                            "channel element",
+                            "is not allocated",
+                            "sample rate index",
+                            "number of bands",
+                            "exceeds limit",
+                            "reserved bit set",
+                            "prediction is not allowed",
+                            "invalid band type",
+                            "sbr was found",
+                            "input buffer exhausted",
+                            "ms_present",
+                            "pulse tool not allowed",
+                        ]
                     )
-                ]
+
+                    # Skip non-critical h264 warnings
+                    is_h264_warning = "[h264 @" in line_lower and any(
+                        warning in line_lower
+                        for warning in [
+                            "invalid nal unit size",
+                            "missing picture in access unit",
+                            "packet corrupt",
+                            "partial file",
+                        ]
+                    )
+
+                    # Keep real errors (contain error keywords)
+                    is_real_error = any(
+                        keyword in line_lower
+                        for keyword in [
+                            "error",
+                            "failed",
+                            "cannot",
+                            "unable",
+                            "invalid",
+                            "not found",
+                            "no such",
+                            "permission denied",
+                            "access denied",
+                        ]
+                    ) and not (is_aac_warning or is_h264_warning)
+
+                    if is_real_error or (not is_aac_warning and not is_h264_warning):
+                        critical_errors.append(line)
+
                 # If we filtered everything, use original (might be all warnings)
                 if not critical_errors:
                     critical_errors = stderr_lines[-20:]  # Last 20 lines
@@ -806,6 +868,7 @@ class VideoGenerator:
                 progress_callback, 1.0, "Subtítulos insertados exitosamente!"
             )
             logger.info(f"✓ Subtitles inserted successfully: {output_path}")
+            logger.debug(f"Output file size: {output_file.stat().st_size} bytes")
 
         except subprocess.TimeoutExpired:
             raise VideoGenerationError("FFmpeg process timed out")
