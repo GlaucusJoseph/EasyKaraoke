@@ -58,6 +58,7 @@ class ManualSyncDialog(QDialog):
         self.current_word_end: Optional[float] = None
         self.saved_playback_rate = 1.0  # Save original playback rate
         self.word_blocks_model: Optional[LyricsModel] = None  # Temporary model for word blocks
+        self._playing_block_only = False  # Flag to track if we're playing only a block
 
         # Media player
         self.media_player = QMediaPlayer()
@@ -502,8 +503,8 @@ class ManualSyncDialog(QDialog):
         position_ms = self.media_player.position()
         position_sec = position_ms / 1000.0
 
-        # Auto-pause when reaching block end (for both block and word sync modes)
-        if self.current_block_index < len(self.blocks):
+        # Auto-pause when reaching block end ONLY if we're playing block-only mode
+        if self._playing_block_only and self.current_block_index < len(self.blocks):
             block = self.blocks[self.current_block_index]
             if block.is_positioned():
                 # Auto-pause when reaching block end
@@ -514,6 +515,7 @@ class ManualSyncDialog(QDialog):
                     ):
                         self.media_player.pause()
                         self.position_timer.stop()
+                        self._playing_block_only = False  # Reset flag
                         play_button = (
                             self.word_play_button
                             if self.word_sync_mode
@@ -711,24 +713,19 @@ class ManualSyncDialog(QDialog):
             )
 
     def _toggle_playback(self):
-        """Toggle play/pause."""
+        """Toggle play/pause for the entire song."""
         play_button = self.word_play_button if self.word_sync_mode else self.play_button
 
         if self.media_player.playbackState() == QMediaPlayer.PlaybackState.PlayingState:
             self.media_player.pause()
             self.position_timer.stop()
+            self._playing_block_only = False  # Reset flag when pausing
             play_button.setText("▶ Reproducir")
             play_button.setStyleSheet("")
         else:
-            # If in word sync mode, ensure we start from block beginning
-            if self.word_sync_mode and self.current_block_index < len(self.blocks):
-                block = self.blocks[self.current_block_index]
-                if block.is_positioned():
-                    current_pos = self.media_player.position() / 1000.0
-                    # If we're past the block end or at the end, go to block start
-                    if current_pos >= block.end_time or current_pos < block.start_time:
-                        self._seek_to(block.start_time)
-
+            # Always play the entire song from current position
+            # (no automatic seeking to block start)
+            self._playing_block_only = False  # Ensure we're not in block-only mode
             self.media_player.play()
             self.position_timer.start()
             play_button.setText("⏸ Pausa")
@@ -754,11 +751,15 @@ class ManualSyncDialog(QDialog):
         # Seek to block start
         self._seek_to(block.start_time)
 
+        # Set flag to indicate we're playing block-only mode
+        self._playing_block_only = True
+
         # Play (will auto-pause at block end via _update_position)
         self.media_player.play()
         self.position_timer.start()
-        self.play_button.setText("⏸ Pausa")
-        self.play_button.setStyleSheet("background-color: #2d5f2d;")
+        play_button = self.word_play_button if self.word_sync_mode else self.play_button
+        play_button.setText("⏸ Pausa")
+        play_button.setStyleSheet("background-color: #2d5f2d;")
 
     def _play_word_only(self):
         """Play only the current word."""
