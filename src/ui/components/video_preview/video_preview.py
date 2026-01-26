@@ -33,7 +33,13 @@ logger = logging.getLogger(__name__)
 
 
 class SubtitleGraphicsItem(QGraphicsTextItem):
-    """Custom graphics item for rendering subtitles with background."""
+    """Custom graphics item for rendering subtitles with background.
+
+    DEPRECATED: This class is no longer used when preview video is generated.
+    Subtitles are now embedded in the preview video file using FFmpeg.
+    This class is kept for backward compatibility but should not be used
+    in new code when using the preview generation system.
+    """
 
     # Video resolution reference (same as VideoGenerator.DEFAULT_VIDEO_SIZE)
     VIDEO_REFERENCE_WIDTH = 1920
@@ -401,7 +407,11 @@ class VideoGraphicsView(QGraphicsView):
         self.subtitle_item.hide()
 
     def update_subtitle(self, text: str, block_styles: dict = None):
-        """Update subtitle text, styles, and position."""
+        """Update subtitle text, styles, and position.
+
+        DEPRECATED: This method is no longer used when preview video is generated.
+        Subtitles are now embedded in the preview video file.
+        """
         if not self.subtitle_item:
             return
 
@@ -509,7 +519,11 @@ class VideoGraphicsView(QGraphicsView):
         block_end: float,
         block_styles: dict,
     ):
-        """Apply simple visual effects (fade/slide) based on current playback time."""
+        """Apply simple visual effects (fade/slide) based on current playback time.
+
+        DEPRECATED: This method is no longer used when preview video is generated.
+        Effects are now applied in the ASS file and rendered by FFmpeg.
+        """
         if not self.subtitle_item or not self._subtitle_base_pos:
             return
 
@@ -687,6 +701,8 @@ class VideoPreview(QWidget):
     position_changed = pyqtSignal(float)  # Emits position in seconds
     # Signal emitted when duration is available
     duration_changed = pyqtSignal(float)  # Emits duration in seconds
+    # Signal emitted when preview needs to be regenerated
+    preview_needs_regeneration = pyqtSignal()
 
     def __init__(self, parent=None):
         """Initialize the video preview widget."""
@@ -725,19 +741,22 @@ class VideoPreview(QWidget):
         # Waveform loader thread
         self._waveform_loader: Optional[WaveformLoaderThread] = None
 
-        # Lyrics model for subtitle display
+        # Lyrics model for subtitle display (deprecated - subtitles now in video)
         self.blocks_model = None
-        # Cached sorted blocks for faster lookup
+        # Cached sorted blocks for faster lookup (deprecated)
         self._sorted_blocks: list = []
 
         # Graphics view for video/subtitle stacking
         self.graphics_view: Optional[VideoGraphicsView] = None
 
-        # Subtitle visibility toggle
+        # Subtitle visibility toggle (deprecated - subtitles now in video)
         self._subtitles_visible = True  # Default: show subtitles
 
-        # Track last active block to avoid redundant logging
+        # Track last active block to avoid redundant logging (deprecated)
         self._last_logged_block_id = None
+
+        # Project directory for preview loading
+        self._project_dir: Optional[Path] = None
 
         self._setup_ui()
 
@@ -757,10 +776,60 @@ class VideoPreview(QWidget):
         )
         layout.addWidget(self.placeholder_label)
 
+    def set_project_dir(self, project_dir: Optional[Path]):
+        """Set the project directory for preview loading.
+
+        Args:
+            project_dir: Path to the project directory
+        """
+        self._project_dir = Path(project_dir) if project_dir else None
+        # Try to load preview if project directory is set
+        if self._project_dir:
+            self.load_preview_from_project()
+
+    def load_preview_from_project(self):
+        """Load preview video from project directory if available."""
+        if not self._project_dir:
+            return
+
+        preview_path = self._project_dir / "preview.mp4"
+        if preview_path.exists():
+            logger.info(f"Loading preview video from: {preview_path}")
+            self.load_file(str(preview_path))
+        else:
+            logger.info("Preview video not found, showing black background")
+            # Show black background instead of placeholder message
+            self._show_black_background()
+            # Emit signal to indicate preview needs regeneration
+            self.preview_needs_regeneration.emit()
+
+    def _show_black_background(self):
+        """Show black background when no preview is available."""
+        # Clear existing widgets
+        self._clear_widgets()
+
+        layout = self.layout()
+
+        # Create graphics view with black background
+        self.graphics_view = VideoGraphicsView()
+        self.graphics_view.setSizePolicy(
+            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding
+        )
+        self.graphics_view.setStyleSheet("background-color: black;")
+        layout.addWidget(self.graphics_view)
+
+        # Create playback controls (disabled) for consistency
+        self._create_playback_controls(layout)
+        self._enable_playback_controls(False)
+
     def load_file(self, file_path: str):
-        """Load a media file for preview."""
+        """Load a media file for preview.
+
+        Note: This method is primarily used to load the generated preview video.
+        Real-time subtitle rendering is disabled - subtitles must be in the video file.
+        """
         if not file_path or not Path(file_path).exists():
-            self._show_placeholder("Archivo no encontrado")
+            self._show_black_background()
             return
 
         self.current_file_path = file_path
@@ -854,8 +923,8 @@ class VideoPreview(QWidget):
         # Add video item to graphics view
         self.graphics_view.set_video_item(self.video_item)
 
-        # Create subtitle item
-        self.graphics_view.create_subtitle_item()
+        # Do NOT create subtitle item - subtitles are always embedded in the video
+        # Real-time subtitle rendering is completely disabled
 
         # Create media player
         self.audio_output = QAudioOutput()
@@ -883,7 +952,11 @@ class VideoPreview(QWidget):
             self.duration_changed.emit(self.duration)
 
     def _setup_audio_preview(self, file_path: str):
-        """Set up audio preview with waveform."""
+        """Set up audio preview with waveform.
+
+        Note: Audio preview is only used when loading audio files directly.
+        For preview generation, we always use video preview.
+        """
         # Clear existing widgets
         self._clear_widgets()
 
@@ -920,8 +993,8 @@ class VideoPreview(QWidget):
             placeholder_proxy = self.graphics_view.scene.addWidget(placeholder)
             placeholder_proxy.setZValue(0)
 
-        # Create subtitle item
-        self.graphics_view.create_subtitle_item()
+        # Do NOT create subtitle item - subtitles are always embedded in the video
+        # Real-time subtitle rendering is completely disabled
 
         # Add graphics view to main layout
         layout.addWidget(self.graphics_view)
@@ -1009,19 +1082,23 @@ class VideoPreview(QWidget):
 
     def _create_playback_controls(self, parent_layout: QVBoxLayout):
         """Create playback control widgets."""
+        # Don't create controls if they already exist
+        if self.play_button is not None:
+            return
+
         # Playback buttons
         buttons_layout = QHBoxLayout()
         buttons_layout.setContentsMargins(5, 5, 5, 5)
 
+        # Single play/pause toggle button
         self.play_button = QPushButton("▶ Play")
-        self.play_button.clicked.connect(self.play)
+        self.play_button.setCheckable(False)  # Not checkable, we'll change text/icon
+        self.play_button.clicked.connect(self._on_play_pause_clicked)
         self.play_button.setEnabled(False)
         buttons_layout.addWidget(self.play_button)
 
-        self.pause_button = QPushButton("⏸ Pause")
-        self.pause_button.clicked.connect(self.pause)
-        self.pause_button.setEnabled(False)
-        buttons_layout.addWidget(self.pause_button)
+        # Keep pause_button reference for backward compatibility, but don't create it
+        self.pause_button = None
 
         self.stop_button = QPushButton("⏹ Stop")
         self.stop_button.clicked.connect(self.stop)
@@ -1036,7 +1113,10 @@ class VideoPreview(QWidget):
         self.toggle_subtitles_button.clicked.connect(self._on_toggle_subtitles)
         buttons_layout.addWidget(self.toggle_subtitles_button)
 
-        parent_layout.addLayout(buttons_layout)
+        # Create a container widget for the buttons layout
+        buttons_widget = QWidget()
+        buttons_widget.setLayout(buttons_layout)
+        parent_layout.addWidget(buttons_widget)
 
         # Position slider (seek)
         self.position_slider = QSlider(Qt.Orientation.Horizontal)
@@ -1076,6 +1156,18 @@ class VideoPreview(QWidget):
             else self.duration
         )
 
+        # Check if video has reached the end
+        if duration > 0 and current_pos >= duration - 0.1:  # Small tolerance for timing
+            # Video has ended, reset to play state
+            if (
+                self.media_player.playbackState()
+                == QMediaPlayer.PlaybackState.PlayingState
+            ):
+                self.media_player.pause()
+            self._set_play_button_state(True)  # Show play button
+            # Reset position to beginning
+            self.media_player.setPosition(0)
+
         current_str = self._format_time(current_pos)
         duration_str = self._format_time(duration)
 
@@ -1087,8 +1179,7 @@ class VideoPreview(QWidget):
             slider_value = int(position_ratio * 1000)
             self.position_slider.setValue(slider_value)
 
-        # Update subtitle display
-        self._update_subtitle_display(current_pos)
+        # Subtitles are now embedded in the preview video, no need to update display
 
     def _format_time(self, seconds: float) -> str:
         """Format time in seconds to MM:SS format."""
@@ -1103,8 +1194,7 @@ class VideoPreview(QWidget):
         position_seconds = position / 1000.0
         self.position_changed.emit(position_seconds)
 
-        # Update subtitle display on position change
-        self._update_subtitle_display(position_seconds)
+        # Subtitles are now embedded in the preview video, no need to update display
 
     def _on_slider_pressed(self):
         """Handle slider press (user starts seeking)."""
@@ -1129,8 +1219,7 @@ class VideoPreview(QWidget):
             current_str = self._format_time(position_seconds)
             duration_str = self._format_time(self.duration)
             self.time_label.setText(f"{current_str} / {duration_str}")
-            # Update subtitle display during seek
-            self._update_subtitle_display(position_seconds)
+            # Subtitles are now embedded in the preview video, no need to update display
 
     def _on_duration_changed(self, duration: int):
         """Handle media player duration changes."""
@@ -1173,14 +1262,35 @@ class VideoPreview(QWidget):
             self.graphics_view = None
 
         # Remove playback controls
+        # Find and remove the buttons layout container
         if self.play_button:
-            layout.removeWidget(self.play_button.parent())
-            self.play_button = None
-            self.pause_button = None
-            self.stop_button = None
-            self.toggle_subtitles_button = None
-            self.position_slider = None
-            self.time_label = None
+            # Get the parent widget (the container with the buttons layout)
+            buttons_parent = self.play_button.parent()
+            if buttons_parent and buttons_parent != self:
+                # Remove the widget from layout
+                layout.removeWidget(buttons_parent)
+                buttons_parent.setParent(None)
+                buttons_parent.deleteLater()
+
+        # Remove position slider
+        if self.position_slider:
+            layout.removeWidget(self.position_slider)
+            self.position_slider.setParent(None)
+            self.position_slider.deleteLater()
+
+        # Remove time label
+        if self.time_label:
+            layout.removeWidget(self.time_label)
+            self.time_label.setParent(None)
+            self.time_label.deleteLater()
+
+        # Clear all references BEFORE creating new controls
+        self.play_button = None
+        self.pause_button = None
+        self.stop_button = None
+        self.toggle_subtitles_button = None
+        self.position_slider = None
+        self.time_label = None
 
         # Remove placeholder
         if self.placeholder_label:
@@ -1218,33 +1328,70 @@ class VideoPreview(QWidget):
     def set_project_state(self, has_project: bool):
         """Update widget state based on project status."""
         if not has_project:
-            self._show_placeholder("Abre un proyecto para comenzar")
+            self._show_black_background()
             self.current_file_path = None
             self._enable_playback_controls(False)
+
+    def _on_play_pause_clicked(self):
+        """Handle play/pause button click (toggle)."""
+        if not self.media_player:
+            return
+
+        # If video is at the end, restart from beginning
+        duration = (
+            self.media_player.duration() / 1000.0
+            if self.media_player.duration() > 0
+            else self.duration
+        )
+        current_pos = self.media_player.position() / 1000.0
+
+        if duration > 0 and current_pos >= duration - 0.1:
+            # Video has ended, restart from beginning
+            self.media_player.setPosition(0)
+            self.media_player.play()
+            self._set_play_button_state(False)  # Show pause
+        elif (
+            self.media_player.playbackState() == QMediaPlayer.PlaybackState.PlayingState
+        ):
+            # Currently playing, pause it
+            self.media_player.pause()
+            self._set_play_button_state(True)  # Show play
+        else:
+            # Currently paused/stopped, play it
+            self.media_player.play()
+            self._set_play_button_state(False)  # Show pause
+
+    def _set_play_button_state(self, show_play: bool):
+        """Update play button to show play or pause state.
+
+        Args:
+            show_play: If True, show play button. If False, show pause button.
+        """
+        if not self.play_button:
+            return
+
+        if show_play:
+            self.play_button.setText("▶ Play")
+        else:
+            self.play_button.setText("⏸ Pause")
 
     def play(self):
         """Start playback."""
         if self.media_player:
             self.media_player.play()
-            if self.play_button and self.pause_button:
-                self.play_button.setEnabled(False)
-                self.pause_button.setEnabled(True)
+            self._set_play_button_state(False)  # Show pause
 
     def pause(self):
         """Pause playback."""
         if self.media_player:
             self.media_player.pause()
-            if self.play_button and self.pause_button:
-                self.play_button.setEnabled(True)
-                self.pause_button.setEnabled(False)
+            self._set_play_button_state(True)  # Show play
 
     def stop(self):
         """Stop playback."""
         if self.media_player:
             self.media_player.stop()
-            if self.play_button and self.pause_button:
-                self.play_button.setEnabled(True)
-                self.pause_button.setEnabled(False)
+            self._set_play_button_state(True)  # Show play
             # Reset position
             if self.position_slider:
                 self.position_slider.setValue(0)
@@ -1258,8 +1405,6 @@ class VideoPreview(QWidget):
         """Enable or disable playback controls."""
         if self.play_button:
             self.play_button.setEnabled(enabled and self.current_file_path is not None)
-        if self.pause_button:
-            self.pause_button.setEnabled(False)
         if self.stop_button:
             self.stop_button.setEnabled(enabled and self.current_file_path is not None)
         if self.position_slider:
@@ -1271,8 +1416,7 @@ class VideoPreview(QWidget):
         """Set playback position in seconds."""
         if self.media_player:
             self.media_player.setPosition(int(position * 1000))
-            # Update subtitle display immediately when seeking
-            self._update_subtitle_display(position)
+            # Subtitles are now embedded in the preview video, no need to update display
 
     def get_current_file_path(self) -> Optional[str]:
         """Get the path of the currently loaded file."""
@@ -1298,98 +1442,25 @@ class VideoPreview(QWidget):
             else:
                 self.toggle_subtitles_button.setText("🚫 Sin Subtítulos")
 
-        # Immediately update subtitle display
-        if self.media_player:
-            current_pos = self.media_player.position() / 1000.0
-            self._update_subtitle_display(current_pos)
+        # Subtitles are now embedded in the preview video, toggle has no effect
 
     def update_blocks(self, blocks_model: LyricsModel):
-        """Update the lyrics model for subtitle display."""
-        self.blocks_model = blocks_model
-        # Cache sorted blocks for faster lookup (sorted by start_time)
-        if blocks_model:
-            positioned_blocks = blocks_model.get_positioned_blocks()
-            self._sorted_blocks = sorted(positioned_blocks, key=lambda b: b.start_time)
-        else:
-            self._sorted_blocks = []
+        """Update the lyrics model for subtitle display.
 
-        # Update subtitle display immediately if media player exists (even if paused)
-        # This ensures style changes are reflected in real-time
-        if self.media_player:
-            current_pos = self.media_player.position() / 1000.0
-            self._update_subtitle_display(current_pos)
+        DEPRECATED: This method is no longer used. Subtitles are now embedded
+        in the preview video file. This method is kept for backward compatibility
+        but does nothing.
+        """
+        # Subtitles are now embedded in the preview video, no need to update blocks
+        pass
 
     def _update_subtitle_display(self, current_time: float):
         """
         Update subtitle display based on current playback time.
 
-        Shows the active block (the one whose time range contains current_time).
-        Only one block is shown at a time - the first matching block if there are overlaps.
+        DEPRECATED: This method is completely disabled. Subtitles are now embedded
+        in the preview video file. This method does nothing and is kept only for
+        backward compatibility.
         """
-        if not self.graphics_view:
-            return
-
-        # Find the active block using cached sorted blocks for faster lookup
-        active_block = None
-
-        # Use cached sorted blocks for better performance
-        for block in self._sorted_blocks:
-            # Check if current time is within the block's time range
-            if block.start_time <= current_time <= block.end_time:
-                active_block = block
-                self._last_active_block = block.id
-                break  # Show first matching block (handles overlaps by showing earliest)
-
-        # Update subtitle in graphics view (only if subtitles are visible)
-        if active_block and self._subtitles_visible:
-            # Only log when the active block changes (not on every frame)
-            if self._last_logged_block_id != active_block.id:
-                print(
-                    f"\n🎵 [VideoPreview] Active block CHANGED: ID={active_block.id}, Text='{active_block.text[:30]}...'"
-                )
-                print(f"   Block raw styles: {active_block.styles}")
-                print(
-                    f"   Block style_mode: {getattr(active_block, 'style_mode', 'N/A')}"
-                )
-                print(f"   Block group: {getattr(active_block, 'group', 'N/A')}")
-
-                # Render using effective styles (global/group/individual hierarchy)
-                if self.blocks_model and hasattr(
-                    self.blocks_model, "resolve_block_styles"
-                ):
-                    styles = self.blocks_model.resolve_block_styles(active_block)
-                    print(f"   ✨ Resolved styles from model: {styles}")
-                else:
-                    styles = active_block.styles
-                    print(f"   📝 Using block.styles directly: {styles}")
-
-                print(
-                    f"   🎯 Final position in styles: '{styles.get('position', 'NOT_FOUND')}'"
-                )
-
-                self._last_logged_block_id = active_block.id
-            else:
-                # Block hasn't changed, resolve styles silently
-                if self.blocks_model and hasattr(
-                    self.blocks_model, "resolve_block_styles"
-                ):
-                    styles = self.blocks_model.resolve_block_styles(active_block)
-                else:
-                    styles = active_block.styles
-
-            self.graphics_view.update_subtitle(active_block.text, styles)
-            # Apply time-based effects (fade/slide) if configured
-            if styles and hasattr(self.graphics_view, "apply_block_effects"):
-                self.graphics_view.apply_block_effects(
-                    current_time=current_time,
-                    block_start=active_block.start_time,
-                    block_end=active_block.end_time,
-                    block_styles=styles,
-                )
-        else:
-            # Hide subtitle when no block is active or subtitles are hidden
-            if self._last_logged_block_id is not None:
-                print("\n🔇 [VideoPreview] No active block - hiding subtitles")
-                self._last_logged_block_id = None
-            self._last_active_block = None
-            self.graphics_view.update_subtitle("")
+        # Subtitles are now embedded in the preview video, no real-time rendering
+        pass

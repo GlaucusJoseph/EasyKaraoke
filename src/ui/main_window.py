@@ -1,10 +1,23 @@
 """Main window for the EasyKaraoke application."""
 
-from PyQt6.QtCore import QEvent, Qt
+import logging
+from pathlib import Path
+from typing import Optional
+
+from PyQt6.QtCore import QEvent, Qt, QThread, pyqtSignal
 from PyQt6.QtGui import QKeyEvent
-from PyQt6.QtWidgets import QApplication, QGridLayout, QMainWindow, QMessageBox, QWidget
+from PyQt6.QtWidgets import (
+    QApplication,
+    QGridLayout,
+    QMainWindow,
+    QMessageBox,
+    QProgressDialog,
+    QWidget,
+)
 
 from src.core.project_manager import ProjectManager
+from src.core.subtitle_generator import SubtitleGenerator
+from src.core.video_generator import VideoGenerationError, VideoGenerator
 from src.models import LyricsModel
 from src.ui.components import (
     ControlPanel,
@@ -16,7 +29,96 @@ from src.ui.components import (
 )
 from src.ui.dialogs import ManualSyncDialog
 from src.ui.dialogs.export_video_dialog import ExportVideoDialog
+from src.utils.config import (
+    get_auto_generate_preview,
+)
 from src.utils.translator import TranslationManager
+
+logger = logging.getLogger(__name__)
+
+
+class PreviewGenerationWorker(QThread):
+    """Worker thread for generating preview video in background."""
+
+    # Signals
+    progress_updated = pyqtSignal(float, str)  # progress (0.0-1.0), status message
+    preview_finished = pyqtSignal(bool, str)  # success, message
+
+    def __init__(
+        self,
+        lyrics_model: LyricsModel,
+        media_file_path: str,
+        project_dir: Path,
+        ass_file_path: str,
+    ):
+        """Initialize preview generation worker.
+
+        Args:
+            lyrics_model: LyricsModel instance
+            media_file_path: Path to source media file
+            project_dir: Project directory where preview will be saved
+            ass_file_path: Path to ASS subtitle file
+        """
+        super().__init__()
+        self.lyrics_model = lyrics_model
+        self.media_file_path = media_file_path
+        self.project_dir = project_dir
+        self.ass_file_path = ass_file_path
+        self._cancelled = False
+
+    def cancel(self):
+        """Request cancellation of the preview generation."""
+        self._cancelled = True
+        logger.info("Preview generation cancellation requested")
+
+    def run(self):
+        """Run preview generation in background thread."""
+        try:
+            if self._cancelled:
+                self.preview_finished.emit(False, "Generación cancelada")
+                return
+
+            logger.info(f"Starting preview generation: {self.media_file_path}")
+
+            # Create video generator
+            video_generator = VideoGenerator(self.lyrics_model)
+
+            # Generate preview video with FFmpeg subtitles
+            video_generator.generate_video(
+                media_file_path=self.media_file_path,
+                output_path="dummy.mp4",  # Will be overridden by is_preview=True
+                is_preview=True,
+                project_dir=self.project_dir,
+                ass_file_path=self.ass_file_path,
+                use_ffmpeg_subtitles=True,
+                progress_callback=self._on_progress,
+            )
+
+            if self._cancelled:
+                self.preview_finished.emit(False, "Generación cancelada")
+                # Try to clean up partial file
+                try:
+                    preview_file = self.project_dir / "preview.mp4"
+                    if preview_file.exists():
+                        preview_file.unlink()
+                        logger.info("Partial preview file deleted")
+                except Exception as e:
+                    logger.warning(f"Could not delete partial preview file: {e}")
+            else:
+                self.preview_finished.emit(True, "Preview generado exitosamente!")
+                logger.info("Preview generation completed successfully")
+
+        except VideoGenerationError as e:
+            logger.error(f"Preview generation error: {e}")
+            self.preview_finished.emit(False, f"Error al generar preview: {e}")
+        except Exception as e:
+            logger.exception("Unexpected error during preview generation")
+            self.preview_finished.emit(False, f"Error inesperado: {e}")
+
+    def _on_progress(self, progress: float, status: str):
+        """Handle progress updates from video generator."""
+        if not self._cancelled:
+            self.progress_updated.emit(progress, status)
 
 
 class MainWindow(QMainWindow):
@@ -27,6 +129,9 @@ class MainWindow(QMainWindow):
         super().__init__()
         self.project_manager = ProjectManager()
         self.translation_manager = translation_manager
+        self._preview_worker: Optional[PreviewGenerationWorker] = None
+        self._preview_progress_dialog: Optional[QProgressDialog] = None
+        self._auto_generate_preview = get_auto_generate_preview()
         self._setup_ui()
         self._connect_signals()
         self._update_project_state()
@@ -41,16 +146,21 @@ class MainWindow(QMainWindow):
         self.control_panel.export_video_requested.connect(
             self._on_export_video_requested
         )
+        # Connect ControlPanel generate_preview_requested signal
+        self.control_panel.generate_preview_requested.connect(
+            self._on_generate_preview_requested
+        )
         # Connect ControlPanel playback_speed_changed signal to VideoPreview
         self.control_panel.playback_speed_changed.connect(
             self.preview.set_playback_speed
         )
-        # Connect ControlPanel file_loaded signal to VideoPreview and TimelineWidget
-        self.control_panel.file_loaded.connect(self.preview.load_file)
+        # Connect ControlPanel file_loaded signal to TimelineWidget
+        # Note: preview.load_file is NOT connected - we only load the generated preview video
+        # The preview is loaded automatically when project_dir is set
         self.control_panel.file_loaded.connect(self.timeline_widget.load_waveform)
-        # Connect LyricsEditor blocks_parsed signal to TimelineWidget, ControlPanel, VideoPreview, and StylePanel
+        # Connect LyricsEditor blocks_parsed signal to TimelineWidget, ControlPanel, and StylePanel
+        # Note: preview.update_blocks is no longer used - subtitles are in the preview video
         self.lyrics_editor.blocks_parsed.connect(self.timeline_widget.update_blocks)
-        self.lyrics_editor.blocks_parsed.connect(self.preview.update_blocks)
         self.lyrics_editor.blocks_parsed.connect(self.style_panel.set_blocks_model)
         self.lyrics_editor.blocks_parsed.connect(
             lambda model: self.control_panel.set_has_blocks(model.count() > 0)
@@ -142,6 +252,14 @@ class MainWindow(QMainWindow):
             self._update_save_status("")
 
         # Update components (this will also load media file if it exists in project)
+        # Set project directory for preview loading
+        if has_project:
+            project_path = self.project_manager.get_project_path()
+            if project_path:
+                self.preview.set_project_dir(project_path)
+        else:
+            self.preview.set_project_dir(None)
+
         self.preview.set_project_state(has_project)
         self.control_panel.set_project_state(has_project)
         self.lyrics_editor.set_project_state(has_project)
@@ -228,7 +346,7 @@ class MainWindow(QMainWindow):
 
         # Update timeline widget, video preview, and style panel
         self.timeline_widget.update_blocks(blocks_model)
-        self.preview.update_blocks(blocks_model)
+        # preview.update_blocks is no longer used - subtitles are in the preview video
         self.style_panel.set_blocks_model(blocks_model)
 
         # Show success message
@@ -264,8 +382,140 @@ class MainWindow(QMainWindow):
 
         self.project_manager.update_project_data(update)
 
-        # Refresh preview so group/global changes are visible immediately
-        self.preview.update_blocks(blocks_model)
+        # Generate ASS file automatically (but NOT preview video)
+        # Preview video is only generated when user clicks "Generar Preview" button
+        if (
+            self.project_manager.is_project_open
+            and self.control_panel.get_current_file_path()
+        ):
+            # Generate ASS file only (no preview video)
+            project_dir = self.project_manager.get_project_path()
+            if project_dir:
+                try:
+                    subtitle_generator = SubtitleGenerator(blocks_model, project_dir)
+                    subtitle_generator.generate_ass_file()
+                    logger.info("ASS file updated after style change")
+                except Exception as e:
+                    logger.warning(f"Could not generate ASS file: {e}")
+
+    def _generate_preview(self, blocks_model: LyricsModel):
+        """Generate preview video with subtitles.
+
+        Args:
+            blocks_model: LyricsModel instance with blocks and styles
+        """
+        if not self.project_manager.is_project_open:
+            return
+
+        project_dir = self.project_manager.get_project_path()
+        if not project_dir:
+            return
+
+        media_file_path = self.control_panel.get_current_file_path()
+        if not media_file_path:
+            logger.warning("No media file loaded, cannot generate preview")
+            return
+
+        # Check if there are positioned blocks
+        positioned_blocks = blocks_model.get_positioned_blocks()
+        if not positioned_blocks:
+            logger.info("No positioned blocks, skipping preview generation")
+            return
+
+        # Cancel any existing preview generation
+        if self._preview_worker and self._preview_worker.isRunning():
+            logger.info("Cancelling existing preview generation")
+            self._preview_worker.cancel()
+            self._preview_worker.wait()
+
+        try:
+            # Generate ASS file first
+            logger.info("Generating ASS subtitle file...")
+            subtitle_generator = SubtitleGenerator(blocks_model, project_dir)
+            if not subtitle_generator.generate_ass_file():
+                logger.error("Failed to generate ASS file")
+                QMessageBox.warning(
+                    self,
+                    self.tr("Error"),
+                    self.tr("No se pudo generar el archivo de subtítulos ASS."),
+                )
+                return
+
+            ass_file_path = subtitle_generator.get_ass_file_path()
+
+            # Create progress dialog
+            self._preview_progress_dialog = QProgressDialog(
+                self.tr("Generando preview..."), self.tr("Cancelar"), 0, 100, self
+            )
+            self._preview_progress_dialog.setWindowModality(
+                Qt.WindowModality.WindowModal
+            )
+            self._preview_progress_dialog.setAutoClose(False)
+            self._preview_progress_dialog.setAutoReset(False)
+
+            # Create and start worker thread
+            self._preview_worker = PreviewGenerationWorker(
+                lyrics_model=blocks_model,
+                media_file_path=media_file_path,
+                project_dir=project_dir,
+                ass_file_path=str(ass_file_path),
+            )
+
+            # Connect signals
+            self._preview_worker.progress_updated.connect(self._on_preview_progress)
+            self._preview_worker.preview_finished.connect(self._on_preview_finished)
+
+            # Connect cancel button
+            self._preview_progress_dialog.canceled.connect(self._preview_worker.cancel)
+
+            # Start generation
+            self._preview_worker.start()
+            self._preview_progress_dialog.show()
+
+        except Exception as e:
+            logger.exception("Error starting preview generation")
+            QMessageBox.critical(
+                self,
+                self.tr("Error"),
+                self.tr(f"Error al iniciar la generación de preview: {e}"),
+            )
+
+    def _on_preview_progress(self, progress: float, status: str):
+        """Handle preview generation progress updates."""
+        if self._preview_progress_dialog:
+            self._preview_progress_dialog.setValue(int(progress * 100))
+            self._preview_progress_dialog.setLabelText(status)
+
+    def _on_preview_finished(self, success: bool, message: str):
+        """Handle preview generation completion."""
+        if self._preview_progress_dialog:
+            self._preview_progress_dialog.close()
+            self._preview_progress_dialog = None
+
+        if success:
+            logger.info("Preview generated successfully, reloading in VideoPreview")
+            # Reload preview in VideoPreview
+            self.preview.load_preview_from_project()
+        else:
+            QMessageBox.warning(self, self.tr("Error"), message)
+
+        # Clean up worker
+        if self._preview_worker:
+            self._preview_worker = None
+
+    def _on_generate_preview_requested(self):
+        """Handle generate preview request from control panel."""
+        # Get blocks model from timeline widget
+        blocks_model = self.timeline_widget._blocks_model
+        if not blocks_model:
+            QMessageBox.warning(
+                self,
+                self.tr("Error"),
+                self.tr("No hay bloques de letra disponibles para generar preview."),
+            )
+            return
+
+        self._generate_preview(blocks_model)
 
     def _on_export_video_requested(self):
         """Handle export video request from menu."""
@@ -524,7 +774,7 @@ class MainWindow(QMainWindow):
 
         # Update UI
         self.timeline_widget.update()
-        self.preview.update_blocks(self.timeline_widget._blocks_model)
+        # preview.update_blocks is no longer used - subtitles are in the preview video
 
     def closeEvent(self, event: QEvent):
         """
@@ -598,7 +848,9 @@ class MainWindow(QMainWindow):
     def _retranslate_child_widgets(self, parent):
         """Recursively retranslate all child widgets."""
         # Update ControlPanel
-        if hasattr(self, "control_panel") and hasattr(self.control_panel, "_retranslate_ui"):
+        if hasattr(self, "control_panel") and hasattr(
+            self.control_panel, "_retranslate_ui"
+        ):
             try:
                 self.control_panel._retranslate_ui()
             except Exception:

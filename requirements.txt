@@ -14,15 +14,11 @@ numpy
 scipy
 # vosk  # Opcional: Solo si necesitas alineación palabra por palabra más precisa
 
-# Playback
-python-vlc
-
 # Visualización
 PyQtGraph
 
 # Utilidades
 watchdog
-python-dotenv
 
 # Desarrollo
 pytest

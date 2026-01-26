@@ -191,6 +191,9 @@ class ControlPanel(QWidget):
     # Signal emitted when export video is requested
     export_video_requested = pyqtSignal()
 
+    # Signal emitted when generate preview is requested
+    generate_preview_requested = pyqtSignal()
+
     # Signal emitted when playback speed changes
     playback_speed_changed = pyqtSignal(float)  # Emits speed multiplier
 
@@ -245,6 +248,18 @@ class ControlPanel(QWidget):
             )
         )
         layout.addWidget(self.manual_sync_button)
+
+        # Generate preview button (initially hidden)
+        self.generate_preview_button = QPushButton(self.tr("Generar Preview"))
+        self.generate_preview_button.clicked.connect(self._on_generate_preview_clicked)
+        self.generate_preview_button.setVisible(False)
+        self.generate_preview_button.setToolTip(
+            self.tr(
+                "Generate a preview video with current styles and subtitles\n"
+                "The preview will be shown in the video preview panel"
+            )
+        )
+        layout.addWidget(self.generate_preview_button)
 
         # Export video button (initially hidden)
         self.export_video_button = QPushButton(self.tr("Export Video"))
@@ -575,7 +590,8 @@ class ControlPanel(QWidget):
         should_show = has_project and self._has_audio and self._has_blocks
         self.manual_sync_button.setVisible(should_show)
 
-        # Export video button has same requirements
+        # Generate preview and export video buttons have same requirements
+        self.generate_preview_button.setVisible(should_show)
         self.export_video_button.setVisible(should_show)
 
     def changeEvent(self, event: QEvent):
@@ -601,6 +617,14 @@ class ControlPanel(QWidget):
                     "Manually synchronize lyrics with audio\n"
                     "Press SPACE or click while listening to the audio\n"
                     "to mark the start of each lyrics block"
+                )
+            )
+        if hasattr(self, "generate_preview_button"):
+            self.generate_preview_button.setText(self.tr("Generar Preview"))
+            self.generate_preview_button.setToolTip(
+                self.tr(
+                    "Generate a preview video with current styles and subtitles\n"
+                    "The preview will be shown in the video preview panel"
                 )
             )
         if hasattr(self, "export_video_button"):
@@ -652,6 +676,11 @@ class ControlPanel(QWidget):
         if result == dialog.DialogCode.Accepted:
             # User clicked "Comenzar" - emit signal to start manual sync
             self.manual_sync_requested.emit()
+
+    def _on_generate_preview_clicked(self):
+        """Handle generate preview button click."""
+        # Emit signal to request preview generation
+        self.generate_preview_requested.emit()
 
     def _on_export_video_clicked(self):
         """Handle export video button click."""

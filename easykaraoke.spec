@@ -67,7 +67,6 @@ hiddenimports = [
     'scipy.signal',
     'numpy',
     'pydub',
-    'vlc',
     'PyQtGraph',
 ]
 
