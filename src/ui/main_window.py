@@ -327,8 +327,11 @@ class MainWindow(QMainWindow):
         # Load style configuration so preview remains consistent during sync
         # Merge with defaults to ensure all required fields exist
         from src.utils.style_utils import DEFAULT_GLOBAL_STYLES, deep_merge
+
         loaded_global_styles = project_data.get("global_styles", {}) or {}
-        blocks_model.global_styles = deep_merge(DEFAULT_GLOBAL_STYLES, loaded_global_styles)
+        blocks_model.global_styles = deep_merge(
+            DEFAULT_GLOBAL_STYLES, loaded_global_styles
+        )
         blocks_model.set_groups(project_data.get("groups", {}) or {})
 
         # Open manual sync dialog
@@ -345,9 +348,12 @@ class MainWindow(QMainWindow):
         # Ensure the returned model has the project's style configuration loaded
         # Merge with defaults to ensure all required fields exist
         from src.utils.style_utils import DEFAULT_GLOBAL_STYLES, deep_merge
+
         project_data = self.project_manager.get_project_data() or {}
         loaded_global_styles = project_data.get("global_styles", {}) or {}
-        blocks_model.global_styles = deep_merge(DEFAULT_GLOBAL_STYLES, loaded_global_styles)
+        blocks_model.global_styles = deep_merge(
+            DEFAULT_GLOBAL_STYLES, loaded_global_styles
+        )
         blocks_model.set_groups(project_data.get("groups", {}) or {})
 
         # Update timeline widget, video preview, and style panel
@@ -554,8 +560,11 @@ class MainWindow(QMainWindow):
 
         # Load style configuration - merge with defaults to ensure all required fields exist
         from src.utils.style_utils import DEFAULT_GLOBAL_STYLES, deep_merge
+
         loaded_global_styles = project_data.get("global_styles", {}) or {}
-        blocks_model.global_styles = deep_merge(DEFAULT_GLOBAL_STYLES, loaded_global_styles)
+        blocks_model.global_styles = deep_merge(
+            DEFAULT_GLOBAL_STYLES, loaded_global_styles
+        )
         blocks_model.set_groups(project_data.get("groups", {}) or {})
 
         # Show export dialog

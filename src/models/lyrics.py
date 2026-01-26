@@ -176,7 +176,7 @@ class LyricsModel:
     def __init__(self, blocks: Optional[List[LyricBlock]] = None):
         """Initialize the lyrics model with optional initial blocks."""
         from src.utils.style_utils import DEFAULT_GLOBAL_STYLES
-        
+
         self._blocks: List[LyricBlock] = blocks if blocks else []
         self._next_id = 1
         # Initialize global_styles with defaults to ensure all required fields exist
@@ -372,17 +372,17 @@ class LyricsModel:
             - mode="individual", group="Verse": defaults + global + verse group + block individual styles
         """
         from src.utils.style_utils import DEFAULT_GLOBAL_STYLES
-        
+
         # Always start with defaults to ensure all required fields exist
         resolved = DEFAULT_GLOBAL_STYLES.copy()
-        
+
         # Apply global styles (if any)
         if self.global_styles:
             resolved = deep_merge(resolved, self.global_styles)
-        
+
         # Get group styles if applicable
         group_styles = self.get_group_styles(block.group) if block.group else {}
-        
+
         mode = (block.style_mode or "global").lower()
 
         # Mode: "group" - Apply global + group styles

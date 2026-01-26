@@ -202,10 +202,12 @@ class SubtitleGenerator:
         # Default style (global styles)
         # Ensure global_styles has defaults merged in
         from src.utils.style_utils import DEFAULT_GLOBAL_STYLES
-        merged_global_styles = {**DEFAULT_GLOBAL_STYLES, **self.lyrics_model.global_styles}
-        default_style = self._create_style_from_dict(
-            "Default", merged_global_styles
-        )
+
+        merged_global_styles = {
+            **DEFAULT_GLOBAL_STYLES,
+            **self.lyrics_model.global_styles,
+        }
+        default_style = self._create_style_from_dict("Default", merged_global_styles)
         lines.append(default_style)
 
         # Group styles
@@ -214,10 +216,9 @@ class SubtitleGenerator:
             group_styles = self.lyrics_model.get_group_styles(group_name)
             # Merge defaults + global + group styles for the group style
             from src.utils.style_utils import DEFAULT_GLOBAL_STYLES
+
             merged_styles = self._merge_styles(
-                DEFAULT_GLOBAL_STYLES,
-                self.lyrics_model.global_styles,
-                group_styles
+                DEFAULT_GLOBAL_STYLES, self.lyrics_model.global_styles, group_styles
             )
             group_style = self._create_style_from_dict(
                 f"Group_{group_name}", merged_styles
@@ -238,23 +239,25 @@ class SubtitleGenerator:
             ASS Style line string
         """
         from src.utils.style_utils import DEFAULT_GLOBAL_STYLES
-        
+
         # Merge with defaults to ensure all required fields exist
         # This is a safety measure in case styles dict is incomplete
         merged_styles = {**DEFAULT_GLOBAL_STYLES, **styles}
-        
+
         # Extract style properties (now guaranteed to have defaults)
         font_family = merged_styles.get("font_family", "Arial")
         font_size = merged_styles.get("font_size", 48)
         text_color = merged_styles.get("text_color", "#FFFFFF")
-        
+
         # Get karaoke secondary color (for unsung words)
         # This is the color that words have before they are "sung" in karaoke
-        karaoke_secondary_color = merged_styles.get("karaoke_secondary_color", "#808080")  # Default: gray
+        karaoke_secondary_color = merged_styles.get(
+            "karaoke_secondary_color", "#808080"
+        )  # Default: gray
 
         # Convert color to ASS format (BGR as &HBBGGRR&)
         primary_color = self._hex_to_ass_color(text_color)
-        
+
         # Convert secondary color to ASS format
         secondary_color = self._hex_to_ass_color(karaoke_secondary_color)
         outline_color = "&H00000000&"  # Black
@@ -329,21 +332,18 @@ class SubtitleGenerator:
 
         # Determine style name
         from src.utils.style_utils import DEFAULT_GLOBAL_STYLES
-        
+
         style_name = "Default"
         # Base styles should always include defaults
         base_styles = self._merge_styles(
-            DEFAULT_GLOBAL_STYLES,
-            self.lyrics_model.global_styles
+            DEFAULT_GLOBAL_STYLES, self.lyrics_model.global_styles
         )
         if block.group and block.style_mode in ("group", "individual"):
             style_name = f"Group_{block.group}"
             # Get base styles for comparison (defaults + global + group)
             group_styles = self.lyrics_model.get_group_styles(block.group)
             base_styles = self._merge_styles(
-                DEFAULT_GLOBAL_STYLES,
-                self.lyrics_model.global_styles,
-                group_styles
+                DEFAULT_GLOBAL_STYLES, self.lyrics_model.global_styles, group_styles
             )
 
         # Resolve block styles (global -> group -> individual)
