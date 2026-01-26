@@ -14,6 +14,7 @@ Features:
 import hashlib
 import json
 import logging
+import re
 from pathlib import Path
 from typing import Dict, List, Tuple
 
@@ -755,6 +756,20 @@ class SubtitleGenerator:
             f"  Words count: {len(words)}"
         )
 
+        # Detectar saltos de línea en el texto original para preservarlos
+        # Dividir el texto en líneas para mapear palabras a líneas
+        text_lines = block.text.split("\n")
+
+        # Crear un mapeo de palabras a sus líneas
+        word_to_line = {}
+        current_word_idx = 0
+        for line_idx, line in enumerate(text_lines):
+            line_words = re.findall(r"\S+", line)
+            for word in line_words:
+                if current_word_idx < len(words):
+                    word_to_line[current_word_idx] = line_idx
+                    current_word_idx += 1
+
         for i, (word, timing) in enumerate(zip(words, word_timings)):
             # Calcular tiempo relativo desde el inicio del bloque
             rel_start = timing.start_time - block.start_time
@@ -793,11 +808,23 @@ class SubtitleGenerator:
             # Actualizar tiempo acumulado: agregar la duración del fill
             accumulated_cs += duration_cs
 
-        # Unir palabras con espacios (preservando el formato original)
+            # Detectar si hay un salto de línea después de esta palabra
+            # Verificar si esta palabra y la siguiente están en líneas diferentes
+            if i < len(words) - 1:
+                current_line = word_to_line.get(i, -1)
+                next_line = word_to_line.get(i + 1, -1)
+                if current_line != -1 and next_line != -1 and current_line < next_line:
+                    # Hay un salto de línea entre esta palabra y la siguiente
+                    result_parts.append("\\N")
+
+        # Unir palabras con espacios (los \N ya están insertados)
         result = " ".join(result_parts)
 
-        # Convertir newlines a formato ASS (\N)
-        result = result.replace("\n", "\\N")
+        # Limpiar espacios alrededor de \N
+        # Usar raw strings para evitar problemas con escapes
+        result = re.sub(r"\s+\\N\s+", r"\\N", result)
+        result = re.sub(r"\\N\s+", r"\\N", result)
+        result = re.sub(r"\s+\\N", r"\\N", result)
 
         print(f"[DEBUG] Generated karaoke text (first 200 chars): {result[:200]}")
         print(f"[DEBUG] Full result length: {len(result)} chars")
