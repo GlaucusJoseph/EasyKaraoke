@@ -36,7 +36,7 @@ class ManualSyncDialog(QDialog):
         super().__init__(parent)
         self.setWindowTitle("Sincronización Manual")
         self.setModal(True)
-        self.setMinimumSize(1000, 700)
+        self.setMinimumSize(1000, 800)  # Increased height to accommodate timeline in word mode
 
         self.blocks_model = blocks_model
         self.audio_file = audio_file
@@ -57,6 +57,7 @@ class ManualSyncDialog(QDialog):
         self.current_word_start: Optional[float] = None
         self.current_word_end: Optional[float] = None
         self.saved_playback_rate = 1.0  # Save original playback rate
+        self.word_blocks_model: Optional[LyricsModel] = None  # Temporary model for word blocks
 
         # Media player
         self.media_player = QMediaPlayer()
@@ -121,13 +122,6 @@ class ManualSyncDialog(QDialog):
         self.block_text_label.setGraphicsEffect(text_outline)
         block_layout.addWidget(self.block_text_label)
 
-        # Timeline widget for block editing
-        self.timeline_widget = TimelineWidget()
-        self.timeline_widget.setMinimumHeight(200)
-        # Install event filter to restrict editing to current block only
-        self.timeline_widget.installEventFilter(self)
-        block_layout.addWidget(self.timeline_widget)
-
         # ===== WORD SYNC MODE UI =====
         self.word_mode_widget = QWidget()
         word_layout = QVBoxLayout()
@@ -166,13 +160,18 @@ class ManualSyncDialog(QDialog):
         self.word_block_text_label.setGraphicsEffect(text_outline)
         word_layout.addWidget(self.word_block_text_label)
 
-        # Timeline widget is shared between modes (shown in block mode, hidden in word mode)
-        # In word mode, we don't show timeline to keep UI simple
-
         # Add both mode widgets to main layout
         layout.addWidget(self.block_mode_widget)
         layout.addWidget(self.word_mode_widget)
         self.word_mode_widget.hide()  # Hide word mode by default
+
+        # Timeline widget is shared between modes (always visible)
+        self.timeline_widget = TimelineWidget()
+        self.timeline_widget.setMinimumHeight(250)  # Increased height for better visibility
+        self.timeline_widget.setVisible(True)  # Ensure it's visible
+        # Install event filter to restrict editing to current block only
+        self.timeline_widget.installEventFilter(self)
+        layout.addWidget(self.timeline_widget)
 
         # ===== SHARED CONTROLS =====
         # Time display
@@ -808,6 +807,83 @@ class ManualSyncDialog(QDialog):
         self, block_id: int, start_time: float, end_time: float
     ):
         """Handle when block timing is changed via timeline drag/resize."""
+        # If in word sync mode, handle word block changes
+        if self.word_sync_mode and self.word_blocks_model:
+            word_block = self.word_blocks_model.get_block(block_id)
+            if word_block:
+                # Find which word this corresponds to
+                word_blocks = self.word_blocks_model.get_blocks()
+                word_index = None
+                for i, wb in enumerate(word_blocks):
+                    if wb.id == block_id:
+                        word_index = i
+                        break
+
+                if word_index is not None and word_index < len(self.words):
+                    # Validate timing is within block range
+                    if self.current_block_index < len(self.blocks):
+                        block = self.blocks[self.current_block_index]
+                        if start_time < block.start_time or end_time > block.end_time:
+                            # Revert change - outside block range
+                            if word_index < len(self.word_timings):
+                                existing = self.word_timings[word_index]
+                                self.word_blocks_model.update_block(
+                                    block_id,
+                                    start_time=existing.start_time,
+                                    end_time=existing.end_time,
+                                )
+                                self.timeline_widget.update()
+                            return
+
+                        # Validate timing is valid
+                        if start_time >= end_time:
+                            # Revert change - invalid timing
+                            if word_index < len(self.word_timings):
+                                existing = self.word_timings[word_index]
+                                self.word_blocks_model.update_block(
+                                    block_id,
+                                    start_time=existing.start_time,
+                                    end_time=existing.end_time,
+                                )
+                                self.timeline_widget.update()
+                            return
+
+                        # Update word timing
+                        current_word = self.words[word_index]
+                        word_timing = WordTiming(
+                            word=current_word,
+                            start_time=start_time,
+                            end_time=end_time,
+                        )
+
+                        # Update or add word timing
+                        if word_index < len(self.word_timings):
+                            self.word_timings[word_index] = word_timing
+                        else:
+                            # Extend list if needed
+                            while len(self.word_timings) < word_index:
+                                # Create placeholder timings for missing words
+                                placeholder_word = self.words[len(self.word_timings)]
+                                self.word_timings.append(
+                                    WordTiming(
+                                        word=placeholder_word,
+                                        start_time=block.start_time,
+                                        end_time=block.start_time + 0.1,
+                                    )
+                                )
+                            self.word_timings.append(word_timing)
+
+                        # Update current word if this is the one being edited
+                        if word_index == self.current_word_index:
+                            self.current_word_start = start_time
+                            self.current_word_end = end_time
+                            self._update_word_button_states()
+
+                        # Update block's word timings
+                        block.word_timings = self.word_timings.copy()
+                return
+
+        # Block sync mode: handle block timing changes
         # Only allow editing the current block
         if self.current_block_index >= len(self.blocks):
             # Revert change - no current block
@@ -851,7 +927,20 @@ class ManualSyncDialog(QDialog):
 
     def _on_block_selected(self, block: Optional[LyricBlock]):
         """Handle when a block is selected in the timeline."""
-        # Only allow selecting the current block
+        # In word sync mode, allow selecting any word block
+        if self.word_sync_mode and self.word_blocks_model:
+            if block:
+                # Find which word this corresponds to
+                word_blocks = self.word_blocks_model.get_blocks()
+                for i, wb in enumerate(word_blocks):
+                    if wb.id == block.id:
+                        # Switch to this word
+                        self.current_word_index = i
+                        self._show_current_word()
+                        break
+            return
+
+        # Block sync mode: Only allow selecting the current block
         if block and self.current_block_index < len(self.blocks):
             current_block = self.blocks[self.current_block_index]
             if block.id != current_block.id:
@@ -1174,17 +1263,26 @@ class ManualSyncDialog(QDialog):
         self.current_word_start = None
         self.current_word_end = None
 
-        # Save current playback rate and set to 0.5x
+        # Save current playback rate and set to 0.25x
         self.saved_playback_rate = self.playback_rate
-        self.playback_rate = 0.5
-        self.media_player.setPlaybackRate(0.5)
-        self.word_speed_label.setText("0.5x")
+        self.playback_rate = 0.25
+        self.media_player.setPlaybackRate(0.25)
+        self.word_speed_label.setText("0.25x")
 
         # Switch UI to word mode
         self.block_mode_widget.hide()
         self.word_mode_widget.show()
-        # Hide timeline in word mode (not needed for word sync)
-        self.timeline_widget.hide()
+        # Timeline is always visible (in main layout)
+
+        # Create temporary model for word blocks
+        self._create_word_blocks_model(block)
+
+        # Zoom timeline to block range
+        self.timeline_widget.zoom_to_time_range(block.start_time, block.end_time, padding=0.5)
+
+        # Ensure timeline is visible and updated
+        self.timeline_widget.show()
+        self.timeline_widget.update()
 
         # Seek to block start
         self._seek_to(block.start_time)
@@ -1214,11 +1312,17 @@ class ManualSyncDialog(QDialog):
         # Exit word sync mode
         self.word_sync_mode = False
 
+        # Restore timeline zoom
+        self.timeline_widget.reset_zoom()
+
+        # Restore blocks model to timeline
+        if self.blocks_model:
+            self.timeline_widget.update_blocks(self.blocks_model)
+
         # Switch UI to block mode
         self.word_mode_widget.hide()
         self.block_mode_widget.show()
-        # Show timeline in block mode
-        self.timeline_widget.show()
+        # Timeline is always visible (in main layout)
 
         # Reset word sync state
         self.words = []
@@ -1226,9 +1330,78 @@ class ManualSyncDialog(QDialog):
         self.word_timings = []
         self.current_word_start = None
         self.current_word_end = None
+        self.word_blocks_model = None
 
         # Refresh display
         self._show_current_block()
+
+    def _create_word_blocks_model(self, block: LyricBlock):
+        """Create a temporary LyricsModel with word blocks for timeline visualization."""
+        from src.models import LyricsModel, LyricBlock
+
+        word_blocks_model = LyricsModel()
+        words = block.get_words()
+
+        # Create a block for each word
+        for i, word in enumerate(words):
+            # Check if word has timing
+            if i < len(self.word_timings) and self.word_timings[i] is not None:
+                word_timing = self.word_timings[i]
+                word_block = word_blocks_model.add_block(
+                    text=word,
+                    start_time=word_timing.start_time,
+                    end_time=word_timing.end_time,
+                )
+            else:
+                # Word without timing - place it at block start with default duration
+                # Distribute words evenly across block duration as placeholder
+                block_duration = block.end_time - block.start_time
+                if len(words) > 0:
+                    word_duration = max(0.1, block_duration / len(words))
+                    word_start = block.start_time + (i * word_duration)
+                    word_end = min(block.end_time, word_start + word_duration)
+                else:
+                    word_start = block.start_time
+                    word_end = block.start_time + 0.1
+                
+                word_block = word_blocks_model.add_block(
+                    text=word,
+                    start_time=word_start,
+                    end_time=word_end,
+                )
+
+        # Update timeline with word blocks model
+        self.word_blocks_model = word_blocks_model
+        self.timeline_widget.update_blocks(word_blocks_model)
+
+    def _update_word_blocks_model(self):
+        """Update the word blocks model with current word timings."""
+        if not self.word_blocks_model or self.current_block_index >= len(self.blocks):
+            return
+
+        block = self.blocks[self.current_block_index]
+        word_blocks = self.word_blocks_model.get_blocks()
+        words = block.get_words()
+
+        # Update each word block with its timing
+        for i, word_block in enumerate(word_blocks):
+            if i < len(self.word_timings):
+                word_timing = self.word_timings[i]
+                self.word_blocks_model.update_block(
+                    word_block.id,
+                    start_time=word_timing.start_time,
+                    end_time=word_timing.end_time,
+                )
+            else:
+                # Word without timing - keep at block start
+                self.word_blocks_model.update_block(
+                    word_block.id,
+                    start_time=block.start_time,
+                    end_time=block.start_time + 0.1,
+                )
+
+        # Refresh timeline
+        self.timeline_widget.update()
 
     def _show_current_word(self):
         """Show the current word to synchronize."""
@@ -1294,6 +1467,9 @@ class ManualSyncDialog(QDialog):
         # Update button states
         self._update_word_button_states()
 
+        # Update word blocks model in timeline
+        self._update_word_blocks_model()
+
     def _update_word_button_states(self):
         """Update button enabled/disabled states for word sync mode."""
         has_start = self.current_word_start is not None
@@ -1321,6 +1497,18 @@ class ManualSyncDialog(QDialog):
             self.word_timings[self.current_word_index] = word_timing
         else:
             self.word_timings.append(word_timing)
+
+        # Update word block in timeline
+        if self.word_blocks_model:
+            word_blocks = self.word_blocks_model.get_blocks()
+            if self.current_word_index < len(word_blocks):
+                word_block = word_blocks[self.current_word_index]
+                self.word_blocks_model.update_block(
+                    word_block.id,
+                    start_time=self.current_word_start,
+                    end_time=self.current_word_end,
+                )
+                self.timeline_widget.update()
 
         self.current_word_index += 1
         self.current_word_start = None
@@ -1437,6 +1625,20 @@ class ManualSyncDialog(QDialog):
             if self.current_word_index < len(self.word_timings):
                 self.word_timings.pop(self.current_word_index)
 
+            # Update word blocks model
+            if self.word_blocks_model and self.current_block_index < len(self.blocks):
+                block = self.blocks[self.current_block_index]
+                word_blocks = self.word_blocks_model.get_blocks()
+                if self.current_word_index < len(word_blocks):
+                    word_block = word_blocks[self.current_word_index]
+                    # Reset word block to block start
+                    self.word_blocks_model.update_block(
+                        word_block.id,
+                        start_time=block.start_time,
+                        end_time=block.start_time + 0.1,
+                    )
+                    self.timeline_widget.update()
+
             self._update_word_button_states()
             self.status_label.setText(
                 "Palabra reiniciada - Presiona ESPACIO para marcar el inicio"
@@ -1522,10 +1724,16 @@ class ManualSyncDialog(QDialog):
         if current_idx < len(speeds) - 1:
             self.playback_rate = speeds[current_idx + 1]
             self.media_player.setPlaybackRate(self.playback_rate)
+            # Update both labels
             self.speed_label.setText(f"{self.playback_rate}x")
+            if self.word_sync_mode:
+                self.word_speed_label.setText(f"{self.playback_rate}x")
             # Disable button if at max speed
             self.faster_button.setEnabled(current_idx + 1 < len(speeds) - 1)
             self.slower_button.setEnabled(True)
+            if self.word_sync_mode:
+                self.word_faster_button.setEnabled(current_idx + 1 < len(speeds) - 1)
+                self.word_slower_button.setEnabled(True)
         else:
             self.status_label.setText("⚠ Ya estás a la velocidad máxima (2.0x)")
             self.status_label.setStyleSheet(
@@ -1542,10 +1750,16 @@ class ManualSyncDialog(QDialog):
         if current_idx > 0:
             self.playback_rate = speeds[current_idx - 1]
             self.media_player.setPlaybackRate(self.playback_rate)
+            # Update both labels
             self.speed_label.setText(f"{self.playback_rate}x")
+            if self.word_sync_mode:
+                self.word_speed_label.setText(f"{self.playback_rate}x")
             # Disable button if at min speed
             self.slower_button.setEnabled(current_idx - 1 > 0)
             self.faster_button.setEnabled(True)
+            if self.word_sync_mode:
+                self.word_slower_button.setEnabled(current_idx - 1 > 0)
+                self.word_faster_button.setEnabled(True)
         else:
             self.status_label.setText("⚠ Ya estás a la velocidad mínima (0.25x)")
             self.status_label.setStyleSheet(
@@ -1713,8 +1927,13 @@ class ManualSyncDialog(QDialog):
 
     def eventFilter(self, obj, event):
         """Filter events to restrict timeline editing to current block only."""
-        if obj == self.timeline_widget and not self.word_sync_mode:
-            # Intercept mouse press events on timeline (only in block sync mode)
+        if obj == self.timeline_widget:
+            # In word sync mode, allow editing any word block
+            if self.word_sync_mode:
+                # Allow all word block editing
+                return super().eventFilter(obj, event)
+            
+            # In block sync mode, only allow editing current block
             if event.type() == QEvent.Type.MouseButtonPress:
                 if event.button() == Qt.MouseButton.LeftButton:
                     # Check if clicking on a block

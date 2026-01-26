@@ -822,6 +822,56 @@ class TimelineWidget(QWidget):
 
         self.update()  # Trigger repaint
 
+    def zoom_to_time_range(
+        self, start_time: float, end_time: float, padding: float = 0.5
+    ):
+        """
+        Zoom the timeline to show a specific time range with optional padding.
+
+        Args:
+            start_time: Start time in seconds
+            end_time: End time in seconds
+            padding: Additional time (in seconds) to show before and after the range
+        """
+        if self._duration <= 0:
+            return
+
+        # Add padding on both sides
+        padded_start = max(0.0, start_time - padding)
+        padded_end = min(self._duration, end_time + padding)
+        padded_duration = padded_end - padded_start
+
+        # Calculate zoom factor needed to show this range
+        # We want the visible duration to be approximately the padded duration
+        timeline_x, timeline_width = self._get_timeline_area()
+        if timeline_width <= 0:
+            return
+
+        # Calculate zoom factor: we want visible_duration = padded_duration
+        # visible_duration = duration / zoom_factor
+        # So: zoom_factor = duration / padded_duration
+        self._zoom_factor = max(
+            1.0, min(self._max_zoom, self._duration / padded_duration)
+        )
+
+        # Set view_start to show the padded range
+        self._view_start = padded_start
+
+        # Ensure view_start is within valid bounds
+        _, visible_duration, _ = self._get_view_params(timeline_width)
+        max_view_start = max(0.0, self._duration - visible_duration)
+        self._view_start = max(0.0, min(self._view_start, max_view_start))
+
+        self._update_scrollbar()
+        self.update()
+
+    def reset_zoom(self):
+        """Reset zoom to show entire duration."""
+        self._zoom_factor = 1.0
+        self._view_start = 0.0
+        self._update_scrollbar()
+        self.update()
+
     def _update_active_block(self, position: float):
         """
         Update the active block ID based on current playback position.
