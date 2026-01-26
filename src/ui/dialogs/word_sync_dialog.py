@@ -4,10 +4,11 @@ import re
 from typing import Optional
 
 from PyQt6.QtCore import Qt, QTimer, QUrl, pyqtSignal
-from PyQt6.QtGui import QKeyEvent
+from PyQt6.QtGui import QColor, QKeyEvent
 from PyQt6.QtMultimedia import QAudioOutput, QMediaPlayer
 from PyQt6.QtWidgets import (
     QDialog,
+    QGraphicsDropShadowEffect,
     QHBoxLayout,
     QLabel,
     QMessageBox,
@@ -111,8 +112,15 @@ class WordSyncDialog(QDialog):
         self.block_text_label.setWordWrap(True)
         self.block_text_label.setStyleSheet(
             "font-size: 18px; padding: 15px; "
-            "background-color: #2b2b2b; border-radius: 8px;"
+            "background-color: #2b2b2b; border-radius: 8px; "
+            "color: white;"
         )
+        # Apply text outline effect using QGraphicsDropShadowEffect
+        text_outline = QGraphicsDropShadowEffect()
+        text_outline.setColor(QColor(0, 0, 0, 255))
+        text_outline.setBlurRadius(1)
+        text_outline.setOffset(0, 0)
+        self.block_text_label.setGraphicsEffect(text_outline)
         layout.addWidget(self.block_text_label)
 
         # Current word (large and highlighted)
@@ -120,8 +128,15 @@ class WordSyncDialog(QDialog):
         self.word_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.word_label.setStyleSheet(
             "font-size: 32px; font-weight: bold; padding: 30px; "
-            "background-color: #3d5f3d; border-radius: 10px; min-height: 120px;"
+            "background-color: #3d5f3d; border-radius: 10px; min-height: 120px; "
+            "color: white;"
         )
+        # Apply text outline effect using QGraphicsDropShadowEffect
+        text_outline = QGraphicsDropShadowEffect()
+        text_outline.setColor(QColor(0, 0, 0, 255))
+        text_outline.setBlurRadius(1)
+        text_outline.setOffset(0, 0)
+        self.word_label.setGraphicsEffect(text_outline)
         layout.addWidget(self.word_label)
 
         # Time display
@@ -299,7 +314,7 @@ class WordSyncDialog(QDialog):
             if i == self.current_word_index:
                 # Resaltar la palabra actual con HTML
                 highlighted_words.append(
-                    f'<span style="background-color: #4d6d4d; padding: 2px 5px; border-radius: 3px;">{word}</span>'
+                    f'<span style="background-color: #4d6d4d; padding: 2px 5px; border-radius: 3px; color: white; text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000;">{word}</span>'
                 )
             else:
                 highlighted_words.append(word)

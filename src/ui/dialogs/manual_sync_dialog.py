@@ -3,10 +3,11 @@
 from typing import Optional
 
 from PyQt6.QtCore import QEvent, Qt, QTimer, QUrl, pyqtSignal
-from PyQt6.QtGui import QKeyEvent
+from PyQt6.QtGui import QColor, QKeyEvent
 from PyQt6.QtMultimedia import QAudioOutput, QMediaPlayer
 from PyQt6.QtWidgets import (
     QDialog,
+    QGraphicsDropShadowEffect,
     QHBoxLayout,
     QLabel,
     QMessageBox,
@@ -109,8 +110,15 @@ class ManualSyncDialog(QDialog):
         self.block_text_label.setWordWrap(True)
         self.block_text_label.setStyleSheet(
             "font-size: 24px; font-weight: bold; padding: 20px; "
-            "background-color: #2b2b2b; border-radius: 10px; min-height: 100px;"
+            "background-color: #2b2b2b; border-radius: 10px; min-height: 100px; "
+            "color: white;"
         )
+        # Apply text outline effect using QGraphicsDropShadowEffect
+        text_outline = QGraphicsDropShadowEffect()
+        text_outline.setColor(QColor(0, 0, 0, 255))
+        text_outline.setBlurRadius(1)
+        text_outline.setOffset(0, 0)
+        self.block_text_label.setGraphicsEffect(text_outline)
         block_layout.addWidget(self.block_text_label)
 
         # Timeline widget for block editing
@@ -130,8 +138,15 @@ class ManualSyncDialog(QDialog):
         self.current_word_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.current_word_label.setStyleSheet(
             "font-size: 32px; font-weight: bold; padding: 30px; "
-            "background-color: #3d5f3d; border-radius: 10px; min-height: 120px;"
+            "background-color: #3d5f3d; border-radius: 10px; min-height: 120px; "
+            "color: white;"
         )
+        # Apply text outline effect using QGraphicsDropShadowEffect
+        text_outline = QGraphicsDropShadowEffect()
+        text_outline.setColor(QColor(0, 0, 0, 255))
+        text_outline.setBlurRadius(0)
+        text_outline.setOffset(1, 1)
+        self.current_word_label.setGraphicsEffect(text_outline)
         word_layout.addWidget(self.current_word_label)
 
         # Block text with highlighted word
@@ -140,8 +155,15 @@ class ManualSyncDialog(QDialog):
         self.word_block_text_label.setWordWrap(True)
         self.word_block_text_label.setStyleSheet(
             "font-size: 18px; padding: 15px; "
-            "background-color: #2b2b2b; border-radius: 8px;"
+            "background-color: #2b2b2b; border-radius: 8px; "
+            "color: white;"
         )
+        # Apply text outline effect using QGraphicsDropShadowEffect
+        text_outline = QGraphicsDropShadowEffect()
+        text_outline.setColor(QColor(0, 0, 0, 255))
+        text_outline.setBlurRadius(0)
+        text_outline.setOffset(1, 1)
+        self.word_block_text_label.setGraphicsEffect(text_outline)
         word_layout.addWidget(self.word_block_text_label)
 
         # Timeline widget is shared between modes (shown in block mode, hidden in word mode)
@@ -1237,7 +1259,7 @@ class ManualSyncDialog(QDialog):
         for i, word in enumerate(words_list):
             if i == self.current_word_index:
                 highlighted_words.append(
-                    f'<span style="background-color: #4d6d4d; padding: 2px 5px; border-radius: 3px;">{word}</span>'
+                    f'<span style="background-color: #4d6d4d; padding: 2px 5px; border-radius: 3px; color: white; text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000;">{word}</span>'
                 )
             else:
                 highlighted_words.append(word)

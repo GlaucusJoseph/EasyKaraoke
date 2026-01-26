@@ -357,10 +357,9 @@ class MainWindow(QMainWindow):
             self,
             self.tr("Sincronización Guardada"),
             self.tr(
-                "Se han sincronizado %1 de %2 bloques.\n"
+                "Se han sincronizado {0} de {1} bloques.\n"
                 "Los timings se han guardado en el proyecto."
-            )
-            % (synced_count, total_count),
+            ).format(synced_count, total_count),
         )
 
     def _on_style_changed(self, block_id: int):
