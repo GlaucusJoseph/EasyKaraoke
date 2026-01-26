@@ -36,7 +36,9 @@ class ManualSyncDialog(QDialog):
         super().__init__(parent)
         self.setWindowTitle("Sincronización Manual")
         self.setModal(True)
-        self.setMinimumSize(1000, 800)  # Increased height to accommodate timeline in word mode
+        self.setMinimumSize(
+            1000, 800
+        )  # Increased height to accommodate timeline in word mode
 
         self.blocks_model = blocks_model
         self.audio_file = audio_file
@@ -57,8 +59,9 @@ class ManualSyncDialog(QDialog):
         self.current_word_start: Optional[float] = None
         self.current_word_end: Optional[float] = None
         self.saved_playback_rate = 1.0  # Save original playback rate
-        self.word_blocks_model: Optional[LyricsModel] = None  # Temporary model for word blocks
-        self._playing_block_only = False  # Flag to track if we're playing only a block
+        self.word_blocks_model: Optional[LyricsModel] = (
+            None  # Temporary model for word blocks
+        )
 
         # Media player
         self.media_player = QMediaPlayer()
@@ -168,7 +171,9 @@ class ManualSyncDialog(QDialog):
 
         # Timeline widget is shared between modes (always visible)
         self.timeline_widget = TimelineWidget()
-        self.timeline_widget.setMinimumHeight(250)  # Increased height for better visibility
+        self.timeline_widget.setMinimumHeight(
+            250
+        )  # Increased height for better visibility
         self.timeline_widget.setVisible(True)  # Ensure it's visible
         # Install event filter to restrict editing to current block only
         self.timeline_widget.installEventFilter(self)
@@ -503,11 +508,33 @@ class ManualSyncDialog(QDialog):
         position_ms = self.media_player.position()
         position_sec = position_ms / 1000.0
 
-        # Auto-pause when reaching block end ONLY if we're playing block-only mode
-        if self._playing_block_only and self.current_block_index < len(self.blocks):
+        # In word sync mode, clamp position to block range and auto-pause at block end
+        if self.word_sync_mode and self.current_block_index < len(self.blocks):
             block = self.blocks[self.current_block_index]
             if block.is_positioned():
-                # Auto-pause when reaching block end
+                # Clamp position to block range
+                if position_sec < block.start_time:
+                    self._seek_to(block.start_time)
+                    return
+                elif position_sec >= block.end_time:
+                    # Auto-pause when reaching block end
+                    if (
+                        self.media_player.playbackState()
+                        == QMediaPlayer.PlaybackState.PlayingState
+                    ):
+                        self.media_player.pause()
+                        self.position_timer.stop()
+                        self.word_play_button.setText("▶ Reproducir")
+                        self.word_play_button.setStyleSheet("")
+                        # Seek back to block start for next play
+                        self._seek_to(block.start_time)
+                    return
+                # Clamp position to block range
+                position_sec = max(block.start_time, min(position_sec, block.end_time))
+        elif self.current_block_index < len(self.blocks):
+            block = self.blocks[self.current_block_index]
+            if block.is_positioned():
+                # Auto-pause when reaching block end (block sync mode)
                 if position_sec >= block.end_time:
                     if (
                         self.media_player.playbackState()
@@ -515,14 +542,8 @@ class ManualSyncDialog(QDialog):
                     ):
                         self.media_player.pause()
                         self.position_timer.stop()
-                        self._playing_block_only = False  # Reset flag
-                        play_button = (
-                            self.word_play_button
-                            if self.word_sync_mode
-                            else self.play_button
-                        )
-                        play_button.setText("▶ Reproducir")
-                        play_button.setStyleSheet("")
+                        self.play_button.setText("▶ Reproducir")
+                        self.play_button.setStyleSheet("")
                         # Seek back to block start for next play
                         self._seek_to(block.start_time)
 
@@ -713,19 +734,24 @@ class ManualSyncDialog(QDialog):
             )
 
     def _toggle_playback(self):
-        """Toggle play/pause for the entire song."""
+        """Toggle play/pause."""
         play_button = self.word_play_button if self.word_sync_mode else self.play_button
 
         if self.media_player.playbackState() == QMediaPlayer.PlaybackState.PlayingState:
             self.media_player.pause()
             self.position_timer.stop()
-            self._playing_block_only = False  # Reset flag when pausing
             play_button.setText("▶ Reproducir")
             play_button.setStyleSheet("")
         else:
-            # Always play the entire song from current position
-            # (no automatic seeking to block start)
-            self._playing_block_only = False  # Ensure we're not in block-only mode
+            # If in word sync mode, ensure we start from block beginning
+            if self.word_sync_mode and self.current_block_index < len(self.blocks):
+                block = self.blocks[self.current_block_index]
+                if block.is_positioned():
+                    current_pos = self.media_player.position() / 1000.0
+                    # If we're past the block end or at the end, go to block start
+                    if current_pos >= block.end_time or current_pos < block.start_time:
+                        self._seek_to(block.start_time)
+
             self.media_player.play()
             self.position_timer.start()
             play_button.setText("⏸ Pausa")
@@ -751,15 +777,11 @@ class ManualSyncDialog(QDialog):
         # Seek to block start
         self._seek_to(block.start_time)
 
-        # Set flag to indicate we're playing block-only mode
-        self._playing_block_only = True
-
         # Play (will auto-pause at block end via _update_position)
         self.media_player.play()
         self.position_timer.start()
-        play_button = self.word_play_button if self.word_sync_mode else self.play_button
-        play_button.setText("⏸ Pausa")
-        play_button.setStyleSheet("background-color: #2d5f2d;")
+        self.play_button.setText("⏸ Pausa")
+        self.play_button.setStyleSheet("background-color: #2d5f2d;")
 
     def _play_word_only(self):
         """Play only the current word."""
@@ -792,6 +814,12 @@ class ManualSyncDialog(QDialog):
 
     def _seek_to(self, position: float):
         """Seek to position in seconds."""
+        # In word sync mode, clamp position to block range
+        if self.word_sync_mode and self.current_block_index < len(self.blocks):
+            block = self.blocks[self.current_block_index]
+            if block.is_positioned():
+                position = max(block.start_time, min(position, block.end_time))
+        
         self.media_player.setPosition(int(position * 1000))
 
         # Update timeline position immediately (even if paused)
@@ -1275,11 +1303,24 @@ class ManualSyncDialog(QDialog):
         self.word_mode_widget.show()
         # Timeline is always visible (in main layout)
 
-        # Create temporary model for word blocks
+        # Configure timeline widget for word sync mode:
+        # - Restrict time range to block boundaries
+        # - Show word blocks with same style as text blocks
+        # - Make word blocks selectable (for editing)
+        self.timeline_widget.set_restricted_time_range(
+            block.start_time, block.end_time
+        )
+        self.timeline_widget.set_word_sync_mode(
+            enabled=True, show_word_blocks=True, word_blocks_selectable=True
+        )
+
+        # Create temporary model for word blocks (but they won't be shown)
         self._create_word_blocks_model(block)
 
-        # Zoom timeline to block range
-        self.timeline_widget.zoom_to_time_range(block.start_time, block.end_time, padding=0.5)
+        # Zoom timeline to block range (no padding needed since we're restricted)
+        self.timeline_widget.zoom_to_time_range(
+            block.start_time, block.end_time, padding=0.0
+        )
 
         # Ensure timeline is visible and updated
         self.timeline_widget.show()
@@ -1313,6 +1354,15 @@ class ManualSyncDialog(QDialog):
         # Exit word sync mode
         self.word_sync_mode = False
 
+        # Restore timeline widget settings:
+        # - Clear restricted time range
+        # - Disable word sync mode
+        # - Restore normal block display
+        self.timeline_widget.set_restricted_time_range(None, None)
+        self.timeline_widget.set_word_sync_mode(
+            enabled=False, show_word_blocks=True, word_blocks_selectable=True
+        )
+
         # Restore timeline zoom
         self.timeline_widget.reset_zoom()
 
@@ -1338,7 +1388,7 @@ class ManualSyncDialog(QDialog):
 
     def _create_word_blocks_model(self, block: LyricBlock):
         """Create a temporary LyricsModel with word blocks for timeline visualization."""
-        from src.models import LyricsModel, LyricBlock
+        from src.models import LyricsModel
 
         word_blocks_model = LyricsModel()
         words = block.get_words()
@@ -1348,7 +1398,7 @@ class ManualSyncDialog(QDialog):
             # Check if word has timing
             if i < len(self.word_timings) and self.word_timings[i] is not None:
                 word_timing = self.word_timings[i]
-                word_block = word_blocks_model.add_block(
+                word_blocks_model.add_block(
                     text=word,
                     start_time=word_timing.start_time,
                     end_time=word_timing.end_time,
@@ -1364,8 +1414,8 @@ class ManualSyncDialog(QDialog):
                 else:
                     word_start = block.start_time
                     word_end = block.start_time + 0.1
-                
-                word_block = word_blocks_model.add_block(
+
+                word_blocks_model.add_block(
                     text=word,
                     start_time=word_start,
                     end_time=word_end,
@@ -1382,7 +1432,6 @@ class ManualSyncDialog(QDialog):
 
         block = self.blocks[self.current_block_index]
         word_blocks = self.word_blocks_model.get_blocks()
-        words = block.get_words()
 
         # Update each word block with its timing
         for i, word_block in enumerate(word_blocks):
@@ -1933,7 +1982,7 @@ class ManualSyncDialog(QDialog):
             if self.word_sync_mode:
                 # Allow all word block editing
                 return super().eventFilter(obj, event)
-            
+
             # In block sync mode, only allow editing current block
             if event.type() == QEvent.Type.MouseButtonPress:
                 if event.button() == Qt.MouseButton.LeftButton:

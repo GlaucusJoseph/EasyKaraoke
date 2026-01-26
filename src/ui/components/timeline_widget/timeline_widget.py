@@ -63,8 +63,23 @@ class TimelineWidget(QWidget):
     # Signal emitted when a block is selected
     block_selected = pyqtSignal(object)  # Emits LyricBlock or None
 
-    def __init__(self, parent=None, project_manager: Optional[ProjectManager] = None):
-        """Initialize the timeline widget."""
+    def __init__(
+        self,
+        parent=None,
+        project_manager: Optional[ProjectManager] = None,
+        restricted_time_range: Optional[tuple[float, float]] = None,
+        show_word_blocks: bool = True,
+        word_blocks_selectable: bool = True,
+    ):
+        """Initialize the timeline widget.
+        
+        Args:
+            parent: Parent widget
+            project_manager: Project manager instance
+            restricted_time_range: Optional tuple (min_time, max_time) to restrict visible/reproducible range
+            show_word_blocks: Whether to show word blocks (default: True)
+            word_blocks_selectable: Whether word blocks can be selected/dragged (default: True)
+        """
         super().__init__(parent)
         self.project_manager = project_manager
         self._blocks_model: Optional[LyricsModel] = None
@@ -74,6 +89,12 @@ class TimelineWidget(QWidget):
             None  # Waveform data for visualization
         )
         self._current_file_path: Optional[str] = None  # Current audio/video file path
+
+        # Configuration parameters
+        self._restricted_time_range: Optional[tuple[float, float]] = restricted_time_range
+        self._show_word_blocks: bool = show_word_blocks
+        self._word_blocks_selectable: bool = word_blocks_selectable
+        self._is_word_sync_mode: bool = False  # Track if we're in word sync mode
 
         # Timeline drawing parameters
         self._timeline_height = 60  # Height of the timeline area
@@ -156,16 +177,27 @@ class TimelineWidget(QWidget):
         if self._duration <= 0 or timeline_width <= 0:
             return 0.0, 1.0, 1.0
 
-        # Visible duration based on zoom
-        visible_duration = max(self._duration / self._zoom_factor, 0.001)
-        visible_duration = min(visible_duration, self._duration)
+        # Get effective duration (restricted range if set)
+        effective_duration = self._duration
+        effective_start = 0.0
+        if self._restricted_time_range:
+            min_time, max_time = self._restricted_time_range
+            effective_start = min_time
+            effective_duration = max_time - min_time
 
-        # Ensure view_start is within valid bounds
-        max_view_start = max(0.0, self._duration - visible_duration)
+        # Visible duration based on zoom
+        visible_duration = max(effective_duration / self._zoom_factor, 0.001)
+        visible_duration = min(visible_duration, effective_duration)
+
+        # Ensure view_start is within valid bounds (considering restricted range)
+        max_view_start = max(0.0, effective_duration - visible_duration)
         self._view_start = max(0.0, min(self._view_start, max_view_start))
+        
+        # Adjust view_start to be relative to effective_start
+        actual_view_start = effective_start + self._view_start
 
         pixels_per_second = timeline_width / visible_duration
-        return self._view_start, visible_duration, pixels_per_second
+        return actual_view_start, visible_duration, pixels_per_second
 
     def _update_scrollbar(self):
         """Update scrollbar position, size, and range based on current zoom and view."""
@@ -251,7 +283,14 @@ class TimelineWidget(QWidget):
         view_start, visible_duration, pixels_per_second = self._get_view_params(
             timeline_width
         )
-        clamped_time = max(0.0, min(time_sec, self._duration))
+        
+        # Clamp time to effective range
+        if self._restricted_time_range:
+            min_time, max_time = self._restricted_time_range
+            clamped_time = max(min_time, min(time_sec, max_time))
+        else:
+            clamped_time = max(0.0, min(time_sec, self._duration))
+        
         return int(timeline_x + (clamped_time - view_start) * pixels_per_second)
 
     def _x_to_time(self, x_pos: float, timeline_x: int, timeline_width: int) -> float:
@@ -264,13 +303,22 @@ class TimelineWidget(QWidget):
             timeline_width: Width of timeline area
 
         Returns:
-            Time in seconds
+            Time in seconds (clamped to restricted range if set)
         """
         view_start, visible_duration, pixels_per_second = self._get_view_params(
             timeline_width
         )
         relative_x = max(0.0, min(x_pos - timeline_x, timeline_width))
-        return view_start + relative_x / pixels_per_second
+        time_sec = view_start + relative_x / pixels_per_second
+        
+        # Clamp to restricted range if set
+        if self._restricted_time_range:
+            min_time, max_time = self._restricted_time_range
+            time_sec = max(min_time, min(time_sec, max_time))
+        else:
+            time_sec = max(0.0, min(time_sec, self._duration))
+        
+        return time_sec
 
     def paintEvent(self, event):
         """Paint the timeline widget."""
@@ -580,6 +628,18 @@ class TimelineWidget(QWidget):
             row_y = start_y + row_index * (self._block_row_height + self._block_spacing)
 
             for block in row_blocks:
+                # Check if this is a word block (single word, no spaces/newlines, short duration)
+                is_word_block = (
+                    self._is_word_sync_mode
+                    and len(block.text.split()) == 1
+                    and "\n" not in block.text
+                    and block.is_positioned()
+                    and (block.end_time - block.start_time) < 2.0  # Word blocks are typically < 2 seconds
+                )
+                
+                # Skip word blocks if they shouldn't be shown
+                if is_word_block and not self._show_word_blocks:
+                    continue
                 # Only draw blocks that are visible in current view
                 if block.is_positioned():
                     # Check if block overlaps with visible time range
@@ -808,6 +868,47 @@ class TimelineWidget(QWidget):
         self._update_scrollbar()
         self.update()  # Trigger repaint
 
+    def set_restricted_time_range(
+        self, min_time: Optional[float] = None, max_time: Optional[float] = None
+    ):
+        """
+        Set or clear the restricted time range for the timeline.
+
+        Args:
+            min_time: Minimum time in seconds (None to clear restriction)
+            max_time: Maximum time in seconds (None to clear restriction)
+        """
+        if min_time is None or max_time is None:
+            self._restricted_time_range = None
+        else:
+            self._restricted_time_range = (min_time, max_time)
+            # Reset view to start of restricted range
+            self._view_start = 0.0
+            # Auto-zoom to show the restricted range
+            if self._duration > 0:
+                timeline_x, timeline_width = self._get_timeline_area()
+                if timeline_width > 0:
+                    restricted_duration = max_time - min_time
+                    self._zoom_factor = max(
+                        1.0, min(self._max_zoom, self._duration / restricted_duration)
+                    )
+        self._update_scrollbar()
+        self.update()
+
+    def set_word_sync_mode(self, enabled: bool, show_word_blocks: bool = False, word_blocks_selectable: bool = False):
+        """
+        Configure word sync mode settings.
+
+        Args:
+            enabled: Whether we're in word sync mode
+            show_word_blocks: Whether to show word blocks (default: False)
+            word_blocks_selectable: Whether word blocks can be selected (default: False)
+        """
+        self._is_word_sync_mode = enabled
+        self._show_word_blocks = show_word_blocks
+        self._word_blocks_selectable = word_blocks_selectable
+        self.update()
+
     def set_position(self, position: float):
         """
         Set the current playback position.
@@ -815,10 +916,15 @@ class TimelineWidget(QWidget):
         Args:
             position: Position in seconds
         """
-        self._current_position = max(0.0, min(position, self._duration))
+        # Clamp position to restricted range if set
+        if self._restricted_time_range:
+            min_time, max_time = self._restricted_time_range
+            self._current_position = max(min_time, min(position, max_time))
+        else:
+            self._current_position = max(0.0, min(position, self._duration))
 
         # Update active block based on current position
-        self._update_active_block(position)
+        self._update_active_block(self._current_position)
 
         self.update()  # Trigger repaint
 
@@ -836,9 +942,15 @@ class TimelineWidget(QWidget):
         if self._duration <= 0:
             return
 
-        # Add padding on both sides
-        padded_start = max(0.0, start_time - padding)
-        padded_end = min(self._duration, end_time + padding)
+        # Get effective bounds (restricted range if set)
+        effective_start = 0.0
+        effective_end = self._duration
+        if self._restricted_time_range:
+            effective_start, effective_end = self._restricted_time_range
+
+        # Add padding on both sides, but respect restricted range
+        padded_start = max(effective_start, start_time - padding)
+        padded_end = min(effective_end, end_time + padding)
         padded_duration = padded_end - padded_start
 
         # Calculate zoom factor needed to show this range
@@ -848,18 +960,19 @@ class TimelineWidget(QWidget):
             return
 
         # Calculate zoom factor: we want visible_duration = padded_duration
-        # visible_duration = duration / zoom_factor
-        # So: zoom_factor = duration / padded_duration
+        # visible_duration = effective_duration / zoom_factor
+        # So: zoom_factor = effective_duration / padded_duration
+        effective_duration = effective_end - effective_start
         self._zoom_factor = max(
-            1.0, min(self._max_zoom, self._duration / padded_duration)
+            1.0, min(self._max_zoom, effective_duration / padded_duration)
         )
 
-        # Set view_start to show the padded range
-        self._view_start = padded_start
+        # Set view_start to show the padded range (relative to effective_start)
+        self._view_start = padded_start - effective_start
 
         # Ensure view_start is within valid bounds
         _, visible_duration, _ = self._get_view_params(timeline_width)
-        max_view_start = max(0.0, self._duration - visible_duration)
+        max_view_start = max(0.0, effective_duration - visible_duration)
         self._view_start = max(0.0, min(self._view_start, max_view_start))
 
         self._update_scrollbar()
@@ -984,6 +1097,16 @@ class TimelineWidget(QWidget):
         self._update_minimum_height()
         self.update()  # Trigger repaint
 
+    def _is_word_block(self, block) -> bool:
+        """Check if a block is a word block (single word, short duration)."""
+        return (
+            self._is_word_sync_mode
+            and len(block.text.split()) == 1
+            and "\n" not in block.text
+            and block.is_positioned()
+            and (block.end_time - block.start_time) < 2.0  # Word blocks are typically < 2 seconds
+        )
+
     def _find_block_at_position(
         self, x: float, y: float
     ) -> Optional[tuple[LyricBlock, int, float, float]]:
@@ -1021,6 +1144,10 @@ class TimelineWidget(QWidget):
             # Check if Y is within this row
             if row_y <= y <= row_y + self._block_row_height:
                 for block in row_blocks:
+                    # Skip word blocks if they're not selectable
+                    if self._is_word_block(block) and not self._word_blocks_selectable:
+                        continue
+                    
                     if block.is_positioned():
                         block_start_x = self._time_to_x(
                             block.start_time, timeline_x, timeline_width
