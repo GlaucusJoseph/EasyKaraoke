@@ -493,15 +493,28 @@ class MainWindow(QMainWindow):
 
     def _on_preview_progress(self, progress: float, status: str):
         """Handle preview generation progress updates."""
-        if self._preview_progress_dialog:
-            self._preview_progress_dialog.setValue(int(progress * 100))
-            self._preview_progress_dialog.setLabelText(status)
+        # Guardar referencia local para evitar condición de carrera
+        dialog = self._preview_progress_dialog
+        if dialog is not None:
+            try:
+                dialog.setValue(int(progress * 100))
+                dialog.setLabelText(status)
+            except (AttributeError, RuntimeError):
+                # El diálogo fue cerrado o destruido, ignorar
+                pass
 
     def _on_preview_finished(self, success: bool, message: str):
         """Handle preview generation completion."""
-        if self._preview_progress_dialog:
-            self._preview_progress_dialog.close()
-            self._preview_progress_dialog = None
+        # Guardar referencia local para evitar condición de carrera
+        dialog = self._preview_progress_dialog
+        if dialog is not None:
+            try:
+                dialog.close()
+            except (AttributeError, RuntimeError):
+                # El diálogo ya fue cerrado o destruido, ignorar
+                pass
+            finally:
+                self._preview_progress_dialog = None
 
         if success:
             logger.info("Preview generated successfully, reloading in VideoPreview")

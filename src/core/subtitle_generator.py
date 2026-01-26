@@ -674,7 +674,7 @@ class SubtitleGenerator:
     def _apply_karaoke_effect(self, block: LyricBlock) -> str:
         """Apply karaoke effect (word-by-word progressive color fill) to block text.
 
-        Este método genera el texto ASS con tags \kf (karaoke fill progresivo) para que
+        Este método genera el texto ASS con tags \\kf (karaoke fill progresivo) para que
         las palabras cambien de color gradualmente de izquierda a derecha durante su
         tiempo de duración.
 
@@ -685,10 +685,10 @@ class SubtitleGenerator:
            - Calcular duración de la palabra (end_time - start_time)
            - Calcular tiempo de espera hasta que empieza esta palabra (relativo a la anterior)
         3. Convertir duraciones a centisegundos
-        4. Agregar tag {\kf<duration>} antes de cada palabra
+        4. Agregar tag {\\kf<duration>} antes de cada palabra
         5. Unir palabras con espacios y convertir newlines a \\N
 
-        IMPORTANTE: \kf es acumulativo. Cada tag espera desde el último \kf.
+        IMPORTANTE: \\kf es acumulativo. Cada tag espera desde el último \\kf.
         Por lo tanto, calculamos el tiempo de espera entre palabras consecutivas.
 
         Ejemplo:
@@ -704,7 +704,7 @@ class SubtitleGenerator:
             - "Hola": espera 0cs (inicio), fill durante 50cs
             - "mundo": espera 0cs (inmediatamente después de Hola), fill durante 50cs
 
-        Uses ASS karaoke fill tags: {\kf<duration>} for each word.
+        Uses ASS karaoke fill tags: {\\kf<duration>} for each word.
         Duration is in centiseconds (1/100th of a second).
 
         Args:
@@ -728,16 +728,24 @@ class SubtitleGenerator:
             return block.text.replace("\n", "\\N")
 
         # Construir texto con tags de karaoke fill progresivo
-        # Formato: {\kf<duration>}word
-        # \kf hace un fill progresivo (gradual) de izquierda a derecha
-        # IMPORTANTE: \kf es acumulativo. Cada tag espera desde el último \kf.
+        # Formato: {\\kf<duration>}word
+        # \\kf hace un fill progresivo (gradual) de izquierda a derecha
+        # IMPORTANTE: \\kf es acumulativo. Cada tag espera desde el último \\kf.
         #
-        # Cómo funciona \kf:
-        # - {\kf50}palabra1 → fill durante 50cs (0-50cs desde inicio del diálogo)
-        # - {\kf30}palabra2 → espera 50cs más, luego fill durante 30cs (50-80cs desde inicio)
+        # Cómo funciona \\kf:
+        # - {\\kf50}palabra1 → fill durante 50cs (0-50cs desde inicio del diálogo)
+        # - {\\kf30}palabra2 → espera 50cs más, luego fill durante 30cs (50-80cs desde inicio)
         #
-        # Por lo tanto, necesitamos calcular el tiempo acumulativo desde el inicio del bloque.
+        # PROBLEMA: Si palabra2 empieza en 67cs pero palabra1 termina en 58cs,
+        # necesitamos agregar un tiempo de espera de 9cs antes de palabra2.
+        #
+        # SOLUCIÓN: Calcular el tiempo acumulado hasta ahora y comparar con rel_start
+        # de la palabra actual. Si hay gap, usar \\k para la espera.
         result_parts = []
+
+        # Tiempo acumulado desde el inicio del bloque (en centisegundos)
+        # Este es el tiempo que ha pasado hasta ahora con todos los \kf anteriores
+        accumulated_cs = 0
 
         print(
             f"[DEBUG] _apply_karaoke_effect (\\kf):\n"
@@ -754,19 +762,36 @@ class SubtitleGenerator:
             word_duration = timing.end_time - timing.start_time
 
             # Convertir a centisegundos
+            rel_start_cs = int(rel_start * 100)
             duration_cs = max(1, int(word_duration * 100))  # Mínimo 1cs para evitar 0
+
+            # Calcular tiempo de espera necesario antes de esta palabra
+            # Si la palabra anterior terminó antes de que esta empiece, hay un gap
+            wait_cs = rel_start_cs - accumulated_cs
+
+            # Si hay un gap negativo (palabras solapadas), usar 0
+            wait_cs = max(0, wait_cs)
 
             print(
                 f"  Word {i + 1} '{word}':\n"
                 f"    abs_start={timing.start_time:.3f}s, abs_end={timing.end_time:.3f}s\n"
-                f"    rel_start={rel_start:.3f}s, rel_end={rel_end:.3f}s\n"
-                f"    duration={word_duration:.3f}s ({duration_cs}cs)"
+                f"    rel_start={rel_start:.3f}s ({rel_start_cs}cs), rel_end={rel_end:.3f}s\n"
+                f"    duration={word_duration:.3f}s ({duration_cs}cs)\n"
+                f"    accumulated={accumulated_cs}cs, wait={wait_cs}cs"
             )
 
+            # Si hay espera antes de esta palabra, agregar tag de espera
+            # Usamos \\k (sin fill, solo espera) para mantener el color anterior
+            if wait_cs > 0:
+                result_parts.append(f"{{\\k{wait_cs}}}")
+                # Actualizar tiempo acumulado con la espera
+                accumulated_cs += wait_cs
+
             # Agregar tag de fill progresivo para esta palabra
-            # \kf es acumulativo: cada tag espera desde el último \kf
-            # Por lo tanto, simplemente agregamos la duración de cada palabra
             result_parts.append(f"{{\\kf{duration_cs}}}{word}")
+
+            # Actualizar tiempo acumulado: agregar la duración del fill
+            accumulated_cs += duration_cs
 
         # Unir palabras con espacios (preservando el formato original)
         result = " ".join(result_parts)
