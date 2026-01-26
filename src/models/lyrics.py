@@ -175,9 +175,12 @@ class LyricsModel:
 
     def __init__(self, blocks: Optional[List[LyricBlock]] = None):
         """Initialize the lyrics model with optional initial blocks."""
+        from src.utils.style_utils import DEFAULT_GLOBAL_STYLES
+        
         self._blocks: List[LyricBlock] = blocks if blocks else []
         self._next_id = 1
-        self.global_styles: Dict[str, Any] = {}
+        # Initialize global_styles with defaults to ensure all required fields exist
+        self.global_styles: Dict[str, Any] = DEFAULT_GLOBAL_STYLES.copy()
         # Project group configuration, stored as:
         # { "GroupName": { "styles": {..} } }
         self._groups: Dict[str, Dict[str, Any]] = {}
@@ -350,47 +353,57 @@ class LyricsModel:
         global -> group -> individual.
 
         The style resolution follows these rules:
-        1. Start with global styles (applied to all blocks)
-        2. If block belongs to a group AND style_mode is "group" or "individual":
-           - Apply group styles on top of global styles (group overrides global)
-        3. If style_mode is "individual":
-           - Apply individual block styles on top of previous styles
-           - Individual styles have the highest priority
+        1. Start with DEFAULT_GLOBAL_STYLES (base defaults)
+        2. Apply global styles on top (global overrides defaults)
+        3. If block belongs to a group AND style_mode is "group" or "individual":
+           - Apply group styles on top (group overrides global)
+        4. If style_mode is "individual":
+           - Apply individual block styles on top (individual has highest priority)
 
         Args:
             block: The LyricBlock to resolve styles for
 
         Returns:
-            Dictionary with resolved styles for the block
+            Dictionary with resolved styles for the block (always includes defaults)
 
         Examples:
-            - mode="global": Only global styles applied
-            - mode="group", group="Chorus": global + chorus group styles
-            - mode="individual", group="Verse": global + verse group + block individual styles
+            - mode="global": defaults + global styles
+            - mode="group", group="Chorus": defaults + global + chorus group styles
+            - mode="individual", group="Verse": defaults + global + verse group + block individual styles
         """
-        global_styles = self.global_styles or {}
+        from src.utils.style_utils import DEFAULT_GLOBAL_STYLES
+        
+        # Always start with defaults to ensure all required fields exist
+        resolved = DEFAULT_GLOBAL_STYLES.copy()
+        
+        # Apply global styles (if any)
+        if self.global_styles:
+            resolved = deep_merge(resolved, self.global_styles)
+        
+        # Get group styles if applicable
         group_styles = self.get_group_styles(block.group) if block.group else {}
-
+        
         mode = (block.style_mode or "global").lower()
 
         # Mode: "group" - Apply global + group styles
         if mode == "group":
-            if block.group:
-                # Group exists: merge global and group styles
-                return deep_merge(global_styles, group_styles)
-            # No group: fall back to global only
-            return deep_merge(global_styles)
+            if block.group and group_styles:
+                # Group exists: merge group styles on top
+                resolved = deep_merge(resolved, group_styles)
+            return resolved
 
         # Mode: "individual" - Apply global + group + individual styles
         if mode == "individual":
-            if block.group:
-                # Has group: merge all three levels
-                return deep_merge(global_styles, group_styles, block.styles or {})
-            # No group: merge global + individual only
-            return deep_merge(global_styles, block.styles or {})
+            if block.group and group_styles:
+                # Has group: merge group styles first
+                resolved = deep_merge(resolved, group_styles)
+            # Apply individual block styles (highest priority)
+            if block.styles:
+                resolved = deep_merge(resolved, block.styles)
+            return resolved
 
-        # Default mode: "global" - Only global styles
-        return deep_merge(global_styles)
+        # Default mode: "global" - Only defaults + global styles
+        return resolved
 
     def get_style_hierarchy_info(self, block: LyricBlock) -> Dict[str, Any]:
         """

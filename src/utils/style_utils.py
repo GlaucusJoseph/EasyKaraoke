@@ -10,10 +10,14 @@ from copy import deepcopy
 from typing import Any, Dict
 
 DEFAULT_GLOBAL_STYLES: Dict[str, Any] = {
-    "text_color": "#FFFFFF",
+    "text_color": "#FFFFFF",  # White for sung words (primary color)
     "font_family": "Arial",
     "font_size": 48,
     "position": "Abajo",
+    # Karaoke colors: primary (sung) and secondary (not sung)
+    # Primary color (text_color): White with black outline for sung words
+    # Secondary color: Gray for unsung words (before they are sung)
+    "karaoke_secondary_color": "#808080",  # Gray for unsung words
     # Effects are optional; keep empty by default
     "effects": {},
 }

@@ -85,9 +85,12 @@ class LyricsEditor(QWidget):
             blocks_model = parse_lyrics_to_model(text)
 
         # Inject project-level style configuration into the model (if any)
+        # Merge with defaults to ensure all required fields exist
+        from src.utils.style_utils import DEFAULT_GLOBAL_STYLES, deep_merge
         if self.project_manager and self.project_manager.is_project_open:
             project_data = self.project_manager.get_project_data() or {}
-            blocks_model.global_styles = project_data.get("global_styles", {}) or {}
+            loaded_global_styles = project_data.get("global_styles", {}) or {}
+            blocks_model.global_styles = deep_merge(DEFAULT_GLOBAL_STYLES, loaded_global_styles)
             blocks_model.set_groups(project_data.get("groups", {}) or {})
 
         # Store this model for next time
@@ -143,7 +146,10 @@ class LyricsEditor(QWidget):
             blocks_model = parse_lyrics_to_model(lyrics_text)
 
         # Load project-level style configuration into the model
-        blocks_model.global_styles = project_data.get("global_styles", {}) or {}
+        # Merge with defaults to ensure all required fields exist
+        from src.utils.style_utils import DEFAULT_GLOBAL_STYLES, deep_merge
+        loaded_global_styles = project_data.get("global_styles", {}) or {}
+        blocks_model.global_styles = deep_merge(DEFAULT_GLOBAL_STYLES, loaded_global_styles)
         blocks_model.set_groups(project_data.get("groups", {}) or {})
 
         # Store this model for future edits

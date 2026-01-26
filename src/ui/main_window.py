@@ -325,7 +325,10 @@ class MainWindow(QMainWindow):
         blocks_model = LyricsModel()
         blocks_model.from_dict_list(blocks_data)
         # Load style configuration so preview remains consistent during sync
-        blocks_model.global_styles = project_data.get("global_styles", {}) or {}
+        # Merge with defaults to ensure all required fields exist
+        from src.utils.style_utils import DEFAULT_GLOBAL_STYLES, deep_merge
+        loaded_global_styles = project_data.get("global_styles", {}) or {}
+        blocks_model.global_styles = deep_merge(DEFAULT_GLOBAL_STYLES, loaded_global_styles)
         blocks_model.set_groups(project_data.get("groups", {}) or {})
 
         # Open manual sync dialog
@@ -340,8 +343,11 @@ class MainWindow(QMainWindow):
         self.project_manager.update_project_data({"blocks": blocks_data})
 
         # Ensure the returned model has the project's style configuration loaded
+        # Merge with defaults to ensure all required fields exist
+        from src.utils.style_utils import DEFAULT_GLOBAL_STYLES, deep_merge
         project_data = self.project_manager.get_project_data() or {}
-        blocks_model.global_styles = project_data.get("global_styles", {}) or {}
+        loaded_global_styles = project_data.get("global_styles", {}) or {}
+        blocks_model.global_styles = deep_merge(DEFAULT_GLOBAL_STYLES, loaded_global_styles)
         blocks_model.set_groups(project_data.get("groups", {}) or {})
 
         # Update timeline widget, video preview, and style panel
@@ -546,8 +552,10 @@ class MainWindow(QMainWindow):
         blocks_data = project_data.get("blocks", [])
         blocks_model.from_dict_list(blocks_data)
 
-        # Load style configuration
-        blocks_model.global_styles = project_data.get("global_styles", {}) or {}
+        # Load style configuration - merge with defaults to ensure all required fields exist
+        from src.utils.style_utils import DEFAULT_GLOBAL_STYLES, deep_merge
+        loaded_global_styles = project_data.get("global_styles", {}) or {}
+        blocks_model.global_styles = deep_merge(DEFAULT_GLOBAL_STYLES, loaded_global_styles)
         blocks_model.set_groups(project_data.get("groups", {}) or {})
 
         # Show export dialog

@@ -200,8 +200,11 @@ class SubtitleGenerator:
         ]
 
         # Default style (global styles)
+        # Ensure global_styles has defaults merged in
+        from src.utils.style_utils import DEFAULT_GLOBAL_STYLES
+        merged_global_styles = {**DEFAULT_GLOBAL_STYLES, **self.lyrics_model.global_styles}
         default_style = self._create_style_from_dict(
-            "Default", self.lyrics_model.global_styles
+            "Default", merged_global_styles
         )
         lines.append(default_style)
 
@@ -209,9 +212,12 @@ class SubtitleGenerator:
         groups = self.lyrics_model.get_groups()
         for group_name in groups:
             group_styles = self.lyrics_model.get_group_styles(group_name)
-            # Merge global + group styles for the group style
+            # Merge defaults + global + group styles for the group style
+            from src.utils.style_utils import DEFAULT_GLOBAL_STYLES
             merged_styles = self._merge_styles(
-                self.lyrics_model.global_styles, group_styles
+                DEFAULT_GLOBAL_STYLES,
+                self.lyrics_model.global_styles,
+                group_styles
             )
             group_style = self._create_style_from_dict(
                 f"Group_{group_name}", merged_styles
@@ -226,21 +232,31 @@ class SubtitleGenerator:
 
         Args:
             style_name: Name of the style
-            styles: Dictionary with style properties
+            styles: Dictionary with style properties (should already have defaults from resolve_block_styles)
 
         Returns:
             ASS Style line string
         """
-        # Extract style properties with defaults
-        font_family = styles.get("font_family", "Arial")
-        font_size = styles.get("font_size", 48)
-        text_color = styles.get("text_color", "#FFFFFF")
+        from src.utils.style_utils import DEFAULT_GLOBAL_STYLES
+        
+        # Merge with defaults to ensure all required fields exist
+        # This is a safety measure in case styles dict is incomplete
+        merged_styles = {**DEFAULT_GLOBAL_STYLES, **styles}
+        
+        # Extract style properties (now guaranteed to have defaults)
+        font_family = merged_styles.get("font_family", "Arial")
+        font_size = merged_styles.get("font_size", 48)
+        text_color = merged_styles.get("text_color", "#FFFFFF")
+        
+        # Get karaoke secondary color (for unsung words)
+        # This is the color that words have before they are "sung" in karaoke
+        karaoke_secondary_color = merged_styles.get("karaoke_secondary_color", "#808080")  # Default: gray
 
         # Convert color to ASS format (BGR as &HBBGGRR&)
         primary_color = self._hex_to_ass_color(text_color)
-
-        # Default ASS style values
-        secondary_color = "&H000000FF&"  # Red (for karaoke)
+        
+        # Convert secondary color to ASS format
+        secondary_color = self._hex_to_ass_color(karaoke_secondary_color)
         outline_color = "&H00000000&"  # Black
         back_color = "&H80000000&"  # Semi-transparent black
         bold = 0
@@ -312,14 +328,22 @@ class SubtitleGenerator:
         end_time = self._seconds_to_ass_time(block.end_time)
 
         # Determine style name
+        from src.utils.style_utils import DEFAULT_GLOBAL_STYLES
+        
         style_name = "Default"
-        base_styles = self.lyrics_model.global_styles
+        # Base styles should always include defaults
+        base_styles = self._merge_styles(
+            DEFAULT_GLOBAL_STYLES,
+            self.lyrics_model.global_styles
+        )
         if block.group and block.style_mode in ("group", "individual"):
             style_name = f"Group_{block.group}"
-            # Get base styles for comparison (global + group)
+            # Get base styles for comparison (defaults + global + group)
             group_styles = self.lyrics_model.get_group_styles(block.group)
             base_styles = self._merge_styles(
-                self.lyrics_model.global_styles, group_styles
+                DEFAULT_GLOBAL_STYLES,
+                self.lyrics_model.global_styles,
+                group_styles
             )
 
         # Resolve block styles (global -> group -> individual)
