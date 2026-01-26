@@ -15,8 +15,11 @@ from __future__ import annotations
 
 import logging
 import platform
+import queue
 import subprocess
 import sys
+import threading
+import time
 from pathlib import Path
 from typing import TYPE_CHECKING, Callable, Optional
 
@@ -654,6 +657,8 @@ class VideoGenerator:
 
         cmd = [
             ffmpeg_path,
+            "-loglevel",
+            "warning",  # Show warnings and errors, but filter AAC warnings in code
             "-i",
             video_abs,
             "-vf",
@@ -661,7 +666,9 @@ class VideoGenerator:
             "-c:v",
             "libx264",
             "-c:a",
-            "copy",  # Copy audio without re-encoding
+            "aac",  # Re-encode audio to avoid AAC compatibility issues
+            "-b:a",
+            "192k",  # Audio bitrate
             "-y",  # Overwrite output file if exists
             output_abs,
         ]
@@ -669,7 +676,8 @@ class VideoGenerator:
         logger.info(f"Running FFmpeg command: {' '.join(cmd)}")
 
         try:
-            # Run FFmpeg
+            # Run FFmpeg with improved error handling
+            # Use threading to read stderr to avoid blocking
             process = subprocess.Popen(
                 cmd,
                 stdout=subprocess.PIPE,
@@ -678,27 +686,117 @@ class VideoGenerator:
                 bufsize=1,
             )
 
-            # Monitor progress (FFmpeg outputs progress to stderr)
+            # Use a queue to read stderr in a separate thread to avoid blocking
+            stderr_queue = queue.Queue()
             stderr_lines = []
-            while True:
-                output = process.stderr.readline()
-                if output == "" and process.poll() is not None:
-                    break
-                if output:
-                    stderr_lines.append(output.strip())
-                    # Try to extract progress from FFmpeg output
-                    # FFmpeg outputs: frame=  123 fps= 30 q=28.0 size=    1024kB time=00:00:04.12 bitrate=2032.0kbits/s
-                    if "time=" in output:
-                        # Report progress (rough estimate)
-                        self._report_progress(
-                            progress_callback, 0.5, "Procesando subtítulos..."
+
+            def read_stderr():
+                """Read stderr in a separate thread and filter AAC warnings."""
+                try:
+                    for line in process.stderr:
+                        # Filter out non-critical AAC warnings to reduce noise
+                        line_lower = line.lower()
+                        is_aac_warning = "[aac @" in line_lower and any(
+                            warning in line_lower
+                            for warning in [
+                                "channel element",
+                                "is not allocated",
+                                "sample rate index",
+                                "number of bands",
+                                "exceeds limit",
+                                "reserved bit set",
+                                "prediction is not allowed",
+                                "invalid band type",
+                                "sbr was found",
+                                "input buffer exhausted",
+                            ]
                         )
+                        # Only queue non-AAC warnings or important messages
+                        if not is_aac_warning:
+                            stderr_queue.put(line)
+                except Exception as e:
+                    logger.warning(f"Error reading stderr: {e}")
+                finally:
+                    stderr_queue.put(None)  # Signal end
+
+            # Start reading stderr in background thread
+            stderr_thread = threading.Thread(target=read_stderr, daemon=True)
+            stderr_thread.start()
+
+            # Monitor progress (FFmpeg outputs progress to stderr)
+            # Read from queue with timeout to avoid infinite blocking
+            last_progress_time = 0
+            while True:
+                try:
+                    output = stderr_queue.get(timeout=0.1)
+                    if output is None:  # End signal
+                        break
+                    if output:
+                        line = output.strip()
+                        stderr_lines.append(line)
+                        # Try to extract progress from FFmpeg output
+                        # FFmpeg outputs: frame=  123 fps= 30 q=28.0 size=    1024kB time=00:00:04.12 bitrate=2032.0kbits/s
+                        if "time=" in line:
+                            # Report progress periodically (not on every line)
+                            current_time = time.time()
+                            if (
+                                current_time - last_progress_time > 0.5
+                            ):  # Update every 0.5s
+                                self._report_progress(
+                                    progress_callback, 0.5, "Procesando subtítulos..."
+                                )
+                                last_progress_time = current_time
+                except queue.Empty:
+                    # Check if process is still running
+                    if process.poll() is not None:
+                        # Process finished, read remaining stderr
+                        break
+
+            # Wait for stderr thread to finish
+            stderr_thread.join(timeout=1.0)
+
+            # Read any remaining stderr
+            while True:
+                try:
+                    output = stderr_queue.get_nowait()
+                    if output is None:
+                        break
+                    if output:
+                        stderr_lines.append(output.strip())
+                except queue.Empty:
+                    break
 
             # Wait for process to complete
             return_code = process.wait()
 
             if return_code != 0:
-                error_output = "\n".join(stderr_lines[-10:])  # Last 10 lines
+                # Filter out non-critical AAC warnings from error output
+                critical_errors = [
+                    line
+                    for line in stderr_lines
+                    if not (
+                        "[aac @" in line.lower()
+                        and any(
+                            warning in line.lower()
+                            for warning in [
+                                "channel element",
+                                "is not allocated",
+                                "sample rate index",
+                                "number of bands",
+                                "exceeds limit",
+                                "reserved bit set",
+                                "prediction is not allowed",
+                                "invalid band type",
+                                "sbr was found",
+                                "input buffer exhausted",
+                            ]
+                        )
+                    )
+                ]
+                # If we filtered everything, use original (might be all warnings)
+                if not critical_errors:
+                    critical_errors = stderr_lines[-20:]  # Last 20 lines
+                error_output = "\n".join(critical_errors[-10:])  # Last 10 lines
                 raise VideoGenerationError(
                     f"FFmpeg failed with return code {return_code}.\n"
                     f"Error output:\n{error_output}"
