@@ -43,7 +43,7 @@ try:
 except ImportError:
     # Fallback for MoviePy 1.x
     try:
-        from moviepy.editor import (
+        from moviepy.editor import (  # pyright: ignore[reportMissingImports]
             AudioFileClip,
             ColorClip,
             CompositeVideoClip,

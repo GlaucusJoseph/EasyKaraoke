@@ -60,13 +60,12 @@ def check_dependencies():
         "numpy": "pip install numpy",
         "scipy": "pip install scipy",
         "soundfile": "pip install soundfile",
-        "vlc": "pip install python-vlc",
         "PyInstaller": "pip install pyinstaller",
     }
 
     for dep, install_cmd in deps.items():
         try:
-            __import__(dep if dep != "vlc" else "vlc")
+            __import__(dep)
             check_item(True, f"{dep} installed")
         except ImportError:
             check_item(False, f"{dep} installed", install_cmd)
