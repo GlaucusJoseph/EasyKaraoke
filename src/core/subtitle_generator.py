@@ -319,6 +319,10 @@ class SubtitleGenerator:
 
         # Build text with inline styles and effects
         text = block.text
+        # Convert newlines to ASS line break format (\N)
+        # This preserves the exact line breaks as entered by the user
+        text = text.replace("\n", "\\N")
+
         ass_tags = self._build_ass_tags(block, resolved_styles, base_styles)
 
         if ass_tags:
@@ -350,6 +354,10 @@ class SubtitleGenerator:
             String with ASS override tags (e.g., "{\\c&HFFFFFF&\\fad(500,500)}")
         """
         tags = []
+
+        # Disable word wrapping - show text exactly as entered
+        # \q2 = No wrapping (text displayed as-is, no automatic line breaks)
+        tags.append("\\q2")
 
         # Color override (if different from base style)
         resolved_color = styles.get("text_color", "#FFFFFF")
