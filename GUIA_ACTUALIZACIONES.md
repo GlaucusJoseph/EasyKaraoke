@@ -65,6 +65,23 @@ Permitir que después de sincronizar un bloque de texto completo, el usuario pue
 
 **Archivo**: `src/models/lyrics.py`
 
+**Explicación detallada:**
+
+Necesitamos extender el modelo de datos para almacenar timings palabra por palabra. Esto implica:
+
+1. **Nueva clase `WordTiming`**: Representa el timing de una sola palabra con su inicio, fin y duración.
+2. **Campo `word_timings` en `LyricBlock`**: Lista de `WordTiming` que corresponde a cada palabra del texto del bloque.
+3. **Validación**: Asegurar que los timings de palabras estén dentro del rango del bloque y sean secuenciales.
+4. **Serialización**: Incluir word timings en `to_dict()` y `from_dict()` para persistencia.
+
+**Importante**: El campo `word_timings` debe ser opcional (lista vacía por defecto) para mantener compatibilidad con proyectos existentes que no tienen sincronización palabra por palabra.
+
+**Relación entre palabras y timings:**
+- El orden de `word_timings` debe corresponder al orden de las palabras en `block.text`
+- Cada `WordTiming` contiene la palabra exacta (para validación)
+- Los timings deben estar dentro del rango `[block.start_time, block.end_time]`
+- Se permite un pequeño solapamiento (hasta 0.1s) entre palabras consecutivas para casos donde una palabra termina justo cuando empieza la siguiente
+
 ```python
 @dataclass
 class WordTiming:
@@ -143,22 +160,51 @@ class LyricBlock:
         return len(self.word_timings) > 0
 
     def get_words(self) -> List[str]:
-        """Extract words from block text."""
+        """Extract words from block text.
+
+        IMPORTANTE: Este método debe extraer palabras de la misma manera que
+        se mostrarán en el video. Usa regex para encontrar secuencias de
+        caracteres no-espacio (\S+), lo que preserva la puntuación adjunta
+        a las palabras.
+
+        Ejemplo:
+            Texto: "¡Hola, mundo!"
+            Resultado: ["¡Hola,", "mundo!"]
+
+        Esto es importante porque los timings deben corresponder exactamente
+        a cómo se muestran las palabras en pantalla.
+        """
         # Split by whitespace, preserving punctuation
         import re
+        # \S+ encuentra cualquier secuencia de caracteres no-espacio
+        # Esto incluye letras, números y puntuación adjunta
         words = re.findall(r'\S+', self.text)
         return words
 
     def validate_word_timings(self) -> tuple[bool, Optional[str]]:
         """Validate that word timings are within block range and sequential.
 
+        Este método valida:
+        1. Que todos los timings estén dentro del rango del bloque
+        2. Que cada palabra tenga un timing válido (start < end)
+        3. Que las palabras sean secuenciales (no se solapen demasiado)
+        4. Que el orden de timings corresponda al orden de las palabras
+
+        Reglas de validación:
+        - start_time de palabra >= start_time del bloque
+        - end_time de palabra <= end_time del bloque
+        - start_time < end_time para cada palabra
+        - Palabras consecutivas pueden tener un solapamiento máximo de 0.1s
+        - La siguiente palabra no puede empezar antes que la anterior
+
         Returns:
             Tuple of (is_valid, error_message)
         """
         if not self.word_timings:
+            # Sin timings es válido (bloque sin sincronización palabra por palabra)
             return True, None
 
-        # Check that all word timings are within block range
+        # Validación 1: Verificar que todos los timings estén dentro del rango del bloque
         for wt in self.word_timings:
             if wt.start_time < self.start_time:
                 return False, f"Word '{wt.word}' starts before block start time"
@@ -167,12 +213,15 @@ class LyricBlock:
             if wt.start_time >= wt.end_time:
                 return False, f"Word '{wt.word}' has invalid timing (start >= end)"
 
-        # Check that words are sequential (no overlaps, reasonable gaps)
+        # Validación 2: Verificar que las palabras sean secuenciales
+        # Esto previene que palabras se solapen demasiado o estén en orden incorrecto
         for i in range(len(self.word_timings) - 1):
             current = self.word_timings[i]
             next_word = self.word_timings[i + 1]
 
-            # Allow small gaps but not large overlaps
+            # Permitir un pequeño solapamiento (hasta 0.1s) para casos donde
+            # una palabra termina justo cuando empieza la siguiente
+            # Pero no permitir que la siguiente palabra empiece antes que la anterior
             if next_word.start_time < current.end_time - 0.1:  # Allow 0.1s overlap max
                 if next_word.start_time < current.start_time:
                     return False, f"Words are not in sequential order"
@@ -183,6 +232,41 @@ class LyricBlock:
 #### 1.2. Crear Dialog de Sincronización Palabra por Palabra
 
 **Archivo**: `src/ui/dialogs/word_sync_dialog.py`
+
+**Explicación detallada:**
+
+Este dialog permite al usuario sincronizar cada palabra individual dentro de un bloque. El flujo de trabajo es:
+
+1. **Inicialización**:
+   - Verificar que el bloque tenga timings de inicio y fin (requisito previo)
+   - Extraer palabras del texto del bloque
+   - Cargar timings existentes si el bloque ya fue sincronizado parcialmente
+   - Posicionar en la primera palabra sin timing
+
+2. **Flujo de sincronización por palabra**:
+   - Mostrar la palabra actual en grande
+   - Mostrar el contexto del bloque completo con la palabra actual resaltada
+   - Permitir reproducir audio desde el inicio del bloque
+   - Marcar inicio cuando el usuario escucha el inicio de la palabra (ESPACIO)
+   - Marcar fin cuando el usuario escucha el fin de la palabra (ESPACIO)
+   - Validar que los timings estén dentro del rango del bloque
+   - Guardar y avanzar a la siguiente palabra (ENTER)
+
+3. **Validaciones en tiempo real**:
+   - El inicio de la palabra debe estar >= inicio del bloque
+   - El fin de la palabra debe estar <= fin del bloque
+   - El fin debe ser > inicio (duración mínima 0.05s)
+   - Auto-pausar cuando se alcanza el fin del bloque
+
+4. **Navegación**:
+   - Regresar: Elimina el último marcador o va a la palabra anterior
+   - Reiniciar: Elimina los timings de la palabra actual
+   - Guardar y cerrar: Guarda el progreso actual y cierra el dialog
+
+**Consideraciones importantes**:
+- El dialog debe mantener el estado si el usuario cierra y vuelve a abrir
+- Los timings se guardan en el bloque inmediatamente al cerrar
+- Si hay un desajuste entre número de palabras y timings, se debe manejar graciosamente
 
 ```python
 """Dialog for word-by-word synchronization of lyrics."""
@@ -471,15 +555,18 @@ class WordSyncDialog(QDialog):
         )
 
         # Update block text (highlight current word)
-        block_text_html = self.block.text
-        # Simple highlighting: wrap current word in HTML
-        words_list = block_text_html.split()
+        # IMPORTANTE: Usar el mismo método de extracción de palabras que get_words()
+        # para asegurar que el índice corresponda correctamente
+        import re
+        words_list = re.findall(r'\S+', self.block.text)
         highlighted_words = []
         for i, word in enumerate(words_list):
             if i == self.current_word_index:
+                # Resaltar la palabra actual con HTML
                 highlighted_words.append(f'<span style="background-color: #4d6d4d; padding: 2px 5px; border-radius: 3px;">{word}</span>')
             else:
                 highlighted_words.append(word)
+        # Usar setText con HTML habilitado (Qt automáticamente detecta HTML)
         self.block_text_label.setText(" ".join(highlighted_words))
 
         # Update word label
@@ -805,6 +892,32 @@ def _on_word_sync_completed(self, block: LyricBlock):
 
 **Archivo**: `src/core/subtitle_generator.py`
 
+**Explicación detallada:**
+
+El formato ASS (Advanced SubStation Alpha) soporta efectos de karaoke usando el tag `{\k<duration>}`. Este tag controla cuánto tiempo tarda una palabra en cambiar de color (del color secundario al primario).
+
+**Cómo funciona el efecto de karaoke en ASS:**
+- Cada palabra puede tener un tag `{\k<duration>}` antes de ella
+- `duration` está en centisegundos (1/100 de segundo)
+- El tag controla el tiempo hasta que la palabra cambia de color secundario a primario
+- Para karaoke, normalmente el color secundario es el color "no cantado" y el primario es el color "cantado"
+
+**Algoritmo de aplicación:**
+1. Si el bloque tiene word timings, aplicar efecto de karaoke
+2. Para cada palabra, calcular la duración hasta la siguiente palabra (o fin de palabra si es la última)
+3. Convertir duración a centisegundos
+4. Agregar tag `{\k<duration>}` antes de cada palabra
+5. Si no hay word timings, usar texto normal sin efectos
+
+**Ejemplo de salida ASS:**
+```
+{\k50}Hola {\k75}mundo {\k100}hermoso
+```
+Esto significa:
+- "Hola" tarda 0.5s en cambiar de color
+- "mundo" tarda 0.75s en cambiar de color (desde que empieza "mundo")
+- "hermoso" tarda 1.0s en cambiar de color (desde que empieza "hermoso")
+
 Modificar `_create_dialogue_line` para generar efectos de karaoke palabra por palabra:
 
 ```python
@@ -824,6 +937,27 @@ def _create_dialogue_line(self, block: LyricBlock) -> str:
 def _apply_karaoke_effect(self, block: LyricBlock) -> str:
     """Apply karaoke effect (word-by-word color change) to block text.
 
+    Este método genera el texto ASS con tags de karaoke para que las palabras
+    cambien de color progresivamente durante su tiempo de duración.
+
+    Algoritmo:
+    1. Verificar que el número de palabras coincida con el número de timings
+    2. Para cada palabra:
+       - Si NO es la última: duración = tiempo hasta que empieza la siguiente palabra
+       - Si es la última: duración = tiempo de duración de la palabra misma
+    3. Convertir duración a centisegundos (multiplicar por 100)
+    4. Agregar tag {\k<duration>} antes de cada palabra
+    5. Unir palabras con espacios y convertir newlines a \N
+
+    Ejemplo:
+        Palabras: ["Hola", "mundo"]
+        Timings: [WordTiming("Hola", 0.0, 0.5), WordTiming("mundo", 0.5, 1.0)]
+        Resultado: "{\k50}Hola {\k50}mundo"
+
+        Explicación:
+        - "Hola" tiene duración 0.5s hasta que empieza "mundo" -> {\k50}
+        - "mundo" tiene duración 0.5s (1.0 - 0.5) -> {\k50}
+
     Uses ASS karaoke tags: {\k<duration>} for each word.
     Duration is in centiseconds (1/100th of a second).
 
@@ -836,63 +970,146 @@ def _apply_karaoke_effect(self, block: LyricBlock) -> str:
     words = block.get_words()
     word_timings = block.word_timings
 
+    # Validación: número de palabras debe coincidir con número de timings
     if len(words) != len(word_timings):
-        # Mismatch, fall back to plain text
+        # Mismatch: puede ocurrir si el usuario editó el texto después de sincronizar
+        # En este caso, no podemos aplicar el efecto de karaoke de manera segura
         logger.warning(
-            f"Word count mismatch for block {block.id}, "
-            f"using plain text without karaoke effect"
+            f"Word count mismatch for block {block.id}: "
+            f"{len(words)} words but {len(word_timings)} timings. "
+            f"Using plain text without karaoke effect"
         )
         return block.text.replace("\n", "\\N")
 
-    # Build text with karaoke tags
-    # Format: {\k<duration>}word
-    # Duration is the time until the NEXT word starts (or word end if last)
+    # Construir texto con tags de karaoke
+    # Formato: {\k<duration>}word
+    # Para cada palabra, la duración es el tiempo hasta que la SIGUIENTE palabra
+    # empieza (o hasta que la palabra actual termina si es la última)
     result_parts = []
 
     for i, (word, timing) in enumerate(zip(words, word_timings)):
         if i < len(word_timings) - 1:
-            # Not the last word: duration until next word starts
+            # NO es la última palabra: duración = tiempo hasta que empieza la siguiente
+            # Esto hace que el color cambie justo cuando empieza la siguiente palabra
             next_timing = word_timings[i + 1]
-            duration_cs = int((next_timing.start_time - timing.start_time) * 100)
+            duration_seconds = next_timing.start_time - timing.start_time
+            duration_cs = int(duration_seconds * 100)
         else:
-            # Last word: duration until word ends
-            duration_cs = int((timing.end_time - timing.start_time) * 100)
+            # Es la última palabra: duración = tiempo de duración de la palabra misma
+            # Esto hace que el color cambie durante toda la duración de la palabra
+            duration_seconds = timing.end_time - timing.start_time
+            duration_cs = int(duration_seconds * 100)
 
-        # Add karaoke tag and word
+        # Agregar tag de karaoke y palabra
+        # Nota: Los backslashes se duplican porque estamos en un string Python
+        # y ASS requiere backslashes en los tags
         result_parts.append(f"{{\\k{duration_cs}}}{word}")
 
-    # Join words with spaces and handle newlines
+    # Unir palabras con espacios (preservando el formato original)
     result = " ".join(result_parts)
+
+    # Convertir newlines a formato ASS (\N)
     result = result.replace("\n", "\\N")
 
     return result
 ```
 
-### Pasos de Implementación
+### Pasos de Implementación Detallados
 
-1. **Paso 1.1**: Extender el modelo `LyricBlock` con soporte para `WordTiming`
-   - Agregar clase `WordTiming`
-   - Agregar campo `word_timings` a `LyricBlock`
-   - Actualizar métodos `to_dict()` y `from_dict()`
-   - Agregar métodos de validación
+#### Paso 1.1: Extender el modelo `LyricBlock` con soporte para `WordTiming`
 
-2. **Paso 1.2**: Crear `WordSyncDialog`
-   - Implementar UI similar a `ManualSyncDialog`
-   - Agregar lógica de sincronización palabra por palabra
-   - Implementar validaciones
+**Tareas específicas:**
+1. Agregar clase `WordTiming` antes de `LyricBlock` en `src/models/lyrics.py`
+   - Campos: `word`, `start_time`, `end_time`
+   - Métodos: `duration()`, `to_dict()`, `from_dict()`
 
-3. **Paso 1.3**: Integrar en `ManualSyncDialog`
-   - Agregar opción para abrir word sync después de guardar bloque
-   - Conectar señales
+2. Modificar `LyricBlock`:
+   - Agregar campo `word_timings: List[WordTiming] = field(default_factory=list)`
+   - Actualizar `to_dict()`: incluir `"word_timings": [wt.to_dict() for wt in self.word_timings]`
+   - Actualizar `from_dict()`: cargar word_timings desde dict
+   - Agregar método `has_word_timings() -> bool`
+   - Agregar método `get_words() -> List[str]` (usar regex `r'\S+'`)
+   - Agregar método `validate_word_timings() -> tuple[bool, Optional[str]]`
 
-4. **Paso 1.4**: Actualizar `SubtitleGenerator`
-   - Implementar `_apply_karaoke_effect()`
-   - Usar tags ASS `{\k<duration>}` para efectos de karaoke
+3. **Testing del modelo:**
+   - Crear bloque sin word timings (debe funcionar normalmente)
+   - Agregar word timings y verificar serialización
+   - Probar validación con timings inválidos
+   - Verificar que proyectos antiguos sin word_timings se carguen correctamente
 
-5. **Paso 1.5**: Testing
-   - Probar sincronización palabra por palabra
-   - Verificar que los efectos se aplican correctamente en el video generado
-   - Validar persistencia de datos
+#### Paso 1.2: Crear `WordSyncDialog`
+
+**Tareas específicas:**
+1. Crear archivo `src/ui/dialogs/word_sync_dialog.py`
+2. Implementar clase `WordSyncDialog(QDialog)`:
+   - UI similar a `ManualSyncDialog` pero enfocada en palabras
+   - Campos: `block`, `words`, `current_word_index`, `word_timings`
+   - Media player para reproducir audio
+   - Timer para actualizar posición
+
+3. Implementar métodos clave:
+   - `_setup_ui()`: Crear interfaz con palabra actual resaltada
+   - `_show_current_word()`: Mostrar palabra actual y su estado
+   - `_mark_start()`: Marcar inicio de palabra (validar dentro del bloque)
+   - `_mark_end()`: Marcar fin de palabra (validar > inicio y dentro del bloque)
+   - `_save_and_next()`: Guardar timing y avanzar a siguiente palabra
+   - `_validate_all_word_timings()`: Validar todos los timings antes de cerrar
+
+4. **Testing del dialog:**
+   - Abrir dialog con bloque sin timings
+   - Sincronizar algunas palabras y cerrar (verificar que se guardan)
+   - Reabrir dialog (debe continuar desde donde se quedó)
+   - Probar validaciones (timings fuera de rango, etc.)
+
+#### Paso 1.3: Integrar en `ManualSyncDialog`
+
+**Tareas específicas:**
+1. Modificar `_save_and_next()` en `src/ui/dialogs/manual_sync_dialog.py`:
+   - Después de guardar bloque, mostrar QMessageBox preguntando si desea sincronizar palabras
+   - Si el usuario acepta, abrir `WordSyncDialog`
+   - Conectar señal `word_sync_completed` a método `_on_word_sync_completed`
+
+2. Agregar método `_on_word_sync_completed()`:
+   - El bloque ya está actualizado con word timings
+   - Solo refrescar la visualización
+
+3. **Testing de integración:**
+   - Sincronizar bloque completo
+   - Aceptar sincronización palabra por palabra
+   - Verificar que los timings se guardan en el proyecto
+
+#### Paso 1.4: Actualizar `SubtitleGenerator`
+
+**Tareas específicas:**
+1. Modificar `_create_dialogue_line()` en `src/core/subtitle_generator.py`:
+   - Antes de construir el texto, verificar si el bloque tiene word timings
+   - Si tiene: llamar a `_apply_karaoke_effect(block)`
+   - Si no tiene: usar texto normal con `replace("\n", "\\N")`
+
+2. Implementar `_apply_karaoke_effect()`:
+   - Validar que número de palabras = número de timings
+   - Para cada palabra, calcular duración hasta siguiente palabra (o fin si es última)
+   - Convertir duración a centisegundos (multiplicar por 100)
+   - Construir string con formato `{\k<duration>}word`
+   - Unir palabras con espacios y convertir newlines a `\N`
+
+3. **Testing del generador:**
+   - Generar ASS file con bloque sin word timings (debe ser normal)
+   - Generar ASS file con bloque con word timings (debe tener tags `\k`)
+   - Verificar que el archivo ASS generado se vea correctamente en un reproductor
+
+#### Paso 1.5: Testing Completo
+
+**Checklist de testing:**
+- [ ] Sincronizar bloque completo
+- [ ] Sincronizar palabras del bloque
+- [ ] Verificar que timings se guardan en proyecto
+- [ ] Cerrar y reabrir proyecto (verificar persistencia)
+- [ ] Generar video y verificar efecto de karaoke
+- [ ] Probar con bloque de una palabra
+- [ ] Probar con bloque de muchas palabras
+- [ ] Probar validaciones (timings inválidos)
+- [ ] Probar con bloque que tiene newlines
 
 ---
 
@@ -914,6 +1131,35 @@ Después de la sincronización manual, generar automáticamente posiciones verti
 5. Permitir ajuste manual después de la generación automática
 
 ### Algoritmo de Posicionamiento
+
+**Explicación del algoritmo:**
+
+El algoritmo de posicionamiento automático tiene los siguientes pasos:
+
+1. **Agrupación por solapamiento temporal**:
+   - Ordenar todos los bloques por tiempo de inicio
+   - Agrupar bloques que se solapan en tiempo (considerando preview time)
+   - Dos bloques se solapan si sus rangos de tiempo (con preview) se intersectan
+
+2. **Cálculo de posiciones por grupo**:
+   - Para cada grupo de bloques solapados:
+     a. Calcular altura estimada de cada bloque (basada en tamaño de fuente y número de líneas)
+     b. Calcular altura total necesaria para el grupo
+     c. Decidir si posicionar desde arriba o desde abajo:
+        - Si altura total > mitad de pantalla: posicionar desde abajo (estilo karaoke)
+        - Si altura total <= mitad de pantalla: posicionar desde arriba
+     d. Asignar posiciones verticales (y) espaciadas uniformemente
+     e. Mantener posición horizontal (x) del estilo del bloque o centrar por defecto
+
+3. **Aplicación de posiciones**:
+   - Actualizar el campo `position` en los estilos de cada bloque
+   - Cambiar `style_mode` a "individual" si era "global" para permitir override
+
+**Consideraciones importantes**:
+- Preview time (0.5s): Los textos se muestran 0.5s antes de su inicio oficial para preparación
+- Espaciado vertical: 8% de altura de pantalla entre bloques para evitar superposición
+- Límites: No posicionar bloques fuera del rango 15%-85% de altura (márgenes de seguridad)
+- Bloques no solapados: Mantienen su posición original o usan posición por defecto
 
 #### 2.1. Crear Módulo de Posicionamiento Automático
 
@@ -976,6 +1222,22 @@ class AutoPositioningEngine:
     def _group_blocks_by_overlap(self, blocks: List[LyricBlock]) -> List[List[LyricBlock]]:
         """Group blocks that overlap in time.
 
+        Algoritmo de agrupación:
+        1. Ordenar bloques por tiempo de inicio (ya están ordenados)
+        2. Crear grupos donde cada grupo contiene bloques que se solapan
+        3. Un bloque se agrega a un grupo si se solapa con CUALQUIER bloque del grupo
+        4. Si no se solapa con ningún grupo existente, crear nuevo grupo
+
+        Ejemplo:
+            Bloque A: 0.0s - 2.0s
+            Bloque B: 1.5s - 3.0s  (se solapa con A)
+            Bloque C: 2.5s - 4.0s  (se solapa con B, no con A directamente)
+            Bloque D: 5.0s - 6.0s  (no se solapa con ninguno)
+
+            Resultado:
+            Grupo 1: [A, B, C]  (A y B se solapan, B y C se solapan)
+            Grupo 2: [D]         (D no se solapa con nadie)
+
         Returns:
             List of groups, where each group contains blocks that overlap
         """
@@ -986,7 +1248,7 @@ class AutoPositioningEngine:
         current_group = [blocks[0]]
 
         for block in blocks[1:]:
-            # Check if block overlaps with any block in current group
+            # Verificar si el bloque se solapa con algún bloque del grupo actual
             overlaps = False
             for existing_block in current_group:
                 if self._blocks_overlap(block, existing_block):
@@ -994,14 +1256,17 @@ class AutoPositioningEngine:
                     break
 
             if overlaps:
-                # Add to current group
+                # El bloque se solapa con al menos uno del grupo actual
+                # Agregarlo al grupo (transitividad: si A se solapa con B y B con C,
+                # entonces A, B y C deben estar en el mismo grupo)
                 current_group.append(block)
             else:
-                # Start new group
+                # El bloque no se solapa con ningún bloque del grupo actual
+                # Guardar el grupo actual y empezar uno nuevo
                 groups.append(current_group)
                 current_group = [block]
 
-        # Add last group
+        # Agregar el último grupo (no se agregó en el loop)
         if current_group:
             groups.append(current_group)
 
@@ -1010,17 +1275,41 @@ class AutoPositioningEngine:
     def _blocks_overlap(self, block1: LyricBlock, block2: LyricBlock) -> bool:
         """Check if two blocks overlap in time (considering preview time).
 
-        Blocks overlap if:
-        - block1's preview start < block2's end AND
-        - block2's preview start < block1's end
+        Dos bloques se solapan si sus rangos de tiempo (incluyendo preview time)
+        se intersectan. El preview time hace que un bloque se considere "activo"
+        desde 0.5s antes de su inicio oficial.
+
+        Lógica:
+        - Bloque 1 activo desde: max(0, start_time - PREVIEW_TIME) hasta end_time
+        - Bloque 2 activo desde: max(0, start_time - PREVIEW_TIME) hasta end_time
+        - Se solapan si: NO (bloque1 termina antes de que bloque2 empiece O
+                           bloque2 termina antes de que bloque1 empiece)
+
+        Ejemplo:
+            Bloque A: start=2.0s, end=4.0s, preview_start=1.5s
+            Bloque B: start=3.5s, end=5.0s, preview_start=3.0s
+            Se solapan porque: 1.5s < 5.0s Y 3.0s < 4.0s
+
+        Args:
+            block1: Primer bloque
+            block2: Segundo bloque
+
+        Returns:
+            True si los bloques se solapan, False en caso contrario
         """
+        # Calcular rango de tiempo de cada bloque incluyendo preview
         block1_start = max(0.0, block1.start_time - PREVIEW_TIME)
         block1_end = block1.end_time
 
         block2_start = max(0.0, block2.start_time - PREVIEW_TIME)
         block2_end = block2.end_time
 
-        return not (block1_end <= block2_start or block2_end <= block1_start)
+        # Dos rangos se solapan si NO están completamente separados
+        # Están separados si: bloque1 termina antes de que bloque2 empiece
+        #                  O bloque2 termina antes de que bloque1 empiece
+        are_separated = (block1_end <= block2_start) or (block2_end <= block1_start)
+
+        return not are_separated
 
     def _calculate_group_positions(self, group: List[LyricBlock]) -> Dict[int, Dict[str, float]]:
         """Calculate positions for a group of overlapping blocks.
@@ -1041,27 +1330,36 @@ class AutoPositioningEngine:
 
         positions = {}
 
-        # Calculate text heights for each block
+        # Calcular altura estimada de cada bloque
+        # Esto es importante para espaciar correctamente los bloques verticalmente
         block_heights = {}
         for block in sorted_group:
-            # Estimate text height based on:
-            # - Number of lines
-            # - Font size
-            # - Some padding
+            # Obtener estilos resueltos del bloque (global + group + individual)
             resolved_styles = self.lyrics_model.resolve_block_styles(block)
             font_size = resolved_styles.get("font_size", 48)
+
+            # Contar número de líneas (newlines + 1)
             num_lines = block.text.count("\n") + 1
 
-            # Estimate height: font_size * num_lines * 1.2 (line spacing) + padding
+            # Estimar altura:
+            # - font_size * num_lines: altura base del texto
+            # - * 1.2: factor de espaciado entre líneas (line spacing)
+            # - + 20: padding adicional para evitar que el texto se corte
             estimated_height = font_size * num_lines * 1.2 + 20  # 20px padding
             block_heights[block.id] = estimated_height
 
-        # Calculate total height needed for group
+        # Calcular altura total necesaria para el grupo
+        # Incluye: altura de todos los bloques + espaciado entre bloques
         total_height = sum(block_heights.values())
-        total_height += (len(sorted_group) - 1) * (self.video_height * VERTICAL_SPACING_PERCENT / 100)
+        # Espaciado entre bloques: (número de espacios) * (espaciado en píxeles)
+        spacing_pixels = self.video_height * VERTICAL_SPACING_PERCENT / 100
+        total_height += (len(sorted_group) - 1) * spacing_pixels
 
-        # Decide if we should position from top or bottom
-        # Strategy: Use bottom if total height would exceed middle of screen
+        # Decidir si posicionar desde arriba o desde abajo
+        # Estrategia:
+        # - Si la altura total > mitad de pantalla: usar abajo (estilo karaoke tradicional)
+        # - Si la altura total <= mitad de pantalla: usar arriba (más espacio disponible)
+        # Esto evita que los textos se amontonen en el centro de la pantalla
         use_bottom = total_height > (self.video_height / 2)
 
         if use_bottom:
@@ -1209,21 +1507,75 @@ def _auto_generate_positions(self):
         )
 ```
 
-### Pasos de Implementación
+### Pasos de Implementación Detallados
 
-1. **Paso 2.1**: Crear módulo `auto_positioning.py`
-   - Implementar `AutoPositioningEngine`
-   - Implementar algoritmo de agrupación por solapamiento
-   - Implementar cálculo de posiciones verticales
+#### Paso 2.1: Crear módulo `auto_positioning.py`
 
-2. **Paso 2.2**: Integrar en `ManualSyncDialog`
-   - Agregar opción después de sincronización
-   - Conectar con el engine
+**Tareas específicas:**
+1. Crear archivo `src/core/auto_positioning.py`
+2. Definir constantes:
+   - `PREVIEW_TIME = 0.5` (segundos antes del inicio oficial)
+   - `VERTICAL_SPACING_PERCENT = 8` (porcentaje de altura entre bloques)
 
-3. **Paso 2.3**: Testing
-   - Probar con bloques solapados
-   - Verificar que las posiciones se calculan correctamente
-   - Validar que los textos no se superponen visualmente
+3. Implementar clase `AutoPositioningEngine`:
+   - `__init__()`: Recibir `lyrics_model` y `video_height`
+   - `calculate_positions()`: Método principal que orquesta el proceso
+   - `_group_blocks_by_overlap()`: Agrupar bloques solapados
+   - `_blocks_overlap()`: Verificar si dos bloques se solapan
+   - `_calculate_group_positions()`: Calcular posiciones para un grupo
+   - `apply_positions()`: Aplicar posiciones calculadas a los bloques
+
+4. **Lógica detallada de `_calculate_group_positions()`:**
+   - Calcular altura estimada de cada bloque
+   - Calcular altura total del grupo
+   - Decidir si usar arriba o abajo
+   - Asignar posiciones y espaciado
+   - Mantener posición horizontal del estilo o centrar
+
+5. **Testing del engine:**
+   - Probar con bloques no solapados (no deben agruparse)
+   - Probar con 2 bloques solapados
+   - Probar con 3+ bloques solapados
+   - Probar con bloques de diferentes alturas
+   - Verificar que las posiciones están en rango válido (15%-85%)
+
+#### Paso 2.2: Integrar en `ManualSyncDialog`
+
+**Tareas específicas:**
+1. Modificar `_finish_sync()` o `_close_dialog()` en `src/ui/dialogs/manual_sync_dialog.py`:
+   - Después de sincronizar todos los bloques, mostrar QMessageBox
+   - Preguntar si desea generar posiciones automáticas
+   - Si acepta, llamar a `_auto_generate_positions()`
+
+2. Implementar `_auto_generate_positions()`:
+   - Crear instancia de `AutoPositioningEngine`
+   - Llamar a `calculate_positions()`
+   - Si hay posiciones, llamar a `apply_positions()`
+   - Mostrar mensaje de confirmación
+   - Emitir señal `sync_completed` para actualizar UI
+
+3. **Manejo de errores:**
+   - Capturar excepciones y mostrar mensaje de error
+   - Loggear errores para debugging
+
+4. **Testing de integración:**
+   - Sincronizar varios bloques solapados
+   - Generar posiciones automáticas
+   - Verificar que las posiciones se aplican correctamente
+   - Verificar que se pueden ajustar manualmente después
+
+#### Paso 2.3: Testing Completo
+
+**Checklist de testing:**
+- [ ] Probar con 2 bloques que se solapan exactamente
+- [ ] Probar con 3 bloques solapados
+- [ ] Probar con bloques de diferentes alturas (1 línea vs múltiples líneas)
+- [ ] Probar con bloques que no se solapan (no deben cambiar posición)
+- [ ] Verificar que preview time se considera correctamente
+- [ ] Verificar que los textos no se superponen visualmente
+- [ ] Probar con bloques muy altos (múltiples líneas)
+- [ ] Verificar que las posiciones se guardan en el proyecto
+- [ ] Probar ajuste manual después de generación automática
 
 ---
 
@@ -1247,6 +1599,38 @@ Crear una pestaña en el video preview que muestre una simulación en tiempo rea
 6. Sincronizar con el tiempo de reproducción del audio/video
 
 ### Implementación
+
+**Explicación detallada:**
+
+La simulación en vivo debe mostrar exactamente cómo se verán los textos en el video final, pero sin generar un video real. Esto requiere:
+
+1. **Renderizado en tiempo real**:
+   - Usar QPainter para dibujar textos directamente en el widget
+   - Actualizar el widget según el tiempo de reproducción (sincronizado con el media player)
+   - Usar un QTimer para actualizaciones suaves (~30 FPS)
+
+2. **Coordenadas y escalado**:
+   - El widget puede tener cualquier tamaño, pero debe mostrar el contenido como si fuera 1920x1080
+   - Calcular escala para mantener aspect ratio 16:9
+   - Centrar el área de dibujo en el widget
+   - Usar transformaciones de QPainter para escalar correctamente
+
+3. **Lógica de posicionamiento**:
+   - Reutilizar la misma lógica que `VideoGenerator` y `SubtitleGenerator`
+   - Convertir posiciones porcentuales a coordenadas de píxeles
+   - Calcular posición del texto basándose en el centro (como en el generador de video)
+
+4. **Efectos visuales**:
+   - Aplicar fade in/out basado en el tiempo actual
+   - Renderizar texto con outline (stroke) igual que en el video
+   - Aplicar colores y fuentes según los estilos resueltos
+
+5. **Optimización**:
+   - Solo renderizar bloques visibles en el tiempo actual
+   - Considerar preview time (mostrar textos 0.5s antes de su inicio)
+   - No renderizar bloques completamente transparentes (opacity = 0)
+
+**Importante**: La simulación debe ser 100% consistente con el video generado. Cualquier diferencia en posicionamiento o renderizado será confusa para el usuario.
 
 #### 3.1. Crear Widget de Simulación
 
@@ -1319,39 +1703,57 @@ class TextSimulationWidget(QWidget):
         self.update()
 
     def paintEvent(self, event):
-        """Paint the simulation."""
+        """Paint the simulation.
+
+        Este método se llama automáticamente por Qt cuando el widget necesita
+        ser redibujado. Renderiza los textos en tiempo real según el tiempo actual.
+
+        Proceso:
+        1. Calcular escala para mantener aspect ratio 16:9
+        2. Configurar sistema de coordenadas con transformaciones
+        3. Dibujar fondo negro (área del video)
+        4. Obtener bloques visibles en el tiempo actual
+        5. Dibujar cada bloque con sus estilos y efectos
+        """
         if not self.lyrics_model:
             return
 
         painter = QPainter(self)
+        # Habilitar antialiasing para renderizado suave
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         painter.setRenderHint(QPainter.RenderHint.TextAntialiasing)
 
-        # Calculate scale to fit video dimensions in widget
+        # Calcular escala para ajustar dimensiones del video al widget
+        # Mantener aspect ratio 16:9 para que no se deforme
         widget_width = self.width()
         widget_height = self.height()
 
         scale_x = widget_width / self.video_width
         scale_y = widget_height / self.video_height
-        scale = min(scale_x, scale_y)  # Maintain aspect ratio
+        # Usar la escala menor para que el contenido quepa sin deformarse
+        scale = min(scale_x, scale_y)
 
-        # Calculate centered drawing area
+        # Calcular área de dibujo centrada
+        # Esto deja márgenes si el widget no tiene exactamente 16:9
         draw_width = self.video_width * scale
         draw_height = self.video_height * scale
         draw_x = (widget_width - draw_width) / 2
         draw_y = (widget_height - draw_height) / 2
 
-        # Set up coordinate system
+        # Configurar sistema de coordenadas
+        # translate: mueve el origen al área de dibujo
+        # scale: escala todas las coordenadas para que 1920x1080 quepa en el widget
         painter.translate(draw_x, draw_y)
         painter.scale(scale, scale)
 
-        # Draw black background (video area)
+        # Dibujar fondo negro (simula el área del video)
         painter.fillRect(0, 0, self.video_width, self.video_height, QColor(0, 0, 0))
 
-        # Get blocks that should be visible at current time
+        # Obtener bloques que deben ser visibles en el tiempo actual
+        # Incluye preview time (mostrar 0.5s antes del inicio)
         visible_blocks = self._get_visible_blocks(self.current_time)
 
-        # Draw each visible block
+        # Dibujar cada bloque visible
         for block in visible_blocks:
             self._draw_block(painter, block, self.current_time)
 
@@ -1445,52 +1847,106 @@ class TextSimulationWidget(QWidget):
     ) -> tuple[int, int]:
         """Calculate pixel position for block text.
 
+        IMPORTANTE: Este método debe usar la MISMA lógica que VideoGenerator
+        y SubtitleGenerator para garantizar que las posiciones coincidan exactamente.
+
+        Proceso:
+        1. Normalizar posición a formato dict con x e y en porcentajes
+        2. Convertir porcentajes a coordenadas de píxeles (centro del texto)
+        3. Estimar tamaño del texto (ancho y alto)
+        4. Convertir de posición de centro a esquina superior izquierda
+        5. Asegurar que el texto quepa en el frame (clamping)
+
+        Args:
+            position: Posición como dict, porcentaje, o nombre de preset
+            block: Bloque de letra
+            styles: Estilos resueltos del bloque
+
         Returns:
             Tuple of (x, y) in pixels (top-left corner)
         """
-        # Normalize position to dict format
+        # Normalizar posición a formato dict con porcentajes
+        # Esto maneja los diferentes formatos que puede tener position
         if isinstance(position, dict):
+            # Formato nuevo: dict con 'x' y 'y' en porcentajes (0-100)
             x_percent = max(0, min(100, position.get("x", 50)))
             y_percent = max(0, min(100, position.get("y", 50)))
         elif isinstance(position, (int, float)):
+            # Formato legacy: solo porcentaje vertical, horizontal centrado
             x_percent = 50
             y_percent = max(0, min(100, position))
         else:
-            # Preset name
+            # Preset name: "Arriba", "Abajo", "Centro"
             position_lower = str(position).lower()
             if "arriba" in position_lower or "top" in position_lower:
-                y_percent = 15
+                y_percent = 15  # 15% desde arriba
             elif "abajo" in position_lower or "bottom" in position_lower:
-                y_percent = 85
+                y_percent = 85  # 85% desde arriba (cerca del fondo)
             else:  # Centro/Center
-                y_percent = 50
-            x_percent = 50
+                y_percent = 50  # Centro vertical
+            x_percent = 50  # Siempre centrado horizontalmente para presets
 
-        # Calculate center position
+        # Convertir porcentajes a coordenadas de píxeles (posición del CENTRO del texto)
         center_x = self.video_width * x_percent / 100
         center_y = self.video_height * y_percent / 100
 
-        # Estimate text size (approximate)
+        # Estimar tamaño del texto (aproximado)
+        # Esto es necesario para convertir de posición de centro a esquina superior izquierda
         font_size = styles.get("font_size", 48)
         num_lines = block.text.count("\n") + 1
-        text_width = len(block.text) * font_size * 0.6  # Rough estimate
+
+        # Estimación de ancho: longitud del texto * factor de ancho de carácter
+        # Factor 0.6 es una aproximación razonable para la mayoría de fuentes
+        text_width = len(block.text) * font_size * 0.6
+
+        # Estimación de alto: tamaño de fuente * número de líneas * factor de espaciado
         text_height = font_size * num_lines * 1.2
 
-        # Convert to top-left corner
+        # Convertir de posición de centro a esquina superior izquierda
+        # (Qt y MoviePy usan esquina superior izquierda como origen)
         x = int(center_x - text_width / 2)
         y = int(center_y - text_height / 2)
 
-        # Ensure text fits in frame
+        # Asegurar que el texto quepa en el frame (clamping)
+        # Esto previene que el texto se salga de los bordes de la pantalla
         x = max(0, min(x, self.video_width - int(text_width)))
         y = max(0, min(y, self.video_height - int(text_height)))
 
         return (x, y)
 
     def _calculate_opacity(self, block: LyricBlock, current_time: float, effects: dict) -> float:
-        """Calculate opacity based on fade effects."""
-        opacity = 1.0
+        """Calculate opacity based on fade effects.
 
-        # Fade in
+        Calcula la opacidad del texto basándose en los efectos de fade in/out
+        configurados para el bloque. La opacidad va de 0.0 (transparente) a 1.0 (opaco).
+
+        Algoritmo:
+        1. Empezar con opacity = 1.0 (completamente opaco)
+        2. Si hay fade in:
+           - Antes del fade in: opacity = 0.0
+           - Durante el fade in: opacity aumenta linealmente de 0.0 a 1.0
+           - Después del fade in: opacity = 1.0
+        3. Si hay fade out:
+           - Antes del fade out: opacity = 1.0 (o resultado del fade in)
+           - Durante el fade out: opacity disminuye linealmente de 1.0 a 0.0
+           - Después del fade out: opacity = 0.0
+
+        Si ambos efectos están activos, se aplican secuencialmente:
+        - Fade in al inicio del bloque
+        - Opacidad completa durante el medio
+        - Fade out al final del bloque
+
+        Args:
+            block: Bloque de letra
+            current_time: Tiempo actual de reproducción en segundos
+            effects: Diccionario de efectos del bloque
+
+        Returns:
+            Opacidad entre 0.0 y 1.0
+        """
+        opacity = 1.0  # Opacidad inicial (completamente opaco)
+
+        # Aplicar fade in
         fade_in = effects.get("fade_in", {}) or {}
         if fade_in.get("enabled"):
             fade_duration = float(fade_in.get("duration", 0.5) or 0.5)
@@ -1498,12 +1954,14 @@ class TextSimulationWidget(QWidget):
             fade_end = fade_start + fade_duration
 
             if fade_start <= current_time <= fade_end:
+                # Durante el fade in: calcular progreso lineal
                 progress = (current_time - fade_start) / fade_duration
                 opacity *= max(0.0, min(1.0, progress))
             elif current_time < fade_start:
+                # Antes del fade in: completamente transparente
                 opacity = 0.0
 
-        # Fade out
+        # Aplicar fade out
         fade_out = effects.get("fade_out", {}) or {}
         if fade_out.get("enabled"):
             fade_duration = float(fade_out.get("duration", 0.5) or 0.5)
@@ -1511,9 +1969,11 @@ class TextSimulationWidget(QWidget):
             fade_start = fade_end - fade_duration
 
             if fade_start <= current_time <= fade_end:
+                # Durante el fade out: calcular progreso lineal inverso
                 progress = (fade_end - current_time) / fade_duration
                 opacity *= max(0.0, min(1.0, progress))
             elif current_time > fade_end:
+                # Después del fade out: completamente transparente
                 opacity = 0.0
 
         return opacity
@@ -1613,22 +2073,79 @@ def stop(self):
             self._simulation_widget.set_current_time(0.0)
 ```
 
-### Pasos de Implementación
+### Pasos de Implementación Detallados
 
-1. **Paso 3.1**: Crear `TextSimulationWidget`
-   - Implementar renderizado de textos
-   - Implementar cálculo de posiciones (reutilizar lógica de video generator)
-   - Implementar efectos básicos (fade)
+#### Paso 3.1: Crear `TextSimulationWidget`
 
-2. **Paso 3.2**: Integrar en `VideoPreview`
-   - Agregar pestañas
-   - Conectar con reproducción
-   - Sincronizar tiempo
+**Tareas específicas:**
+1. Crear archivo `src/ui/components/video_preview/text_simulation_widget.py`
+2. Implementar clase `TextSimulationWidget(QWidget)`:
+   - Campos: `lyrics_model`, `current_time`, `video_width`, `video_height`
+   - QTimer para actualizaciones (~30 FPS)
 
-3. **Paso 3.3**: Testing
-   - Probar renderizado en tiempo real
+3. Implementar métodos clave:
+   - `set_lyrics_model()`: Establecer modelo de letras
+   - `set_current_time()`: Actualizar tiempo de reproducción
+   - `set_video_resolution()`: Establecer resolución del video
+   - `start_simulation()` / `stop_simulation()`: Controlar timer
+   - `paintEvent()`: Renderizar textos (método principal)
+   - `_get_visible_blocks()`: Obtener bloques visibles en tiempo actual
+   - `_draw_block()`: Dibujar un bloque con estilos y efectos
+   - `_calculate_position()`: Calcular posición de texto (reutilizar lógica)
+   - `_calculate_opacity()`: Calcular opacidad por efectos de fade
+
+4. **Detalles de implementación de `paintEvent()`:**
+   - Calcular escala para mantener aspect ratio
+   - Configurar transformaciones de QPainter
+   - Dibujar fondo negro
+   - Iterar sobre bloques visibles y dibujarlos
+
+5. **Testing del widget:**
+   - Crear widget y establecer modelo
+   - Verificar que se renderiza correctamente
+   - Probar con diferentes tiempos de reproducción
+   - Verificar que los textos aparecen/desaparecen correctamente
+
+#### Paso 3.2: Integrar en `VideoPreview`
+
+**Tareas específicas:**
+1. Modificar `_setup_ui()` en `src/ui/components/video_preview/video_preview.py`:
+   - Crear `QTabWidget` en lugar de layout directo
+   - Tab 1: Video/Audio preview (código existente)
+   - Tab 2: `TextSimulationWidget` (nuevo)
+   - Guardar referencia a `_simulation_widget`
+
+2. Modificar métodos existentes:
+   - `update_blocks()`: También actualizar simulation widget
+   - `_on_position_changed()`: Actualizar tiempo en simulation widget
+   - `play()`: Iniciar simulación cuando se reproduce
+   - `pause()`: Detener simulación cuando se pausa
+   - `stop()`: Detener simulación y resetear tiempo a 0
+
+3. **Consideraciones:**
+   - El simulation widget debe recibir el mismo `lyrics_model` que el video preview
+   - La resolución del video debe sincronizarse con `video_resolution` del preview
+   - El tiempo debe actualizarse en tiempo real durante la reproducción
+
+4. **Testing de integración:**
+   - Abrir proyecto con bloques sincronizados
+   - Cambiar a pestaña "Simulación de Textos"
+   - Reproducir audio/video y verificar que los textos se muestran
    - Verificar que las posiciones coinciden con el video generado
-   - Validar rendimiento
+
+#### Paso 3.3: Testing Completo y Validación
+
+**Checklist de testing:**
+- [ ] Renderizado básico: textos aparecen en tiempo correcto
+- [ ] Posicionamiento: comparar con video generado (debe coincidir exactamente)
+- [ ] Efectos de fade: verificar que fade in/out funcionan
+- [ ] Preview time: textos aparecen 0.5s antes del inicio
+- [ ] Múltiples bloques: verificar que se muestran todos los bloques visibles
+- [ ] Bloques solapados: verificar que se muestran correctamente
+- [ ] Sincronización: verificar que el tiempo se actualiza correctamente
+- [ ] Rendimiento: verificar que no hay lag con muchos bloques
+- [ ] Resolución: probar con diferentes tamaños de widget
+- [ ] Aspect ratio: verificar que se mantiene 16:9
 
 ---
 
@@ -1636,21 +2153,105 @@ def stop(self):
 
 ### Reutilización de Código
 
-- **Posicionamiento**: Reutilizar lógica de `VideoGenerator._get_moviepy_position()` y `SubtitleGenerator._normalize_position_to_dict()`
-- **Estilos**: Usar `LyricsModel.resolve_block_styles()` para consistencia
-- **Validación**: Reutilizar validaciones existentes donde sea posible
+**Importante**: Para garantizar consistencia entre el video generado y la simulación, es CRÍTICO reutilizar la misma lógica de posicionamiento.
+
+- **Posicionamiento**:
+  - Reutilizar lógica de `VideoGenerator._get_moviepy_position()` y `SubtitleGenerator._normalize_position_to_dict()`
+  - Crear función helper compartida si es necesario para evitar duplicación
+  - La simulación DEBE usar exactamente la misma lógica que el generador de video
+
+- **Estilos**:
+  - Siempre usar `LyricsModel.resolve_block_styles()` para obtener estilos resueltos
+  - Esto garantiza que la jerarquía de estilos (global -> group -> individual) se respete
+
+- **Validación**:
+  - Reutilizar validaciones existentes donde sea posible
+  - Mantener consistencia en mensajes de error
 
 ### Rendimiento
 
-- **Simulación**: Usar QTimer con intervalo de ~33ms (30 FPS) para actualizaciones suaves
-- **Caché**: Cachear cálculos de posiciones cuando sea posible
-- **Optimización**: Solo renderizar bloques visibles en el tiempo actual
+- **Simulación**:
+  - Usar QTimer con intervalo de ~33ms (30 FPS) para actualizaciones suaves
+  - Esto es suficiente para una experiencia fluida sin sobrecargar el CPU
+  - Considerar reducir FPS si hay problemas de rendimiento (máximo 20 FPS aceptable)
+
+- **Caché**:
+  - Cachear cálculos de posiciones cuando sea posible
+  - Los estilos resueltos pueden cachearse mientras no cambien
+
+- **Optimización**:
+  - Solo renderizar bloques visibles en el tiempo actual
+  - No renderizar bloques con opacity = 0
+  - Considerar usar QGraphicsView si el rendimiento es un problema (más complejo pero más eficiente)
 
 ### Compatibilidad
 
-- **Modelo de Datos**: Asegurar que `word_timings` sea opcional para mantener compatibilidad con proyectos existentes
-- **Serialización**: Actualizar `to_dict()` y `from_dict()` para incluir word timings
-- **Migración**: Considerar migración automática de proyectos antiguos si es necesario
+- **Modelo de Datos**:
+  - Asegurar que `word_timings` sea opcional (lista vacía por defecto)
+  - Esto mantiene compatibilidad con proyectos existentes que no tienen sincronización palabra por palabra
+  - Los métodos deben manejar graciosamente bloques sin word timings
+
+- **Serialización**:
+  - Actualizar `to_dict()` y `from_dict()` para incluir word timings
+  - Usar `data.get("word_timings", [])` para compatibilidad hacia atrás
+  - Proyectos antiguos sin word_timings se cargarán correctamente con lista vacía
+
+- **Migración**:
+  - No se requiere migración automática (word_timings es opcional)
+  - Los proyectos antiguos funcionarán normalmente sin word timings
+  - Los usuarios pueden agregar word timings cuando lo deseen
+
+### Casos Edge y Manejo de Errores
+
+#### Sincronización Palabra por Palabra
+
+1. **Bloque editado después de sincronizar palabras**:
+   - Si el usuario edita el texto del bloque después de sincronizar palabras, puede haber un desajuste
+   - Solución: Validar en `_apply_karaoke_effect()` y usar texto normal si hay desajuste
+   - Considerar mostrar advertencia al usuario si detecta desajuste
+
+2. **Palabras con puntuación**:
+   - Las palabras pueden incluir puntuación (ej: "¡Hola,")
+   - El método `get_words()` usa regex `\S+` que preserva la puntuación
+   - Los timings deben corresponder a las palabras tal como se extraen
+
+3. **Bloques con newlines**:
+   - Los bloques pueden tener múltiples líneas (`\n`)
+   - Los word timings deben corresponder a todas las palabras, sin importar las líneas
+   - El efecto de karaoke funcionará igual en todas las líneas
+
+#### Generación Automática de Posiciones
+
+1. **Muchos bloques solapados**:
+   - Si hay muchos bloques solapados, pueden no caber en pantalla
+   - Solución: El algoritmo limita posiciones entre 15% y 85% de altura
+   - Si no caben, algunos bloques pueden superponerse (el usuario puede ajustar manualmente)
+
+2. **Bloques de altura muy diferente**:
+   - Bloques con 1 línea vs múltiples líneas tienen alturas muy diferentes
+   - El algoritmo estima altura basándose en font_size y número de líneas
+   - La estimación puede no ser perfecta, pero es suficiente para evitar superposiciones graves
+
+3. **Bloques sin posición definida**:
+   - Bloques que no tienen posición en sus estilos usan posición por defecto
+   - El algoritmo usa posición por defecto basada en si se posiciona desde arriba o abajo
+
+#### Simulación en Vivo
+
+1. **Estimación de tamaño de texto**:
+   - La estimación de ancho (`len(text) * font_size * 0.6`) es aproximada
+   - Puede no ser exacta para todas las fuentes
+   - Para mayor precisión, usar `QFontMetrics` para medir texto real (más costoso)
+
+2. **Sincronización de tiempo**:
+   - El tiempo se actualiza desde el media player (milisegundos)
+   - Convertir a segundos para la simulación
+   - Pequeñas diferencias de timing son aceptables (< 50ms)
+
+3. **Rendimiento con muchos bloques**:
+   - Si hay muchos bloques visibles simultáneamente, el renderizado puede ser lento
+   - Considerar limitar el número de bloques renderizados o reducir FPS
+   - Optimizar `_draw_block()` para ser lo más eficiente posible
 
 ---
 
@@ -1658,24 +2259,118 @@ def stop(self):
 
 ### Tests para Sincronización Palabra por Palabra
 
-1. Sincronizar bloque completo, luego palabras
-2. Validar que timings de palabras están dentro del rango del bloque
-3. Verificar persistencia en proyecto
-4. Probar efectos de karaoke en video generado
+**Tests Funcionales:**
+1. **Flujo básico**:
+   - Sincronizar bloque completo (inicio y fin)
+   - Abrir dialog de sincronización palabra por palabra
+   - Sincronizar todas las palabras
+   - Verificar que se guardan en el proyecto
+
+2. **Validación de timings**:
+   - Intentar marcar inicio antes del inicio del bloque (debe rechazar)
+   - Intentar marcar fin después del fin del bloque (debe rechazar)
+   - Intentar marcar fin antes del inicio (debe rechazar)
+   - Verificar que duración mínima es 0.05s
+
+3. **Persistencia**:
+   - Sincronizar palabras
+   - Guardar proyecto
+   - Cerrar y reabrir proyecto
+   - Verificar que los word timings se cargan correctamente
+
+4. **Efectos de karaoke**:
+   - Generar video con bloque que tiene word timings
+   - Verificar que las palabras cambian de color progresivamente
+   - Comparar con video sin word timings (debe ser diferente)
+
+5. **Casos edge**:
+   - Bloque con una sola palabra
+   - Bloque con muchas palabras (20+)
+   - Bloque con newlines
+   - Bloque con puntuación en palabras
 
 ### Tests para Posicionamiento Automático
 
-1. Crear bloques solapados y verificar posicionamiento
-2. Probar con bloques de diferentes tamaños
-3. Verificar que no hay superposición visual
-4. Probar con preview time
+**Tests Funcionales:**
+1. **Agrupación básica**:
+   - Crear 2 bloques que se solapan
+   - Generar posiciones automáticas
+   - Verificar que se agrupan juntos
+   - Verificar que tienen posiciones diferentes (no se superponen)
+
+2. **Múltiples grupos**:
+   - Crear 4 bloques: A y B solapados, C y D solapados, pero A/B no solapan con C/D
+   - Generar posiciones
+   - Verificar que se crean 2 grupos
+   - Verificar que bloques de diferentes grupos pueden tener la misma posición Y
+
+3. **Diferentes alturas**:
+   - Crear bloque de 1 línea y bloque de 3 líneas que se solapan
+   - Generar posiciones
+   - Verificar que el espaciado es apropiado
+   - Verificar que no se superponen
+
+4. **Preview time**:
+   - Crear bloque A: 2.0s - 4.0s
+   - Crear bloque B: 3.5s - 5.0s
+   - Con preview time 0.5s, A es activo desde 1.5s
+   - Verificar que se detectan como solapados
+
+5. **Límites de pantalla**:
+   - Crear muchos bloques solapados que no caben en pantalla
+   - Generar posiciones
+   - Verificar que las posiciones están entre 15% y 85%
+   - Verificar que el algoritmo maneja graciosamente el desbordamiento
 
 ### Tests para Simulación en Vivo
 
-1. Comparar posiciones en simulación vs video generado
-2. Verificar sincronización con tiempo de reproducción
-3. Probar con diferentes resoluciones
-4. Validar rendimiento con muchos bloques
+**Tests Funcionales:**
+1. **Renderizado básico**:
+   - Abrir proyecto con bloques sincronizados
+   - Cambiar a pestaña "Simulación de Textos"
+   - Verificar que se muestra fondo negro
+   - Reproducir audio y verificar que los textos aparecen
+
+2. **Sincronización de tiempo**:
+   - Reproducir audio
+   - Verificar que los textos aparecen en el tiempo correcto
+   - Verificar que desaparecen cuando terminan
+   - Verificar preview time (aparecen 0.5s antes)
+
+3. **Posicionamiento**:
+   - Generar video con bloques en posiciones específicas
+   - Comparar posiciones en simulación vs video generado
+   - Deben coincidir exactamente (o muy cerca, considerando estimación de tamaño)
+
+4. **Efectos visuales**:
+   - Crear bloque con fade in
+   - Verificar que aparece gradualmente en la simulación
+   - Crear bloque con fade out
+   - Verificar que desaparece gradualmente
+
+5. **Rendimiento**:
+   - Crear proyecto con 50+ bloques
+   - Reproducir y verificar que no hay lag
+   - Verificar que la simulación se actualiza suavemente (~30 FPS)
+
+6. **Casos edge**:
+   - Probar con widget de diferentes tamaños
+   - Verificar que mantiene aspect ratio 16:9
+   - Probar con bloques muy largos (múltiples líneas)
+   - Probar con bloques solapados (deben mostrarse todos)
+
+### Checklist de Validación Final
+
+Antes de considerar completada la implementación, verificar:
+
+- [ ] Todas las funcionalidades básicas funcionan
+- [ ] Los casos edge se manejan correctamente
+- [ ] No hay errores en la consola durante uso normal
+- [ ] Los datos se persisten correctamente
+- [ ] La UI es intuitiva y fácil de usar
+- [ ] El rendimiento es aceptable
+- [ ] La documentación del código está completa
+- [ ] Los tests pasan correctamente
 
 ---
 
