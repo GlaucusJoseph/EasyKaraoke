@@ -1308,6 +1308,7 @@ class ManualSyncDialog(QDialog):
         self.timeline_widget.clear_blocks()
         # Process events to ensure the clear is complete before creating new model
         from PyQt6.QtWidgets import QApplication
+
         QApplication.processEvents()
 
         # Create temporary model for word blocks
@@ -1377,6 +1378,7 @@ class ManualSyncDialog(QDialog):
         self.timeline_widget.clear_blocks()
         # Process events to ensure the clear is complete before restoring blocks
         from PyQt6.QtWidgets import QApplication
+
         QApplication.processEvents()
 
         # Restore blocks model to timeline
