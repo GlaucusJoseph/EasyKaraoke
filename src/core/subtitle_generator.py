@@ -672,37 +672,46 @@ class SubtitleGenerator:
         return deep_merge(*style_dicts)
 
     def _apply_karaoke_effect(self, block: LyricBlock) -> str:
-        """Apply karaoke effect (word-by-word color change) to block text.
+        """Apply karaoke effect (word-by-word progressive color fill) to block text.
 
-        Este método genera el texto ASS con tags de karaoke para que las palabras
-        cambien de color progresivamente durante su tiempo de duración.
+        Este método genera el texto ASS con tags \kf (karaoke fill progresivo) para que
+        las palabras cambien de color gradualmente de izquierda a derecha durante su
+        tiempo de duración.
 
         Algoritmo:
         1. Verificar que el número de palabras coincida con el número de timings
         2. Para cada palabra:
-           - Si NO es la última: duración = tiempo hasta que empieza la siguiente palabra
-           - Si es la última: duración = tiempo de duración de la palabra misma
-        3. Convertir duración a centisegundos (multiplicar por 100)
-        4. Agregar tag {\k<duration>} antes de cada palabra
+           - Calcular tiempo relativo desde el inicio del bloque
+           - Calcular duración de la palabra (end_time - start_time)
+           - Calcular tiempo de espera hasta que empieza esta palabra (relativo a la anterior)
+        3. Convertir duraciones a centisegundos
+        4. Agregar tag {\kf<duration>} antes de cada palabra
         5. Unir palabras con espacios y convertir newlines a \\N
 
+        IMPORTANTE: \kf es acumulativo. Cada tag espera desde el último \kf.
+        Por lo tanto, calculamos el tiempo de espera entre palabras consecutivas.
+
         Ejemplo:
+            Bloque: start=0.0s, end=2.0s
             Palabras: ["Hola", "mundo"]
-            Timings: [WordTiming("Hola", 0.0, 0.5), WordTiming("mundo", 0.5, 1.0)]
-            Resultado: "{\\k50}Hola {\\k50}mundo"
+            Timings: [
+                WordTiming("Hola", 0.0, 0.5),    # rel_start=0.0s, duration=0.5s
+                WordTiming("mundo", 0.5, 1.0)    # rel_start=0.5s, duration=0.5s
+            ]
+            Resultado: "{\\kf50}Hola {\\kf50}mundo"
 
             Explicación:
-            - "Hola" tiene duración 0.5s hasta que empieza "mundo" -> {\k50}
-            - "mundo" tiene duración 0.5s (1.0 - 0.5) -> {\k50}
+            - "Hola": espera 0cs (inicio), fill durante 50cs
+            - "mundo": espera 0cs (inmediatamente después de Hola), fill durante 50cs
 
-        Uses ASS karaoke tags: {\k<duration>} for each word.
+        Uses ASS karaoke fill tags: {\kf<duration>} for each word.
         Duration is in centiseconds (1/100th of a second).
 
         Args:
             block: LyricBlock with word timings
 
         Returns:
-            ASS formatted text with karaoke tags
+            ASS formatted text with karaoke fill tags
         """
         words = block.get_words()
         word_timings = block.word_timings
@@ -718,35 +727,55 @@ class SubtitleGenerator:
             )
             return block.text.replace("\n", "\\N")
 
-        # Construir texto con tags de karaoke
-        # Formato: {\k<duration>}word
-        # Para cada palabra, la duración es el tiempo hasta que la SIGUIENTE palabra
-        # empieza (o hasta que la palabra actual termina si es la última)
+        # Construir texto con tags de karaoke fill progresivo
+        # Formato: {\kf<duration>}word
+        # \kf hace un fill progresivo (gradual) de izquierda a derecha
+        # IMPORTANTE: \kf es acumulativo. Cada tag espera desde el último \kf.
+        #
+        # Cómo funciona \kf:
+        # - {\kf50}palabra1 → fill durante 50cs (0-50cs desde inicio del diálogo)
+        # - {\kf30}palabra2 → espera 50cs más, luego fill durante 30cs (50-80cs desde inicio)
+        #
+        # Por lo tanto, necesitamos calcular el tiempo acumulativo desde el inicio del bloque.
         result_parts = []
 
-        for i, (word, timing) in enumerate(zip(words, word_timings)):
-            if i < len(word_timings) - 1:
-                # NO es la última palabra: duración = tiempo hasta que empieza la siguiente
-                # Esto hace que el color cambie justo cuando empieza la siguiente palabra
-                next_timing = word_timings[i + 1]
-                duration_seconds = next_timing.start_time - timing.start_time
-                duration_cs = int(duration_seconds * 100)
-            else:
-                # Es la última palabra: duración = tiempo de duración de la palabra misma
-                # Esto hace que el color cambie durante toda la duración de la palabra
-                duration_seconds = timing.end_time - timing.start_time
-                duration_cs = int(duration_seconds * 100)
+        print(
+            f"[DEBUG] _apply_karaoke_effect (\\kf):\n"
+            f"  Block start time: {block.start_time:.3f}s\n"
+            f"  Block end time: {block.end_time:.3f}s\n"
+            f"  Block duration: {block.end_time - block.start_time:.3f}s\n"
+            f"  Words count: {len(words)}"
+        )
 
-            # Agregar tag de karaoke y palabra
-            # Nota: Los backslashes se duplican porque estamos en un string Python
-            # y ASS requiere backslashes en los tags
-            result_parts.append(f"{{\\k{duration_cs}}}{word}")
+        for i, (word, timing) in enumerate(zip(words, word_timings)):
+            # Calcular tiempo relativo desde el inicio del bloque
+            rel_start = timing.start_time - block.start_time
+            rel_end = timing.end_time - block.start_time
+            word_duration = timing.end_time - timing.start_time
+
+            # Convertir a centisegundos
+            duration_cs = max(1, int(word_duration * 100))  # Mínimo 1cs para evitar 0
+
+            print(
+                f"  Word {i + 1} '{word}':\n"
+                f"    abs_start={timing.start_time:.3f}s, abs_end={timing.end_time:.3f}s\n"
+                f"    rel_start={rel_start:.3f}s, rel_end={rel_end:.3f}s\n"
+                f"    duration={word_duration:.3f}s ({duration_cs}cs)"
+            )
+
+            # Agregar tag de fill progresivo para esta palabra
+            # \kf es acumulativo: cada tag espera desde el último \kf
+            # Por lo tanto, simplemente agregamos la duración de cada palabra
+            result_parts.append(f"{{\\kf{duration_cs}}}{word}")
 
         # Unir palabras con espacios (preservando el formato original)
         result = " ".join(result_parts)
 
         # Convertir newlines a formato ASS (\N)
         result = result.replace("\n", "\\N")
+
+        print(f"[DEBUG] Generated karaoke text (first 200 chars): {result[:200]}")
+        print(f"[DEBUG] Full result length: {len(result)} chars")
 
         return result
 
