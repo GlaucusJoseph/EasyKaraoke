@@ -23,21 +23,29 @@ Software de escritorio para crear videos de karaoke con sincronización automát
 ### Instalación
 
 1. Clona o descarga este repositorio
-2. Crea un entorno virtual:
+2. Ejecuta el script de configuración (crea el entorno virtual e instala dependencias):
    ```bash
-   python -m venv venv
-   venv\Scripts\activate  # Windows
-   # o
-   source venv/bin/activate  # macOS/Linux
+   bash run.sh --setup
    ```
-3. Instala las dependencias:
+3. Ejecuta la aplicación:
    ```bash
-   pip install -r requirements.txt
+   bash run.sh
    ```
-4. Ejecuta la aplicación:
-   ```bash
-   python src/main.py
-   ```
+
+**Opciones del script:**
+- `bash run.sh` - Ejecuta la aplicación normalmente
+- `bash run.sh --reload` - Ejecuta con hot reload (recarga automática)
+- `bash run.sh --setup` - Solo configura el entorno (no ejecuta)
+- `bash run.sh --shell` - Activa el entorno y abre una shell interactiva
+
+**Instalación manual (alternativa):**
+```bash
+python -m venv venv
+source venv/bin/activate  # Linux/macOS
+# o venv\Scripts\activate  # Windows
+pip install -r requirements.txt
+python src/main.py
+```
 
 ## 📖 Documentación
 
