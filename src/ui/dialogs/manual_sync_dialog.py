@@ -819,7 +819,7 @@ class ManualSyncDialog(QDialog):
             block = self.blocks[self.current_block_index]
             if block.is_positioned():
                 position = max(block.start_time, min(position, block.end_time))
-        
+
         self.media_player.setPosition(int(position * 1000))
 
         # Update timeline position immediately (even if paused)
@@ -1303,19 +1303,25 @@ class ManualSyncDialog(QDialog):
         self.word_mode_widget.show()
         # Timeline is always visible (in main layout)
 
+        # Clear timeline completely before switching to word blocks
+        # This ensures no leftover blocks from the text blocks model
+        self.timeline_widget.clear_blocks()
+        # Process events to ensure the clear is complete before creating new model
+        from PyQt6.QtWidgets import QApplication
+        QApplication.processEvents()
+
+        # Create temporary model for word blocks
+        # This replaces the blocks model with only word blocks
+        self._create_word_blocks_model(block)
+
         # Configure timeline widget for word sync mode:
         # - Restrict time range to block boundaries
         # - Show word blocks with same style as text blocks
         # - Make word blocks selectable (for editing)
-        self.timeline_widget.set_restricted_time_range(
-            block.start_time, block.end_time
-        )
+        self.timeline_widget.set_restricted_time_range(block.start_time, block.end_time)
         self.timeline_widget.set_word_sync_mode(
             enabled=True, show_word_blocks=True, word_blocks_selectable=True
         )
-
-        # Create temporary model for word blocks (but they won't be shown)
-        self._create_word_blocks_model(block)
 
         # Zoom timeline to block range (no padding needed since we're restricted)
         self.timeline_widget.zoom_to_time_range(
@@ -1366,7 +1372,15 @@ class ManualSyncDialog(QDialog):
         # Restore timeline zoom
         self.timeline_widget.reset_zoom()
 
+        # Clear timeline completely before restoring text blocks
+        # This ensures no leftover blocks from the word blocks model
+        self.timeline_widget.clear_blocks()
+        # Process events to ensure the clear is complete before restoring blocks
+        from PyQt6.QtWidgets import QApplication
+        QApplication.processEvents()
+
         # Restore blocks model to timeline
+        # This completely replaces the word blocks model, so only text blocks will be shown
         if self.blocks_model:
             self.timeline_widget.update_blocks(self.blocks_model)
 
@@ -1422,8 +1436,11 @@ class ManualSyncDialog(QDialog):
                 )
 
         # Update timeline with word blocks model
+        # This completely replaces the blocks model, so only word blocks will be shown
         self.word_blocks_model = word_blocks_model
         self.timeline_widget.update_blocks(word_blocks_model)
+        # Force update to ensure old blocks are cleared
+        self.timeline_widget.update()
 
     def _update_word_blocks_model(self):
         """Update the word blocks model with current word timings."""

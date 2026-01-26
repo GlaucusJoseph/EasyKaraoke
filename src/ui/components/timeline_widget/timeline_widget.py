@@ -72,7 +72,7 @@ class TimelineWidget(QWidget):
         word_blocks_selectable: bool = True,
     ):
         """Initialize the timeline widget.
-        
+
         Args:
             parent: Parent widget
             project_manager: Project manager instance
@@ -91,7 +91,9 @@ class TimelineWidget(QWidget):
         self._current_file_path: Optional[str] = None  # Current audio/video file path
 
         # Configuration parameters
-        self._restricted_time_range: Optional[tuple[float, float]] = restricted_time_range
+        self._restricted_time_range: Optional[tuple[float, float]] = (
+            restricted_time_range
+        )
         self._show_word_blocks: bool = show_word_blocks
         self._word_blocks_selectable: bool = word_blocks_selectable
         self._is_word_sync_mode: bool = False  # Track if we're in word sync mode
@@ -192,7 +194,7 @@ class TimelineWidget(QWidget):
         # Ensure view_start is within valid bounds (considering restricted range)
         max_view_start = max(0.0, effective_duration - visible_duration)
         self._view_start = max(0.0, min(self._view_start, max_view_start))
-        
+
         # Adjust view_start to be relative to effective_start
         actual_view_start = effective_start + self._view_start
 
@@ -283,14 +285,14 @@ class TimelineWidget(QWidget):
         view_start, visible_duration, pixels_per_second = self._get_view_params(
             timeline_width
         )
-        
+
         # Clamp time to effective range
         if self._restricted_time_range:
             min_time, max_time = self._restricted_time_range
             clamped_time = max(min_time, min(time_sec, max_time))
         else:
             clamped_time = max(0.0, min(time_sec, self._duration))
-        
+
         return int(timeline_x + (clamped_time - view_start) * pixels_per_second)
 
     def _x_to_time(self, x_pos: float, timeline_x: int, timeline_width: int) -> float:
@@ -310,14 +312,14 @@ class TimelineWidget(QWidget):
         )
         relative_x = max(0.0, min(x_pos - timeline_x, timeline_width))
         time_sec = view_start + relative_x / pixels_per_second
-        
+
         # Clamp to restricted range if set
         if self._restricted_time_range:
             min_time, max_time = self._restricted_time_range
             time_sec = max(min_time, min(time_sec, max_time))
         else:
             time_sec = max(0.0, min(time_sec, self._duration))
-        
+
         return time_sec
 
     def paintEvent(self, event):
@@ -333,10 +335,9 @@ class TimelineWidget(QWidget):
         timeline_height = self._timeline_height
         timeline_x, timeline_width = self._get_timeline_area()
 
-        # Draw background
-        painter.fillRect(
-            0, 0, width, height, self.palette().color(self.palette().ColorRole.Window)
-        )
+        # Draw background - clear entire widget first to remove any leftover drawings
+        bg_color = self.palette().color(self.palette().ColorRole.Window)
+        painter.fillRect(0, 0, width, height, bg_color)
 
         if self._duration <= 0:
             # No duration available, show placeholder
@@ -382,7 +383,8 @@ class TimelineWidget(QWidget):
             )
 
         # Draw blocks below the timeline
-        if self._blocks_model:
+        # Only draw if we have a valid blocks model (prevents drawing stale blocks)
+        if self._blocks_model is not None:
             blocks_start_y = timeline_y + timeline_height + self._block_spacing
             self._draw_blocks(painter, timeline_x, blocks_start_y, timeline_width)
 
@@ -628,18 +630,20 @@ class TimelineWidget(QWidget):
             row_y = start_y + row_index * (self._block_row_height + self._block_spacing)
 
             for block in row_blocks:
-                # Check if this is a word block (single word, no spaces/newlines, short duration)
-                is_word_block = (
-                    self._is_word_sync_mode
-                    and len(block.text.split()) == 1
-                    and "\n" not in block.text
-                    and block.is_positioned()
-                    and (block.end_time - block.start_time) < 2.0  # Word blocks are typically < 2 seconds
-                )
-                
-                # Skip word blocks if they shouldn't be shown
-                if is_word_block and not self._show_word_blocks:
-                    continue
+                # In word sync mode, the model should only contain word blocks
+                # So we show all blocks in the model when in word sync mode
+                # In normal mode, we can optionally filter word blocks if needed
+                if not self._is_word_sync_mode:
+                    # In normal mode, check if this is a word block and filter if needed
+                    is_word_block = (
+                        len(block.text.split()) == 1
+                        and "\n" not in block.text
+                        and block.is_positioned()
+                        and (block.end_time - block.start_time)
+                        < 2.0  # Word blocks are typically < 2 seconds
+                    )
+                    if is_word_block and not self._show_word_blocks:
+                        continue  # Skip word blocks if they shouldn't be shown in normal mode
                 # Only draw blocks that are visible in current view
                 if block.is_positioned():
                     # Check if block overlaps with visible time range
@@ -895,7 +899,12 @@ class TimelineWidget(QWidget):
         self._update_scrollbar()
         self.update()
 
-    def set_word_sync_mode(self, enabled: bool, show_word_blocks: bool = False, word_blocks_selectable: bool = False):
+    def set_word_sync_mode(
+        self,
+        enabled: bool,
+        show_word_blocks: bool = False,
+        word_blocks_selectable: bool = False,
+    ):
         """
         Configure word sync mode settings.
 
@@ -1084,6 +1093,16 @@ class TimelineWidget(QWidget):
             self._active_block_id = None  # Reset active block
             self.update()
 
+    def clear_blocks(self):
+        """Clear all blocks from the timeline."""
+        self._blocks_model = None
+        self._selected_block_id = None
+        self._active_block_id = None
+        self._dragging_block_id = None
+        self._update_minimum_height()
+        # Force immediate repaint to clear display - use repaint() for synchronous update
+        self.repaint()  # Synchronous repaint to ensure blocks are cleared immediately
+
     def update_blocks(self, blocks_model: LyricsModel):
         """
         Update timeline with parsed blocks from LyricsEditor.
@@ -1093,9 +1112,19 @@ class TimelineWidget(QWidget):
         Args:
             blocks_model: LyricsModel containing all parsed blocks
         """
+        # Completely replace the blocks model (no mixing of old and new)
+        # Clear the old model first to ensure no leftover blocks
+        # Use repaint() to ensure old blocks are cleared synchronously before setting new model
+        self._blocks_model = None
+        self._selected_block_id = None
+        self._active_block_id = None
+        self._dragging_block_id = None
+        self.repaint()  # Synchronous repaint to ensure old blocks are cleared
+
+        # Now set the new model
         self._blocks_model = blocks_model
         self._update_minimum_height()
-        self.update()  # Trigger repaint
+        self.update()  # Trigger repaint with new blocks
 
     def _is_word_block(self, block) -> bool:
         """Check if a block is a word block (single word, short duration)."""
@@ -1104,7 +1133,8 @@ class TimelineWidget(QWidget):
             and len(block.text.split()) == 1
             and "\n" not in block.text
             and block.is_positioned()
-            and (block.end_time - block.start_time) < 2.0  # Word blocks are typically < 2 seconds
+            and (block.end_time - block.start_time)
+            < 2.0  # Word blocks are typically < 2 seconds
         )
 
     def _find_block_at_position(
@@ -1147,7 +1177,7 @@ class TimelineWidget(QWidget):
                     # Skip word blocks if they're not selectable
                     if self._is_word_block(block) and not self._word_blocks_selectable:
                         continue
-                    
+
                     if block.is_positioned():
                         block_start_x = self._time_to_x(
                             block.start_time, timeline_x, timeline_width
