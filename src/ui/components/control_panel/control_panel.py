@@ -5,9 +5,7 @@ from typing import Optional
 
 from PyQt6.QtCore import QEvent, Qt, QThread, pyqtSignal
 from PyQt6.QtWidgets import (
-    QComboBox,
     QFileDialog,
-    QHBoxLayout,
     QLabel,
     QMessageBox,
     QProgressBar,
@@ -195,9 +193,6 @@ class ControlPanel(QWidget):
     # Signal emitted when generate preview is requested
     generate_preview_requested = pyqtSignal()
 
-    # Signal emitted when playback speed changes
-    playback_speed_changed = pyqtSignal(float)  # Emits speed multiplier
-
     def __init__(self, parent=None, project_manager=None):
         """Initialize the control panel widget."""
         super().__init__(parent)
@@ -228,7 +223,9 @@ class ControlPanel(QWidget):
         self.info_label = QLabel(self.tr("No file loaded"))
         self.info_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.info_label.setWordWrap(True)
-        self.info_label.setStyleSheet(f"color: {get_color('text_tertiary')}; padding: 10px;")
+        self.info_label.setStyleSheet(
+            f"color: {get_color('text_tertiary')}; padding: 10px;"
+        )
         layout.addWidget(self.info_label)
 
         # Progress bar for file loading (initially hidden)
@@ -276,27 +273,6 @@ class ControlPanel(QWidget):
         )
         layout.addWidget(self.export_video_button)
 
-        # Playback speed control
-        speed_layout = QHBoxLayout()
-        speed_label = QLabel(self.tr("Speed:"))
-        speed_label.setStyleSheet(f"color: {get_color('text_primary')}; font-weight: bold;")
-        speed_layout.addWidget(speed_label)
-
-        self.speed_combo = QComboBox()
-        self.speed_combo.addItem("0.5x", 0.5)
-        self.speed_combo.addItem("0.75x", 0.75)
-        self.speed_combo.addItem(self.tr("1x (Normal)"), 1.0)
-        self.speed_combo.addItem("1.25x", 1.25)
-        self.speed_combo.addItem("1.5x", 1.5)
-        self.speed_combo.addItem("2x", 2.0)
-        self.speed_combo.setCurrentIndex(2)  # Default to 1x
-        self.speed_combo.currentIndexChanged.connect(self._on_speed_changed)
-        self.speed_combo.setToolTip(
-            self.tr("Change playback speed to adjust timings with more precision")
-        )
-        speed_layout.addWidget(self.speed_combo)
-        layout.addLayout(speed_layout)
-
         # Add stretch to push content to top
         layout.addStretch()
 
@@ -336,7 +312,9 @@ class ControlPanel(QWidget):
         self.progress_bar.setVisible(True)
         self.progress_bar.setRange(0, 0)  # Indeterminate
         self.info_label.setText(self.tr("Loading file..."))
-        self.info_label.setStyleSheet(f"color: {get_color('alert_info')}; padding: 10px;")
+        self.info_label.setStyleSheet(
+            f"color: {get_color('alert_info')}; padding: 10px;"
+        )
         self.load_button.setEnabled(False)
 
         # Create and start file loader thread
@@ -434,7 +412,9 @@ class ControlPanel(QWidget):
             f"<b>Tamaño:</b> {size_str}"
         )
         self.info_label.setText(info_text)
-        self.info_label.setStyleSheet(f"color: {get_color('text_primary')}; padding: 10px;")
+        self.info_label.setStyleSheet(
+            f"color: {get_color('text_primary')}; padding: 10px;"
+        )
 
         # Update project data if project manager is available
         if self.project_manager and self.project_manager.is_project_open:
@@ -465,7 +445,9 @@ class ControlPanel(QWidget):
     def _on_loading_progress(self, status_message: str):
         """Handle progress updates during file loading."""
         self.info_label.setText(f"{self.tr('Cargando archivo...')}\n{status_message}")
-        self.info_label.setStyleSheet(f"color: {get_color('alert_info')}; padding: 10px;")
+        self.info_label.setStyleSheet(
+            f"color: {get_color('alert_info')}; padding: 10px;"
+        )
 
     def _on_loader_finished(self):
         """Handle file loader thread completion."""
@@ -478,7 +460,9 @@ class ControlPanel(QWidget):
         self.info_label.setText(
             f"<b style='color: red;'>{self.tr('Error')}:</b><br>{error_message}"
         )
-        self.info_label.setStyleSheet(f"color: {get_color('alert_error')}; padding: 10px;")
+        self.info_label.setStyleSheet(
+            f"color: {get_color('alert_error')}; padding: 10px;"
+        )
         self._has_audio = False
         self._update_manual_sync_button_visibility()
         QMessageBox.critical(self, self.tr("Error al Cargar Archivo"), error_message)
@@ -557,7 +541,9 @@ class ControlPanel(QWidget):
             self.progress_bar.setVisible(True)
             self.progress_bar.setRange(0, 0)  # Indeterminate
             self.info_label.setText(self.tr("Loading project file..."))
-            self.info_label.setStyleSheet(f"color: {get_color('alert_info')}; padding: 10px;")
+            self.info_label.setStyleSheet(
+                f"color: {get_color('alert_info')}; padding: 10px;"
+            )
             self.load_button.setEnabled(False)
 
             # Create and start file loader thread
@@ -638,19 +624,6 @@ class ControlPanel(QWidget):
                 )
             )
         # Update speed label - find it in the layout
-        for widget in self.findChildren(QLabel):
-            text = widget.text()
-            if text in ["Velocidad:", "Speed:"]:
-                widget.setText(self.tr("Speed:"))
-                break
-        # Update speed combo items (keep numeric values, update "Normal")
-        if hasattr(self, "speed_combo"):
-            normal_index = 2
-            if self.speed_combo.count() > normal_index:
-                self.speed_combo.setItemText(normal_index, self.tr("1x (Normal)"))
-            self.speed_combo.setToolTip(
-                self.tr("Change playback speed to adjust timings with more precision")
-            )
         # Update info label if it's showing default text
         current_text = self.info_label.text()
         if current_text in ["No hay archivo cargado", "No file loaded"]:
@@ -687,11 +660,3 @@ class ControlPanel(QWidget):
         """Handle export video button click."""
         # Emit signal to request video export
         self.export_video_requested.emit()
-
-    def _on_speed_changed(self, index: int):
-        """Handle playback speed change."""
-        if index < 0:
-            return
-        speed = self.speed_combo.itemData(index)
-        if speed is not None:
-            self.playback_speed_changed.emit(float(speed))

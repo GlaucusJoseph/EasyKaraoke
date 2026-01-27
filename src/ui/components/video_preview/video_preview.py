@@ -733,6 +733,11 @@ class VideoPreview(QWidget):
         self.position_slider: Optional[QSlider] = None
         self._is_seeking = False  # Flag to prevent feedback loop during seek
 
+        # Speed control buttons
+        self.speed_decrease_button: Optional[QPushButton] = None
+        self.speed_label: Optional[QLabel] = None
+        self.speed_increase_button: Optional[QPushButton] = None
+
         # Timer for updating time indicator
         self.time_timer = QTimer()
         self.time_timer.timeout.connect(self._update_time_indicator)
@@ -751,6 +756,10 @@ class VideoPreview(QWidget):
 
         # Subtitle visibility toggle (deprecated - subtitles now in video)
         self._subtitles_visible = True  # Default: show subtitles
+
+        # Playback speed control
+        self._playback_speed = 1.0  # Default speed: 1x (normal)
+        self._available_speeds = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0]
 
         # Track last active block to avoid redundant logging (deprecated)
         self._last_logged_block_id = None
@@ -947,6 +956,9 @@ class VideoPreview(QWidget):
         # Create playback controls
         self._create_playback_controls(layout)
 
+        # Initialize playback speed
+        self.set_playback_speed(self._playback_speed)
+
         # Emit duration if available
         if self.duration > 0:
             self.duration_changed.emit(self.duration)
@@ -1015,6 +1027,9 @@ class VideoPreview(QWidget):
 
         # Create playback controls
         self._create_playback_controls(layout)
+
+        # Initialize playback speed
+        self.set_playback_speed(self._playback_speed)
 
         # Emit duration if available
         if self.duration > 0:
@@ -1105,13 +1120,27 @@ class VideoPreview(QWidget):
         self.stop_button.setEnabled(False)
         buttons_layout.addWidget(self.stop_button)
 
-        # Subtitle visibility toggle button
-        self.toggle_subtitles_button = QPushButton("👁️ Subtítulos")
-        self.toggle_subtitles_button.setCheckable(True)
-        self.toggle_subtitles_button.setChecked(True)  # Default: visible
-        self.toggle_subtitles_button.setToolTip("Mostrar/Ocultar subtítulos")
-        self.toggle_subtitles_button.clicked.connect(self._on_toggle_subtitles)
-        buttons_layout.addWidget(self.toggle_subtitles_button)
+        # Playback speed control (replaces subtitle toggle button)
+        self.speed_decrease_button = QPushButton("◀")
+        self.speed_decrease_button.setToolTip("Disminuir velocidad de reproducción")
+        self.speed_decrease_button.clicked.connect(self._decrease_speed)
+        self.speed_decrease_button.setEnabled(False)
+        buttons_layout.addWidget(self.speed_decrease_button)
+
+        self.speed_label = QLabel("1.0x")
+        self.speed_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.speed_label.setStyleSheet(
+            "background-color: rgba(0, 0, 0, 0.3); "
+            "color: white; padding: 5px; font-weight: bold; min-width: 50px;"
+        )
+        self.speed_label.setToolTip("Velocidad de reproducción actual")
+        buttons_layout.addWidget(self.speed_label)
+
+        self.speed_increase_button = QPushButton("▶")
+        self.speed_increase_button.setToolTip("Aumentar velocidad de reproducción")
+        self.speed_increase_button.clicked.connect(self._increase_speed)
+        self.speed_increase_button.setEnabled(False)
+        buttons_layout.addWidget(self.speed_increase_button)
 
         # Create a container widget for the buttons layout
         buttons_widget = QWidget()
@@ -1288,9 +1317,11 @@ class VideoPreview(QWidget):
         self.play_button = None
         self.pause_button = None
         self.stop_button = None
-        self.toggle_subtitles_button = None
         self.position_slider = None
         self.time_label = None
+        self.speed_decrease_button = None
+        self.speed_label = None
+        self.speed_increase_button = None
 
         # Remove placeholder
         if self.placeholder_label:
@@ -1411,6 +1442,14 @@ class VideoPreview(QWidget):
             self.position_slider.setEnabled(
                 enabled and self.current_file_path is not None
             )
+        if self.speed_decrease_button:
+            self.speed_decrease_button.setEnabled(
+                enabled and self.current_file_path is not None
+            )
+        if self.speed_increase_button:
+            self.speed_increase_button.setEnabled(
+                enabled and self.current_file_path is not None
+            )
 
     def set_position(self, position: float):
         """Set playback position in seconds."""
@@ -1429,20 +1468,59 @@ class VideoPreview(QWidget):
         Args:
             speed: Playback speed multiplier (e.g., 0.5 for half speed, 2.0 for double speed)
         """
+        self._playback_speed = speed
         if self.media_player:
             self.media_player.setPlaybackRate(speed)
-
-    def _on_toggle_subtitles(self, checked: bool):
-        """Handle subtitle visibility toggle."""
-        self._subtitles_visible = checked
-        # Update button text
-        if self.toggle_subtitles_button:
-            if checked:
-                self.toggle_subtitles_button.setText("👁️ Subtítulos")
+        if self.speed_label:
+            # Format speed: show 1 decimal for values like 1.0, 1.5, 2.0, or 2 decimals for others
+            if speed == int(speed):
+                self.speed_label.setText(f"{int(speed)}x")
+            elif speed * 10 == int(speed * 10):
+                self.speed_label.setText(f"{speed:.1f}x")
             else:
-                self.toggle_subtitles_button.setText("🚫 Sin Subtítulos")
+                self.speed_label.setText(f"{speed:.2f}x")
+        # Update button states
+        self._update_speed_buttons_state()
 
-        # Subtitles are now embedded in the preview video, toggle has no effect
+    def _increase_speed(self):
+        """Increase playback speed."""
+        current_idx = (
+            self._available_speeds.index(self._playback_speed)
+            if self._playback_speed in self._available_speeds
+            else 2
+        )
+        if current_idx < len(self._available_speeds) - 1:
+            new_speed = self._available_speeds[current_idx + 1]
+            self.set_playback_speed(new_speed)
+
+    def _decrease_speed(self):
+        """Decrease playback speed."""
+        current_idx = (
+            self._available_speeds.index(self._playback_speed)
+            if self._playback_speed in self._available_speeds
+            else 2
+        )
+        if current_idx > 0:
+            new_speed = self._available_speeds[current_idx - 1]
+            self.set_playback_speed(new_speed)
+
+    def _update_speed_buttons_state(self):
+        """Update the enabled state of speed control buttons."""
+        if not self.speed_decrease_button or not self.speed_increase_button:
+            return
+
+        current_idx = (
+            self._available_speeds.index(self._playback_speed)
+            if self._playback_speed in self._available_speeds
+            else 2
+        )
+
+        # Disable decrease button if at minimum speed
+        self.speed_decrease_button.setEnabled(current_idx > 0)
+        # Disable increase button if at maximum speed
+        self.speed_increase_button.setEnabled(
+            current_idx < len(self._available_speeds) - 1
+        )
 
     def update_blocks(self, blocks_model: LyricsModel):
         """Update the lyrics model for subtitle display.

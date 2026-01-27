@@ -150,10 +150,6 @@ class MainWindow(QMainWindow):
         self.control_panel.generate_preview_requested.connect(
             self._on_generate_preview_requested
         )
-        # Connect ControlPanel playback_speed_changed signal to VideoPreview
-        self.control_panel.playback_speed_changed.connect(
-            self.preview.set_playback_speed
-        )
         # Connect ControlPanel file_loaded signal to TimelineWidget
         # Note: preview.load_file is NOT connected - we only load the generated preview video
         # The preview is loaded automatically when project_dir is set
