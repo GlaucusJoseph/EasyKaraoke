@@ -417,19 +417,59 @@ class ControlPanel(QWidget):
         )
 
         # Update project data if project manager is available
+        # Only update if the media_file path has actually changed
         if self.project_manager and self.project_manager.is_project_open:
+            # Get current media_file from project
+            project_data = self.project_manager.get_project_data()
+            current_media_file = (
+                project_data.get("media_file") if project_data else None
+            )
+
             # Save relative path to project
             project_path = self.project_manager.get_project_path()
             if project_path:
                 try:
                     relative_path = Path(file_path).relative_to(project_path)
+                    new_media_file = str(relative_path)
                 except ValueError:
                     # File is outside project directory, use absolute path
                     relative_path = Path(file_path)
+                    new_media_file = str(relative_path)
             else:
                 relative_path = Path(file_path)
+                new_media_file = str(relative_path)
 
-            self.project_manager.update_project_data({"media_file": str(relative_path)})
+            # Check if the path has actually changed
+            # Compare both the stored path and resolve it to the actual file path
+            path_changed = True
+            if current_media_file:
+                # Try to resolve current path to see if it points to the same file
+                try:
+                    if project_path:
+                        # Try relative path first
+                        current_resolved = project_path / current_media_file
+                        if not current_resolved.exists():
+                            # Try absolute path
+                            current_resolved = Path(current_media_file)
+                    else:
+                        current_resolved = Path(current_media_file)
+
+                    # Compare resolved paths
+                    if current_resolved.exists() and Path(file_path).exists():
+                        # Use resolve() to normalize paths for comparison
+                        if current_resolved.resolve() == Path(file_path).resolve():
+                            path_changed = False
+                except (ValueError, OSError):
+                    # If we can't resolve, compare strings
+                    if current_media_file == new_media_file:
+                        path_changed = False
+            else:
+                # No current media file, so it's a change
+                path_changed = True
+
+            # Only update if the path has changed
+            if path_changed:
+                self.project_manager.update_project_data({"media_file": new_media_file})
 
         # Mark that we have audio loaded
         self._has_audio = True

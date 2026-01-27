@@ -29,9 +29,6 @@ from src.ui.components import (
 )
 from src.ui.dialogs import ManualSyncDialog
 from src.ui.dialogs.export_video_dialog import ExportVideoDialog
-from src.utils.config import (
-    get_auto_generate_preview,
-)
 from src.utils.translator import TranslationManager
 
 logger = logging.getLogger(__name__)
@@ -131,14 +128,12 @@ class MainWindow(QMainWindow):
         self.translation_manager = translation_manager
         self._preview_worker: Optional[PreviewGenerationWorker] = None
         self._preview_progress_dialog: Optional[QProgressDialog] = None
-        self._auto_generate_preview = get_auto_generate_preview()
         self._setup_ui()
         self._connect_signals()
         self._update_project_state()
 
     def _connect_signals(self):
         """Connect project manager signals."""
-        self.project_manager.auto_save_status_changed.connect(self._update_save_status)
         # Connect MenuBar export_video_requested signal
         self.menu_bar.export_video_requested.connect(self._on_export_video_requested)
 
@@ -185,6 +180,8 @@ class MainWindow(QMainWindow):
             translation_manager=self.translation_manager,
         )
         self.menu_bar.project_state_changed.connect(self._update_project_state)
+        # Set main window reference for direct method calls
+        self.menu_bar._main_window = self
         self.setMenuBar(self.menu_bar)
 
         # Central widget
@@ -246,6 +243,10 @@ class MainWindow(QMainWindow):
                 self._update_save_status(self.tr("Guardado"))
         else:
             self._update_save_status("")
+
+        # Update menu bar state - this is critical for menu actions to work
+        if hasattr(self, "menu_bar") and hasattr(self.menu_bar, "_update_menu_state"):
+            self.menu_bar._update_menu_state()
 
         # Update components (this will also load media file if it exists in project)
         # Set project directory for preview loading

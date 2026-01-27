@@ -6,13 +6,9 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, Optional
 
-from PyQt6.QtCore import QObject, QTimer, pyqtSignal
+from PyQt6.QtCore import QObject
 
 from src.utils.config import (
-    get_auto_save_enabled,
-    get_auto_save_interval,
-    save_auto_save_enabled,
-    save_auto_save_interval,
     save_last_project,
 )
 from src.utils.style_utils import DEFAULT_GLOBAL_STYLES
@@ -25,11 +21,6 @@ class ProjectManager(QObject):
     CURRENT_VERSION = "1.0"
     MIN_SUPPORTED_VERSION = "1.0"
 
-    # Signals
-    auto_save_status_changed = pyqtSignal(
-        str
-    )  # Emits status: "Guardado", "Guardando...", "Cambios sin guardar"
-
     def __init__(self):
         """Initialize the project manager."""
         super().__init__()
@@ -37,14 +28,6 @@ class ProjectManager(QObject):
         self.is_project_open = False
         self._has_unsaved_changes = False
         self._project_data: Optional[Dict[str, Any]] = None
-
-        # Auto-save configuration
-        self.auto_save_enabled = get_auto_save_enabled()
-        self.auto_save_interval = get_auto_save_interval()
-
-        # Auto-save timer
-        self._auto_save_timer = QTimer()
-        self._auto_save_timer.timeout.connect(self._auto_save)
 
     def create_new_project(self, project_dir: Path) -> bool:
         """
@@ -79,9 +62,6 @@ class ProjectManager(QObject):
 
             # Save as last project
             save_last_project(str(project_dir))
-
-            # Start auto-save if enabled
-            self.start_auto_save()
 
             return True
 
@@ -177,13 +157,24 @@ class ProjectManager(QObject):
             self.current_project_path = project_dir
             self.is_project_open = True
             self._project_data = project_data
+            # Don't mark as changed yet - we'll check if normalization actually changed anything
+
+            # Save the project automatically after migration/normalization
+            # This ensures the project file is in sync with the current format
+            # We do this silently to avoid prompting the user
+            success, error_message = self.save_project(silent=True)
+            if not success:
+                # Log warning but don't fail to open
+                import logging
+
+                logger = logging.getLogger(__name__)
+                logger.warning(f"Failed to save normalized project: {error_message}")
+
+            # After saving, mark as no unsaved changes
             self._has_unsaved_changes = False
 
             # Save as last project
             save_last_project(str(project_dir))
-
-            # Start auto-save if enabled
-            self.start_auto_save()
 
             return True, None
 
@@ -261,8 +252,6 @@ class ProjectManager(QObject):
                 )
 
             self._has_unsaved_changes = False
-            if not silent:
-                self.auto_save_status_changed.emit("Guardado")
             return True, None
 
         except Exception as e:
@@ -339,54 +328,7 @@ class ProjectManager(QObject):
             self._project_data = None
             self._has_unsaved_changes = False
 
-        # Stop auto-save timer
-        self.stop_auto_save()
-
         return True
-
-    def start_auto_save(self) -> None:
-        """Start the auto-save timer if enabled and project is open."""
-        if self.auto_save_enabled and self.is_project_open:
-            self._auto_save_timer.start(
-                self.auto_save_interval * 1000
-            )  # Convert to milliseconds
-            self.auto_save_status_changed.emit("Guardado")
-
-    def stop_auto_save(self) -> None:
-        """Stop the auto-save timer."""
-        self._auto_save_timer.stop()
-
-    def set_auto_save_enabled(self, enabled: bool) -> None:
-        """Enable or disable auto-save."""
-        self.auto_save_enabled = enabled
-        save_auto_save_enabled(enabled)
-
-        if enabled and self.is_project_open:
-            self.start_auto_save()
-        else:
-            self.stop_auto_save()
-
-    def set_auto_save_interval(self, interval: int) -> None:
-        """Set auto-save interval in seconds."""
-        self.auto_save_interval = interval
-        save_auto_save_interval(interval)
-
-        # Restart timer if it's running
-        if self._auto_save_timer.isActive():
-            self.start_auto_save()
-
-    def _auto_save(self) -> None:
-        """Auto-save the project if there are unsaved changes."""
-        if self._has_unsaved_changes and self.is_project_open:
-            self.auto_save_status_changed.emit("Guardando...")
-            success, error_message = self.save_project(silent=True)
-            if success:
-                self._has_unsaved_changes = False
-                self.auto_save_status_changed.emit("Guardado")
-            else:
-                # Log error but don't show dialog for auto-save failures
-                print(f"Auto-save failed: {error_message}")
-                self.auto_save_status_changed.emit("Error al guardar")
 
     def get_project_path(self) -> Optional[Path]:
         """Get the path of the current project."""
@@ -409,17 +351,27 @@ class ProjectManager(QObject):
         """Mark the project as having unsaved changes."""
         if not self._has_unsaved_changes:
             self._has_unsaved_changes = True
-            self.auto_save_status_changed.emit("Cambios sin guardar")
 
     def get_project_data(self) -> Optional[Dict[str, Any]]:
         """Get the current project data."""
         return self._project_data.copy() if self._project_data else None
 
     def update_project_data(self, data: Dict[str, Any]) -> None:
-        """Update project data and mark as changed."""
+        """Update project data and mark as changed only if values actually changed."""
         if self._project_data:
-            self._project_data.update(data)
-            self.mark_as_changed()
+            # Check if any values actually changed before marking as modified
+            has_changes = False
+            for key, new_value in data.items():
+                old_value = self._project_data.get(key)
+                # Compare values (handle different types)
+                if old_value != new_value:
+                    has_changes = True
+                    break
+
+            # Only update and mark as changed if there are actual changes
+            if has_changes:
+                self._project_data.update(data)
+                self.mark_as_changed()
 
     def _create_default_project_data(
         self, name: str, created_time: str

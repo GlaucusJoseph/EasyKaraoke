@@ -3,7 +3,7 @@
 from pathlib import Path
 
 from PyQt6.QtCore import QEvent, pyqtSignal
-from PyQt6.QtWidgets import QApplication, QFileDialog, QMenuBar, QMessageBox, QMenu
+from PyQt6.QtWidgets import QApplication, QFileDialog, QMenu, QMenuBar, QMessageBox
 
 from src.core.project_manager import ProjectManager
 from src.ui.components.menu_bar.preferences_dialog import PreferencesDialog
@@ -26,6 +26,7 @@ class MenuBar(QMenuBar):
         super().__init__(parent)
         self.project_manager = project_manager or ProjectManager()
         self.translation_manager = translation_manager
+        self._main_window = None  # Will be set by main window
         self._setup_menus()
         self._update_menu_state()
 
@@ -51,13 +52,6 @@ class MenuBar(QMenuBar):
         save_action.setToolTip(self.tr("Guardar el proyecto actual (Ctrl+S)"))
         save_action.triggered.connect(self._save_project)
 
-        save_as_action = file_menu.addAction(self.tr("Save Project As..."))
-        save_as_action.setShortcut("Ctrl+Shift+S")
-        save_as_action.setToolTip(
-            self.tr("Guardar el proyecto en una nueva ubicación (Ctrl+Shift+S)")
-        )
-        save_as_action.triggered.connect(self._save_project_as)
-
         file_menu.addSeparator()
 
         export_video_action = file_menu.addAction(self.tr("Export Video..."))
@@ -66,6 +60,8 @@ class MenuBar(QMenuBar):
             self.tr("Exportar el video karaoke final (Ctrl+E)")
         )
         export_video_action.triggered.connect(self._export_video)
+        # Enable by default - will be disabled if no project is open
+        export_video_action.setEnabled(True)
 
         file_menu.addSeparator()
         exit_action = file_menu.addAction(self.tr("Exit"))
@@ -75,17 +71,6 @@ class MenuBar(QMenuBar):
 
         # Edit menu
         edit_menu = self.addMenu(self.tr("Edit"))
-        self.undo_action = edit_menu.addAction(self.tr("Undo"))
-        self.undo_action.setShortcut("Ctrl+Z")
-        self.undo_action.setToolTip(self.tr("Deshacer la última acción (Ctrl+Z)"))
-
-        self.redo_action = edit_menu.addAction(self.tr("Redo"))
-        self.redo_action.setShortcut("Ctrl+Y")
-        self.redo_action.setToolTip(
-            self.tr("Rehacer la última acción deshecha (Ctrl+Y)")
-        )
-
-        edit_menu.addSeparator()
 
         preferences_action = edit_menu.addAction(self.tr("Preferences..."))
         preferences_action.setToolTip(
@@ -93,27 +78,12 @@ class MenuBar(QMenuBar):
         )
         preferences_action.triggered.connect(self._show_preferences)
 
-        # View menu
-        view_menu = self.addMenu(self.tr("View"))
-        self.zoom_in_action = view_menu.addAction(self.tr("Zoom In"))
-        self.zoom_in_action.setShortcut("Ctrl++")
-        self.zoom_in_action.setToolTip(
-            self.tr("Acercar la vista del timeline (Ctrl++)")
-        )
-
-        self.zoom_out_action = view_menu.addAction(self.tr("Zoom Out"))
-        self.zoom_out_action.setShortcut("Ctrl+-")
-        self.zoom_out_action.setToolTip(
-            self.tr("Alejar la vista del timeline (Ctrl+-)")
-        )
-
         # Help menu
         help_menu = self.addMenu(self.tr("Help"))
         help_menu.addAction(self.tr("About"))
 
         # Store actions that need to be enabled/disabled
         self.save_action = save_action
-        self.save_as_action = save_as_action
         self.export_video_action = export_video_action
 
     def _new_project(self):
@@ -222,45 +192,24 @@ class MenuBar(QMenuBar):
         if not self.project_manager.is_project_open:
             QMessageBox.warning(
                 self,
-                "No Project Open",
-                "No project is currently open.\n\nPlease create a new project or open an existing one.",
+                self.tr("No Project Open"),
+                self.tr(
+                    "No project is currently open.\n\nPlease create a new project or open an existing one."
+                ),
             )
             return
 
         success, error_message = self.project_manager.save_project()
         if success:
-            QMessageBox.information(
-                self, "Project Saved", "The project has been saved successfully."
-            )
+            # Update menu state after successful save
+            self._update_menu_state()
+            # Emit signal to update main window state
+            self.project_state_changed.emit()
         else:
             QMessageBox.critical(
                 self,
-                "Save Error",
-                f"Failed to save the project.\n\n{error_message or 'Unknown error'}",
-            )
-
-    def _save_project_as(self):
-        """Save the current project to a new location."""
-        if not self.project_manager.is_project_open:
-            QMessageBox.warning(self, "No Project", "No project is currently open.")
-            return
-
-        project_dir = QFileDialog.getExistingDirectory(
-            self, "Select Directory for Project"
-        )
-
-        if not project_dir:
-            return
-
-        project_path = Path(project_dir)
-
-        if self.project_manager.save_project_as(project_path):
-            QMessageBox.information(
-                self, "Success", f"Project saved successfully at:\n{project_path}"
-            )
-        else:
-            QMessageBox.warning(
-                self, "Error", "Failed to save project to the new location."
+                self.tr("Save Error"),
+                f"{self.tr('Failed to save the project.')}\n\n{error_message or self.tr('Unknown error')}",
             )
 
     def _update_menu_state(self):
@@ -268,13 +217,10 @@ class MenuBar(QMenuBar):
         has_project = self.project_manager.is_project_open
 
         # Enable/disable actions that require a project
-        self.save_action.setEnabled(has_project)
-        self.save_as_action.setEnabled(has_project)
-        self.export_video_action.setEnabled(has_project)
-        self.undo_action.setEnabled(has_project)
-        self.redo_action.setEnabled(has_project)
-        self.zoom_in_action.setEnabled(has_project)
-        self.zoom_out_action.setEnabled(has_project)
+        if hasattr(self, "save_action"):
+            self.save_action.setEnabled(has_project)
+        if hasattr(self, "export_video_action"):
+            self.export_video_action.setEnabled(has_project)
 
     def _show_preferences(self):
         """Show preferences dialog."""
@@ -287,16 +233,22 @@ class MenuBar(QMenuBar):
 
     def _export_video(self):
         """Export karaoke video."""
+        # Debug: Check if method is being called
+        print("DEBUG: _export_video called from menu")
+
         if not self.project_manager.is_project_open:
             QMessageBox.warning(
                 self,
-                "No Project Open",
-                "No project is currently open.\n\nPlease create a new project or open an existing one.",
+                self.tr("No Project Open"),
+                self.tr(
+                    "No project is currently open.\n\nPlease create a new project or open an existing one."
+                ),
             )
             return
 
-        # Emit signal for main window to handle
-        # (main window has access to lyrics_model and media_file_path)
+        # Always emit signal - main window is connected to handle it
+        # This is the most reliable way to ensure it works
+        print("DEBUG: Emitting export_video_requested signal")
         self.export_video_requested.emit()
 
     def _exit_application(self):
@@ -342,11 +294,9 @@ class MenuBar(QMenuBar):
                 menu.setTitle(self.tr("File"))
             elif menu_title in ["Edit", "Editar"]:
                 menu.setTitle(self.tr("Edit"))
-            elif menu_title in ["View", "Ver"]:
-                menu.setTitle(self.tr("View"))
             elif menu_title in ["Help", "Ayuda"]:
                 menu.setTitle(self.tr("Help"))
-            
+
             # Retranslate menu actions
             for action in menu.actions():
                 if action.isSeparator():
@@ -356,23 +306,13 @@ class MenuBar(QMenuBar):
                     action.setText(self.tr("New Project"))
                 elif "Open Project" in text or "Abrir Proyecto" in text:
                     action.setText(self.tr("Open Project"))
-                elif "Save Project As" in text or "Guardar Proyecto Como" in text:
-                    action.setText(self.tr("Save Project As..."))
                 elif text in ["Save Project", "Guardar Proyecto"]:
                     action.setText(self.tr("Save Project"))
                 elif "Export Video" in text or "Exportar Video" in text:
                     action.setText(self.tr("Export Video..."))
                 elif text in ["Exit", "Salir"]:
                     action.setText(self.tr("Exit"))
-                elif text in ["Undo", "Deshacer"]:
-                    action.setText(self.tr("Undo"))
-                elif text in ["Redo", "Rehacer"]:
-                    action.setText(self.tr("Redo"))
                 elif "Preferences" in text or "Preferencias" in text:
                     action.setText(self.tr("Preferences..."))
-                elif "Zoom In" in text or "Acercar" in text:
-                    action.setText(self.tr("Zoom In"))
-                elif "Zoom Out" in text or "Alejar" in text:
-                    action.setText(self.tr("Zoom Out"))
                 elif text in ["About", "Acerca de"]:
                     action.setText(self.tr("About"))
