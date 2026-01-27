@@ -213,6 +213,8 @@ class VideoGenerator:
         output_path: str,
         video_size: Optional[tuple[int, int]] = None,
         fps: int = DEFAULT_FPS,
+        video_bitrate: Optional[str] = None,
+        encoding_preset: Optional[str] = None,
         progress_callback: Optional[Callable[[float, str], None]] = None,
         is_preview: bool = False,
         project_dir: Optional[Path] = None,
@@ -227,6 +229,8 @@ class VideoGenerator:
             video_size: Optional video size (width, height). If None, uses original size
                        or default size for audio files
             fps: Frames per second for the output video
+            video_bitrate: Optional video bitrate (e.g., "5000k"). If None, uses defaults
+            encoding_preset: Optional encoding preset (e.g., "medium", "slow"). If None, uses defaults
             progress_callback: Optional callback function(progress: float, status: str)
                              where progress is 0.0 to 1.0
             is_preview: If True, generate a lower quality preview video
@@ -439,11 +443,13 @@ class VideoGenerator:
                     "Using preview settings: 720p, 2000k bitrate, ultrafast preset"
                 )
             else:
-                # Normal quality settings
-                bitrate = "5000k"
+                # Normal quality settings (use provided values or defaults)
+                bitrate = video_bitrate if video_bitrate else "5000k"
                 audio_bitrate = "192k"
-                preset = "medium"
-                logger.info("Using normal settings: full quality, medium preset")
+                preset = encoding_preset if encoding_preset else "medium"
+                logger.info(
+                    f"Using export settings: bitrate={bitrate}, preset={preset}"
+                )
 
             # If using FFmpeg subtitles, save to temporary file first
             if use_ffmpeg_subtitles:

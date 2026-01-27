@@ -17,13 +17,13 @@ from PyQt6.QtWidgets import (
     QMessageBox,
     QProgressBar,
     QPushButton,
-    QSpinBox,
     QVBoxLayout,
     QWidget,
 )
 
 from src.core.subtitle_generator import SubtitleGenerator
 from src.core.video_generator import VideoGenerationError, VideoGenerator
+from src.utils.theme import get_color
 
 logger = logging.getLogger(__name__)
 
@@ -42,6 +42,8 @@ class VideoExportWorker(QThread):
         output_path: str,
         video_size: Optional[tuple[int, int]],
         fps: int,
+        video_bitrate: str = "5000k",
+        encoding_preset: str = "medium",
         lyrics_model=None,
         project_dir: Optional[Path] = None,
         ass_file_path: Optional[str] = None,
@@ -54,6 +56,8 @@ class VideoExportWorker(QThread):
             output_path: Path for output video
             video_size: Optional video size tuple (width, height)
             fps: Frames per second
+            video_bitrate: Video bitrate (e.g., "5000k")
+            encoding_preset: Encoding preset (e.g., "medium", "slow")
             lyrics_model: LyricsModel instance (for ASS generation)
             project_dir: Project directory (for ASS file location)
             ass_file_path: Path to ASS subtitle file (will be generated if not provided)
@@ -64,6 +68,8 @@ class VideoExportWorker(QThread):
         self.output_path = output_path
         self.video_size = video_size
         self.fps = fps
+        self.video_bitrate = video_bitrate
+        self.encoding_preset = encoding_preset
         self.lyrics_model = lyrics_model
         self.project_dir = project_dir
         self.ass_file_path = ass_file_path
@@ -88,7 +94,9 @@ class VideoExportWorker(QThread):
             # Step 1: Generate ASS file if needed
             ass_file_path = self.ass_file_path
             if not ass_file_path and self.lyrics_model and self.project_dir:
-                self.progress_updated.emit(0.0, "Generando archivo de subtítulos ASS...")
+                self.progress_updated.emit(
+                    0.0, "Generando archivo de subtítulos ASS..."
+                )
                 logger.info("Generating ASS subtitle file...")
                 subtitle_generator = SubtitleGenerator(
                     self.lyrics_model, Path(self.project_dir)
@@ -113,6 +121,8 @@ class VideoExportWorker(QThread):
                     output_path=self.output_path,
                     video_size=self.video_size,
                     fps=self.fps,
+                    video_bitrate=self.video_bitrate,
+                    encoding_preset=self.encoding_preset,
                     is_preview=False,
                     ass_file_path=ass_file_path,
                     use_ffmpeg_subtitles=True,
@@ -120,12 +130,16 @@ class VideoExportWorker(QThread):
                 )
             else:
                 # Fallback: Generate video without subtitles (old method)
-                logger.warning("No ASS file available, generating video without subtitles")
+                logger.warning(
+                    "No ASS file available, generating video without subtitles"
+                )
                 self.video_generator.generate_video(
                     media_file_path=self.media_file_path,
                     output_path=self.output_path,
                     video_size=self.video_size,
                     fps=self.fps,
+                    video_bitrate=self.video_bitrate,
+                    encoding_preset=self.encoding_preset,
                     progress_callback=self._on_progress,
                 )
 
@@ -173,6 +187,32 @@ class ExportVideoDialog(QDialog):
         "Original": None,  # Use original video size
     }
 
+    # FPS presets (common values)
+    FPS_PRESETS = {
+        "24 fps (Cine)": 24,
+        "25 fps (PAL)": 25,
+        "30 fps (NTSC/Web)": 30,
+        "50 fps (PAL HD)": 50,
+        "60 fps (HD/Web)": 60,
+    }
+
+    # Video bitrate presets (in kbps)
+    BITRATE_PRESETS = {
+        "Alta (8000k) - Mejor calidad": "8000k",
+        "Media (5000k) - Recomendado": "5000k",
+        "Baja (3000k) - Archivo más pequeño": "3000k",
+        "Muy baja (2000k) - Archivo pequeño": "2000k",
+    }
+
+    # Encoding preset (speed vs quality)
+    ENCODING_PRESETS = {
+        "Muy rápido (ultrafast) - Menor calidad": "ultrafast",
+        "Rápido (veryfast) - Calidad media": "veryfast",
+        "Medio (medium) - Balance recomendado": "medium",
+        "Lento (slow) - Mayor calidad": "slow",
+        "Muy lento (veryslow) - Máxima calidad": "veryslow",
+    }
+
     def __init__(
         self,
         parent=None,
@@ -196,7 +236,7 @@ class ExportVideoDialog(QDialog):
 
         self.setWindowTitle("Exportar Video Karaoke")
         self.setModal(True)
-        self.resize(500, 300)
+        self.resize(550, 400)
 
         self._setup_ui()
 
@@ -213,7 +253,8 @@ class ExportVideoDialog(QDialog):
         )
         info_label.setWordWrap(True)
         info_label.setStyleSheet(
-            "padding: 10px; background-color: #f0f0f0; border-radius: 4px;"
+            f"padding: 10px; background-color: {get_color('background_secondary')}; "
+            f"border-radius: 4px; color: {get_color('text_primary')};"
         )
         layout.addWidget(info_label)
 
@@ -228,17 +269,19 @@ class ExportVideoDialog(QDialog):
             )
 
             if positioned_count == 0:
+                error_color = get_color("alert_error")
                 info_text += (
-                    "<br><br><span style='color: red; font-weight: bold;'>"
+                    f"<br><br><span style='color: {error_color}; font-weight: bold;'>"
                     "⚠ SIN BLOQUES SINCRONIZADOS</span><br>"
-                    "<span style='color: red;'>"
+                    f"<span style='color: {error_color};'>"
                     "El video se generará sin subtítulos.<br>"
                     "Por favor, usa 'Configuración Manual' para sincronizar las letras."
                     "</span>"
                 )
             else:
+                success_color = get_color("alert_success")
                 info_text += (
-                    "<br><br><span style='color: green; font-weight: bold;'>"
+                    f"<br><br><span style='color: {success_color}; font-weight: bold;'>"
                     f"✓ {positioned_count} bloques listos para exportar"
                     "</span>"
                 )
@@ -257,8 +300,9 @@ class ExportVideoDialog(QDialog):
             project_info = QLabel(info_text)
             project_info.setWordWrap(True)
             project_info.setStyleSheet(
-                "padding: 8px; margin-top: 5px; "
-                "background-color: #fafafa; border-radius: 4px;"
+                f"padding: 8px; margin-top: 5px; "
+                f"background-color: {get_color('background_secondary')}; "
+                f"border-radius: 4px; color: {get_color('text_primary')};"
             )
             layout.addWidget(project_info)
 
@@ -283,12 +327,23 @@ class ExportVideoDialog(QDialog):
         self.size_combo.setCurrentText("1080p (1920x1080)")
         form_layout.addRow("Resolución:", self.size_combo)
 
-        # FPS selection
-        self.fps_spinbox = QSpinBox()
-        self.fps_spinbox.setRange(24, 60)
-        self.fps_spinbox.setValue(30)
-        self.fps_spinbox.setSuffix(" fps")
-        form_layout.addRow("Fotogramas por segundo:", self.fps_spinbox)
+        # FPS selection (ComboBox instead of SpinBox)
+        self.fps_combo = QComboBox()
+        self.fps_combo.addItems(self.FPS_PRESETS.keys())
+        self.fps_combo.setCurrentText("30 fps (NTSC/Web)")
+        form_layout.addRow("Fotogramas por segundo:", self.fps_combo)
+
+        # Video bitrate selection
+        self.bitrate_combo = QComboBox()
+        self.bitrate_combo.addItems(self.BITRATE_PRESETS.keys())
+        self.bitrate_combo.setCurrentText("Media (5000k) - Recomendado")
+        form_layout.addRow("Calidad de video:", self.bitrate_combo)
+
+        # Encoding preset selection
+        self.preset_combo = QComboBox()
+        self.preset_combo.addItems(self.ENCODING_PRESETS.keys())
+        self.preset_combo.setCurrentText("Medio (medium) - Balance recomendado")
+        form_layout.addRow("Preset de codificación:", self.preset_combo)
 
         layout.addLayout(form_layout)
 
@@ -432,13 +487,20 @@ class ExportVideoDialog(QDialog):
         # Get export settings
         size_preset = self.size_combo.currentText()
         video_size = self.VIDEO_SIZE_PRESETS.get(size_preset)
-        fps = self.fps_spinbox.value()
+        fps_preset = self.fps_combo.currentText()
+        fps = self.FPS_PRESETS.get(fps_preset, 30)
+        bitrate_preset = self.bitrate_combo.currentText()
+        video_bitrate = self.BITRATE_PRESETS.get(bitrate_preset, "5000k")
+        preset_name = self.preset_combo.currentText()
+        encoding_preset = self.ENCODING_PRESETS.get(preset_name, "medium")
 
         # Show progress UI
         self.progress_widget.setVisible(True)
         self.export_button.setEnabled(False)
         self.size_combo.setEnabled(False)
-        self.fps_spinbox.setEnabled(False)
+        self.fps_combo.setEnabled(False)
+        self.bitrate_combo.setEnabled(False)
+        self.preset_combo.setEnabled(False)
         self.output_path_edit.setEnabled(False)
 
         # Create video generator
@@ -450,6 +512,8 @@ class ExportVideoDialog(QDialog):
             logger.info(f"Output file: {output_path}")
             logger.info(f"Video size: {video_size}")
             logger.info(f"FPS: {fps}")
+            logger.info(f"Video bitrate: {video_bitrate}")
+            logger.info(f"Encoding preset: {encoding_preset}")
             logger.info(f"Total blocks: {self.lyrics_model.count()}")
             logger.info(f"Positioned blocks: {len(positioned_blocks)}")
 
@@ -487,6 +551,8 @@ class ExportVideoDialog(QDialog):
                 output_path=output_path,
                 video_size=video_size,
                 fps=fps,
+                video_bitrate=video_bitrate,
+                encoding_preset=encoding_preset,
                 lyrics_model=self.lyrics_model,
                 project_dir=project_dir,
                 ass_file_path=ass_file_path,
@@ -573,7 +639,9 @@ class ExportVideoDialog(QDialog):
         self.progress_widget.setVisible(False)
         self.export_button.setEnabled(True)
         self.size_combo.setEnabled(True)
-        self.fps_spinbox.setEnabled(True)
+        self.fps_combo.setEnabled(True)
+        self.bitrate_combo.setEnabled(True)
+        self.preset_combo.setEnabled(True)
         self.output_path_edit.setEnabled(True)
         self.progress_bar.setValue(0)
         self.progress_label.setText("Preparando exportación...")
