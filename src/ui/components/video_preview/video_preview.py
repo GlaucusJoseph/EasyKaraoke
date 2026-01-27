@@ -791,10 +791,27 @@ class VideoPreview(QWidget):
         Args:
             project_dir: Path to the project directory
         """
-        self._project_dir = Path(project_dir) if project_dir else None
+        new_project_dir = Path(project_dir) if project_dir else None
+        
+        # If the project directory is changing, clear the current video first
+        if self._project_dir != new_project_dir:
+            # Clear current video and file path
+            if self.media_player:
+                self.media_player.stop()
+                self.media_player.setSource(QUrl())
+            self.current_file_path = None
+            
+            # Clear widgets to remove old video display
+            self._clear_widgets()
+        
+        self._project_dir = new_project_dir
+        
         # Try to load preview if project directory is set
         if self._project_dir:
             self.load_preview_from_project()
+        else:
+            # No project directory, show black background
+            self._show_black_background()
 
     def load_preview_from_project(self):
         """Load preview video from project directory if available."""
@@ -814,6 +831,9 @@ class VideoPreview(QWidget):
 
     def _show_black_background(self):
         """Show black background when no preview is available."""
+        # Clear current file path
+        self.current_file_path = None
+        
         # Clear existing widgets
         self._clear_widgets()
 
@@ -1359,8 +1379,12 @@ class VideoPreview(QWidget):
     def set_project_state(self, has_project: bool):
         """Update widget state based on project status."""
         if not has_project:
-            self._show_black_background()
+            # Stop and clear media player
+            if self.media_player:
+                self.media_player.stop()
+                self.media_player.setSource(QUrl())
             self.current_file_path = None
+            self._show_black_background()
             self._enable_playback_controls(False)
 
     def _on_play_pause_clicked(self):

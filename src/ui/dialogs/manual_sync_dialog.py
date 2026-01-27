@@ -1789,13 +1789,13 @@ class ManualSyncDialog(QDialog):
                 elif self.current_word_end is None:
                     self._mark_end()
             else:
-                # Block sync mode - ESPACIO only works when sync is active
+                # Block sync mode - ESPACIO works in all stages
                 if self.sync_state == "synced":
                     # Block is already synced, ignore space key
                     return
                 elif self.sync_state == "idle":
-                    # Don't allow space to start sync - must click button
-                    return
+                    # Allow space to start sync (same as clicking button)
+                    self._on_mark_button_clicked()
                 elif self.sync_state == "waiting":
                     # Don't allow space during countdown
                     return

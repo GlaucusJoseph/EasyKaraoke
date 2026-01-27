@@ -438,9 +438,9 @@ class VideoGenerator:
                 # Lower quality settings for preview
                 bitrate = "2000k"  # Lower bitrate for faster encoding
                 audio_bitrate = "128k"  # Lower audio bitrate
-                preset = "ultrafast"  # Fastest preset for preview
+                preset = "veryfast"  # Fast preset with better compatibility than ultrafast
                 logger.info(
-                    "Using preview settings: 720p, 2000k bitrate, ultrafast preset"
+                    "Using preview settings: 720p, 2000k bitrate, veryfast preset"
                 )
             else:
                 # Normal quality settings (use provided values or defaults)
@@ -460,6 +460,21 @@ class VideoGenerator:
             else:
                 temp_output_path = str(output_file)
 
+            # Additional FFmpeg parameters for better compatibility
+            ffmpeg_params = []
+            if is_preview:
+                # For preview: add parameters to improve AAC compatibility
+                ffmpeg_params.extend([
+                    "-strict", "-2",  # Allow experimental codecs (needed for some AAC features)
+                    "-aac_coder", "twoloop",  # Use two-loop AAC encoder for better compatibility
+                ])
+            else:
+                # For final export: ensure high quality AAC
+                ffmpeg_params.extend([
+                    "-strict", "-2",
+                    "-aac_coder", "twoloop",
+                ])
+
             final_clip.write_videofile(
                 temp_output_path,
                 fps=fps,
@@ -470,6 +485,7 @@ class VideoGenerator:
                 preset=preset,
                 threads=4,
                 logger=None,  # Suppress MoviePy progress bar
+                ffmpeg_params=ffmpeg_params if ffmpeg_params else None,
             )
 
             # Clean up
@@ -666,6 +682,8 @@ class VideoGenerator:
             "-loglevel",
             "error",  # Only show errors, suppress warnings
             "-hide_banner",  # Hide FFmpeg banner
+            "-err_detect",
+            "ignore_err",  # Ignore minor errors when reading input (tolerates minor encoding issues)
             "-i",
             video_abs,
             "-vf",
@@ -676,6 +694,10 @@ class VideoGenerator:
             "aac",  # Re-encode audio to avoid AAC compatibility issues
             "-b:a",
             "192k",  # Audio bitrate
+            "-strict",
+            "-2",  # Allow experimental codecs for better AAC compatibility
+            "-aac_coder",
+            "twoloop",  # Use two-loop AAC encoder for better compatibility
             "-y",  # Overwrite output file if exists
             "-nostats",  # Disable printing encoding progress/statistics
             output_abs,
