@@ -18,6 +18,7 @@ from PyQt6.QtWidgets import (
 
 from src.models import LyricBlock, LyricsModel, WordTiming
 from src.ui.components.timeline_widget.timeline_widget import TimelineWidget
+from src.utils.theme import get_color
 
 
 class ManualSyncDialog(QDialog):
@@ -100,7 +101,7 @@ class ManualSyncDialog(QDialog):
         self.progress_label = QLabel()
         self.progress_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.progress_label.setStyleSheet(
-            "font-size: 14px; font-weight: bold; padding: 10px;"
+            f"font-size: 14px; font-weight: bold; padding: 10px; color: {get_color('text_primary')};"
         )
         layout.addWidget(self.progress_label)
 
@@ -114,9 +115,9 @@ class ManualSyncDialog(QDialog):
         self.block_text_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.block_text_label.setWordWrap(True)
         self.block_text_label.setStyleSheet(
-            "font-size: 24px; font-weight: bold; padding: 20px; "
-            "background-color: #2b2b2b; border-radius: 10px; min-height: 100px; "
-            "color: white;"
+            f"font-size: 24px; font-weight: bold; padding: 20px; "
+            f"background-color: {get_color('background_secondary')}; border-radius: 10px; min-height: 100px; "
+            f"color: {get_color('text_on_dark')};"
         )
         # Apply text outline effect using QGraphicsDropShadowEffect
         text_outline = QGraphicsDropShadowEffect()
@@ -135,9 +136,9 @@ class ManualSyncDialog(QDialog):
         self.current_word_label = QLabel()
         self.current_word_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.current_word_label.setStyleSheet(
-            "font-size: 32px; font-weight: bold; padding: 30px; "
-            "background-color: #3d5f3d; border-radius: 10px; min-height: 120px; "
-            "color: white;"
+            f"font-size: 32px; font-weight: bold; padding: 30px; "
+            f"background-color: {get_color('primary')}; border-radius: 10px; min-height: 120px; "
+            f"color: {get_color('text_on_dark')};"
         )
         # Apply text outline effect using QGraphicsDropShadowEffect
         text_outline = QGraphicsDropShadowEffect()
@@ -152,9 +153,9 @@ class ManualSyncDialog(QDialog):
         self.word_block_text_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.word_block_text_label.setWordWrap(True)
         self.word_block_text_label.setStyleSheet(
-            "font-size: 18px; padding: 15px; "
-            "background-color: #2b2b2b; border-radius: 8px; "
-            "color: white;"
+            f"font-size: 18px; padding: 15px; "
+            f"background-color: {get_color('background_secondary')}; border-radius: 8px; "
+            f"color: {get_color('text_on_dark')};"
         )
         # Apply text outline effect using QGraphicsDropShadowEffect
         text_outline = QGraphicsDropShadowEffect()
@@ -184,7 +185,7 @@ class ManualSyncDialog(QDialog):
         self.time_label = QLabel("0:00.000 / 0:00.000")
         self.time_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.time_label.setStyleSheet(
-            "font-size: 16px; font-family: monospace; padding: 10px;"
+            f"font-size: 16px; font-family: monospace; padding: 10px; color: {get_color('text_primary')};"
         )
         layout.addWidget(self.time_label)
 
@@ -407,7 +408,7 @@ class ManualSyncDialog(QDialog):
         # Status message
         self.status_label = QLabel()
         self.status_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.status_label.setStyleSheet("font-size: 12px; padding: 10px; color: #888;")
+        self.status_label.setStyleSheet(f"font-size: 12px; padding: 10px; color: {get_color('text_tertiary')};")
         layout.addWidget(self.status_label)
 
         # Keyboard shortcuts help
@@ -420,7 +421,7 @@ class ManualSyncDialog(QDialog):
         shortcuts_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         shortcuts_label.setWordWrap(True)
         shortcuts_label.setStyleSheet(
-            "font-size: 10px; padding: 5px; color: #666; background-color: #1e1e1e; border-radius: 5px;"
+            f"font-size: 10px; padding: 5px; color: {get_color('text_secondary')}; background-color: {get_color('background')}; border-radius: 5px;"
         )
         layout.addWidget(shortcuts_label)
 
@@ -493,7 +494,7 @@ class ManualSyncDialog(QDialog):
                     f"{synced_count} bloques ya sincronizados"
                 )
                 self.status_label.setStyleSheet(
-                    "font-size: 12px; padding: 10px; color: #5af; font-weight: bold;"
+                    f"font-size: 12px; padding: 10px; color: {get_color('alert_info')}; font-weight: bold;"
                 )
             else:
                 self.status_label.setText(
@@ -696,7 +697,7 @@ class ManualSyncDialog(QDialog):
         # Update button styles based on state
         if has_start:
             self.mark_start_button.setStyleSheet(
-                "background-color: #1e5f1e; font-size: 14px; font-weight: bold; color: #888;"
+                f"background-color: {get_color('primary_pressed')}; font-size: 14px; font-weight: bold; color: {get_color('text_tertiary')};"
             )
         else:
             self.mark_start_button.setStyleSheet(
@@ -705,7 +706,7 @@ class ManualSyncDialog(QDialog):
 
         if has_end:
             self.mark_end_button.setStyleSheet(
-                "background-color: #5f1e1e; font-size: 14px; font-weight: bold; color: #888;"
+                f"background-color: {get_color('danger_pressed')}; font-size: 14px; font-weight: bold; color: {get_color('text_tertiary')};"
             )
         else:
             self.mark_end_button.setStyleSheet(
@@ -1674,13 +1675,13 @@ class ManualSyncDialog(QDialog):
             if not current_block.is_positioned():
                 self.status_label.setText("⬅ Regresaste al bloque anterior")
                 self.status_label.setStyleSheet(
-                    "font-size: 12px; padding: 10px; color: #5af;"
+                    f"font-size: 12px; padding: 10px; color: {get_color('alert_info')};"
                 )
         else:
             # Already at first block
             self.status_label.setText("⚠ Ya estás en el primer bloque")
             self.status_label.setStyleSheet(
-                "font-size: 12px; padding: 10px; color: #f55;"
+                f"font-size: 12px; padding: 10px; color: {get_color('alert_error')};"
             )
 
     def _restart_block(self):
@@ -1763,7 +1764,7 @@ class ManualSyncDialog(QDialog):
         self.status_label.setText(
             "Bloque reiniciado - Presiona ESPACIO para marcar el inicio"
         )
-        self.status_label.setStyleSheet("font-size: 12px; padding: 10px; color: #fa0;")
+        self.status_label.setStyleSheet(f"font-size: 12px; padding: 10px; color: {get_color('alert_warning')};")
 
     def _skip_block(self):
         """Skip current block without timing."""

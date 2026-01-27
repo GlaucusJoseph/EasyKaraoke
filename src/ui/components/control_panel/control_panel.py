@@ -17,6 +17,7 @@ from PyQt6.QtWidgets import (
 )
 
 from src.ui.dialogs.manual_sync_info_dialog import ManualSyncInfoDialog
+from src.utils.theme import get_color
 
 
 class FileLoaderThread(QThread):
@@ -227,7 +228,7 @@ class ControlPanel(QWidget):
         self.info_label = QLabel(self.tr("No file loaded"))
         self.info_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.info_label.setWordWrap(True)
-        self.info_label.setStyleSheet("color: gray; padding: 10px;")
+        self.info_label.setStyleSheet(f"color: {get_color('text_tertiary')}; padding: 10px;")
         layout.addWidget(self.info_label)
 
         # Progress bar for file loading (initially hidden)
@@ -278,7 +279,7 @@ class ControlPanel(QWidget):
         # Playback speed control
         speed_layout = QHBoxLayout()
         speed_label = QLabel(self.tr("Speed:"))
-        speed_label.setStyleSheet("color: black; font-weight: bold;")
+        speed_label.setStyleSheet(f"color: {get_color('text_primary')}; font-weight: bold;")
         speed_layout.addWidget(speed_label)
 
         self.speed_combo = QComboBox()
@@ -335,7 +336,7 @@ class ControlPanel(QWidget):
         self.progress_bar.setVisible(True)
         self.progress_bar.setRange(0, 0)  # Indeterminate
         self.info_label.setText(self.tr("Loading file..."))
-        self.info_label.setStyleSheet("color: blue; padding: 10px;")
+        self.info_label.setStyleSheet(f"color: {get_color('alert_info')}; padding: 10px;")
         self.load_button.setEnabled(False)
 
         # Create and start file loader thread
@@ -433,7 +434,7 @@ class ControlPanel(QWidget):
             f"<b>Tamaño:</b> {size_str}"
         )
         self.info_label.setText(info_text)
-        self.info_label.setStyleSheet("color: black; padding: 10px;")
+        self.info_label.setStyleSheet(f"color: {get_color('text_primary')}; padding: 10px;")
 
         # Update project data if project manager is available
         if self.project_manager and self.project_manager.is_project_open:
@@ -464,7 +465,7 @@ class ControlPanel(QWidget):
     def _on_loading_progress(self, status_message: str):
         """Handle progress updates during file loading."""
         self.info_label.setText(f"{self.tr('Cargando archivo...')}\n{status_message}")
-        self.info_label.setStyleSheet("color: blue; padding: 10px;")
+        self.info_label.setStyleSheet(f"color: {get_color('alert_info')}; padding: 10px;")
 
     def _on_loader_finished(self):
         """Handle file loader thread completion."""
@@ -477,7 +478,7 @@ class ControlPanel(QWidget):
         self.info_label.setText(
             f"<b style='color: red;'>{self.tr('Error')}:</b><br>{error_message}"
         )
-        self.info_label.setStyleSheet("color: red; padding: 10px;")
+        self.info_label.setStyleSheet(f"color: {get_color('alert_error')}; padding: 10px;")
         self._has_audio = False
         self._update_manual_sync_button_visibility()
         QMessageBox.critical(self, self.tr("Error al Cargar Archivo"), error_message)
@@ -556,7 +557,7 @@ class ControlPanel(QWidget):
             self.progress_bar.setVisible(True)
             self.progress_bar.setRange(0, 0)  # Indeterminate
             self.info_label.setText(self.tr("Loading project file..."))
-            self.info_label.setStyleSheet("color: blue; padding: 10px;")
+            self.info_label.setStyleSheet(f"color: {get_color('alert_info')}; padding: 10px;")
             self.load_button.setEnabled(False)
 
             # Create and start file loader thread

@@ -24,6 +24,7 @@ from PyQt6.QtWidgets import (
 )
 
 from src.models import LyricBlock, LyricsModel
+from src.utils.theme import get_color
 
 
 class StylePanel(QWidget):
@@ -284,8 +285,9 @@ class StylePanel(QWidget):
         global_color_layout = QHBoxLayout()
         self.global_color_button = QPushButton()
         self.global_color_button.setFixedSize(60, 30)
+        from src.utils.theme import get_color
         self.global_color_button.setStyleSheet(
-            "background-color: white; border: 1px solid gray;"
+            f"background-color: white; border: 1px solid {get_color('border')};"
         )
         self.global_color_button.setToolTip(self.tr("Select text color"))
         self.global_color_button.clicked.connect(self._on_global_color_clicked)
@@ -410,7 +412,7 @@ class StylePanel(QWidget):
         self.group_color_button = QPushButton()
         self.group_color_button.setFixedSize(60, 30)
         self.group_color_button.setStyleSheet(
-            "background-color: white; border: 1px solid gray;"
+            f"background-color: white; border: 1px solid {get_color('border')};"
         )
         self.group_color_button.clicked.connect(self._on_group_color_clicked)
         group_color_layout.addWidget(self.group_color_button)
@@ -507,7 +509,8 @@ class StylePanel(QWidget):
             self.tr("Select a block on the timeline\nto edit its styles")
         )
         self.no_selection_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.no_selection_label.setStyleSheet("color: gray; padding: 20px;")
+        from src.utils.theme import get_color
+        self.no_selection_label.setStyleSheet(f"color: {get_color('text_tertiary')}; padding: 20px;")
         content_layout.addWidget(self.no_selection_label)
 
         # Block info group (shown when a block is selected)
@@ -574,8 +577,9 @@ class StylePanel(QWidget):
         self.preview_info = QLabel(
             self.tr("Styles are applied in real-time to the selected block")
         )
+        from src.utils.theme import get_color
         self.preview_info.setStyleSheet(
-            "color: gray; font-size: 10pt; font-style: italic;"
+            f"color: {get_color('text_tertiary')}; font-size: 10pt; font-style: italic;"
         )
         self.preview_info.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.preview_info.setWordWrap(True)
@@ -592,8 +596,9 @@ class StylePanel(QWidget):
         color_layout = QHBoxLayout()
         self.color_button = QPushButton()
         self.color_button.setFixedSize(60, 30)
+        from src.utils.theme import get_color
         self.color_button.setStyleSheet(
-            "background-color: white; border: 1px solid gray;"
+            f"background-color: white; border: 1px solid {get_color('border')};"
         )
         self.color_button.clicked.connect(self._on_color_button_clicked)
         color_layout.addWidget(self.color_button)
@@ -761,8 +766,9 @@ class StylePanel(QWidget):
         self.highlight_checkbox.stateChanged.connect(self._on_highlight_changed)
         self.highlight_color_button = QPushButton()
         self.highlight_color_button.setFixedSize(60, 30)
+        from src.utils.theme import get_color
         self.highlight_color_button.setStyleSheet(
-            "background-color: #FFFF00; border: 1px solid gray;"
+            f"background-color: #FFFF00; border: 1px solid {get_color('border')};"
         )
         self.highlight_color_button.setEnabled(False)
         self.highlight_color_button.clicked.connect(self._on_highlight_color_clicked)
@@ -1036,8 +1042,9 @@ class StylePanel(QWidget):
         # Load text color
         color_str = styles.get("text_color", "#FFFFFF")
         color = QColor(color_str)
+        from src.utils.theme import get_color
         self.color_button.setStyleSheet(
-            f"background-color: {color.name()}; border: 1px solid gray;"
+            f"background-color: {color.name()}; border: 1px solid {get_color('border')};"
         )
 
         # Load font
@@ -1143,7 +1150,7 @@ class StylePanel(QWidget):
         self.highlight_checkbox.setChecked(highlight_enabled)
         self.highlight_checkbox.blockSignals(False)
         self.highlight_color_button.setStyleSheet(
-            f"background-color: {highlight_color}; border: 1px solid gray;"
+            f"background-color: {highlight_color}; border: 1px solid {get_color('border')};"
         )
         self.highlight_color_button.setEnabled(highlight_enabled)
         self._update_editability()
@@ -1306,8 +1313,9 @@ class StylePanel(QWidget):
 
         if color.isValid():
             # Update button color
+            from src.utils.theme import get_color
             self.color_button.setStyleSheet(
-                f"background-color: {color.name()}; border: 1px solid gray;"
+                f"background-color: {color.name()}; border: 1px solid {get_color('border')};"
             )
             # Save to block
             self._current_block.styles["text_color"] = color.name()
@@ -1620,7 +1628,7 @@ class StylePanel(QWidget):
         if color.isValid():
             # Update button color
             self.highlight_color_button.setStyleSheet(
-                f"background-color: {color.name()}; border: 1px solid gray;"
+                f"background-color: {color.name()}; border: 1px solid {get_color('border')};"
             )
 
             # Initialize effects dict if needed
@@ -1774,7 +1782,7 @@ class StylePanel(QWidget):
         if color.isValid():
             styles["text_color"] = color.name()
             self.global_color_button.setStyleSheet(
-                f"background-color: {color.name()}; border: 1px solid gray;"
+                f"background-color: {color.name()}; border: 1px solid {get_color('border')};"
             )
             self.style_changed.emit(-1)
             if self._current_block:
@@ -2096,7 +2104,7 @@ class StylePanel(QWidget):
         if color.isValid():
             styles["text_color"] = color.name()
             self.group_color_button.setStyleSheet(
-                f"background-color: {color.name()}; border: 1px solid gray;"
+                f"background-color: {color.name()}; border: 1px solid {get_color('border')};"
             )
             self.style_changed.emit(-1)
             # Refresh block preview if it depends on this group
@@ -2237,21 +2245,21 @@ class StylePanel(QWidget):
         """
 
         # Unselected button style
-        unselected_style = """
-            QPushButton {
-                background-color: #e0e0e0;
-                color: black;
-                border: 2px solid #bdbdbd;
+        unselected_style = f"""
+            QPushButton {{
+                background-color: {get_color('button_background')};
+                color: {get_color('button_text')};
+                border: 2px solid {get_color('border')};
                 padding: 5px 15px;
-            }
-            QPushButton:hover {
-                background-color: #d0d0d0;
-            }
-            QPushButton:disabled {
-                background-color: #f5f5f5;
-                color: #9e9e9e;
-                border: 2px solid #e0e0e0;
-            }
+            }}
+            QPushButton:hover {{
+                background-color: {get_color('button_background_hover')};
+            }}
+            QPushButton:disabled {{
+                background-color: {get_color('button_background_disabled')};
+                color: {get_color('button_text_disabled')};
+                border: 2px solid {get_color('border_secondary')};
+            }}
         """
 
         # Apply styles

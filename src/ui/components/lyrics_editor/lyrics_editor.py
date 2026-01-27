@@ -53,8 +53,9 @@ class LyricsEditor(QWidget):
 
         # Unsaved changes indicator (next to title, always takes space)
         self.unsaved_label = QLabel("")  # Empty by default
+        from src.utils.theme import get_color
         self.unsaved_label.setStyleSheet(
-            "color: #d97706; font-style: italic; padding: 5px;"
+            f"color: {get_color('alert_warning')}; font-style: italic; padding: 5px;"
         )
         # Set minimum width to prevent layout shifts when text appears/disappears
         # Calculate width based on expected text "Cambios sin guardar"
