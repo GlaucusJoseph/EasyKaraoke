@@ -801,9 +801,7 @@ class VideoGenerator:
                         logger.error(f"FFmpeg error: {line}")
                         # Report progress periodically
                         current_time = time.time()
-                        if (
-                            current_time - last_progress_time > 1.0
-                        ):  # Update every 1s
+                        if current_time - last_progress_time > 1.0:  # Update every 1s
                             self._report_progress(
                                 progress_callback, 0.5, "Procesando subtítulos..."
                             )
@@ -910,23 +908,20 @@ class VideoGenerator:
                     )
 
                     # Keep only real errors (contain error keywords and not filtered)
-                    is_real_error = (
-                        any(
-                            keyword in line_lower
-                            for keyword in [
-                                "error",
-                                "failed",
-                                "cannot",
-                                "unable",
-                                "invalid",
-                                "not found",
-                                "no such",
-                                "permission denied",
-                                "access denied",
-                            ]
-                        )
-                        and not (is_aac_warning or is_h264_warning or is_info_message)
-                    )
+                    is_real_error = any(
+                        keyword in line_lower
+                        for keyword in [
+                            "error",
+                            "failed",
+                            "cannot",
+                            "unable",
+                            "invalid",
+                            "not found",
+                            "no such",
+                            "permission denied",
+                            "access denied",
+                        ]
+                    ) and not (is_aac_warning or is_h264_warning or is_info_message)
 
                     if is_real_error:
                         critical_errors.append(line)
@@ -939,7 +934,7 @@ class VideoGenerator:
                     )
                 else:
                     error_output = "\n".join(critical_errors[-10:])  # Last 10 lines
-                
+
                 raise VideoGenerationError(
                     f"FFmpeg failed with return code {return_code}.\n{error_output}"
                 )

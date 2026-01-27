@@ -59,7 +59,7 @@ class StylePanel(QWidget):
                 "- Individual Styles: apply to specific block"
             )
         )
-        
+
         # Mode buttons
         self.global_mode_button.setText(self.tr("Global"))
         self.group_mode_button.setText(self.tr("Grupal"))
@@ -219,30 +219,38 @@ class StylePanel(QWidget):
         # Mode selection buttons (Global, Grupal, Individual)
         mode_buttons_layout = QHBoxLayout()
         mode_buttons_layout.setSpacing(5)
-        
+
         # Global button
         self.global_mode_button = QPushButton(self.tr("Global"))
         self.global_mode_button.setCheckable(True)
         self.global_mode_button.setChecked(True)  # Default selected
-        self.global_mode_button.clicked.connect(lambda: self._on_mode_button_clicked("global"))
+        self.global_mode_button.clicked.connect(
+            lambda: self._on_mode_button_clicked("global")
+        )
         mode_buttons_layout.addWidget(self.global_mode_button)
-        
+
         # Group button
         self.group_mode_button = QPushButton(self.tr("Grupal"))
         self.group_mode_button.setCheckable(True)
-        self.group_mode_button.clicked.connect(lambda: self._on_mode_button_clicked("group"))
+        self.group_mode_button.clicked.connect(
+            lambda: self._on_mode_button_clicked("group")
+        )
         mode_buttons_layout.addWidget(self.group_mode_button)
-        
+
         # Individual button
         self.individual_mode_button = QPushButton(self.tr("Individual"))
         self.individual_mode_button.setCheckable(True)
-        self.individual_mode_button.setEnabled(False)  # Disabled until block is selected
-        self.individual_mode_button.clicked.connect(lambda: self._on_mode_button_clicked("individual"))
+        self.individual_mode_button.setEnabled(
+            False
+        )  # Disabled until block is selected
+        self.individual_mode_button.clicked.connect(
+            lambda: self._on_mode_button_clicked("individual")
+        )
         mode_buttons_layout.addWidget(self.individual_mode_button)
-        
+
         mode_buttons_layout.addStretch()
         main_layout.addLayout(mode_buttons_layout)
-        
+
         # Current mode (default: global)
         self._current_mode = "global"
 
@@ -976,14 +984,14 @@ class StylePanel(QWidget):
     def set_selected_block(self, block: Optional[LyricBlock]):
         """Update the panel with information from the selected block."""
         self._current_block = block
-        
+
         # Enable/disable individual button based on block selection
         self.individual_mode_button.setEnabled(block is not None)
-        
+
         # If individual mode is selected but no block, switch to global
         if self._current_mode == "individual" and block is None:
             self._on_mode_button_clicked("global")
-        
+
         self._update_visibility()
 
         if block is None:
@@ -2197,18 +2205,18 @@ class StylePanel(QWidget):
             elif self._current_mode == "group":
                 self.group_mode_button.setChecked(True)
             return
-        
+
         # Update current mode
         self._current_mode = mode
-        
+
         # Update button states (only one can be checked at a time)
         self.global_mode_button.setChecked(mode == "global")
         self.group_mode_button.setChecked(mode == "group")
         self.individual_mode_button.setChecked(mode == "individual")
-        
+
         # Update button styles (selected buttons have different color)
         self._update_mode_buttons_style()
-        
+
         # Update visibility
         self._update_visibility()
 
@@ -2227,7 +2235,7 @@ class StylePanel(QWidget):
                 background-color: #45a049;
             }
         """
-        
+
         # Unselected button style
         unselected_style = """
             QPushButton {
@@ -2245,7 +2253,7 @@ class StylePanel(QWidget):
                 border: 2px solid #e0e0e0;
             }
         """
-        
+
         # Apply styles
         self.global_mode_button.setStyleSheet(
             selected_style if self._current_mode == "global" else unselected_style

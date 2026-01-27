@@ -320,7 +320,7 @@ class LyricsModel:
             self._groups[group_name].get("styles"), dict
         ):
             self._groups[group_name]["styles"] = {}
-        
+
         # Ensure color exists
         if "color" not in self._groups[group_name]:
             self._groups[group_name]["color"] = None
@@ -418,55 +418,55 @@ class LyricsModel:
         """Get the color assigned to a group. Generates one if it doesn't exist."""
         if not group_name:
             return None
-        
+
         self.ensure_group(group_name)
         color = self._groups[group_name].get("color")
-        
+
         # Generate color if it doesn't exist
         if not color:
             color = self._generate_group_color(group_name)
             self._groups[group_name]["color"] = color
-        
+
         return color
-    
+
     def set_group_color(self, group_name: str, color: str) -> None:
         """Set the color for a group."""
         if not group_name:
             return
         self.ensure_group(group_name)
         self._groups[group_name]["color"] = color
-    
+
     def get_global_color(self) -> str:
         """Get the global color. Returns default if not set."""
         if not hasattr(self, "_global_color") or not self._global_color:
             # Default global color
             self._global_color = "#4682B4"  # Steel blue
         return self._global_color
-    
+
     def set_global_color(self, color: str) -> None:
         """Set the global color."""
         self._global_color = color
-    
+
     def _generate_group_color(self, group_name: str) -> str:
         """Generate a deterministic color for a group based on its name."""
         import hashlib
-        
+
         # Use hash of group name to generate consistent color
         hash_obj = hashlib.md5(group_name.encode())
         hash_int = int(hash_obj.hexdigest()[:8], 16)
-        
+
         # Generate RGB values (avoid too dark or too light colors)
         r = (hash_int % 156) + 50  # 50-205
         g = ((hash_int // 256) % 156) + 50
         b = ((hash_int // 65536) % 156) + 50
-        
+
         # Convert to hex
         return f"#{r:02X}{g:02X}{b:02X}"
-    
+
     def get_block_color(self, block: LyricBlock) -> str:
         """Get the color for a block based on its style mode and group."""
         mode = (block.style_mode or "global").lower()
-        
+
         if mode == "global":
             return self.get_global_color()
         elif mode == "group":
@@ -477,6 +477,7 @@ class LyricsModel:
         else:  # individual
             # Generate random color for individual blocks
             import random
+
             # Use block ID as seed for consistency
             random.seed(block.id)
             r = random.randint(50, 255)
