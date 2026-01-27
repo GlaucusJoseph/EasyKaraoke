@@ -658,7 +658,8 @@ class VideoGenerator:
         cmd = [
             ffmpeg_path,
             "-loglevel",
-            "warning",  # Show warnings and errors, but filter AAC warnings in code
+            "error",  # Only show errors, suppress warnings
+            "-hide_banner",  # Hide FFmpeg banner
             "-i",
             video_abs,
             "-vf",
@@ -670,6 +671,7 @@ class VideoGenerator:
             "-b:a",
             "192k",  # Audio bitrate
             "-y",  # Overwrite output file if exists
+            "-nostats",  # Disable printing encoding progress/statistics
             output_abs,
         ]
 
@@ -696,8 +698,13 @@ class VideoGenerator:
                     for line in process.stderr:
                         # Filter out non-critical warnings to reduce noise
                         line_lower = line.lower()
+                        line_stripped = line.strip()
 
-                        # Filter AAC warnings
+                        # Skip empty lines
+                        if not line_stripped:
+                            continue
+
+                        # Filter AAC warnings (very common and non-critical)
                         is_aac_warning = "[aac @" in line_lower and any(
                             warning in line_lower
                             for warning in [
@@ -713,6 +720,12 @@ class VideoGenerator:
                                 "input buffer exhausted",
                                 "ms_present",
                                 "pulse tool not allowed",
+                                "clipped noise gain",
+                                "audible artifact",
+                                "bug in the decoder",
+                                "not implemented",
+                                "update your ffmpeg",
+                                "upload a sample",
                             ]
                         )
 
@@ -727,9 +740,43 @@ class VideoGenerator:
                             ]
                         )
 
-                        # Only queue non-filtered warnings or important messages
-                        if not is_aac_warning and not is_h264_warning:
-                            stderr_queue.put(line)
+                        # Filter FFmpeg info messages that are not errors
+                        is_info_message = any(
+                            info in line_lower
+                            for info in [
+                                "frame=",
+                                "fps=",
+                                "q=",
+                                "size=",
+                                "time=",
+                                "bitrate=",
+                                "speed=",
+                            ]
+                        )
+
+                        # Only queue real errors or important messages
+                        # Skip all non-critical warnings and info messages
+                        if (
+                            not is_aac_warning
+                            and not is_h264_warning
+                            and not is_info_message
+                        ):
+                            # Only log actual errors
+                            if any(
+                                error_keyword in line_lower
+                                for error_keyword in [
+                                    "error",
+                                    "failed",
+                                    "cannot",
+                                    "unable",
+                                    "invalid",
+                                    "not found",
+                                    "no such",
+                                    "permission denied",
+                                    "access denied",
+                                ]
+                            ):
+                                stderr_queue.put(line)
                 except Exception as e:
                     logger.warning(f"Error reading stderr: {e}")
                 finally:
@@ -744,29 +791,35 @@ class VideoGenerator:
             last_progress_time = 0
             while True:
                 try:
-                    output = stderr_queue.get(timeout=0.1)
+                    output = stderr_queue.get(timeout=0.5)
                     if output is None:  # End signal
                         break
                     if output:
                         line = output.strip()
                         stderr_lines.append(line)
-                        # Try to extract progress from FFmpeg output
-                        # FFmpeg outputs: frame=  123 fps= 30 q=28.0 size=    1024kB time=00:00:04.12 bitrate=2032.0kbits/s
-                        if "time=" in line:
-                            # Report progress periodically (not on every line)
-                            current_time = time.time()
-                            if (
-                                current_time - last_progress_time > 0.5
-                            ):  # Update every 0.5s
-                                self._report_progress(
-                                    progress_callback, 0.5, "Procesando subtítulos..."
-                                )
-                                last_progress_time = current_time
+                        # Log only real errors
+                        logger.error(f"FFmpeg error: {line}")
+                        # Report progress periodically
+                        current_time = time.time()
+                        if (
+                            current_time - last_progress_time > 1.0
+                        ):  # Update every 1s
+                            self._report_progress(
+                                progress_callback, 0.5, "Procesando subtítulos..."
+                            )
+                            last_progress_time = current_time
                 except queue.Empty:
                     # Check if process is still running
                     if process.poll() is not None:
                         # Process finished, read remaining stderr
                         break
+                    # Report progress even if no output (FFmpeg is working)
+                    current_time = time.time()
+                    if current_time - last_progress_time > 1.0:
+                        self._report_progress(
+                            progress_callback, 0.5, "Procesando subtítulos..."
+                        )
+                        last_progress_time = current_time
 
             # Wait for stderr thread to finish
             stderr_thread.join(timeout=1.0)
@@ -822,6 +875,12 @@ class VideoGenerator:
                             "input buffer exhausted",
                             "ms_present",
                             "pulse tool not allowed",
+                            "clipped noise gain",
+                            "audible artifact",
+                            "bug in the decoder",
+                            "not implemented",
+                            "update your ffmpeg",
+                            "upload a sample",
                         ]
                     )
 
@@ -836,32 +895,53 @@ class VideoGenerator:
                         ]
                     )
 
-                    # Keep real errors (contain error keywords)
-                    is_real_error = any(
-                        keyword in line_lower
-                        for keyword in [
-                            "error",
-                            "failed",
-                            "cannot",
-                            "unable",
-                            "invalid",
-                            "not found",
-                            "no such",
-                            "permission denied",
-                            "access denied",
+                    # Skip info messages
+                    is_info_message = any(
+                        info in line_lower
+                        for info in [
+                            "frame=",
+                            "fps=",
+                            "q=",
+                            "size=",
+                            "time=",
+                            "bitrate=",
+                            "speed=",
                         ]
-                    ) and not (is_aac_warning or is_h264_warning)
+                    )
 
-                    if is_real_error or (not is_aac_warning and not is_h264_warning):
+                    # Keep only real errors (contain error keywords and not filtered)
+                    is_real_error = (
+                        any(
+                            keyword in line_lower
+                            for keyword in [
+                                "error",
+                                "failed",
+                                "cannot",
+                                "unable",
+                                "invalid",
+                                "not found",
+                                "no such",
+                                "permission denied",
+                                "access denied",
+                            ]
+                        )
+                        and not (is_aac_warning or is_h264_warning or is_info_message)
+                    )
+
+                    if is_real_error:
                         critical_errors.append(line)
 
-                # If we filtered everything, use original (might be all warnings)
+                # If we filtered everything but process failed, show generic error
                 if not critical_errors:
-                    critical_errors = stderr_lines[-20:]  # Last 20 lines
-                error_output = "\n".join(critical_errors[-10:])  # Last 10 lines
+                    error_output = (
+                        "FFmpeg process failed. The video file may be corrupted or "
+                        "in an unsupported format. Please check the input video file."
+                    )
+                else:
+                    error_output = "\n".join(critical_errors[-10:])  # Last 10 lines
+                
                 raise VideoGenerationError(
-                    f"FFmpeg failed with return code {return_code}.\n"
-                    f"Error output:\n{error_output}"
+                    f"FFmpeg failed with return code {return_code}.\n{error_output}"
                 )
 
             self._report_progress(

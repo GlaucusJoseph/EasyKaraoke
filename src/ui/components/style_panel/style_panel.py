@@ -59,6 +59,11 @@ class StylePanel(QWidget):
                 "- Individual Styles: apply to specific block"
             )
         )
+        
+        # Mode buttons
+        self.global_mode_button.setText(self.tr("Global"))
+        self.group_mode_button.setText(self.tr("Grupal"))
+        self.individual_mode_button.setText(self.tr("Individual"))
 
         # Global styles group
         self.global_styles_group.setTitle(self.tr("Global Styles (Project)"))
@@ -210,6 +215,36 @@ class StylePanel(QWidget):
             )
         )
         main_layout.addWidget(self.title_label)
+
+        # Mode selection buttons (Global, Grupal, Individual)
+        mode_buttons_layout = QHBoxLayout()
+        mode_buttons_layout.setSpacing(5)
+        
+        # Global button
+        self.global_mode_button = QPushButton(self.tr("Global"))
+        self.global_mode_button.setCheckable(True)
+        self.global_mode_button.setChecked(True)  # Default selected
+        self.global_mode_button.clicked.connect(lambda: self._on_mode_button_clicked("global"))
+        mode_buttons_layout.addWidget(self.global_mode_button)
+        
+        # Group button
+        self.group_mode_button = QPushButton(self.tr("Grupal"))
+        self.group_mode_button.setCheckable(True)
+        self.group_mode_button.clicked.connect(lambda: self._on_mode_button_clicked("group"))
+        mode_buttons_layout.addWidget(self.group_mode_button)
+        
+        # Individual button
+        self.individual_mode_button = QPushButton(self.tr("Individual"))
+        self.individual_mode_button.setCheckable(True)
+        self.individual_mode_button.setEnabled(False)  # Disabled until block is selected
+        self.individual_mode_button.clicked.connect(lambda: self._on_mode_button_clicked("individual"))
+        mode_buttons_layout.addWidget(self.individual_mode_button)
+        
+        mode_buttons_layout.addStretch()
+        main_layout.addLayout(mode_buttons_layout)
+        
+        # Current mode (default: global)
+        self._current_mode = "global"
 
         # Add separator
         separator = QFrame()
@@ -793,6 +828,7 @@ class StylePanel(QWidget):
         content_layout.addStretch()
 
         # Initially hide block info (no block selected)
+        self._update_mode_buttons_style()
         self._update_visibility()
 
     def _position_preset_to_percentage(self, position: str) -> dict:
@@ -879,11 +915,37 @@ class StylePanel(QWidget):
         if not self._has_project:
             self.global_styles_group.setVisible(False)
             self.group_styles_group.setVisible(False)
-        self.block_info_group.setVisible(has_block)
-        self.style_preview_group.setVisible(has_block)
-        self.style_controls_group.setVisible(has_block)
-        self.effects_group.setVisible(has_block)
-        self.group_assignment_group.setVisible(has_block)
+            self.block_info_group.setVisible(False)
+            self.style_preview_group.setVisible(False)
+            self.style_controls_group.setVisible(False)
+            self.effects_group.setVisible(False)
+            self.group_assignment_group.setVisible(False)
+        else:
+            # Show/hide sections based on current mode
+            if self._current_mode == "global":
+                self.global_styles_group.setVisible(True)
+                self.group_styles_group.setVisible(False)
+                self.block_info_group.setVisible(False)
+                self.style_preview_group.setVisible(False)
+                self.style_controls_group.setVisible(False)
+                self.effects_group.setVisible(False)
+                self.group_assignment_group.setVisible(False)
+            elif self._current_mode == "group":
+                self.global_styles_group.setVisible(False)
+                self.group_styles_group.setVisible(True)
+                self.block_info_group.setVisible(False)
+                self.style_preview_group.setVisible(False)
+                self.style_controls_group.setVisible(False)
+                self.effects_group.setVisible(False)
+                self.group_assignment_group.setVisible(False)
+            elif self._current_mode == "individual":
+                self.global_styles_group.setVisible(False)
+                self.group_styles_group.setVisible(False)
+                self.block_info_group.setVisible(has_block)
+                self.style_preview_group.setVisible(has_block)
+                self.style_controls_group.setVisible(has_block)
+                self.effects_group.setVisible(has_block)
+                self.group_assignment_group.setVisible(has_block)
 
         # Show different message if no project
         if not self._has_project:
@@ -899,6 +961,9 @@ class StylePanel(QWidget):
             self._current_group = None
             self.group_styles_combo.clear()
             self.group_blocks_count_label.setText(self.tr("0 blocks"))
+            # Reset to global mode when project is closed
+            if self._current_mode != "global":
+                self._on_mode_button_clicked("global")
         self._update_visibility()
 
     def set_blocks_model(self, blocks_model: Optional[LyricsModel]):
@@ -911,6 +976,14 @@ class StylePanel(QWidget):
     def set_selected_block(self, block: Optional[LyricBlock]):
         """Update the panel with information from the selected block."""
         self._current_block = block
+        
+        # Enable/disable individual button based on block selection
+        self.individual_mode_button.setEnabled(block is not None)
+        
+        # If individual mode is selected but no block, switch to global
+        if self._current_mode == "individual" and block is None:
+            self._on_mode_button_clicked("global")
+        
         self._update_visibility()
 
         if block is None:
@@ -2113,3 +2186,73 @@ class StylePanel(QWidget):
         if self._current_block and self._current_block.group == self._current_group:
             self._load_block_styles()
             self._update_style_preview()
+
+    def _on_mode_button_clicked(self, mode: str):
+        """Handle mode button click (global, group, or individual)."""
+        # Prevent switching to individual if no block is selected
+        if mode == "individual" and not self._current_block:
+            # Revert to previous mode
+            if self._current_mode == "global":
+                self.global_mode_button.setChecked(True)
+            elif self._current_mode == "group":
+                self.group_mode_button.setChecked(True)
+            return
+        
+        # Update current mode
+        self._current_mode = mode
+        
+        # Update button states (only one can be checked at a time)
+        self.global_mode_button.setChecked(mode == "global")
+        self.group_mode_button.setChecked(mode == "group")
+        self.individual_mode_button.setChecked(mode == "individual")
+        
+        # Update button styles (selected buttons have different color)
+        self._update_mode_buttons_style()
+        
+        # Update visibility
+        self._update_visibility()
+
+    def _update_mode_buttons_style(self):
+        """Update the style of mode buttons to show which one is selected."""
+        # Selected button style
+        selected_style = """
+            QPushButton {
+                background-color: #4CAF50;
+                color: white;
+                font-weight: bold;
+                border: 2px solid #45a049;
+                padding: 5px 15px;
+            }
+            QPushButton:hover {
+                background-color: #45a049;
+            }
+        """
+        
+        # Unselected button style
+        unselected_style = """
+            QPushButton {
+                background-color: #e0e0e0;
+                color: black;
+                border: 2px solid #bdbdbd;
+                padding: 5px 15px;
+            }
+            QPushButton:hover {
+                background-color: #d0d0d0;
+            }
+            QPushButton:disabled {
+                background-color: #f5f5f5;
+                color: #9e9e9e;
+                border: 2px solid #e0e0e0;
+            }
+        """
+        
+        # Apply styles
+        self.global_mode_button.setStyleSheet(
+            selected_style if self._current_mode == "global" else unselected_style
+        )
+        self.group_mode_button.setStyleSheet(
+            selected_style if self._current_mode == "group" else unselected_style
+        )
+        self.individual_mode_button.setStyleSheet(
+            selected_style if self._current_mode == "individual" else unselected_style
+        )

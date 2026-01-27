@@ -103,7 +103,7 @@ class LyricBlock:
 
         IMPORTANTE: Este método debe extraer palabras de la misma manera que
         se mostrarán en el video. Usa regex para encontrar secuencias de
-        caracteres no-espacio (\S+), lo que preserva la puntuación adjunta
+        caracteres no-espacio (\\S+), lo que preserva la puntuación adjunta
         a las palabras.
 
         Ejemplo:
@@ -182,8 +182,10 @@ class LyricsModel:
         # Initialize global_styles with defaults to ensure all required fields exist
         self.global_styles: Dict[str, Any] = DEFAULT_GLOBAL_STYLES.copy()
         # Project group configuration, stored as:
-        # { "GroupName": { "styles": {..} } }
+        # { "GroupName": { "styles": {..}, "color": "..." } }
         self._groups: Dict[str, Dict[str, Any]] = {}
+        # Global color for blocks in global mode
+        self._global_color: str = "#4682B4"  # Steel blue (default)
 
     def add_block(
         self,
@@ -285,16 +287,19 @@ class LyricsModel:
         self._next_id = max_id + 1
 
     def set_groups(self, groups: Dict[str, Any]) -> None:
-        """Set project group configuration (including group styles)."""
+        """Set project group configuration (including group styles and colors)."""
         normalized: Dict[str, Dict[str, Any]] = {}
         for name, cfg in (groups or {}).items():
             if isinstance(cfg, dict):
                 new_cfg: Dict[str, Any] = deepcopy(cfg)
                 styles = new_cfg.get("styles", {})
                 new_cfg["styles"] = styles if isinstance(styles, dict) else {}
+                # Preserve color if it exists
+                if "color" not in new_cfg:
+                    new_cfg["color"] = None
                 normalized[name] = new_cfg
             else:
-                normalized[name] = {"styles": {}}
+                normalized[name] = {"styles": {}, "color": None}
         self._groups = normalized
 
     def get_groups_config(self) -> Dict[str, Dict[str, Any]]:
@@ -308,13 +313,17 @@ class LyricsModel:
         if group_name not in self._groups or not isinstance(
             self._groups.get(group_name), dict
         ):
-            self._groups[group_name] = {"styles": {}}
+            self._groups[group_name] = {"styles": {}, "color": None}
             return
 
         if "styles" not in self._groups[group_name] or not isinstance(
             self._groups[group_name].get("styles"), dict
         ):
             self._groups[group_name]["styles"] = {}
+        
+        # Ensure color exists
+        if "color" not in self._groups[group_name]:
+            self._groups[group_name]["color"] = None
 
     def get_group_styles(self, group_name: str) -> Dict[str, Any]:
         """Get the styles dict for a group (always returns a dict)."""
@@ -404,6 +413,76 @@ class LyricsModel:
 
         # Default mode: "global" - Only defaults + global styles
         return resolved
+
+    def get_group_color(self, group_name: str) -> Optional[str]:
+        """Get the color assigned to a group. Generates one if it doesn't exist."""
+        if not group_name:
+            return None
+        
+        self.ensure_group(group_name)
+        color = self._groups[group_name].get("color")
+        
+        # Generate color if it doesn't exist
+        if not color:
+            color = self._generate_group_color(group_name)
+            self._groups[group_name]["color"] = color
+        
+        return color
+    
+    def set_group_color(self, group_name: str, color: str) -> None:
+        """Set the color for a group."""
+        if not group_name:
+            return
+        self.ensure_group(group_name)
+        self._groups[group_name]["color"] = color
+    
+    def get_global_color(self) -> str:
+        """Get the global color. Returns default if not set."""
+        if not hasattr(self, "_global_color") or not self._global_color:
+            # Default global color
+            self._global_color = "#4682B4"  # Steel blue
+        return self._global_color
+    
+    def set_global_color(self, color: str) -> None:
+        """Set the global color."""
+        self._global_color = color
+    
+    def _generate_group_color(self, group_name: str) -> str:
+        """Generate a deterministic color for a group based on its name."""
+        import hashlib
+        
+        # Use hash of group name to generate consistent color
+        hash_obj = hashlib.md5(group_name.encode())
+        hash_int = int(hash_obj.hexdigest()[:8], 16)
+        
+        # Generate RGB values (avoid too dark or too light colors)
+        r = (hash_int % 156) + 50  # 50-205
+        g = ((hash_int // 256) % 156) + 50
+        b = ((hash_int // 65536) % 156) + 50
+        
+        # Convert to hex
+        return f"#{r:02X}{g:02X}{b:02X}"
+    
+    def get_block_color(self, block: LyricBlock) -> str:
+        """Get the color for a block based on its style mode and group."""
+        mode = (block.style_mode or "global").lower()
+        
+        if mode == "global":
+            return self.get_global_color()
+        elif mode == "group":
+            if block.group:
+                return self.get_group_color(block.group)
+            else:
+                return self.get_global_color()
+        else:  # individual
+            # Generate random color for individual blocks
+            import random
+            # Use block ID as seed for consistency
+            random.seed(block.id)
+            r = random.randint(50, 255)
+            g = random.randint(50, 255)
+            b = random.randint(50, 255)
+            return f"#{r:02X}{g:02X}{b:02X}"
 
     def get_style_hierarchy_info(self, block: LyricBlock) -> Dict[str, Any]:
         """

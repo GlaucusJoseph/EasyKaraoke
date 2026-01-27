@@ -333,6 +333,9 @@ class MainWindow(QMainWindow):
             DEFAULT_GLOBAL_STYLES, loaded_global_styles
         )
         blocks_model.set_groups(project_data.get("groups", {}) or {})
+        # Load global color if present
+        if "global_color" in project_data:
+            blocks_model.set_global_color(project_data["global_color"])
 
         # Open manual sync dialog
         dialog = ManualSyncDialog(self, blocks_model, audio_file)
@@ -355,6 +358,9 @@ class MainWindow(QMainWindow):
             DEFAULT_GLOBAL_STYLES, loaded_global_styles
         )
         blocks_model.set_groups(project_data.get("groups", {}) or {})
+        # Load global color if present
+        if "global_color" in project_data:
+            blocks_model.set_global_color(project_data["global_color"])
 
         # Update timeline widget, video preview, and style panel
         self.timeline_widget.update_blocks(blocks_model)
@@ -390,6 +396,9 @@ class MainWindow(QMainWindow):
             update["groups"] = blocks_model.get_groups_config()
         if hasattr(blocks_model, "global_styles"):
             update["global_styles"] = blocks_model.global_styles or {}
+        # Save global color if present
+        if hasattr(blocks_model, "get_global_color"):
+            update["global_color"] = blocks_model.get_global_color()
 
         self.project_manager.update_project_data(update)
 
@@ -579,6 +588,9 @@ class MainWindow(QMainWindow):
             DEFAULT_GLOBAL_STYLES, loaded_global_styles
         )
         blocks_model.set_groups(project_data.get("groups", {}) or {})
+        # Load global color if present
+        if "global_color" in project_data:
+            blocks_model.set_global_color(project_data["global_color"])
 
         # Show export dialog
         dialog = ExportVideoDialog(

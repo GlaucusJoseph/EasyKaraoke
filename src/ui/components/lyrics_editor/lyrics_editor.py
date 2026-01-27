@@ -237,6 +237,9 @@ class LyricsEditor(QWidget):
             DEFAULT_GLOBAL_STYLES, loaded_global_styles
         )
         blocks_model.set_groups(project_data.get("groups", {}) or {})
+        # Load global color if present
+        if "global_color" in project_data:
+            blocks_model.set_global_color(project_data["global_color"])
 
         # Store this model for next time
         self._previous_blocks_model = blocks_model

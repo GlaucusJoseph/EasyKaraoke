@@ -611,18 +611,6 @@ class TimelineWidget(QWidget):
         # Get view parameters for zoom/scroll
         view_start, visible_duration, pixels_per_second = self._get_view_params(width)
 
-        # Define colors for blocks (cycling through a palette)
-        block_colors = [
-            QColor(70, 130, 180),  # Steel blue
-            QColor(60, 179, 113),  # Medium sea green
-            QColor(255, 140, 0),  # Dark orange
-            QColor(186, 85, 211),  # Medium orchid
-            QColor(255, 99, 71),  # Tomato
-            QColor(64, 224, 208),  # Turquoise
-            QColor(255, 215, 0),  # Gold
-            QColor(199, 21, 133),  # Medium violet red
-        ]
-
         # Group blocks by row (Y position) - blocks that overlap go to different rows
         block_rows = self._calculate_block_rows(blocks)
 
@@ -669,9 +657,9 @@ class TimelineWidget(QWidget):
                         20, int(2.0 * pixels_per_second)
                     )  # Default 2 seconds width
 
-                # Select color for this block
-                block_index = blocks.index(block) if block in blocks else 0
-                color = block_colors[block_index % len(block_colors)]
+                # Get color for this block from the model (based on style mode and group)
+                color_hex = self._blocks_model.get_block_color(block)
+                color = QColor(color_hex)
 
                 # Check if this block is selected, active, or being dragged
                 is_selected = block.id == self._selected_block_id
