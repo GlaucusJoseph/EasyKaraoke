@@ -17,6 +17,7 @@ from PyQt6.QtWidgets import (
 )
 
 from src.models import LyricBlock, LyricsModel, WordTiming
+from src.ui.components.speed_control import SpeedControl
 from src.ui.components.timeline_widget.timeline_widget import TimelineWidget
 from src.utils.theme import get_color
 
@@ -52,6 +53,17 @@ class ManualSyncDialog(QDialog):
         self.current_start_time: Optional[float] = None
         self.current_end_time: Optional[float] = None
 
+        # Sync state for unified button
+        self.sync_state = "idle"  # idle, waiting, mark_start, mark_end
+        self.sync_wait_timer = QTimer()
+        self.sync_wait_timer.setSingleShot(True)
+        self.sync_wait_timer.timeout.connect(self._on_sync_wait_complete)
+
+        # Countdown timer for visual countdown
+        self.countdown_timer = QTimer()
+        self.countdown_timer.timeout.connect(self._update_countdown)
+        self.countdown_seconds = 3
+
         # Word-by-word sync state
         self.word_sync_mode = False
         self.words: list[str] = []
@@ -69,6 +81,9 @@ class ManualSyncDialog(QDialog):
         self.audio_output = QAudioOutput()
         self.media_player.setAudioOutput(self.audio_output)
         self.playback_rate = 1.0
+        self._playing_block_only = (
+            False  # Flag to indicate if playing only current block
+        )
 
         # Timer for position updates
         self.position_timer = QTimer()
@@ -208,54 +223,30 @@ class ManualSyncDialog(QDialog):
         self.play_block_button.clicked.connect(self._play_block_only)
         block_controls_layout.addWidget(self.play_block_button)
 
-        # Speed controls
-        speed_layout = QVBoxLayout()
-        speed_label = QLabel("Velocidad")
-        speed_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        speed_layout.addWidget(speed_label)
-
-        speed_buttons = QHBoxLayout()
-        self.slower_button = QPushButton("◀ Lento")
-        self.slower_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        self.slower_button.clicked.connect(self._decrease_speed)
-        speed_buttons.addWidget(self.slower_button)
-
-        self.speed_label = QLabel("1.0x")
-        self.speed_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.speed_label.setStyleSheet("font-weight: bold; min-width: 60px;")
-        speed_buttons.addWidget(self.speed_label)
-
-        self.faster_button = QPushButton("Rápido ▶")
-        self.faster_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        self.faster_button.clicked.connect(self._increase_speed)
-        speed_buttons.addWidget(self.faster_button)
-
-        speed_layout.addLayout(speed_buttons)
-        block_controls_layout.addLayout(speed_layout)
+        # Speed controls using reusable component
+        self.speed_control = SpeedControl(initial_speed=self.playback_rate)
+        self.speed_control.speed_changed.connect(self._on_speed_changed)
+        block_controls_layout.addWidget(self.speed_control)
 
         block_layout.addLayout(block_controls_layout)
 
-        # Block marker controls
+        # Block marker controls - unified button with states
         block_marker_layout = QHBoxLayout()
 
-        self.mark_start_button = QPushButton("⬤ Marcar Inicio (ESPACIO)")
-        self.mark_start_button.setMinimumHeight(50)
-        self.mark_start_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        self.mark_start_button.setStyleSheet(
-            "background-color: #2d5f2d; font-size: 14px; font-weight: bold;"
-        )
-        self.mark_start_button.clicked.connect(self._mark_start)
-        block_marker_layout.addWidget(self.mark_start_button)
+        # State: "idle" -> "waiting" -> "mark_start" -> "mark_end"
+        self.sync_state = "idle"  # idle, waiting, mark_start, mark_end
+        self.sync_wait_timer = QTimer()
+        self.sync_wait_timer.setSingleShot(True)
+        self.sync_wait_timer.timeout.connect(self._on_sync_wait_complete)
 
-        self.mark_end_button = QPushButton("⬤ Marcar Fin (ESPACIO)")
-        self.mark_end_button.setMinimumHeight(50)
-        self.mark_end_button.setEnabled(False)
-        self.mark_end_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        self.mark_end_button.setStyleSheet(
-            "background-color: #5f2d2d; font-size: 14px; font-weight: bold;"
+        self.mark_button = QPushButton("▶ Comenzar Sincronización (ESPACIO)")
+        self.mark_button.setMinimumHeight(50)
+        self.mark_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.mark_button.setStyleSheet(
+            "background-color: #3d5f3d; font-size: 14px; font-weight: bold;"
         )
-        self.mark_end_button.clicked.connect(self._mark_end)
-        block_marker_layout.addWidget(self.mark_end_button)
+        self.mark_button.clicked.connect(self._on_mark_button_clicked)
+        block_marker_layout.addWidget(self.mark_button)
 
         block_layout.addLayout(block_marker_layout)
 
@@ -320,54 +311,24 @@ class ManualSyncDialog(QDialog):
         self.play_word_button.clicked.connect(self._play_word_only)
         word_controls_layout.addWidget(self.play_word_button)
 
-        # Speed controls for word mode
-        word_speed_layout = QVBoxLayout()
-        word_speed_label = QLabel("Velocidad")
-        word_speed_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        word_speed_layout.addWidget(word_speed_label)
-
-        word_speed_buttons = QHBoxLayout()
-        self.word_slower_button = QPushButton("◀ Lento")
-        self.word_slower_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        self.word_slower_button.clicked.connect(self._decrease_speed)
-        word_speed_buttons.addWidget(self.word_slower_button)
-
-        self.word_speed_label = QLabel("0.5x")
-        self.word_speed_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.word_speed_label.setStyleSheet("font-weight: bold; min-width: 60px;")
-        word_speed_buttons.addWidget(self.word_speed_label)
-
-        self.word_faster_button = QPushButton("Rápido ▶")
-        self.word_faster_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        self.word_faster_button.clicked.connect(self._increase_speed)
-        word_speed_buttons.addWidget(self.word_faster_button)
-
-        word_speed_layout.addLayout(word_speed_buttons)
-        word_controls_layout.addLayout(word_speed_layout)
+        # Speed controls for word mode using reusable component
+        self.word_speed_control = SpeedControl(initial_speed=self.playback_rate)
+        self.word_speed_control.speed_changed.connect(self._on_speed_changed)
+        word_controls_layout.addWidget(self.word_speed_control)
 
         word_layout.addLayout(word_controls_layout)
 
-        # Word marker controls
+        # Word marker controls - unified button with states
         word_marker_layout = QHBoxLayout()
 
-        self.word_mark_start_button = QPushButton("⬤ Marcar Inicio (ESPACIO)")
-        self.word_mark_start_button.setMinimumHeight(50)
-        self.word_mark_start_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        self.word_mark_start_button.setStyleSheet(
-            "background-color: #2d5f2d; font-size: 14px; font-weight: bold;"
+        self.word_mark_button = QPushButton("▶ Comenzar Sincronización (ESPACIO)")
+        self.word_mark_button.setMinimumHeight(50)
+        self.word_mark_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.word_mark_button.setStyleSheet(
+            "background-color: #3d5f3d; font-size: 14px; font-weight: bold;"
         )
-        self.word_mark_start_button.clicked.connect(self._mark_start)
-        word_marker_layout.addWidget(self.word_mark_start_button)
-
-        self.word_mark_end_button = QPushButton("⬤ Marcar Fin (ESPACIO)")
-        self.word_mark_end_button.setMinimumHeight(50)
-        self.word_mark_end_button.setEnabled(False)
-        self.word_mark_end_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        self.word_mark_end_button.setStyleSheet(
-            "background-color: #5f2d2d; font-size: 14px; font-weight: bold;"
-        )
-        self.word_mark_end_button.clicked.connect(self._mark_end)
-        word_marker_layout.addWidget(self.word_mark_end_button)
+        self.word_mark_button.clicked.connect(self._on_mark_button_clicked)
+        word_marker_layout.addWidget(self.word_mark_button)
 
         word_layout.addLayout(word_marker_layout)
 
@@ -408,7 +369,9 @@ class ManualSyncDialog(QDialog):
         # Status message
         self.status_label = QLabel()
         self.status_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.status_label.setStyleSheet(f"font-size: 12px; padding: 10px; color: {get_color('text_tertiary')};")
+        self.status_label.setStyleSheet(
+            f"font-size: 12px; padding: 10px; color: {get_color('text_tertiary')};"
+        )
         layout.addWidget(self.status_label)
 
         # Keyboard shortcuts help
@@ -451,6 +414,7 @@ class ManualSyncDialog(QDialog):
         """Connect signals."""
         self.media_player.durationChanged.connect(self._on_duration_changed)
         self.timeline_widget.seek_requested.connect(self._seek_to)
+        self.timeline_widget.timeline_clicked.connect(self._on_timeline_clicked)
         self.timeline_widget.block_timing_changed.connect(self._on_block_timing_changed)
         self.timeline_widget.block_selected.connect(self._on_block_selected)
 
@@ -483,7 +447,9 @@ class ManualSyncDialog(QDialog):
                 "Presiona 'Reiniciar' para re-sincronizar o 'Guardar y Avanzar' para continuar"
             )
             self.status_label.setStyleSheet(
-                "font-size: 12px; padding: 10px; color: #fa0; font-weight: bold;"
+                f"font-size: 12px; padding: 10px; color: {get_color('alert_warning')}; "
+                f"font-weight: bold; background-color: {get_color('background_secondary')}; "
+                f"border-radius: 5px;"
             )
         else:
             # Check if we're continuing from a previous session
@@ -501,7 +467,8 @@ class ManualSyncDialog(QDialog):
                     "Presiona ESPACIO para marcar el inicio cuando escuches la voz"
                 )
                 self.status_label.setStyleSheet(
-                    "font-size: 12px; padding: 10px; color: #888;"
+                    f"font-size: 12px; padding: 10px; color: {get_color('text_secondary')}; "
+                    f"background-color: {get_color('background_secondary')}; border-radius: 5px;"
                 )
 
     def _update_position(self):
@@ -532,7 +499,8 @@ class ManualSyncDialog(QDialog):
                     return
                 # Clamp position to block range
                 position_sec = max(block.start_time, min(position_sec, block.end_time))
-        elif self.current_block_index < len(self.blocks):
+        elif self._playing_block_only and self.current_block_index < len(self.blocks):
+            # Only auto-pause if we're specifically playing the block
             block = self.blocks[self.current_block_index]
             if block.is_positioned():
                 # Auto-pause when reaching block end (block sync mode)
@@ -547,6 +515,7 @@ class ManualSyncDialog(QDialog):
                         self.play_button.setStyleSheet("")
                         # Seek back to block start for next play
                         self._seek_to(block.start_time)
+                        self._playing_block_only = False
 
         # Update timeline widget position
         self.timeline_widget.set_position(position_sec)
@@ -611,21 +580,26 @@ class ManualSyncDialog(QDialog):
 
         block = self.blocks[self.current_block_index]
 
-        # Update progress label
+        # Update progress label with block number, total words, and synced words
         synced_count = sum(1 for b in self.blocks if b.is_positioned())
         total_blocks = len(self.blocks)
+
+        # Count words in current block
+        words = block.get_words()
+        total_words = len(words)
+        synced_words = len(block.word_timings) if block.word_timings else 0
 
         if synced_count == total_blocks:
             # All blocks are synced
             self.progress_label.setText(
-                f"Bloque {self.current_block_index + 1} de {total_blocks} "
-                f"(✓ Todos sincronizados)"
+                f"Bloque {self.current_block_index + 1} de {total_blocks} - "
+                f"Palabras: {synced_words}/{total_words} sincronizadas"
             )
         else:
             # Some blocks are not synced
             self.progress_label.setText(
-                f"Bloque {self.current_block_index + 1} de {total_blocks} "
-                f"({synced_count} sincronizados)"
+                f"Bloque {self.current_block_index + 1} de {total_blocks} - "
+                f"Palabras: {synced_words}/{total_words} sincronizadas"
             )
 
         # Update block text
@@ -649,9 +623,12 @@ class ManualSyncDialog(QDialog):
 
         # Check if this block already has timing
         if block.is_positioned():
-            # Show existing timing
+            # Show existing timing (but allow re-syncing if user wants)
             self.current_start_time = block.start_time
             self.current_end_time = block.end_time
+            # Set sync state to "synced" to show as synchronized
+            # User can press "Reiniciar bloque" to change to "idle" and re-sync
+            self.sync_state = "synced"
 
             # Show word sync button if block is positioned
             self.word_sync_button.show()
@@ -664,7 +641,9 @@ class ManualSyncDialog(QDialog):
                 "Presiona 'Reiniciar' para re-sincronizar o 'Guardar y Avanzar' para continuar"
             )
             self.status_label.setStyleSheet(
-                "font-size: 12px; padding: 10px; color: #fa0; font-weight: bold;"
+                f"font-size: 12px; padding: 10px; color: {get_color('alert_warning')}; "
+                f"font-weight: bold; background-color: {get_color('background_secondary')}; "
+                f"border-radius: 5px;"
             )
         else:
             # Hide word sync button if block is not positioned
@@ -672,14 +651,16 @@ class ManualSyncDialog(QDialog):
             # Reset timing state for new block
             self.current_start_time = None
             self.current_end_time = None
+            self.sync_state = "idle"
 
             # Update status
             if not (self.current_block_index > 0 and synced_count > 0):
                 self.status_label.setText(
-                    "Presiona ESPACIO para marcar el inicio cuando escuches la voz"
+                    "Presiona 'Comenzar Sincronización' para iniciar el proceso"
                 )
                 self.status_label.setStyleSheet(
-                    "font-size: 12px; padding: 10px; color: #888;"
+                    f"font-size: 12px; padding: 10px; color: {get_color('text_secondary')}; "
+                    f"background-color: {get_color('background_secondary')}; border-radius: 5px;"
                 )
 
         # Update button states
@@ -690,32 +671,72 @@ class ManualSyncDialog(QDialog):
         has_start = self.current_start_time is not None
         has_end = self.current_end_time is not None
 
-        self.mark_start_button.setEnabled(not has_start)
-        self.mark_end_button.setEnabled(has_start and not has_end)
-        self.next_button.setEnabled(has_start and has_end)
+        # Check if block is already fully synced (has both start and end saved in block)
+        # Only check this if we're not in the process of re-syncing (sync_state != "idle")
+        block_synced = False
+        if self.current_block_index < len(self.blocks):
+            block = self.blocks[self.current_block_index]
+            block_synced = block.is_positioned()
 
-        # Update button styles based on state
-        if has_start:
-            self.mark_start_button.setStyleSheet(
-                f"background-color: {get_color('primary_pressed')}; font-size: 14px; font-weight: bold; color: {get_color('text_tertiary')};"
+        # Update unified mark button based on state
+        # Priority: sync_state first, then check block_synced only if state is not explicitly set
+        if self.sync_state == "idle":
+            # In idle state, always allow starting sync (even if block has timing - means we're re-syncing)
+            self.mark_button.setText("▶ Comenzar Sincronización (ESPACIO)")
+            self.mark_button.setStyleSheet(
+                f"background-color: {get_color('primary')}; font-size: 14px; font-weight: bold;"
             )
-        else:
-            self.mark_start_button.setStyleSheet(
+            self.mark_button.setEnabled(True)
+        elif self.sync_state == "synced":
+            # Explicitly synced state - block is synchronized
+            self.mark_button.setText("✓ Sincronizado")
+            self.mark_button.setStyleSheet(
+                f"background-color: {get_color('primary')}; font-size: 14px; font-weight: bold; "
+                f"color: {get_color('text_on_dark')};"
+            )
+            self.mark_button.setEnabled(False)
+        elif self.sync_state == "waiting":
+            self.mark_button.setText("⏳ Esperando... (3s)")
+            self.mark_button.setStyleSheet(
+                f"background-color: {get_color('alert_warning')}; font-size: 14px; font-weight: bold;"
+            )
+            self.mark_button.setEnabled(False)
+        elif self.sync_state == "mark_start":
+            self.mark_button.setText("⬤ Marcar Inicio (ESPACIO)")
+            self.mark_button.setStyleSheet(
                 "background-color: #2d5f2d; font-size: 14px; font-weight: bold;"
             )
-
-        if has_end:
-            self.mark_end_button.setStyleSheet(
-                f"background-color: {get_color('danger_pressed')}; font-size: 14px; font-weight: bold; color: {get_color('text_tertiary')};"
-            )
-        else:
-            self.mark_end_button.setStyleSheet(
+            self.mark_button.setEnabled(True)
+        elif self.sync_state == "mark_end":
+            self.mark_button.setText("⬤ Marcar Fin (ESPACIO)")
+            self.mark_button.setStyleSheet(
                 "background-color: #5f2d2d; font-size: 14px; font-weight: bold;"
             )
+            self.mark_button.setEnabled(True)
+        elif block_synced and not has_start and not has_end:
+            # Block has timing but we're not in any sync state - show as synced
+            # This happens when showing a block that was already synced
+            self.mark_button.setText("✓ Sincronizado")
+            self.mark_button.setStyleSheet(
+                f"background-color: {get_color('primary')}; font-size: 14px; font-weight: bold; "
+                f"color: {get_color('text_on_dark')};"
+            )
+            self.mark_button.setEnabled(False)
+            self.sync_state = "synced"
+        else:
+            # Fallback: should not happen, but set to idle if state is unclear
+            self.sync_state = "idle"
+            self.mark_button.setText("▶ Comenzar Sincronización (ESPACIO)")
+            self.mark_button.setStyleSheet(
+                f"background-color: {get_color('primary')}; font-size: 14px; font-weight: bold;"
+            )
+            self.mark_button.setEnabled(True)
+
+        self.next_button.setEnabled(has_start and has_end)
 
         if has_start and has_end:
             self.next_button.setStyleSheet(
-                "font-size: 14px; font-weight: bold; background-color: #2d5f2d;"
+                f"font-size: 14px; font-weight: bold; background-color: {get_color('primary')};"
             )
         else:
             self.next_button.setStyleSheet("font-size: 14px; font-weight: bold;")
@@ -724,18 +745,21 @@ class ManualSyncDialog(QDialog):
         if has_start and has_end:
             self.status_label.setText("✓ Bloque listo - Presiona ENTER para continuar")
             self.status_label.setStyleSheet(
-                "font-size: 12px; padding: 10px; color: #5f5; font-weight: bold;"
+                f"font-size: 12px; padding: 10px; color: {get_color('alert_success')}; "
+                f"font-weight: bold; background-color: {get_color('background_secondary')}; "
+                f"border-radius: 5px;"
             )
         elif has_start:
             self.status_label.setText(
                 "Presiona ESPACIO para marcar el fin cuando termine la voz"
             )
             self.status_label.setStyleSheet(
-                "font-size: 12px; padding: 10px; color: #888;"
+                f"font-size: 12px; padding: 10px; color: {get_color('text_secondary')}; "
+                f"background-color: {get_color('background_secondary')}; border-radius: 5px;"
             )
 
     def _toggle_playback(self):
-        """Toggle play/pause."""
+        """Toggle play/pause - plays independently of block timing."""
         play_button = self.word_play_button if self.word_sync_mode else self.play_button
 
         if self.media_player.playbackState() == QMediaPlayer.PlaybackState.PlayingState:
@@ -743,16 +767,10 @@ class ManualSyncDialog(QDialog):
             self.position_timer.stop()
             play_button.setText("▶ Reproducir")
             play_button.setStyleSheet("")
+            self._playing_block_only = False
         else:
-            # If in word sync mode, ensure we start from block beginning
-            if self.word_sync_mode and self.current_block_index < len(self.blocks):
-                block = self.blocks[self.current_block_index]
-                if block.is_positioned():
-                    current_pos = self.media_player.position() / 1000.0
-                    # If we're past the block end or at the end, go to block start
-                    if current_pos >= block.end_time or current_pos < block.start_time:
-                        self._seek_to(block.start_time)
-
+            # Play from current position, independent of block timing
+            self._playing_block_only = False  # Normal playback, not block-only
             self.media_player.play()
             self.position_timer.start()
             play_button.setText("⏸ Pausa")
@@ -777,6 +795,9 @@ class ManualSyncDialog(QDialog):
 
         # Seek to block start
         self._seek_to(block.start_time)
+
+        # Set flag to indicate we're playing block only
+        self._playing_block_only = True
 
         # Play (will auto-pause at block end via _update_position)
         self.media_player.play()
@@ -812,6 +833,17 @@ class ManualSyncDialog(QDialog):
             QMessageBox.warning(
                 self, "Error", "La palabra debe tener timings para reproducirla."
             )
+
+    def _on_timeline_clicked(self, position: float):
+        """Handle timeline click - pause playback."""
+        if self.media_player.playbackState() == QMediaPlayer.PlaybackState.PlayingState:
+            self.media_player.pause()
+            self.position_timer.stop()
+            play_button = (
+                self.word_play_button if self.word_sync_mode else self.play_button
+            )
+            play_button.setText("▶ Reproducir")
+            play_button.setStyleSheet("")
 
     def _seek_to(self, position: float):
         """Seek to position in seconds."""
@@ -981,6 +1013,66 @@ class ManualSyncDialog(QDialog):
                 self.timeline_widget._dragging_block_id = None
                 self.timeline_widget._resize_edge = None
 
+    def _on_mark_button_clicked(self):
+        """Handle unified mark button click."""
+        if self.sync_state == "synced":
+            # Block is already synced, do nothing (button should be disabled anyway)
+            return
+        elif self.sync_state == "idle":
+            # Start waiting period with visual countdown
+            self.sync_state = "waiting"
+            self.countdown_seconds = 3
+            self._update_button_states()
+            self._update_countdown()  # Show initial countdown
+            # Start countdown timer (updates every second)
+            self.countdown_timer.start(1000)
+            # Start 3 second single-shot timer for completion
+            self.sync_wait_timer.start(3000)
+        elif self.sync_state == "mark_start":
+            self._mark_start()
+        elif self.sync_state == "mark_end":
+            self._mark_end()
+
+    def _update_countdown(self):
+        """Update countdown display."""
+        if self.countdown_seconds > 0:
+            self.status_label.setText(f"⏳ Comenzando en {self.countdown_seconds}...")
+            self.status_label.setStyleSheet(
+                f"font-size: 16px; padding: 15px; color: {get_color('alert_warning')}; "
+                f"font-weight: bold; background-color: {get_color('background_secondary')}; "
+                f"border-radius: 5px;"
+            )
+            self.countdown_seconds -= 1
+        else:
+            # Countdown finished
+            self.countdown_timer.stop()
+            self._on_sync_wait_complete()
+
+    def _on_sync_wait_complete(self):
+        """Handle completion of sync wait period."""
+        self.countdown_timer.stop()
+        self.sync_state = "mark_start"
+        self._update_button_states()
+
+        # Start playback automatically
+        if self.media_player.playbackState() != QMediaPlayer.PlaybackState.PlayingState:
+            self.media_player.play()
+            self.position_timer.start()
+            play_button = (
+                self.word_play_button if self.word_sync_mode else self.play_button
+            )
+            play_button.setText("⏸ Pausa")
+            play_button.setStyleSheet("background-color: #2d5f2d;")
+
+        self.status_label.setText(
+            "✓ ¡Comenzando! Presiona ESPACIO cuando escuches el inicio"
+        )
+        self.status_label.setStyleSheet(
+            f"font-size: 12px; padding: 10px; color: {get_color('alert_success')}; "
+            f"font-weight: bold; background-color: {get_color('background_secondary')}; "
+            f"border-radius: 5px;"
+        )
+
     def _mark_start(self):
         """Mark start time."""
         position_ms = self.media_player.position()
@@ -1018,17 +1110,28 @@ class ManualSyncDialog(QDialog):
             time_str = self._format_time(self.current_word_start)
             self.status_label.setText(f"✓ Inicio de palabra marcado en {time_str}")
             self.status_label.setStyleSheet(
-                "font-size: 12px; padding: 10px; color: #0f0; font-weight: bold;"
+                f"font-size: 12px; padding: 10px; color: {get_color('alert_success')}; "
+                f"font-weight: bold; background-color: {get_color('background_secondary')}; "
+                f"border-radius: 5px;"
+            )
+
+            # Update unified button state
+            self.word_mark_button.setText("⬤ Marcar Fin (ESPACIO)")
+            self.word_mark_button.setStyleSheet(
+                "background-color: #5f2d2d; font-size: 14px; font-weight: bold;"
             )
         else:
             # Block sync mode: mark block start
             self.current_start_time = position_sec
+            self.sync_state = "mark_end"
             self._update_button_states()
 
             time_str = self._format_time(self.current_start_time)
             self.status_label.setText(f"✓ Inicio marcado en {time_str}")
             self.status_label.setStyleSheet(
-                "font-size: 12px; padding: 10px; color: #0f0; font-weight: bold;"
+                f"font-size: 12px; padding: 10px; color: {get_color('alert_success')}; "
+                f"font-weight: bold; background-color: {get_color('background_secondary')}; "
+                f"border-radius: 5px;"
             )
 
             # Flash the block text to indicate marking
@@ -1085,8 +1188,17 @@ class ManualSyncDialog(QDialog):
                 f"✓ Fin de palabra marcado en {time_str} (duración: {duration:.2f}s)"
             )
             self.status_label.setStyleSheet(
-                "font-size: 12px; padding: 10px; color: #f55; font-weight: bold;"
+                f"font-size: 12px; padding: 10px; color: {get_color('alert_error')}; "
+                f"font-weight: bold; background-color: {get_color('background_secondary')}; "
+                f"border-radius: 5px;"
             )
+
+            # Update unified button state
+            self.word_mark_button.setText("✓ Palabra completada")
+            self.word_mark_button.setStyleSheet(
+                "background-color: #2d5f2d; font-size: 14px; font-weight: bold;"
+            )
+            self.word_mark_button.setEnabled(False)
         else:
             # Block sync mode: mark block end
             self.current_end_time = position_sec
@@ -1103,7 +1215,9 @@ class ManualSyncDialog(QDialog):
                     "⚠ Error: El tiempo final debe ser después del inicial"
                 )
                 self.status_label.setStyleSheet(
-                    "font-size: 12px; padding: 10px; color: #f55; font-weight: bold;"
+                    f"font-size: 12px; padding: 10px; color: {get_color('alert_error')}; "
+                    f"font-weight: bold; background-color: {get_color('background_secondary')}; "
+                    f"border-radius: 5px;"
                 )
                 return
 
@@ -1119,10 +1233,13 @@ class ManualSyncDialog(QDialog):
                     "⚠ Error: El bloque debe durar al menos 0.1 segundos"
                 )
                 self.status_label.setStyleSheet(
-                    "font-size: 12px; padding: 10px; color: #f55; font-weight: bold;"
+                    f"font-size: 12px; padding: 10px; color: {get_color('alert_error')}; "
+                    f"font-weight: bold; background-color: {get_color('background_secondary')}; "
+                    f"border-radius: 5px;"
                 )
                 return
 
+            self.sync_state = "idle"
             self._update_button_states()
 
             # Update timeline to reflect new timing
@@ -1163,7 +1280,9 @@ class ManualSyncDialog(QDialog):
                     f"✓ Fin marcado en {time_str} (duración: {duration:.2f}s) - Retrocedido 3s"
                 )
             self.status_label.setStyleSheet(
-                "font-size: 12px; padding: 10px; color: #f55; font-weight: bold;"
+                f"font-size: 12px; padding: 10px; color: {get_color('alert_error')}; "
+                f"font-weight: bold; background-color: {get_color('background_secondary')}; "
+                f"border-radius: 5px;"
             )
 
             # Flash the block text to indicate marking
@@ -1220,7 +1339,7 @@ class ManualSyncDialog(QDialog):
                 self.saved_playback_rate if self.saved_playback_rate != 0.5 else 1.0
             )
             self.media_player.setPlaybackRate(self.playback_rate)
-            self.speed_label.setText(f"{self.playback_rate}x")
+            self.speed_control.set_speed(self.playback_rate)
 
         if self.current_block_index >= len(self.blocks):
             # All blocks completed
@@ -1229,6 +1348,7 @@ class ManualSyncDialog(QDialog):
             # Reset marker state before showing next block
             self.current_start_time = None
             self.current_end_time = None
+            self.sync_state = "idle"
 
             # Show next block
             self._show_current_block()
@@ -1245,7 +1365,9 @@ class ManualSyncDialog(QDialog):
             # Show confirmation message temporarily, then update to appropriate message for next block
             self.status_label.setText(status_msg)
             self.status_label.setStyleSheet(
-                "font-size: 12px; padding: 10px; color: #5f5; font-weight: bold;"
+                f"font-size: 12px; padding: 10px; color: {get_color('alert_success')}; "
+                f"font-weight: bold; background-color: {get_color('background_secondary')}; "
+                f"border-radius: 5px;"
             )
 
             # After 2 seconds, update to the appropriate message for the next block
@@ -1297,7 +1419,7 @@ class ManualSyncDialog(QDialog):
         self.saved_playback_rate = self.playback_rate
         self.playback_rate = 0.25
         self.media_player.setPlaybackRate(0.25)
-        self.word_speed_label.setText("0.25x")
+        self.word_speed_control.set_speed(0.25)
 
         # Switch UI to word mode
         self.block_mode_widget.hide()
@@ -1357,7 +1479,7 @@ class ManualSyncDialog(QDialog):
         # Restore playback rate
         self.playback_rate = self.saved_playback_rate
         self.media_player.setPlaybackRate(self.playback_rate)
-        self.speed_label.setText(f"{self.playback_rate}x")
+        self.speed_control.set_speed(self.playback_rate)
 
         # Exit word sync mode
         self.word_sync_mode = False
@@ -1522,7 +1644,9 @@ class ManualSyncDialog(QDialog):
                 "Presiona 'Reiniciar' para re-sincronizar"
             )
             self.status_label.setStyleSheet(
-                "font-size: 12px; padding: 10px; color: #fa0; font-weight: bold;"
+                f"font-size: 12px; padding: 10px; color: {get_color('alert_warning')}; "
+                f"font-weight: bold; background-color: {get_color('background_secondary')}; "
+                f"border-radius: 5px;"
             )
         else:
             self.current_word_start = None
@@ -1531,7 +1655,8 @@ class ManualSyncDialog(QDialog):
                 "Presiona ESPACIO para marcar el inicio cuando escuches la palabra"
             )
             self.status_label.setStyleSheet(
-                "font-size: 12px; padding: 10px; color: #888;"
+                f"font-size: 12px; padding: 10px; color: {get_color('text_secondary')}; "
+                f"background-color: {get_color('background_secondary')}; border-radius: 5px;"
             )
 
         # Update button states
@@ -1545,9 +1670,26 @@ class ManualSyncDialog(QDialog):
         has_start = self.current_word_start is not None
         has_end = self.current_word_end is not None
 
-        # Update word mode buttons
-        self.word_mark_start_button.setEnabled(not has_start)
-        self.word_mark_end_button.setEnabled(has_start and not has_end)
+        # Update unified word mark button based on state
+        if has_start and has_end:
+            self.word_mark_button.setText("✓ Palabra completada")
+            self.word_mark_button.setStyleSheet(
+                "background-color: #2d5f2d; font-size: 14px; font-weight: bold;"
+            )
+            self.word_mark_button.setEnabled(False)
+        elif has_start:
+            self.word_mark_button.setText("⬤ Marcar Fin (ESPACIO)")
+            self.word_mark_button.setStyleSheet(
+                "background-color: #5f2d2d; font-size: 14px; font-weight: bold;"
+            )
+            self.word_mark_button.setEnabled(True)
+        else:
+            self.word_mark_button.setText("⬤ Marcar Inicio (ESPACIO)")
+            self.word_mark_button.setStyleSheet(
+                "background-color: #2d5f2d; font-size: 14px; font-weight: bold;"
+            )
+            self.word_mark_button.setEnabled(True)
+
         self.word_next_button.setEnabled(has_start and has_end)
 
     def _save_current_word(self):
@@ -1602,15 +1744,18 @@ class ManualSyncDialog(QDialog):
                 "Presiona 'Reiniciar' para re-sincronizar o 'Guardar y Avanzar' para continuar"
             )
             self.status_label.setStyleSheet(
-                "font-size: 12px; padding: 10px; color: #fa0; font-weight: bold;"
+                f"font-size: 12px; padding: 10px; color: {get_color('alert_warning')}; "
+                f"font-weight: bold; background-color: {get_color('background_secondary')}; "
+                f"border-radius: 5px;"
             )
         else:
             # Block doesn't have timing, show initial message
             self.status_label.setText(
-                "Presiona ESPACIO para marcar el inicio cuando escuches la voz"
+                "Presiona 'Comenzar Sincronización' para iniciar el proceso"
             )
             self.status_label.setStyleSheet(
-                "font-size: 12px; padding: 10px; color: #888;"
+                f"font-size: 12px; padding: 10px; color: {get_color('text_secondary')}; "
+                f"background-color: {get_color('background_secondary')}; border-radius: 5px;"
             )
 
     def _go_back(self):
@@ -1625,7 +1770,8 @@ class ManualSyncDialog(QDialog):
                     "⚠ Marca de fin de palabra eliminada - Presiona ESPACIO para marcar nuevamente"
                 )
                 self.status_label.setStyleSheet(
-                    "font-size: 12px; padding: 10px; color: #fa0;"
+                    f"font-size: 12px; padding: 10px; color: {get_color('alert_warning')}; "
+                    f"background-color: {get_color('background_secondary')}; border-radius: 5px;"
                 )
             elif self.current_word_start is not None:
                 # Remove start marker
@@ -1635,7 +1781,8 @@ class ManualSyncDialog(QDialog):
                     "⚠ Marca de inicio de palabra eliminada - Presiona ESPACIO para marcar nuevamente"
                 )
                 self.status_label.setStyleSheet(
-                    "font-size: 12px; padding: 10px; color: #fa0;"
+                    f"font-size: 12px; padding: 10px; color: {get_color('alert_warning')}; "
+                    f"background-color: {get_color('background_secondary')}; border-radius: 5px;"
                 )
             elif self.current_word_index > 0:
                 # Go to previous word
@@ -1651,7 +1798,8 @@ class ManualSyncDialog(QDialog):
                 "⚠ Marca de fin eliminada - Presiona ESPACIO para marcar nuevamente"
             )
             self.status_label.setStyleSheet(
-                "font-size: 12px; padding: 10px; color: #fa0;"
+                f"font-size: 12px; padding: 10px; color: {get_color('alert_warning')}; "
+                f"background-color: {get_color('background_secondary')}; border-radius: 5px;"
             )
         elif self.current_start_time is not None:
             # Remove start marker
@@ -1661,7 +1809,8 @@ class ManualSyncDialog(QDialog):
                 "⚠ Marca de inicio eliminada - Presiona ESPACIO para marcar nuevamente"
             )
             self.status_label.setStyleSheet(
-                "font-size: 12px; padding: 10px; color: #fa0;"
+                f"font-size: 12px; padding: 10px; color: {get_color('alert_warning')}; "
+                f"background-color: {get_color('background_secondary')}; border-radius: 5px;"
             )
         elif self.current_block_index > 0:
             # Go to previous block
@@ -1714,7 +1863,8 @@ class ManualSyncDialog(QDialog):
                 "Palabra reiniciada - Presiona ESPACIO para marcar el inicio"
             )
             self.status_label.setStyleSheet(
-                "font-size: 12px; padding: 10px; color: #fa0;"
+                f"font-size: 12px; padding: 10px; color: {get_color('alert_warning')}; "
+                f"background-color: {get_color('background_secondary')}; border-radius: 5px;"
             )
             return
 
@@ -1725,6 +1875,7 @@ class ManualSyncDialog(QDialog):
         # Clear timing
         self.current_start_time = None
         self.current_end_time = None
+        self.sync_state = "idle"
 
         # Update timeline widget
         if had_timing:
@@ -1736,6 +1887,16 @@ class ManualSyncDialog(QDialog):
             self.timeline_widget.update()
 
         self._update_button_states()
+
+        # Pause playback if playing
+        if self.media_player.playbackState() == QMediaPlayer.PlaybackState.PlayingState:
+            self.media_player.pause()
+            self.position_timer.stop()
+            play_button = (
+                self.word_play_button if self.word_sync_mode else self.play_button
+            )
+            play_button.setText("▶ Reproducir")
+            play_button.setStyleSheet("")
 
         # Move playhead to the start of current block
         if self.current_block_index == 0:
@@ -1762,9 +1923,12 @@ class ManualSyncDialog(QDialog):
             )
 
         self.status_label.setText(
-            "Bloque reiniciado - Presiona ESPACIO para marcar el inicio"
+            "Bloque reiniciado - Presiona 'Comenzar Sincronización' para iniciar"
         )
-        self.status_label.setStyleSheet(f"font-size: 12px; padding: 10px; color: {get_color('alert_warning')};")
+        self.status_label.setStyleSheet(
+            f"font-size: 12px; padding: 10px; color: {get_color('alert_warning')}; "
+            f"background-color: {get_color('background_secondary')}; border-radius: 5px;"
+        )
 
     def _skip_block(self):
         """Skip current block without timing."""
@@ -1784,57 +1948,10 @@ class ManualSyncDialog(QDialog):
             else:
                 self._show_current_block()
 
-    def _increase_speed(self):
-        """Increase playback speed."""
-        speeds = [0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 2.0]
-        current_idx = (
-            speeds.index(self.playback_rate) if self.playback_rate in speeds else 3
-        )
-
-        if current_idx < len(speeds) - 1:
-            self.playback_rate = speeds[current_idx + 1]
-            self.media_player.setPlaybackRate(self.playback_rate)
-            # Update both labels
-            self.speed_label.setText(f"{self.playback_rate}x")
-            if self.word_sync_mode:
-                self.word_speed_label.setText(f"{self.playback_rate}x")
-            # Disable button if at max speed
-            self.faster_button.setEnabled(current_idx + 1 < len(speeds) - 1)
-            self.slower_button.setEnabled(True)
-            if self.word_sync_mode:
-                self.word_faster_button.setEnabled(current_idx + 1 < len(speeds) - 1)
-                self.word_slower_button.setEnabled(True)
-        else:
-            self.status_label.setText("⚠ Ya estás a la velocidad máxima (2.0x)")
-            self.status_label.setStyleSheet(
-                "font-size: 12px; padding: 10px; color: #fa0;"
-            )
-
-    def _decrease_speed(self):
-        """Decrease playback speed."""
-        speeds = [0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 2.0]
-        current_idx = (
-            speeds.index(self.playback_rate) if self.playback_rate in speeds else 3
-        )
-
-        if current_idx > 0:
-            self.playback_rate = speeds[current_idx - 1]
-            self.media_player.setPlaybackRate(self.playback_rate)
-            # Update both labels
-            self.speed_label.setText(f"{self.playback_rate}x")
-            if self.word_sync_mode:
-                self.word_speed_label.setText(f"{self.playback_rate}x")
-            # Disable button if at min speed
-            self.slower_button.setEnabled(current_idx - 1 > 0)
-            self.faster_button.setEnabled(True)
-            if self.word_sync_mode:
-                self.word_slower_button.setEnabled(current_idx - 1 > 0)
-                self.word_faster_button.setEnabled(True)
-        else:
-            self.status_label.setText("⚠ Ya estás a la velocidad mínima (0.25x)")
-            self.status_label.setStyleSheet(
-                "font-size: 12px; padding: 10px; color: #fa0;"
-            )
+    def _on_speed_changed(self, new_speed: float):
+        """Handle speed change from speed control component."""
+        self.playback_rate = new_speed
+        self.media_player.setPlaybackRate(self.playback_rate)
 
     def _finish_sync(self):
         """Finish synchronization process."""
@@ -1892,7 +2009,7 @@ class ManualSyncDialog(QDialog):
     def keyPressEvent(self, event: QKeyEvent):
         """Handle key press events."""
         if event.key() == Qt.Key.Key_Space:
-            # Space key - mark start or end
+            # Space key - mark start or end (only when sync is active)
             if self.word_sync_mode:
                 # Word sync mode
                 if self.current_word_start is None:
@@ -1900,10 +2017,19 @@ class ManualSyncDialog(QDialog):
                 elif self.current_word_end is None:
                     self._mark_end()
             else:
-                # Block sync mode
-                if self.current_start_time is None:
+                # Block sync mode - ESPACIO only works when sync is active
+                if self.sync_state == "synced":
+                    # Block is already synced, ignore space key
+                    return
+                elif self.sync_state == "idle":
+                    # Don't allow space to start sync - must click button
+                    return
+                elif self.sync_state == "waiting":
+                    # Don't allow space during countdown
+                    return
+                elif self.sync_state == "mark_start":
                     self._mark_start()
-                elif self.current_end_time is None:
+                elif self.sync_state == "mark_end":
                     self._mark_end()
         elif event.key() == Qt.Key.Key_Return or event.key() == Qt.Key.Key_Enter:
             # Enter key - save and next

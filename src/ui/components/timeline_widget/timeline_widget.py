@@ -56,6 +56,8 @@ class TimelineWidget(QWidget):
 
     # Signal emitted when user clicks on timeline to seek
     seek_requested = pyqtSignal(float)  # Emits position in seconds
+    # Signal emitted when user clicks on timeline (to pause playback)
+    timeline_clicked = pyqtSignal(float)  # Emits position in seconds
     # Signal emitted when a block's timing is updated
     block_timing_changed = pyqtSignal(
         int, float, float
@@ -121,6 +123,14 @@ class TimelineWidget(QWidget):
         self._snap_interval = (
             0.01  # Snap interval in seconds (10ms for millisecond precision)
         )
+
+        # Position indicator drag state
+        self._dragging_position: bool = False  # Whether dragging the position indicator
+        self._position_indicator_width = 3  # Width of position indicator in pixels
+
+        # Tooltip for time display
+        self.setToolTip("")
+        self.setMouseTracking(True)  # Enable mouse tracking for tooltip
 
         # Zoom and scroll state
         self._zoom_factor: float = 1.0  # 1.0 = entire duration visible
@@ -590,8 +600,10 @@ class TimelineWidget(QWidget):
         x_pos = self._time_to_x(self._current_position, x, width)
 
         # Draw vertical line for current position - white with 70% opacity
+        # Make it slightly wider when dragging for better visibility
+        line_width = 3 if self._dragging_position else 2
         white_color = QColor(255, 255, 255, 178)  # 70% opacity (255 * 0.7 ≈ 178)
-        painter.setPen(QPen(white_color, 2))
+        painter.setPen(QPen(white_color, line_width))
         # Draw line across entire widget height
         painter.drawLine(x_pos, 0, x_pos, self.height())
 
@@ -1239,15 +1251,56 @@ class TimelineWidget(QWidget):
                 and timeline_y <= y <= timeline_y + timeline_height
             )
 
-            # If click is in timeline area, do seek
+            # If click is in timeline area, do seek and pause playback
             if is_in_timeline_area and timeline_width > 0:
                 position = self._x_to_time(x, timeline_x, timeline_width)
                 position = self._snap_to_marker(position)
-                self.set_position(position)
-                self.seek_requested.emit(position)
+
+                # Check if clicking on position indicator (within 5 pixels)
+                position_x = self._time_to_x(
+                    self._current_position, timeline_x, timeline_width
+                )
+                if abs(x - position_x) <= 5:
+                    # Clicking on position indicator - start dragging
+                    self._dragging_position = True
+                    self.setCursor(Qt.CursorShape.SizeHorCursor)
+                else:
+                    # Clicking elsewhere - seek and pause
+                    self.set_position(position)
+                    self.seek_requested.emit(position)
+                    self.timeline_clicked.emit(position)  # Signal to pause playback
 
     def mouseMoveEvent(self, event):
-        """Handle mouse movement for dragging blocks."""
+        """Handle mouse movement for dragging blocks or position indicator, and show tooltip."""
+        x = event.position().x()
+        y = event.position().y()
+        timeline_x, timeline_width = self._get_timeline_area()
+        timeline_y = self._top_margin
+        timeline_height = self._timeline_height
+
+        # Check if mouse is over timeline area for tooltip
+        is_in_timeline_area = (
+            timeline_x <= x <= timeline_x + timeline_width
+            and timeline_y <= y <= timeline_y + timeline_height
+        )
+
+        if is_in_timeline_area and self._duration > 0:
+            # Calculate time at mouse position
+            time_at_mouse = self._x_to_time(x, timeline_x, timeline_width)
+            time_str = self._format_time(time_at_mouse)
+            self.setToolTip(f"Tiempo: {time_str}")
+        else:
+            self.setToolTip("")
+
+        # Handle position indicator dragging
+        if self._dragging_position and self._duration > 0:
+            position = self._x_to_time(x, timeline_x, timeline_width)
+            position = self._snap_to_marker(position)
+            self.set_position(position)
+            self.seek_requested.emit(position)
+            return
+
+        # Handle block dragging
         if self._dragging_block_id is None or self._duration <= 0:
             return
 
@@ -1323,6 +1376,12 @@ class TimelineWidget(QWidget):
 
     def mouseReleaseEvent(self, event):
         """Handle mouse release to end dragging."""
+        if self._dragging_position:
+            self._dragging_position = False
+            self.setCursor(Qt.CursorShape.ArrowCursor)
+            self.update()
+            return
+
         if self._dragging_block_id is not None:
             self._dragging_block_id = None
             self._resize_edge = None
