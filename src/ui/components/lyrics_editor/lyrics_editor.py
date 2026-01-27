@@ -3,7 +3,15 @@
 from typing import Optional
 
 from PyQt6.QtCore import pyqtSignal
-from PyQt6.QtWidgets import QLabel, QTextEdit, QVBoxLayout, QWidget
+from PyQt6.QtWidgets import (
+    QHBoxLayout,
+    QLabel,
+    QMessageBox,
+    QPlainTextEdit,
+    QPushButton,
+    QVBoxLayout,
+    QWidget,
+)
 
 from src.core.parser import parse_lyrics_to_model, parse_lyrics_with_preserved_timings
 from src.core.project_manager import ProjectManager
@@ -11,7 +19,7 @@ from src.models import LyricsModel
 
 
 class LyricsEditor(QWidget):
-    """Text editor for lyrics with auto-save functionality."""
+    """Text editor for lyrics with manual save functionality."""
 
     # Signal emitted when text changes (for updating TimelineWidget)
     text_changed = pyqtSignal(str)  # Emits the new text content
@@ -26,6 +34,7 @@ class LyricsEditor(QWidget):
         self._previous_blocks_model: Optional[LyricsModel] = (
             None  # For preserving timings
         )
+        self._saved_text: str = ""  # Track saved text to detect unsaved changes
         self._setup_ui()
         self._connect_signals()
 
@@ -35,21 +44,39 @@ class LyricsEditor(QWidget):
         layout.setContentsMargins(5, 5, 5, 5)
         self.setLayout(layout)
 
-        # Title label
+        # Title label with unsaved changes indicator
+        title_layout = QHBoxLayout()
         title_label = QLabel("Editor de Letras")
         title_label.setProperty("heading", True)
         title_label.setStyleSheet("padding: 5px;")
-        layout.addWidget(title_label)
+        title_layout.addWidget(title_label)
 
-        # Text editor
-        self.text_edit = QTextEdit()
+        # Unsaved changes indicator (next to title, always takes space)
+        self.unsaved_label = QLabel("")  # Empty by default
+        self.unsaved_label.setStyleSheet(
+            "color: #d97706; font-style: italic; padding: 5px;"
+        )
+        # Set minimum width to prevent layout shifts when text appears/disappears
+        # Calculate width based on expected text "Cambios sin guardar"
+        self.unsaved_label.setText("Cambios sin guardar")  # Temporary to measure
+        self.unsaved_label.adjustSize()
+        min_width = self.unsaved_label.width()
+        self.unsaved_label.setText("")  # Clear for now
+        self.unsaved_label.setMinimumWidth(min_width)
+        title_layout.addWidget(self.unsaved_label)
+        title_layout.addStretch()  # Push title to left, indicator to right
+        layout.addLayout(title_layout)
+
+        # Text editor (plain text only, no formatting)
+        self.text_edit = QPlainTextEdit()
         self.text_edit.setPlaceholderText(
             "Escribe las letras aquí...\n\n"
-            "Las letras se guardan automáticamente cuando cambias el texto."
+            "Solo se acepta texto plano (sin formato).\n"
+            "Haz clic en 'Guardar letra' para procesar las letras."
         )
         self.text_edit.setReadOnly(True)  # Disabled until project is open
         self.text_edit.setToolTip(
-            "Editor de letras con auto-guardado\n\n"
+            "Editor de letras (solo texto plano)\n\n"
             "Separa los bloques con líneas en blanco\n"
             "Usa [Grupo] antes de un bloque para agruparlo\n"
             "Ejemplo:\n"
@@ -58,21 +85,137 @@ class LyricsEditor(QWidget):
         )
         layout.addWidget(self.text_edit)
 
+        # Save button and discard button
+        button_layout = QHBoxLayout()
+
+        self.save_button = QPushButton("Guardar letra")
+        self.save_button.setEnabled(False)  # Disabled until project is open
+        self.save_button.clicked.connect(self._on_save_clicked)
+        button_layout.addWidget(self.save_button)
+
+        # Discard changes button
+        self.discard_button = QPushButton("Descartar cambios")
+        self.discard_button.setEnabled(False)  # Disabled until project is open
+        self.discard_button.clicked.connect(self._on_discard_clicked)
+        self.discard_button.setVisible(
+            False
+        )  # Hidden by default, shown when there are unsaved changes
+        button_layout.addWidget(self.discard_button)
+
+        button_layout.addStretch()  # Push items to the left
+        layout.addLayout(button_layout)
+
     def _connect_signals(self):
-        """Connect signals for auto-save and text change notifications."""
-        # Connect textChanged to auto-save and emit signal
+        """Connect signals for text change notifications."""
+        # Connect textChanged to detect unsaved changes
         self.text_edit.textChanged.connect(self._on_text_changed)
 
     def _on_text_changed(self):
-        """Handle text changes - save to project, parse blocks, and emit signals."""
+        """Handle text changes to detect unsaved modifications."""
         if self._is_loading:
-            return  # Don't save or emit during loading
+            return  # Don't check during loading
 
-        text = self.text_edit.toPlainText()
+        # Only check if project is open
+        if not self.project_manager or not self.project_manager.is_project_open:
+            return
 
-        # Save to project manager if available
-        if self.project_manager and self.project_manager.is_project_open:
-            self.project_manager.update_project_data({"lyrics_text": text})
+        current_text = self.text_edit.toPlainText()
+        self._update_unsaved_indicator(current_text)
+
+    def _update_unsaved_indicator(self, current_text: str):
+        """Update the unsaved changes indicator and discard button visibility."""
+        has_unsaved_changes = current_text != self._saved_text
+        # Update text instead of visibility to prevent layout shifts
+        if has_unsaved_changes:
+            self.unsaved_label.setText("Cambios sin guardar")
+        else:
+            self.unsaved_label.setText("")  # Empty but still takes space
+        self.discard_button.setVisible(has_unsaved_changes)
+
+    def _on_save_clicked(self):
+        """Handle save button click - show confirmation dialog and save if confirmed."""
+        text = self.text_edit.toPlainText().strip()
+
+        if not text:
+            QMessageBox.warning(
+                self,
+                "Sin contenido",
+                "No hay texto para guardar. Por favor, escribe las letras primero.",
+            )
+            return
+
+        # Parse text to count blocks that will be generated
+        new_blocks_model = parse_lyrics_to_model(text)
+        new_blocks_count = new_blocks_model.count()
+
+        # Check if there are previous blocks with timings that will be lost
+        previous_synced_count = 0
+        if self._previous_blocks_model:
+            previous_blocks = self._previous_blocks_model.get_blocks()
+            # Count blocks that are positioned (have valid timings)
+            previous_synced_count = sum(
+                1 for block in previous_blocks if block.is_positioned()
+            )
+
+        # Build confirmation message
+        message_parts = [
+            f"Se van a generar {new_blocks_count} bloque(s) de texto.",
+        ]
+
+        if previous_synced_count > 0:
+            message_parts.append(
+                f"\n⚠️ ADVERTENCIA: {previous_synced_count} bloque(s) de texto "
+                f"sincronizado(s) dejarán de estar configurados."
+            )
+
+        message = "\n".join(message_parts)
+        message += "\n\n¿Deseas continuar?"
+
+        # Show confirmation dialog
+        reply = QMessageBox.question(
+            self,
+            "Guardar letra",
+            message,
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.Yes,
+        )
+
+        if reply == QMessageBox.StandardButton.Yes:
+            self._save_lyrics(text)
+
+    def _on_discard_clicked(self):
+        """Handle discard button click - restore saved text."""
+        current_text = self.text_edit.toPlainText()
+
+        # If there are no changes, do nothing
+        if current_text == self._saved_text:
+            return
+
+        # Ask for confirmation
+        reply = QMessageBox.question(
+            self,
+            "Descartar cambios",
+            "¿Estás seguro de que deseas descartar los cambios?\n\n"
+            "Se restaurará el texto guardado y se perderán todas las modificaciones.",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+
+        if reply == QMessageBox.StandardButton.Yes:
+            # Restore saved text
+            self._is_loading = True
+            self.text_edit.setPlainText(self._saved_text)
+            self._is_loading = False
+            # Update indicator (should hide now)
+            self._update_unsaved_indicator(self._saved_text)
+
+    def _save_lyrics(self, text: str):
+        """Save lyrics to project, parse blocks, and emit signals."""
+        if not self.project_manager or not self.project_manager.is_project_open:
+            return
+
+        # Save to project manager
+        self.project_manager.update_project_data({"lyrics_text": text})
 
         # Parse text into blocks, preserving timings from previous blocks
         if self._previous_blocks_model:
@@ -88,39 +231,56 @@ class LyricsEditor(QWidget):
         # Merge with defaults to ensure all required fields exist
         from src.utils.style_utils import DEFAULT_GLOBAL_STYLES, deep_merge
 
-        if self.project_manager and self.project_manager.is_project_open:
-            project_data = self.project_manager.get_project_data() or {}
-            loaded_global_styles = project_data.get("global_styles", {}) or {}
-            blocks_model.global_styles = deep_merge(
-                DEFAULT_GLOBAL_STYLES, loaded_global_styles
-            )
-            blocks_model.set_groups(project_data.get("groups", {}) or {})
+        project_data = self.project_manager.get_project_data() or {}
+        loaded_global_styles = project_data.get("global_styles", {}) or {}
+        blocks_model.global_styles = deep_merge(
+            DEFAULT_GLOBAL_STYLES, loaded_global_styles
+        )
+        blocks_model.set_groups(project_data.get("groups", {}) or {})
 
         # Store this model for next time
         self._previous_blocks_model = blocks_model
 
         # Save blocks to project (including timings)
-        if self.project_manager and self.project_manager.is_project_open:
-            blocks_data = blocks_model.to_dict_list()
-            self.project_manager.update_project_data({"blocks": blocks_data})
+        blocks_data = blocks_model.to_dict_list()
+        self.project_manager.update_project_data({"blocks": blocks_data})
 
-        # Print blocks for debugging (since timeline doesn't exist yet)
+        # Print blocks for debugging
         self._print_parsed_blocks(blocks_model)
 
         # Emit signals for other components (e.g., TimelineWidget)
         self.text_changed.emit(text)
         self.blocks_parsed.emit(blocks_model)
 
+        # Update saved text reference
+        self._saved_text = text
+        self._update_unsaved_indicator(text)
+
+        # Show success message
+        QMessageBox.information(
+            self,
+            "Letra guardada",
+            f"La letra se ha guardado correctamente.\n\n"
+            f"Se generaron {blocks_model.count()} bloque(s) de texto.",
+        )
+
     def set_project_state(self, has_project: bool):
         """Update widget state based on project status."""
         if has_project:
             self.text_edit.setReadOnly(False)
+            self.save_button.setEnabled(True)
+            self.discard_button.setEnabled(True)
             # Load lyrics from project if available
             self._load_lyrics_from_project()
         else:
             self.text_edit.setReadOnly(True)
+            self.save_button.setEnabled(False)
+            self.discard_button.setEnabled(False)
             self.text_edit.clear()
             self.text_edit.setPlaceholderText("Abre un proyecto para comenzar")
+            self._saved_text = ""
+            self.unsaved_label.setText("")  # Clear text
+            self.discard_button.setVisible(False)
 
     def _load_lyrics_from_project(self):
         """Load lyrics text and blocks from project data."""
@@ -136,7 +296,11 @@ class LyricsEditor(QWidget):
         # Set loading flag to prevent auto-save during load
         self._is_loading = True
         self.text_edit.setPlainText(lyrics_text)
+        # Update saved text reference
+        self._saved_text = lyrics_text
         self._is_loading = False
+        # Update indicator after loading
+        self._update_unsaved_indicator(lyrics_text)
 
         # Try to load blocks from project data (includes timings)
         blocks_data = project_data.get("blocks", [])
@@ -176,9 +340,11 @@ class LyricsEditor(QWidget):
         """Set the lyrics text (programmatically)."""
         self._is_loading = True
         self.text_edit.setPlainText(text)
+        self._saved_text = text  # Update saved text reference
         self._is_loading = False
-        # Emit signal and save
-        self._on_text_changed()
+        # Update indicator after setting text
+        self._update_unsaved_indicator(text)
+        # Note: We don't auto-save anymore, user must click save button
 
     def _print_parsed_blocks(self, blocks_model: LyricsModel):
         """Print parsed blocks for debugging purposes."""
