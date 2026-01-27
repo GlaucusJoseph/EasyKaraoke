@@ -122,9 +122,7 @@ class SpeedControl(QWidget):
             self._current_speed = speed
         else:
             # Find closest available speed
-            closest = min(
-                self._available_speeds, key=lambda x: abs(x - speed)
-            )
+            closest = min(self._available_speeds, key=lambda x: abs(x - speed))
             self._current_speed = closest
 
         # Update UI
@@ -149,6 +147,10 @@ class SpeedControl(QWidget):
             enabled: Whether to enable the control
         """
         super().setEnabled(enabled)
-        self.decrease_button.setEnabled(enabled and self._current_speed > min(self._available_speeds))
-        self.increase_button.setEnabled(enabled and self._current_speed < max(self._available_speeds))
+        self.decrease_button.setEnabled(
+            enabled and self._current_speed > min(self._available_speeds)
+        )
+        self.increase_button.setEnabled(
+            enabled and self._current_speed < max(self._available_speeds)
+        )
         self.speed_label.setEnabled(enabled)
