@@ -438,7 +438,9 @@ class VideoGenerator:
                 # Lower quality settings for preview
                 bitrate = "2000k"  # Lower bitrate for faster encoding
                 audio_bitrate = "128k"  # Lower audio bitrate
-                preset = "veryfast"  # Fast preset with better compatibility than ultrafast
+                preset = (
+                    "veryfast"  # Fast preset with better compatibility than ultrafast
+                )
                 logger.info(
                     "Using preview settings: 720p, 2000k bitrate, veryfast preset"
                 )
@@ -464,16 +466,24 @@ class VideoGenerator:
             ffmpeg_params = []
             if is_preview:
                 # For preview: add parameters to improve AAC compatibility
-                ffmpeg_params.extend([
-                    "-strict", "-2",  # Allow experimental codecs (needed for some AAC features)
-                    "-aac_coder", "twoloop",  # Use two-loop AAC encoder for better compatibility
-                ])
+                ffmpeg_params.extend(
+                    [
+                        "-strict",
+                        "-2",  # Allow experimental codecs (needed for some AAC features)
+                        "-aac_coder",
+                        "twoloop",  # Use two-loop AAC encoder for better compatibility
+                    ]
+                )
             else:
                 # For final export: ensure high quality AAC
-                ffmpeg_params.extend([
-                    "-strict", "-2",
-                    "-aac_coder", "twoloop",
-                ])
+                ffmpeg_params.extend(
+                    [
+                        "-strict",
+                        "-2",
+                        "-aac_coder",
+                        "twoloop",
+                    ]
+                )
 
             final_clip.write_videofile(
                 temp_output_path,

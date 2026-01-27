@@ -792,7 +792,7 @@ class VideoPreview(QWidget):
             project_dir: Path to the project directory
         """
         new_project_dir = Path(project_dir) if project_dir else None
-        
+
         # If the project directory is changing, clear the current video first
         if self._project_dir != new_project_dir:
             # Clear current video and file path
@@ -800,12 +800,12 @@ class VideoPreview(QWidget):
                 self.media_player.stop()
                 self.media_player.setSource(QUrl())
             self.current_file_path = None
-            
+
             # Clear widgets to remove old video display
             self._clear_widgets()
-        
+
         self._project_dir = new_project_dir
-        
+
         # Try to load preview if project directory is set
         if self._project_dir:
             self.load_preview_from_project()
@@ -833,7 +833,7 @@ class VideoPreview(QWidget):
         """Show black background when no preview is available."""
         # Clear current file path
         self.current_file_path = None
-        
+
         # Clear existing widgets
         self._clear_widgets()
 
