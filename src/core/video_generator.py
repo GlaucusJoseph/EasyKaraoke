@@ -1059,10 +1059,15 @@ class VideoGenerator:
         # Extract and validate style properties
         text = block.text
         text_color = self._validate_color(styles.get("text_color", "#FFFFFF"))
+        stroke_color = self._validate_color(styles.get("stroke_color", "#000000"))
         font_family = styles.get("font_family", "Arial")
         font_size = self._validate_font_size(styles.get("font_size", 48))
         position_name = styles.get("position", "Abajo")
         effects = styles.get("effects", {})
+        try:
+            stroke_width = max(0, int(styles.get("stroke_width", 2)))
+        except (ValueError, TypeError):
+            stroke_width = 2
 
         # Validate effects configuration
         effects = self._validate_effects(effects)
@@ -1070,6 +1075,8 @@ class VideoGenerator:
         # Convert hex color to RGB tuple if needed
         if isinstance(text_color, str) and text_color.startswith("#"):
             text_color = self._hex_to_rgb(text_color)
+        if isinstance(stroke_color, str) and stroke_color.startswith("#"):
+            stroke_color = self._hex_to_rgb(stroke_color)
 
         # Resolve font name to font file path
         font_path = self._resolve_font_path(font_family)
@@ -1085,14 +1092,16 @@ class VideoGenerator:
             # Try to create text clip with available parameters
             try:
                 # MoviePy 2.x simplified API
-                text_clip = TextClip(
-                    text=text,
-                    font=font_path,
-                    font_size=font_size,
-                    color=text_color,
-                    stroke_color="black",
-                    stroke_width=2,
-                )
+                kwargs = {
+                    "text": text,
+                    "font": font_path,
+                    "font_size": font_size,
+                    "color": text_color,
+                }
+                if stroke_width > 0:
+                    kwargs["stroke_color"] = stroke_color
+                    kwargs["stroke_width"] = stroke_width
+                text_clip = TextClip(**kwargs)
                 logger.debug("  TextClip created with basic parameters")
             except TypeError as e:
                 # If that fails, try with even more basic parameters

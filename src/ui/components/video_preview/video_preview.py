@@ -53,6 +53,8 @@ class SubtitleGraphicsItem(QGraphicsTextItem):
         self._base_font_family = "Arial"
         self._base_font_size = 48
         self._text_color = QColor(255, 255, 255)  # Default white text
+        self._stroke_color = QColor(0, 0, 0)
+        self._stroke_width = 2
         self._position = "Centro"  # Default position
         self._highlight_color = QColor(255, 255, 0)  # Default yellow highlight
         self._highlight_progress = 0.0  # 0.0 to 1.0, how much text is highlighted
@@ -72,7 +74,7 @@ class SubtitleGraphicsItem(QGraphicsTextItem):
         # The stroke is 2px, so we need enough margin to prevent clipping
         doc = self.document()
         if doc:
-            doc.setDocumentMargin(6)  # Enough margin for 2px stroke + buffer
+            doc.setDocumentMargin(6)  # Default; updated in apply_block_styles
 
     def apply_block_styles(self, block_styles: dict):
         """
@@ -83,6 +85,11 @@ class SubtitleGraphicsItem(QGraphicsTextItem):
         """
         # Get style values with defaults
         self._text_color = QColor(block_styles.get("text_color", "#FFFFFF"))
+        self._stroke_color = QColor(block_styles.get("stroke_color", "#000000"))
+        try:
+            self._stroke_width = max(0, int(block_styles.get("stroke_width", 2)))
+        except (ValueError, TypeError):
+            self._stroke_width = 2
         self._base_font_family = block_styles.get("font_family", "Arial")
         self._base_font_size = block_styles.get("font_size", 48)
         self._position = block_styles.get("position", 50)  # Default to 50% (center)
@@ -99,6 +106,11 @@ class SubtitleGraphicsItem(QGraphicsTextItem):
         # Keep weight consistent (bold by default for karaoke readability)
         font.setWeight(QFont.Weight.Bold)
         self.setFont(font)
+
+        # Update document margin to accommodate configured stroke width (plus buffer)
+        doc = self.document()
+        if doc:
+            doc.setDocumentMargin(max(2, (self._stroke_width * 2) + 4))
 
     def get_position(self) -> str:
         """Get the desired position for the subtitle."""
@@ -117,7 +129,7 @@ class SubtitleGraphicsItem(QGraphicsTextItem):
 
         # Add extra padding for the stroke (2px) plus a buffer
         # This ensures the stroke is never clipped even at edges
-        stroke_padding = 6  # 2px stroke + 4px buffer for safety
+        stroke_padding = max(6, (self._stroke_width * 2) + 4)
 
         return rect.adjusted(
             -stroke_padding, -stroke_padding, stroke_padding, stroke_padding
@@ -248,11 +260,11 @@ class SubtitleGraphicsItem(QGraphicsTextItem):
                 path.addText(margin, y, font, line)
             y += line_height
 
-        # Draw outline (stroke) - 2px black stroke to match video generator
+        # Draw outline (stroke)
         painter.setPen(
             QPen(
-                QColor(0, 0, 0),
-                2,
+                self._stroke_color,
+                max(0, int(self._stroke_width)),
                 Qt.PenStyle.SolidLine,
                 Qt.PenCapStyle.RoundCap,
                 Qt.PenJoinStyle.RoundJoin,
@@ -326,11 +338,11 @@ class SubtitleGraphicsItem(QGraphicsTextItem):
                 path = QPainterPath()
                 path.addText(x, y, font, word)
 
-                # Draw outline (stroke) - 2px black stroke
+                # Draw outline (stroke)
                 painter.setPen(
                     QPen(
-                        QColor(0, 0, 0),
-                        2,
+                        self._stroke_color,
+                        max(0, int(self._stroke_width)),
                         Qt.PenStyle.SolidLine,
                         Qt.PenCapStyle.RoundCap,
                         Qt.PenJoinStyle.RoundJoin,

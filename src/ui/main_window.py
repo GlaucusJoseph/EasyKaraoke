@@ -28,6 +28,7 @@ from src.ui.components import (
     VideoPreview,
 )
 from src.ui.dialogs import ManualSyncDialog
+from src.ui.dialogs.bulk_apply_styles_dialog import BulkApplyStylesDialog
 from src.ui.dialogs.export_video_dialog import ExportVideoDialog
 from src.ui.dialogs.subtitle_settings_dialog import SubtitleSettingsDialog
 from src.utils.translator import TranslationManager
@@ -153,6 +154,10 @@ class MainWindow(QMainWindow):
         # Connect ControlPanel subtitle_settings_requested signal
         self.control_panel.subtitle_settings_requested.connect(
             self._on_subtitle_settings_requested
+        )
+        # Connect ControlPanel bulk_apply_styles_requested signal
+        self.control_panel.bulk_apply_styles_requested.connect(
+            self._on_bulk_apply_styles_requested
         )
         # Connect ControlPanel file_loaded signal to TimelineWidget
         # Note: preview.load_file is NOT connected - we only load the generated preview video
@@ -511,6 +516,21 @@ class MainWindow(QMainWindow):
                 subtitle_generator.generate_ass_file(force=True)
             except Exception as e:
                 logger.warning(f"Could not regenerate ASS after settings change: {e}")
+
+    def _on_bulk_apply_styles_requested(self):
+        """Open bulk apply styles dialog and persist changes."""
+        blocks_model = self.timeline_widget._blocks_model
+        if not blocks_model:
+            QMessageBox.warning(
+                self,
+                self.tr("Error"),
+                self.tr("No hay bloques disponibles."),
+            )
+            return
+
+        dialog = BulkApplyStylesDialog(parent=self, lyrics_model=blocks_model)
+        dialog.styles_applied.connect(lambda: self._on_style_changed(-1))
+        dialog.exec()
 
     def _on_calibrate_positions_requested(self):
         """Calibrate subtitle positions for all blocks (Bottom/Center alternation)."""

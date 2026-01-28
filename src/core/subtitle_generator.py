@@ -297,6 +297,8 @@ class SubtitleGenerator:
         font_family = merged_styles.get("font_family", "Arial")
         font_size = merged_styles.get("font_size", 48)
         text_color = merged_styles.get("text_color", "#FFFFFF")
+        stroke_color = merged_styles.get("stroke_color", "#000000")
+        stroke_width = merged_styles.get("stroke_width", 2)
 
         # Get karaoke secondary color (for unsung words)
         # This is the color that words have before they are "sung" in karaoke
@@ -309,7 +311,7 @@ class SubtitleGenerator:
 
         # Convert secondary color to ASS format
         secondary_color = self._hex_to_ass_color(karaoke_secondary_color)
-        outline_color = "&H00000000&"  # Black
+        outline_color = self._hex_to_ass_color(stroke_color)
         back_color = "&H80000000&"  # Semi-transparent black
         bold = 0
         italic = 0
@@ -320,7 +322,10 @@ class SubtitleGenerator:
         spacing = 0
         angle = 0
         border_style = 1  # Opaque box
-        outline = 2  # Outline width
+        try:
+            outline = max(0, int(stroke_width))
+        except (ValueError, TypeError):
+            outline = 2  # Outline width
         shadow = 0  # Shadow depth
 
         # Determine base alignment from the configured position.
@@ -476,6 +481,28 @@ class SubtitleGenerator:
         base_font_size = base_styles.get("font_size", 48)
         if resolved_font_size != base_font_size:
             tags.append(f"\\fs{int(resolved_font_size)}")
+
+        # Outline (border) override (if different from base style)
+        resolved_stroke_color = styles.get("stroke_color", "#000000")
+        base_stroke_color = base_styles.get("stroke_color", "#000000")
+        if resolved_stroke_color != base_stroke_color:
+            outline_ass = self._hex_to_ass_color(
+                resolved_stroke_color, include_alpha=False
+            )
+            tags.append(f"\\3c{outline_ass}")
+
+        resolved_stroke_width = styles.get("stroke_width", 2)
+        base_stroke_width = base_styles.get("stroke_width", 2)
+        try:
+            resolved_bord = max(0, int(resolved_stroke_width))
+        except (ValueError, TypeError):
+            resolved_bord = 2
+        try:
+            base_bord = max(0, int(base_stroke_width))
+        except (ValueError, TypeError):
+            base_bord = 2
+        if resolved_bord != base_bord:
+            tags.append(f"\\bord{resolved_bord}")
 
         # Position override (if different from base style)
         resolved_position = styles.get("position", "Abajo")

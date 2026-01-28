@@ -14,6 +14,10 @@ DEFAULT_GLOBAL_STYLES: Dict[str, Any] = {
     "font_family": "Arial",
     "font_size": 48,
     "position": "Abajo",
+    # Text outline / border (stroke)
+    # Used by ASS generation (OutlineColour + Outline) and MoviePy (stroke_color/width)
+    "stroke_color": "#000000",  # Black outline
+    "stroke_width": 2,  # Outline width (pixels)
     # Karaoke colors: primary (sung) and secondary (not sung)
     # Primary color (text_color): White with black outline for sung words
     # Secondary color: Gray for unsung words (before they are sung)

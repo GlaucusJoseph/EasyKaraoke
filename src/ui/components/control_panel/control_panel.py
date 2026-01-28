@@ -199,6 +199,9 @@ class ControlPanel(QWidget):
     # Signal emitted when settings dialog is requested
     subtitle_settings_requested = pyqtSignal()
 
+    # Signal emitted when bulk apply styles dialog is requested
+    bulk_apply_styles_requested = pyqtSignal()
+
     def __init__(self, parent=None, project_manager=None):
         """Initialize the control panel widget."""
         super().__init__(parent)
@@ -243,9 +246,10 @@ class ControlPanel(QWidget):
         # Buttons order:
         # 1) Sincronización manual
         # 2) Configuración
-        # 3) Calibrar posiciones
-        # 4) Generar Preview
-        # 5) Exportar video
+        # 3) Aplicar estilos (masivo)
+        # 4) Calibrar posiciones
+        # 5) Generar Preview
+        # 6) Exportar video
 
         # Manual sync button (initially hidden)
         self.manual_sync_button = QPushButton(self.tr("Sincronización manual"))
@@ -274,6 +278,20 @@ class ControlPanel(QWidget):
             )
         )
         layout.addWidget(self.subtitle_settings_button)
+
+        # Bulk apply styles button (initially hidden)
+        self.bulk_apply_styles_button = QPushButton(self.tr("Aplicar estilos"))
+        self.bulk_apply_styles_button.clicked.connect(
+            self._on_bulk_apply_styles_clicked
+        )
+        self.bulk_apply_styles_button.setVisible(False)
+        self.bulk_apply_styles_button.setToolTip(
+            self.tr(
+                "Aplicar cambios de estilo de forma masiva a todos los bloques en modo Individual.\n"
+                "Cada opción tiene su propio botón 'Aplicar'."
+            )
+        )
+        layout.addWidget(self.bulk_apply_styles_button)
 
         # Calibrate positions button (initially hidden)
         self.calibrate_positions_button = QPushButton(self.tr("Calibrar posiciones"))
@@ -665,6 +683,8 @@ class ControlPanel(QWidget):
             self.calibrate_positions_button.setVisible(should_show)
         if hasattr(self, "subtitle_settings_button"):
             self.subtitle_settings_button.setVisible(should_show)
+        if hasattr(self, "bulk_apply_styles_button"):
+            self.bulk_apply_styles_button.setVisible(should_show)
         self.export_video_button.setVisible(should_show)
 
     def changeEvent(self, event: QEvent):
@@ -715,6 +735,14 @@ class ControlPanel(QWidget):
                     "Configuración de subtítulos (afecta preview y exportación)\n"
                     "- Adelantar aparición\n"
                     "- Convertir a MAYÚSCULAS"
+                )
+            )
+        if hasattr(self, "bulk_apply_styles_button"):
+            self.bulk_apply_styles_button.setText(self.tr("Aplicar estilos"))
+            self.bulk_apply_styles_button.setToolTip(
+                self.tr(
+                    "Aplicar cambios de estilo de forma masiva a todos los bloques en modo Individual.\n"
+                    "Cada opción tiene su propio botón 'Aplicar'."
                 )
             )
         if hasattr(self, "export_video_button"):
@@ -784,6 +812,10 @@ class ControlPanel(QWidget):
     def _on_subtitle_settings_clicked(self):
         """Open subtitle settings dialog (handled by MainWindow)."""
         self.subtitle_settings_requested.emit()
+
+    def _on_bulk_apply_styles_clicked(self):
+        """Open bulk apply styles dialog (handled by MainWindow)."""
+        self.bulk_apply_styles_requested.emit()
 
     def _on_export_video_clicked(self):
         """Handle export video button click."""
