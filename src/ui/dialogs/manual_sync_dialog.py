@@ -76,7 +76,11 @@ class ManualSyncDialog(QDialog):
             None  # Temporary model for word blocks
         )
 
-        # Media player
+        # Media player - COMPLETELY INDEPENDENT from main window timeline
+        # VERIFIED: ManualSyncDialog has its own QMediaPlayer instance
+        # - No conflicts with main window's timeline widget media player
+        # - Each component (dialog, main timeline) operates independently
+        # - Dialog's media_player handles audio playback for sync process
         self.media_player = QMediaPlayer()
         self.audio_output = QAudioOutput()
         self.media_player.setAudioOutput(self.audio_output)
@@ -417,11 +421,22 @@ class ManualSyncDialog(QDialog):
         self.timeline_widget.block_selected.connect(self._on_block_selected)
 
     def _load_audio(self, file_path: str):
-        """Load audio file."""
-        # Load audio for playback
+        """Load audio file.
+
+        NOTE: ManualSyncDialog has its own independent QMediaPlayer.
+        - The dialog's media_player handles audio playback
+        - The timeline_widget only needs waveform for visualization (not playback)
+        - This ensures no conflicts with the main window's timeline widget
+        - Each component (dialog, main timeline) has independent media players
+        """
+        # Load audio for playback using dialog's own media player
         self.media_player.setSource(QUrl.fromLocalFile(file_path))
 
         # Load waveform to timeline widget (it handles loading in background)
+        # NOTE: We use load_waveform() not load_audio_file() because:
+        # - The dialog's media_player handles playback
+        # - The timeline only needs waveform for visualization
+        # - Duration and position are synced manually via signals
         self.timeline_widget.load_waveform(file_path)
 
     def _on_duration_changed(self, duration_ms: int):

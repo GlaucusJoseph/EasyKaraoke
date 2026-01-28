@@ -1220,27 +1220,57 @@ class TimelineWidget(QWidget):
         Cargar archivo de audio para reproducción y visualización.
 
         Este método carga el archivo tanto en el media player (para reproducción)
-        como en el waveform loader (para visualización).
+        como en el waveform loader (para visualización). Mantiene compatibilidad
+        con el método load_waveform() existente.
+
+        IMPORTANTE: Este método es completamente independiente del VideoPreview.
+        - No depende de señales del preview (duration_changed, position_changed)
+        - Carga el archivo original directamente (no preview.mp4)
+        - Funciona incluso si el preview no está cargado o no existe
+        - El timeline tiene su propio media_player independiente
 
         Args:
-            file_path: Ruta al archivo de audio/video
+            file_path: Ruta al archivo de audio/video original (no preview.mp4)
         """
+        # Validar que el media player esté inicializado
+        if not self.media_player:
+            print("Error: Media player no está inicializado")
+            return
+
         # Primero cargar el waveform para visualización (mantiene funcionalidad existente)
+        # Esto asegura compatibilidad con código que espera que load_waveform() se llame
+        # VERIFICADO: load_waveform() no tiene dependencias del preview
         self.load_waveform(file_path)
 
         # Luego cargar el archivo en el media player para reproducción
         if file_path and Path(file_path).exists():
-            url = QUrl.fromLocalFile(file_path)
-            self.media_player.setSource(url)
-            # La duración se establecerá cuando durationChanged se emita
+            try:
+                url = QUrl.fromLocalFile(file_path)
+                self.media_player.setSource(url)
+                # La duración se establecerá automáticamente cuando durationChanged se emita
+                # Los controles se habilitarán en _on_duration_changed() cuando se cargue la duración
+            except Exception as e:
+                print(f"Error al cargar archivo en media player: {e}")
+                # Si hay error, limpiar el estado
+                self.media_player.setSource(QUrl())
+                self._duration = 0.0
+                self._current_position = 0.0
+                self._enable_playback_controls(False)
+                self._update_time_label()
         else:
-            # Si el archivo no existe, limpiar el media player
+            # Si el archivo no existe o es inválido, limpiar el media player
             self.media_player.setSource(QUrl())
             self._duration = 0.0
+            self._current_position = 0.0
+            # Detener cualquier reproducción en curso
+            if self._is_playing:
+                self.pause()
             # Deshabilitar controles si no hay archivo
             self._enable_playback_controls(False)
             # Actualizar label de tiempo
             self._update_time_label()
+            # Actualizar visualización
+            self.update()
 
     def play(self):
         """Iniciar reproducción de audio."""
@@ -1266,6 +1296,9 @@ class TimelineWidget(QWidget):
             self.media_player.stop()
             self.position_timer.stop()
             self._is_playing = False
+            # Actualizar botón de play/pause
+            if hasattr(self, "play_button"):
+                self.play_button.setText("▶ Play")
             # Resetear posición a 0
             self.set_position(0.0)
 
@@ -1406,7 +1439,27 @@ class TimelineWidget(QWidget):
     def set_project_state(self, has_project: bool):
         """Update widget state based on project status."""
         if not has_project:
-            # Cancel any running waveform loader
+            # Detener reproducción si está reproduciendo
+            if self._is_playing:
+                self.stop()
+
+            # Limpiar media player
+            if self.media_player:
+                self.media_player.stop()
+                self.media_player.setSource(QUrl())
+
+            # Detener timer
+            if self.position_timer.isActive():
+                self.position_timer.stop()
+
+            # Resetear estado de reproducción
+            self._is_playing = False
+            self._playback_speed = 1.0
+
+            # Deshabilitar controles
+            self._enable_playback_controls(False)
+
+            # Limpieza existente del waveform y bloques
             if self._waveform_loader and self._waveform_loader.isRunning():
                 self._waveform_loader.quit()
                 self._waveform_loader.wait()
@@ -1419,6 +1472,10 @@ class TimelineWidget(QWidget):
             self._current_file_path = None
             self._waveform_max_amplitude = None  # Invalidate cache
             self._active_block_id = None  # Reset active block
+            
+            # Actualizar label de tiempo
+            self._update_time_label()
+            
             self.update()
 
     def clear_blocks(self):

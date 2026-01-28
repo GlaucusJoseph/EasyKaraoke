@@ -148,7 +148,12 @@ class MainWindow(QMainWindow):
         # Connect ControlPanel file_loaded signal to TimelineWidget
         # Note: preview.load_file is NOT connected - we only load the generated preview video
         # The preview is loaded automatically when project_dir is set
-        self.control_panel.file_loaded.connect(self.timeline_widget.load_waveform)
+        # Timeline now loads audio independently using load_audio_file()
+        # VERIFICADO: Timeline carga el archivo original directamente, no depende del preview
+        # - Funciona incluso si preview.mp4 no existe
+        # - Funciona cuando el preview está en estado "sin preview"
+        # - No hay conexiones de señales entre preview y timeline
+        self.control_panel.file_loaded.connect(self.timeline_widget.load_audio_file)
         # Connect LyricsEditor blocks_parsed signal to TimelineWidget, ControlPanel, and StylePanel
         # Note: preview.update_blocks is no longer used - subtitles are in the preview video
         self.lyrics_editor.blocks_parsed.connect(self.timeline_widget.update_blocks)
@@ -158,11 +163,13 @@ class MainWindow(QMainWindow):
         )
         # Connect ControlPanel manual_sync_requested signal
         self.control_panel.manual_sync_requested.connect(self._on_manual_sync_requested)
-        # Connect VideoPreview signals to TimelineWidget
-        self.preview.duration_changed.connect(self.timeline_widget.set_duration)
-        self.preview.position_changed.connect(self.timeline_widget.set_position)
-        # Connect TimelineWidget seek signal to VideoPreview
-        self.timeline_widget.seek_requested.connect(self.preview.set_position)
+        # NOTE: Timeline and Preview are now completely independent - no connections between them
+        # Timeline loads audio directly via load_audio_file() when file is loaded
+        # Preview only shows the generated preview video with subtitles
+        # VERIFICADO: Las siguientes conexiones fueron ELIMINADAS para lograr independencia:
+        # - self.preview.duration_changed.connect(self.timeline_widget.set_duration) [ELIMINADA]
+        # - self.preview.position_changed.connect(self.timeline_widget.set_position) [ELIMINADA]
+        # - self.timeline_widget.seek_requested.connect(self.preview.set_position) [ELIMINADA]
         # Connect TimelineWidget block_selected signal to StylePanel
         self.timeline_widget.block_selected.connect(self.style_panel.set_selected_block)
         # Connect StylePanel style_changed signal to save styles
@@ -335,6 +342,10 @@ class MainWindow(QMainWindow):
             blocks_model.set_global_color(project_data["global_color"])
 
         # Open manual sync dialog
+        # VERIFIED: ManualSyncDialog has its own independent QMediaPlayer
+        # - No conflicts with main window's timeline widget media player
+        # - Dialog and main timeline operate completely independently
+        # - Each component manages its own audio playback
         dialog = ManualSyncDialog(self, blocks_model, audio_file)
         dialog.sync_completed.connect(self._on_sync_completed)
         dialog.exec()
