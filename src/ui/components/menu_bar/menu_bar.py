@@ -203,8 +203,15 @@ class MenuBar(QMenuBar):
         if success:
             # Update menu state after successful save
             self._update_menu_state()
-            # Emit signal to update main window state
-            self.project_state_changed.emit()
+            # Inform main window without forcing full project reload
+            if self._main_window is not None and hasattr(
+                self._main_window, "on_project_saved"
+            ):
+                # Llamada directa a un método ligero que solo actualiza título/menús
+                self._main_window.on_project_saved()
+            else:
+                # Fallback: mantener comportamiento antiguo si no hay referencia
+                self.project_state_changed.emit()
         else:
             QMessageBox.critical(
                 self,

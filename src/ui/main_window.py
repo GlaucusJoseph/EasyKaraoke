@@ -270,6 +270,28 @@ class MainWindow(QMainWindow):
         self.timeline_widget.set_project_state(has_project)
         self.style_panel.set_project_state(has_project)
 
+    def on_project_saved(self):
+        """Handle project saved without reloading media/preview unnecessarily.
+
+        This is called by MenuBar when the user saves the project (Ctrl+S).
+        It updates the window title and menu state but avoids reloading
+        audio files, waveform data, or the preview video.
+        """
+        has_project = self.project_manager.is_project_open
+
+        # Update save status in title
+        if has_project:
+            if self.project_manager.has_unsaved_changes():
+                self._update_save_status(self.tr("Cambios sin guardar"))
+            else:
+                self._update_save_status(self.tr("Guardado"))
+        else:
+            self._update_save_status("")
+
+        # Update menu bar state (enable/disable save/export)
+        if hasattr(self, "menu_bar") and hasattr(self.menu_bar, "_update_menu_state"):
+            self.menu_bar._update_menu_state()
+
     def _update_save_status(self, status: str):
         """Update save status indicator in window title."""
         has_project = self.project_manager.is_project_open

@@ -1058,11 +1058,11 @@ class TimelineWidget(QWidget):
         self.setMinimumHeight(base_height)
 
     def _format_time(self, seconds: float) -> str:
-        """Format time in seconds to HH:MM:SS format."""
-        hours = int(seconds // 3600)
-        minutes = int((seconds % 3600) // 60)
+        """Format time in seconds to MM:SS:MS format."""
+        total_minutes = int(seconds // 60)
         secs = int(seconds % 60)
-        return f"{hours:02d}:{minutes:02d}:{secs:02d}"
+        milliseconds = int((seconds % 1) * 1000)
+        return f"{total_minutes:02d}:{secs:02d}:{milliseconds:03d}"
 
     def set_duration(self, duration: float):
         """
