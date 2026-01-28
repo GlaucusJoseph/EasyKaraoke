@@ -75,6 +75,12 @@ class ManualSyncDialog(QDialog):
         self.word_blocks_model: Optional[LyricsModel] = (
             None  # Temporary model for word blocks
         )
+        # Word sync state for unified button (same as block sync)
+        self.word_sync_state = "idle"  # idle, waiting, mark_start, mark_end, synced
+        self.word_sync_wait_timer = QTimer()
+        self.word_sync_wait_timer.setSingleShot(True)
+        self.word_sync_wait_timer.timeout.connect(self._on_word_sync_wait_complete)
+        self.word_countdown_seconds = 3
 
         # Media player - COMPLETELY INDEPENDENT from main window timeline
         # VERIFIED: ManualSyncDialog has its own QMediaPlayer instance
@@ -964,34 +970,69 @@ class ManualSyncDialog(QDialog):
 
     def _on_mark_button_clicked(self):
         """Handle unified mark button click."""
-        if self.sync_state == "synced":
-            # Block is already synced, do nothing (button should be disabled anyway)
-            return
-        elif self.sync_state == "idle":
-            # Start waiting period with visual countdown
-            self.sync_state = "waiting"
-            self.countdown_seconds = 3
-            self._update_button_states()
-            self._update_countdown()  # Show initial countdown
-            # Start countdown timer (updates every second)
-            self.countdown_timer.start(1000)
-            # Start 3 second single-shot timer for completion
-            self.sync_wait_timer.start(3000)
-        elif self.sync_state == "mark_start":
-            self._mark_start()
-        elif self.sync_state == "mark_end":
-            self._mark_end()
+        if self.word_sync_mode:
+            # Word sync mode
+            if self.word_sync_state == "synced":
+                # Word is already synced, do nothing (button should be disabled anyway)
+                return
+            elif self.word_sync_state == "idle":
+                # Start waiting period with visual countdown
+                self.word_sync_state = "waiting"
+                self.word_countdown_seconds = 3
+                self._update_word_button_states()
+                self._update_countdown()  # Show initial countdown
+                # Start countdown timer (updates every second)
+                self.countdown_timer.start(1000)
+                # Start 3 second single-shot timer for completion
+                self.word_sync_wait_timer.start(3000)
+            elif self.word_sync_state == "mark_start":
+                self._mark_start()
+            elif self.word_sync_state == "mark_end":
+                self._mark_end()
+        else:
+            # Block sync mode
+            if self.sync_state == "synced":
+                # Block is already synced, do nothing (button should be disabled anyway)
+                return
+            elif self.sync_state == "idle":
+                # Start waiting period with visual countdown
+                self.sync_state = "waiting"
+                self.countdown_seconds = 3
+                self._update_button_states()
+                self._update_countdown()  # Show initial countdown
+                # Start countdown timer (updates every second)
+                self.countdown_timer.start(1000)
+                # Start 3 second single-shot timer for completion
+                self.sync_wait_timer.start(3000)
+            elif self.sync_state == "mark_start":
+                self._mark_start()
+            elif self.sync_state == "mark_end":
+                self._mark_end()
 
     def _update_countdown(self):
         """Update countdown display."""
-        if self.countdown_seconds > 0:
-            # Update button text with current countdown
-            self.mark_button.setText(f"⏳ Esperando... ({self.countdown_seconds}s)")
-            self.countdown_seconds -= 1
+        if self.word_sync_mode:
+            # Word sync mode countdown
+            if self.word_countdown_seconds > 0:
+                # Update button text with current countdown
+                self.word_mark_button.setText(
+                    f"⏳ Esperando... ({self.word_countdown_seconds}s)"
+                )
+                self.word_countdown_seconds -= 1
+            else:
+                # Countdown finished
+                self.countdown_timer.stop()
+                self._on_word_sync_wait_complete()
         else:
-            # Countdown finished
-            self.countdown_timer.stop()
-            self._on_sync_wait_complete()
+            # Block sync mode countdown
+            if self.countdown_seconds > 0:
+                # Update button text with current countdown
+                self.mark_button.setText(f"⏳ Esperando... ({self.countdown_seconds}s)")
+                self.countdown_seconds -= 1
+            else:
+                # Countdown finished
+                self.countdown_timer.stop()
+                self._on_sync_wait_complete()
 
     def _on_sync_wait_complete(self):
         """Handle completion of sync wait period."""
@@ -1008,6 +1049,19 @@ class ManualSyncDialog(QDialog):
             )
             play_button.setText("⏸ Pausa")
             play_button.setStyleSheet("background-color: #2d5f2d;")
+
+    def _on_word_sync_wait_complete(self):
+        """Handle completion of word sync wait period."""
+        self.countdown_timer.stop()
+        self.word_sync_state = "mark_start"
+        self._update_word_button_states()
+
+        # Start playback automatically
+        if self.media_player.playbackState() != QMediaPlayer.PlaybackState.PlayingState:
+            self.media_player.play()
+            self.position_timer.start()
+            self.word_play_button.setText("⏸ Pausa")
+            self.word_play_button.setStyleSheet("background-color: #2d5f2d;")
 
     def _mark_start(self):
         """Mark start time."""
@@ -1041,15 +1095,10 @@ class ManualSyncDialog(QDialog):
                 return
 
             self.current_word_start = position_sec
+            self.word_sync_state = "mark_end"
             self._update_word_button_states()
 
             # Status message removed
-
-            # Update unified button state
-            self.word_mark_button.setText("⬤ Marcar Fin (ESPACIO)")
-            self.word_mark_button.setStyleSheet(
-                "background-color: #5f2d2d; font-size: 14px; font-weight: bold;"
-            )
         else:
             # Block sync mode: mark block start
             self.current_start_time = position_sec
@@ -1104,16 +1153,27 @@ class ManualSyncDialog(QDialog):
                 return
 
             self.current_word_end = position_sec
+            self.word_sync_state = "idle"
             self._update_word_button_states()
 
             # Status message removed
 
-            # Update unified button state
-            self.word_mark_button.setText("✓ Palabra completada")
-            self.word_mark_button.setStyleSheet(
-                "background-color: #2d5f2d; font-size: 14px; font-weight: bold;"
+            # Pause playback and rewind 3 seconds for convenience (similar to block mode)
+            was_playing = (
+                self.media_player.playbackState()
+                == QMediaPlayer.PlaybackState.PlayingState
             )
-            self.word_mark_button.setEnabled(False)
+            if was_playing:
+                self.media_player.pause()
+                self.position_timer.stop()
+                self.word_play_button.setText("▶ Reproducir")
+                self.word_play_button.setStyleSheet("")
+
+            # Rewind 3 seconds (but stay within block range)
+            rewind_time = max(
+                block.start_time, self.current_word_end - 3.0
+            )
+            self._seek_to(rewind_time)
         else:
             # Block sync mode: mark block end
             self.current_end_time = position_sec
@@ -1293,6 +1353,7 @@ class ManualSyncDialog(QDialog):
         # Reset word timing state
         self.current_word_start = None
         self.current_word_end = None
+        self.word_sync_state = "idle"  # Start in idle state
 
         # Save current playback rate and set to 0.25x
         self.saved_playback_rate = self.playback_rate
@@ -1399,6 +1460,7 @@ class ManualSyncDialog(QDialog):
         self.word_timings = []
         self.current_word_start = None
         self.current_word_end = None
+        self.word_sync_state = "idle"
         self.word_blocks_model = None
 
         # Refresh display
@@ -1517,9 +1579,13 @@ class ManualSyncDialog(QDialog):
             existing_timing = self.word_timings[self.current_word_index]
             self.current_word_start = existing_timing.start_time
             self.current_word_end = existing_timing.end_time
+            # Word is already synced
+            self.word_sync_state = "synced"
         else:
             self.current_word_start = None
             self.current_word_end = None
+            # Word is not synced, start in idle state
+            self.word_sync_state = "idle"
 
         # Update button states
         self._update_word_button_states()
@@ -1532,23 +1598,58 @@ class ManualSyncDialog(QDialog):
         has_start = self.current_word_start is not None
         has_end = self.current_word_end is not None
 
-        # Update unified word mark button based on state
-        if has_start and has_end:
+        # Update unified word mark button based on state (same logic as block sync)
+        if self.word_sync_state == "idle":
+            # In idle state, allow starting sync
+            self.word_mark_button.setText("▶ Comenzar Sincronización (ESPACIO)")
+            self.word_mark_button.setStyleSheet(
+                f"background-color: {get_color('primary')}; font-size: 14px; font-weight: bold;"
+            )
+            self.word_mark_button.setEnabled(True)
+        elif self.word_sync_state == "synced":
+            # Explicitly synced state - word is synchronized
             self.word_mark_button.setText("✓ Palabra completada")
+            self.word_mark_button.setStyleSheet(
+                f"background-color: {get_color('primary')}; font-size: 14px; font-weight: bold; "
+                f"color: {get_color('text_on_dark')};"
+            )
+            self.word_mark_button.setEnabled(False)
+        elif self.word_sync_state == "waiting":
+            # Update button text with current countdown
+            self.word_mark_button.setText(
+                f"⏳ Esperando... ({self.word_countdown_seconds}s)"
+            )
+            self.word_mark_button.setStyleSheet(
+                f"background-color: {get_color('alert_warning')}; font-size: 14px; font-weight: bold;"
+            )
+            self.word_mark_button.setEnabled(False)
+        elif self.word_sync_state == "mark_start":
+            self.word_mark_button.setText("⬤ Marcar Inicio (ESPACIO)")
             self.word_mark_button.setStyleSheet(
                 "background-color: #2d5f2d; font-size: 14px; font-weight: bold;"
             )
-            self.word_mark_button.setEnabled(False)
-        elif has_start:
+            self.word_mark_button.setEnabled(True)
+        elif self.word_sync_state == "mark_end":
             self.word_mark_button.setText("⬤ Marcar Fin (ESPACIO)")
             self.word_mark_button.setStyleSheet(
                 "background-color: #5f2d2d; font-size: 14px; font-weight: bold;"
             )
             self.word_mark_button.setEnabled(True)
-        else:
-            self.word_mark_button.setText("⬤ Marcar Inicio (ESPACIO)")
+        elif has_start and has_end:
+            # Fallback: word has both markers but state is unclear
+            self.word_sync_state = "synced"
+            self.word_mark_button.setText("✓ Palabra completada")
             self.word_mark_button.setStyleSheet(
-                "background-color: #2d5f2d; font-size: 14px; font-weight: bold;"
+                f"background-color: {get_color('primary')}; font-size: 14px; font-weight: bold; "
+                f"color: {get_color('text_on_dark')};"
+            )
+            self.word_mark_button.setEnabled(False)
+        else:
+            # Fallback: should not happen, but set to idle if state is unclear
+            self.word_sync_state = "idle"
+            self.word_mark_button.setText("▶ Comenzar Sincronización (ESPACIO)")
+            self.word_mark_button.setStyleSheet(
+                f"background-color: {get_color('primary')}; font-size: 14px; font-weight: bold;"
             )
             self.word_mark_button.setEnabled(True)
 
@@ -1587,6 +1688,8 @@ class ManualSyncDialog(QDialog):
         self.current_word_index += 1
         self.current_word_start = None
         self.current_word_end = None
+        # Reset sync state for next word
+        self.word_sync_state = "idle"
 
         self._show_current_word()
 
@@ -1604,12 +1707,14 @@ class ManualSyncDialog(QDialog):
         if self.word_sync_mode:
             # Word sync mode: go back word
             if self.current_word_end is not None:
-                # Remove end marker
+                # Remove end marker, go back to mark_start state
                 self.current_word_end = None
+                self.word_sync_state = "mark_start"
                 self._update_word_button_states()
             elif self.current_word_start is not None:
-                # Remove start marker
+                # Remove start marker, go back to idle state
                 self.current_word_start = None
+                self.word_sync_state = "idle"
                 self._update_word_button_states()
             elif self.current_word_index > 0:
                 # Go to previous word
@@ -1639,6 +1744,7 @@ class ManualSyncDialog(QDialog):
             # Word sync mode: restart current word
             self.current_word_start = None
             self.current_word_end = None
+            self.word_sync_state = "idle"  # Reset to idle state
 
             # Remove word timing if exists
             if self.current_word_index < len(self.word_timings):
@@ -1781,6 +1887,15 @@ class ManualSyncDialog(QDialog):
             if self.sync_wait_timer.isActive():
                 self.sync_wait_timer.stop()
 
+        if self.word_sync_wait_timer:
+            try:
+                self.word_sync_wait_timer.timeout.disconnect()
+            except (TypeError, RuntimeError):
+                # Signals may already be disconnected, ignore errors
+                pass
+            if self.word_sync_wait_timer.isActive():
+                self.word_sync_wait_timer.stop()
+
         if self.countdown_timer:
             try:
                 self.countdown_timer.timeout.disconnect()
@@ -1892,10 +2007,19 @@ class ManualSyncDialog(QDialog):
         if event.key() == Qt.Key.Key_Space:
             # Space key - mark start or end (only when sync is active)
             if self.word_sync_mode:
-                # Word sync mode
-                if self.current_word_start is None:
+                # Word sync mode - ESPACIO works in all stages (same as block mode)
+                if self.word_sync_state == "synced":
+                    # Word is already synced, ignore space key
+                    return
+                elif self.word_sync_state == "idle":
+                    # Allow space to start sync (same as clicking button)
+                    self._on_mark_button_clicked()
+                elif self.word_sync_state == "waiting":
+                    # Don't allow space during countdown
+                    return
+                elif self.word_sync_state == "mark_start":
                     self._mark_start()
-                elif self.current_word_end is None:
+                elif self.word_sync_state == "mark_end":
                     self._mark_end()
             else:
                 # Block sync mode - ESPACIO works in all stages
