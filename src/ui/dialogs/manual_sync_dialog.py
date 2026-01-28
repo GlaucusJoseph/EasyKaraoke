@@ -1727,9 +1727,6 @@ class ManualSyncDialog(QDialog):
 
     def _finish_sync(self):
         """Finish synchronization process."""
-        self.media_player.stop()
-        self.position_timer.stop()
-
         # Count synchronized blocks
         synced_count = sum(1 for block in self.blocks if block.is_positioned())
 
@@ -1740,15 +1737,65 @@ class ManualSyncDialog(QDialog):
             "Los timings se han guardado en el proyecto.",
         )
 
-        # Emit signal with updated model
+        # Emit signal with updated model (do this before cleanup)
         self.sync_completed.emit(self.blocks_model)
+
+        # Clean up all resources before closing
+        self._cleanup_resources()
 
         self.accept()
 
+    def _cleanup_resources(self):
+        """Clean up all resources before closing the dialog."""
+        # Stop all timers first to prevent any callbacks
+        if self.position_timer.isActive():
+            self.position_timer.stop()
+        if self.sync_wait_timer.isActive():
+            self.sync_wait_timer.stop()
+        if self.countdown_timer.isActive():
+            self.countdown_timer.stop()
+
+        # Stop media player
+        if self.media_player.playbackState() != QMediaPlayer.PlaybackState.StoppedState:
+            self.media_player.stop()
+
+        # Clean up waveform loader thread in timeline widget
+        # This is critical - the thread might try to emit signals after dialog closes
+        if (
+            hasattr(self.timeline_widget, "_waveform_loader")
+            and self.timeline_widget._waveform_loader
+        ):
+            loader = self.timeline_widget._waveform_loader
+            # Disconnect signals first to prevent callbacks
+            try:
+                loader.waveform_loaded.disconnect()
+                loader.loading_failed.disconnect()
+            except (TypeError, RuntimeError):
+                # Signals may already be disconnected, ignore errors
+                pass
+
+            # Stop the thread if it's running
+            if loader.isRunning():
+                loader.quit()
+                # Wait for thread to finish, but don't block indefinitely
+                if not loader.wait(1000):  # Wait up to 1 second
+                    # Thread didn't finish in time, terminate it
+                    loader.terminate()
+                    loader.wait(500)  # Wait a bit more after termination
+
+            # Clean up the thread reference
+            loader.deleteLater()
+            self.timeline_widget._waveform_loader = None
+
+        # Process events to ensure cleanup completes and thread cleanup happens
+        from PyQt6.QtWidgets import QApplication
+
+        QApplication.processEvents()
+
     def _cancel_sync(self):
         """Cancel synchronization without saving."""
-        self.media_player.stop()
-        self.position_timer.stop()
+        # Clean up all resources before closing
+        self._cleanup_resources()
 
         # Don't emit signal - just close
         self.reject()
@@ -1770,11 +1817,11 @@ class ManualSyncDialog(QDialog):
             if reply == QMessageBox.StandardButton.No:
                 return
 
-        self.media_player.stop()
-        self.position_timer.stop()
-
-        # Emit signal with current state to save progress
+        # Emit signal with current state to save progress (do this before cleanup)
         self.sync_completed.emit(self.blocks_model)
+
+        # Clean up all resources before closing
+        self._cleanup_resources()
 
         self.reject()
 
@@ -1881,15 +1928,11 @@ class ManualSyncDialog(QDialog):
                 return
             elif reply == QMessageBox.StandardButton.Yes:
                 # Save progress before closing
-                self.media_player.stop()
-                self.position_timer.stop()
-
-                # Emit signal to save progress
+                # Emit signal to save progress (do this before cleanup)
                 self.sync_completed.emit(self.blocks_model)
 
         # Clean up resources
-        self.media_player.stop()
-        self.position_timer.stop()
+        self._cleanup_resources()
 
         super().closeEvent(event)
 
