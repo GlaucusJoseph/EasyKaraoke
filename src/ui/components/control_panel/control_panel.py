@@ -193,6 +193,9 @@ class ControlPanel(QWidget):
     # Signal emitted when generate preview is requested
     generate_preview_requested = pyqtSignal()
 
+    # Signal emitted when calibrate positions is requested
+    calibrate_positions_requested = pyqtSignal()
+
     def __init__(self, parent=None, project_manager=None):
         """Initialize the control panel widget."""
         super().__init__(parent)
@@ -234,6 +237,32 @@ class ControlPanel(QWidget):
         self.progress_bar.setVisible(False)
         layout.addWidget(self.progress_bar)
 
+        # Generate preview button (initially hidden)
+        self.generate_preview_button = QPushButton(self.tr("Generar Preview"))
+        self.generate_preview_button.clicked.connect(self._on_generate_preview_clicked)
+        self.generate_preview_button.setVisible(False)
+        self.generate_preview_button.setToolTip(
+            self.tr(
+                "Generate a preview video with current styles and subtitles\n"
+                "The preview will be shown in the video preview panel"
+            )
+        )
+        layout.addWidget(self.generate_preview_button)
+
+        # Calibrate positions button (initially hidden)
+        self.calibrate_positions_button = QPushButton(self.tr("Calibrar posiciones"))
+        self.calibrate_positions_button.clicked.connect(
+            self._on_calibrate_positions_clicked
+        )
+        self.calibrate_positions_button.setVisible(False)
+        self.calibrate_positions_button.setToolTip(
+            self.tr(
+                "Asignar posiciones alternadas a todos los bloques (Bottom/Center)\n"
+                "sin cambiar el texto ni los timings."
+            )
+        )
+        layout.addWidget(self.calibrate_positions_button)
+
         # Manual sync button (initially hidden)
         self.manual_sync_button = QPushButton(self.tr("Manual Sync"))
         self.manual_sync_button.clicked.connect(self._on_manual_sync_clicked)
@@ -246,18 +275,6 @@ class ControlPanel(QWidget):
             )
         )
         layout.addWidget(self.manual_sync_button)
-
-        # Generate preview button (initially hidden)
-        self.generate_preview_button = QPushButton(self.tr("Generar Preview"))
-        self.generate_preview_button.clicked.connect(self._on_generate_preview_clicked)
-        self.generate_preview_button.setVisible(False)
-        self.generate_preview_button.setToolTip(
-            self.tr(
-                "Generate a preview video with current styles and subtitles\n"
-                "The preview will be shown in the video preview panel"
-            )
-        )
-        layout.addWidget(self.generate_preview_button)
 
         # Export video button (initially hidden)
         self.export_video_button = QPushButton(self.tr("Export Video"))
@@ -617,8 +634,10 @@ class ControlPanel(QWidget):
         should_show = has_project and self._has_audio and self._has_blocks
         self.manual_sync_button.setVisible(should_show)
 
-        # Generate preview and export video buttons have same requirements
+        # Generate preview / calibrate / export video buttons have same requirements
         self.generate_preview_button.setVisible(should_show)
+        if hasattr(self, "calibrate_positions_button"):
+            self.calibrate_positions_button.setVisible(should_show)
         self.export_video_button.setVisible(should_show)
 
     def changeEvent(self, event: QEvent):
@@ -652,6 +671,14 @@ class ControlPanel(QWidget):
                 self.tr(
                     "Generate a preview video with current styles and subtitles\n"
                     "The preview will be shown in the video preview panel"
+                )
+            )
+        if hasattr(self, "calibrate_positions_button"):
+            self.calibrate_positions_button.setText(self.tr("Calibrar posiciones"))
+            self.calibrate_positions_button.setToolTip(
+                self.tr(
+                    "Asignar posiciones alternadas a todos los bloques (Bottom/Center)\n"
+                    "sin cambiar el texto ni los timings."
                 )
             )
         if hasattr(self, "export_video_button"):
@@ -695,6 +722,28 @@ class ControlPanel(QWidget):
         """Handle generate preview button click."""
         # Emit signal to request preview generation
         self.generate_preview_requested.emit()
+
+    def _on_calibrate_positions_clicked(self):
+        """Handle calibrate positions button click with confirmation."""
+        msg = (
+            "Esto recalibrará la posición de TODOS los bloques.\n\n"
+            "Qué hará:\n"
+            "- Cambia todos los bloques a estilo Individual\n"
+            "- Asigna posición alternada: Bottom / Center / Bottom / Center ...\n"
+            "- Solo modifica la posición (no cambia texto ni timings)\n\n"
+            "Nota: si tenías posiciones individuales personalizadas por bloque, "
+            "serán reemplazadas.\n\n"
+            "¿Deseas continuar?"
+        )
+        result = QMessageBox.question(
+            self,
+            "Calibrar posiciones",
+            msg,
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if result == QMessageBox.StandardButton.Yes:
+            self.calibrate_positions_requested.emit()
 
     def _on_export_video_clicked(self):
         """Handle export video button click."""

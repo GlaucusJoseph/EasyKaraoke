@@ -26,17 +26,25 @@ logger = logging.getLogger(__name__)
 class SubtitleGenerator:
     """Generates ASS subtitle files from lyrics model."""
 
-    def __init__(self, lyrics_model: LyricsModel, project_dir: Path):
+    def __init__(
+        self,
+        lyrics_model: LyricsModel,
+        project_dir: Path,
+        timing_offset_seconds: float = 0.0,
+    ):
         """Initialize the subtitle generator.
 
         Args:
             lyrics_model: The lyrics model containing blocks and styles
             project_dir: Path to the project directory where ASS file will be saved
+            timing_offset_seconds: Global timing offset applied ONLY to the generated ASS.
+                Negative values make subtitles appear earlier (e.g., -0.5).
         """
         self.lyrics_model = lyrics_model
         self.project_dir = Path(project_dir)
         self.ass_file_path = self.project_dir / "subtitles.ass"
         self._cache_file = self.project_dir / ".ass_cache.json"
+        self.timing_offset_seconds = float(timing_offset_seconds or 0.0)
 
     def generate_ass_file(self, force: bool = False) -> bool:
         """Generate ASS subtitle file from lyrics model.
@@ -113,6 +121,7 @@ class SubtitleGenerator:
             ],
             "global_styles": self.lyrics_model.global_styles,
             "groups": self.lyrics_model.get_groups_config(),
+            "timing_offset_seconds": self.timing_offset_seconds,
         }
 
         # Convert to JSON string and hash
@@ -325,7 +334,8 @@ class SubtitleGenerator:
 
         for block in blocks:
             dialogue_line = self._create_dialogue_line(block)
-            lines.append(dialogue_line)
+            if dialogue_line:
+                lines.append(dialogue_line)
 
         lines.append("")  # Empty line at end
         return "\n".join(lines)
@@ -339,9 +349,22 @@ class SubtitleGenerator:
         Returns:
             ASS Dialogue line string
         """
-        # Convert timings
-        start_time = self._seconds_to_ass_time(block.start_time)
-        end_time = self._seconds_to_ass_time(block.end_time)
+        # Convert timings (apply export-only timing offset)
+        shifted_start = block.start_time + self.timing_offset_seconds
+        shifted_end = block.end_time + self.timing_offset_seconds
+
+        # Clamp to avoid negative times in ASS
+        if shifted_end <= 0:
+            # Entire subtitle would end before 0:00; skip it.
+            return ""
+        if shifted_start < 0:
+            shifted_start = 0.0
+        if shifted_end <= shifted_start:
+            # Keep a minimal visible duration
+            shifted_end = shifted_start + 0.01
+
+        start_time = self._seconds_to_ass_time(shifted_start)
+        end_time = self._seconds_to_ass_time(shifted_end)
 
         # Determine style name
         from src.utils.style_utils import DEFAULT_GLOBAL_STYLES

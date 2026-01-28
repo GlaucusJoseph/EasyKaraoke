@@ -145,6 +145,10 @@ class MainWindow(QMainWindow):
         self.control_panel.generate_preview_requested.connect(
             self._on_generate_preview_requested
         )
+        # Connect ControlPanel calibrate_positions_requested signal
+        self.control_panel.calibrate_positions_requested.connect(
+            self._on_calibrate_positions_requested
+        )
         # Connect ControlPanel file_loaded signal to TimelineWidget
         # Note: preview.load_file is NOT connected - we only load the generated preview video
         # The preview is loaded automatically when project_dir is set
@@ -447,6 +451,59 @@ class MainWindow(QMainWindow):
                     logger.info("ASS file updated after style change")
                 except Exception as e:
                     logger.warning(f"Could not generate ASS file: {e}")
+
+    def _on_calibrate_positions_requested(self):
+        """Calibrate subtitle positions for all blocks (Bottom/Center alternation)."""
+        blocks_model = self.timeline_widget._blocks_model
+        if not blocks_model:
+            QMessageBox.warning(
+                self,
+                self.tr("Sin bloques"),
+                self.tr("No hay bloques disponibles para calibrar."),
+            )
+            return
+
+        blocks = blocks_model.get_blocks()
+        if not blocks:
+            QMessageBox.warning(
+                self,
+                self.tr("Sin bloques"),
+                self.tr("No hay bloques disponibles para calibrar."),
+            )
+            return
+
+        presets = [
+            {"x": 50, "y": 85},  # Bottom
+            {"x": 50, "y": 50},  # Center
+        ]
+
+        for idx, block in enumerate(blocks):
+            block.style_mode = "individual"
+            if not isinstance(getattr(block, "styles", None), dict):
+                block.styles = {}
+            block.styles["position"] = presets[idx % 2].copy()
+
+        # Persist changes (blocks + group/global styles)
+        self._on_style_changed(-1)
+
+        # Refresh StylePanel if a block is selected
+        try:
+            selected_id = getattr(self.timeline_widget, "_selected_block_id", None)
+            if selected_id and hasattr(blocks_model, "get_block"):
+                self.style_panel.set_selected_block(blocks_model.get_block(selected_id))
+        except Exception:
+            pass
+
+        QMessageBox.information(
+            self,
+            self.tr("Calibración completada"),
+            self.tr(
+                "Se calibraron las posiciones de todos los bloques:\n"
+                "- Estilo: Individual\n"
+                "- Posición alternada: Bottom / Center\n\n"
+                "Solo se modificó la posición; los timings no cambiaron."
+            ),
+        )
 
     def _generate_preview(self, blocks_model: LyricsModel):
         """Generate preview video with subtitles.

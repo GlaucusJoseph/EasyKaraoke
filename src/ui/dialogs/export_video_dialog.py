@@ -6,6 +6,7 @@ from typing import Optional
 
 from PyQt6.QtCore import QThread, pyqtSignal
 from PyQt6.QtWidgets import (
+    QCheckBox,
     QComboBox,
     QDialog,
     QDialogButtonBox,
@@ -47,6 +48,7 @@ class VideoExportWorker(QThread):
         lyrics_model=None,
         project_dir: Optional[Path] = None,
         ass_file_path: Optional[str] = None,
+        subtitle_timing_offset_seconds: float = 0.0,
     ):
         """Initialize export worker.
 
@@ -73,6 +75,7 @@ class VideoExportWorker(QThread):
         self.lyrics_model = lyrics_model
         self.project_dir = project_dir
         self.ass_file_path = ass_file_path
+        self.subtitle_timing_offset_seconds = float(subtitle_timing_offset_seconds or 0.0)
         self._cancelled = False
 
     def cancel(self):
@@ -99,7 +102,9 @@ class VideoExportWorker(QThread):
                 )
                 logger.info("Generating ASS subtitle file...")
                 subtitle_generator = SubtitleGenerator(
-                    self.lyrics_model, Path(self.project_dir)
+                    self.lyrics_model,
+                    Path(self.project_dir),
+                    timing_offset_seconds=self.subtitle_timing_offset_seconds,
                 )
                 if subtitle_generator.generate_ass_file():
                     ass_file_path = str(subtitle_generator.get_ass_file_path())
@@ -345,6 +350,15 @@ class ExportVideoDialog(QDialog):
         self.preset_combo.setCurrentText("Medio (medium) - Balance recomendado")
         form_layout.addRow("Preset de codificación:", self.preset_combo)
 
+        # Subtitle timing offset (export-only)
+        self.advance_subtitles_checkbox = QCheckBox("Adelantar subtítulos 0.5s")
+        self.advance_subtitles_checkbox.setToolTip(
+            "Aplica un offset SOLO al generar el archivo .ass para exportación.\n"
+            "No modifica la sincronización guardada en el proyecto."
+        )
+        self.advance_subtitles_checkbox.setChecked(False)  # Keep existing behavior by default
+        form_layout.addRow("Timing subtítulos:", self.advance_subtitles_checkbox)
+
         layout.addLayout(form_layout)
 
         # Progress section (initially hidden)
@@ -494,6 +508,8 @@ class ExportVideoDialog(QDialog):
         preset_name = self.preset_combo.currentText()
         encoding_preset = self.ENCODING_PRESETS.get(preset_name, "medium")
 
+        subtitle_timing_offset_seconds = -0.5 if self.advance_subtitles_checkbox.isChecked() else 0.0
+
         # Show progress UI
         self.progress_widget.setVisible(True)
         self.export_button.setEnabled(False)
@@ -540,7 +556,8 @@ class ExportVideoDialog(QDialog):
             ass_file_path = None
             if project_dir:
                 ass_file = Path(project_dir) / "subtitles.ass"
-                if ass_file.exists():
+                # Reuse existing ASS only when no export-only timing offset is requested
+                if ass_file.exists() and subtitle_timing_offset_seconds == 0.0:
                     ass_file_path = str(ass_file)
                     logger.info(f"Using existing ASS file: {ass_file_path}")
 
@@ -556,6 +573,7 @@ class ExportVideoDialog(QDialog):
                 lyrics_model=self.lyrics_model,
                 project_dir=project_dir,
                 ass_file_path=ass_file_path,
+                subtitle_timing_offset_seconds=subtitle_timing_offset_seconds,
             )
 
             # Connect signals
