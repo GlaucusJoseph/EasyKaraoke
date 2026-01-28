@@ -274,11 +274,23 @@ class SubtitleGenerator:
         border_style = 1  # Opaque box
         outline = 2  # Outline width
         shadow = 0  # Shadow depth
-        # For style definition, use center alignment by default
-        # Actual positioning will be done via \pos tags in dialogue lines
-        alignment = 5  # Center alignment (works well with \pos)
+
+        # Determine base alignment from the configured position.
+        #
+        # IMPORTANTE:
+        # - Para el estilo por defecto/global queremos que el Alignment de ASS
+        #   refleje la posición global que el usuario eligió (Arriba/Centro/Abajo),
+        #   de lo contrario todo queda visualmente centrado aunque en la app
+        #   se haya configurado “Abajo”.
+        # - Los overrides por-bloque siguen usando \pos y \an cuando la posición
+        #   del bloque difiere de la posición base (ver _build_ass_tags).
+        position_value = merged_styles.get("position", "Abajo")
+        alignment = self._position_to_alignment(position_value)
+
         margin_l = 10
         margin_r = 10
+        # Mantener un margin_v moderado; el Alignment ya mueve el bloque a
+        # arriba/centro/abajo según corresponda.
         margin_v = 10
         encoding = 1  # ANSI
 
@@ -416,26 +428,37 @@ class SubtitleGenerator:
         resolved_pos_dict = self._normalize_position_to_dict(resolved_position)
         base_pos_dict = self._normalize_position_to_dict(base_position)
 
-        # Check if position changed
-        if resolved_pos_dict != base_pos_dict:
+        # Posicionamiento:
+        # - Si la posición está expresada como dict de porcentajes {"x": .., "y": ..},
+        #   la interpretamos como una posición absoluta en la pantalla y SIEMPRE
+        #   generamos un \pos(...) para el bloque (aunque coincida con la base).
+        # - Si es un preset ("Arriba", "Centro", "Abajo") o un porcentaje vertical
+        #   legacy, solo generamos overrides cuando difiere de la posición base.
+        if isinstance(resolved_position, dict):
             # Convert percentage coordinates to absolute pixels (based on 1920x1080)
             x_percent = resolved_pos_dict.get("x", 50)
             y_percent = resolved_pos_dict.get("y", 50)
 
-            # Convert percentages to absolute coordinates (1920x1080 reference)
             x_abs = int(1920 * x_percent / 100)
             y_abs = int(1080 * y_percent / 100)
 
-            # Use \pos for absolute positioning
             tags.append(f"\\pos({x_abs},{y_abs})")
+            # Para posiciones absolutas, centramos el texto respecto a ese punto
+            tags.append("\\an5")
+        else:
+            # Solo cuando la posición del bloque difiere de la base generamos override
+            if resolved_pos_dict != base_pos_dict:
+                x_percent = resolved_pos_dict.get("x", 50)
+                y_percent = resolved_pos_dict.get("y", 50)
 
-            # Also set alignment based on position (for text alignment within the position)
-            # If position is custom, use center alignment by default
-            if isinstance(resolved_position, dict):
-                alignment = 5  # Center alignment for custom positions
-            else:
+                x_abs = int(1920 * x_percent / 100)
+                y_abs = int(1080 * y_percent / 100)
+
+                tags.append(f"\\pos({x_abs},{y_abs})")
+
+                # Alignment acorde al preset (Arriba/Centro/Abajo, etc.)
                 alignment = self._position_to_alignment(resolved_position)
-            tags.append(f"\\an{alignment}")
+                tags.append(f"\\an{alignment}")
 
         # Effects (always applied if present, regardless of style mode)
         effects = styles.get("effects", {})
