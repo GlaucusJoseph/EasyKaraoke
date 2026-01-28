@@ -8,9 +8,30 @@ Este módulo se encarga de:
 """
 
 import difflib
+import re
 from typing import List
 
 from src.models import LyricBlock, LyricsModel
+
+
+def _normalize_text_for_comparison(text: str) -> str:
+    """
+    Normalize text for comparison by converting all whitespace (spaces, tabs, newlines)
+    to single spaces and stripping leading/trailing whitespace.
+    
+    This allows blocks with the same words but different whitespace formatting
+    (e.g., different line breaks) to be considered equal for synchronization purposes.
+    
+    Args:
+        text: Text to normalize
+        
+    Returns:
+        Normalized text with all whitespace converted to single spaces
+    """
+    # Replace all whitespace characters (spaces, tabs, newlines) with single space
+    normalized = re.sub(r'\s+', ' ', text)
+    # Strip leading and trailing whitespace
+    return normalized.strip()
 
 
 def parse_lyrics_to_blocks(text: str) -> List[str]:
@@ -149,8 +170,9 @@ def parse_lyrics_with_preserved_timings(
                     prev_block = previous_blocks[old_idx]
                     new_text = new_block_texts[new_idx]
 
-                    if new_text.strip() == prev_block.text.strip():
-                        # Texto igual (quizá con espacios distintos) -> preservamos todo
+                    # Compare normalized text (ignores differences in whitespace/newlines)
+                    if _normalize_text_for_comparison(new_text) == _normalize_text_for_comparison(prev_block.text):
+                        # Texto igual (quizá con espacios/saltos de línea distintos) -> preservamos todo
                         new_block = new_model.add_block(
                             text=new_text,
                             start_time=prev_block.start_time,
