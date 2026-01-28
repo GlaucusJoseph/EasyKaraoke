@@ -1460,19 +1460,18 @@ class TimelineWidget(QWidget):
         current_pos = self._current_position
         duration = self._duration
 
-        # Formatear tiempo (MM:SS)
+        # Formatear tiempo (HH:MM:SS para mejor precisión visual)
         current_str = self._format_time_display(current_pos)
         duration_str = self._format_time_display(duration)
 
         self.time_label.setText(f"{current_str} / {duration_str}")
 
     def _format_time_display(self, seconds: float) -> str:
-        """Formatear tiempo para display (MM:SS)."""
+        """Formatear tiempo para display (HH:MM:SS)."""
         if seconds < 0:
             seconds = 0
-        minutes = int(seconds // 60)
-        secs = int(seconds % 60)
-        return f"{minutes:02d}:{secs:02d}"
+        # Reutilizamos el mismo formato que en los marcadores del timeline
+        return self._format_time(seconds)
 
     def _on_waveform_loaded(self, waveform_data: list):
         """Handle waveform data loaded successfully."""

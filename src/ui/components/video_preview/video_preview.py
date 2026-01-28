@@ -1398,13 +1398,9 @@ class VideoPreview(QWidget):
         if self.audio_output:
             self.audio_output = None
 
-        # Stop timer - disconnect signal first
+        # Stop timer (no desconectamos la señal para que siga funcionando
+        # cuando se creen de nuevo los controles de reproducción)
         if self.time_timer:
-            try:
-                self.time_timer.timeout.disconnect()
-            except (TypeError, RuntimeError):
-                # Signal may already be disconnected, ignore errors
-                pass
             self.time_timer.stop()
 
         # Clear waveform data
