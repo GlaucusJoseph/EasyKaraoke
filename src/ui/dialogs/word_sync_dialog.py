@@ -618,7 +618,10 @@ class WordSyncDialog(QDialog):
                 pass
 
             try:
-                if self.media_player.playbackState() != QMediaPlayer.PlaybackState.StoppedState:
+                if (
+                    self.media_player.playbackState()
+                    != QMediaPlayer.PlaybackState.StoppedState
+                ):
                     self.media_player.stop()
                 self.media_player.setSource(QUrl())
             except (RuntimeError, AttributeError):
@@ -627,6 +630,7 @@ class WordSyncDialog(QDialog):
 
         # Process any pending events to ensure cleanup completes
         from PyQt6.QtWidgets import QApplication
+
         QApplication.processEvents()
 
         # Accept the close event

@@ -1307,14 +1307,14 @@ class VideoPreview(QWidget):
             except (TypeError, RuntimeError):
                 # Signals may already be disconnected, ignore errors
                 pass
-            
+
             if self._waveform_loader.isRunning():
                 self._waveform_loader.quit()
                 if not self._waveform_loader.wait(1000):  # Wait up to 1 second
                     # Thread didn't finish in time, terminate it
                     self._waveform_loader.terminate()
                     self._waveform_loader.wait(500)  # Wait a bit more after termination
-            
+
             self._waveform_loader.deleteLater()
             self._waveform_loader = None
 
@@ -1384,7 +1384,7 @@ class VideoPreview(QWidget):
             except (TypeError, RuntimeError):
                 # Signals may already be disconnected, ignore errors
                 pass
-            
+
             # Stop playback and clear source
             try:
                 self.media_player.stop()
@@ -1392,7 +1392,7 @@ class VideoPreview(QWidget):
             except (RuntimeError, AttributeError):
                 # Media player may already be destroyed, ignore errors
                 pass
-            
+
             self.media_player = None
 
         if self.audio_output:
@@ -1617,10 +1617,11 @@ class VideoPreview(QWidget):
         """Handle widget close event - ensure proper cleanup to prevent segfaults."""
         # Clean up all resources before closing
         self._clear_widgets()
-        
+
         # Process any pending events to ensure cleanup completes
         from PyQt6.QtWidgets import QApplication
+
         QApplication.processEvents()
-        
+
         # Accept the close event
         event.accept()
