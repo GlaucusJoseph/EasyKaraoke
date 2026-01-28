@@ -72,8 +72,8 @@ class TimelineDrawingWidget(QWidget):
         super().__init__(parent)
         self.timeline_widget = timeline_widget
         self.setStyleSheet("background-color: #2b2b2b;")
-        # Habilitar eventos del mouse para este widget
-        self.setMouseTracking(True)
+        # Mouse tracking disabled (no tooltip to save resources)
+        self.setMouseTracking(False)
 
     def paintEvent(self, event):
         """Paint the timeline drawing area."""
@@ -174,9 +174,8 @@ class TimelineWidget(QWidget):
         self._dragging_position: bool = False  # Whether dragging the position indicator
         self._position_indicator_width = 3  # Width of position indicator in pixels
 
-        # Tooltip for time display
-        self.setToolTip("")
-        self.setMouseTracking(True)  # Enable mouse tracking for tooltip
+        # Mouse tracking disabled (no tooltip to save resources)
+        self.setMouseTracking(False)
 
         # Zoom and scroll state
         self._zoom_factor: float = 1.0  # 1.0 = entire duration visible
@@ -1059,11 +1058,11 @@ class TimelineWidget(QWidget):
         self.setMinimumHeight(base_height)
 
     def _format_time(self, seconds: float) -> str:
-        """Format time in seconds to MM:SS.mmm format (with milliseconds)."""
-        minutes = int(seconds // 60)
+        """Format time in seconds to HH:MM:SS format."""
+        hours = int(seconds // 3600)
+        minutes = int((seconds % 3600) // 60)
         secs = int(seconds % 60)
-        milliseconds = int((seconds % 1) * 1000)
-        return f"{minutes:01d}:{secs:02d}.{milliseconds:03d}"
+        return f"{hours:02d}:{minutes:02d}:{secs:02d}"
 
     def set_duration(self, duration: float):
         """
@@ -1743,28 +1742,7 @@ class TimelineWidget(QWidget):
         """Handle mouse move events from the drawing widget."""
         # Este método solo se llama desde TimelineDrawingWidget, así que es seguro procesar
         x = event.position().x()
-        y = event.position().y()
         timeline_x, timeline_width = self._get_timeline_area()
-        timeline_y = self._top_margin
-        timeline_height = self._timeline_height
-
-        # Check if mouse is over timeline area for tooltip
-        is_in_timeline_area = (
-            timeline_x <= x <= timeline_x + timeline_width
-            and timeline_y <= y <= timeline_y + timeline_height
-        )
-
-        if is_in_timeline_area and self._duration > 0:
-            # Calculate time at mouse position
-            time_at_mouse = self._x_to_time(x, timeline_x, timeline_width)
-            time_str = self._format_time(time_at_mouse)
-            if hasattr(self, "timeline_drawing_widget"):
-                self.timeline_drawing_widget.setToolTip(f"Tiempo: {time_str}")
-            self.setToolTip(f"Tiempo: {time_str}")
-        else:
-            if hasattr(self, "timeline_drawing_widget"):
-                self.timeline_drawing_widget.setToolTip("")
-            self.setToolTip("")
 
         # Handle position indicator dragging
         if self._dragging_position and self._duration > 0:
@@ -2076,32 +2054,10 @@ class TimelineWidget(QWidget):
             # Convertir coordenadas al drawing widget
             local_pos = self.timeline_drawing_widget.mapFromParent(click_pos)
             x = local_pos.x()
-            y = local_pos.y()
         else:
             x = event.position().x()
-            y = event.position().y()
 
         timeline_x, timeline_width = self._get_timeline_area()
-        timeline_y = self._top_margin
-        timeline_height = self._timeline_height
-
-        # Check if mouse is over timeline area for tooltip
-        is_in_timeline_area = (
-            timeline_x <= x <= timeline_x + timeline_width
-            and timeline_y <= y <= timeline_y + timeline_height
-        )
-
-        if is_in_timeline_area and self._duration > 0:
-            # Calculate time at mouse position
-            time_at_mouse = self._x_to_time(x, timeline_x, timeline_width)
-            time_str = self._format_time(time_at_mouse)
-            if hasattr(self, "timeline_drawing_widget"):
-                self.timeline_drawing_widget.setToolTip(f"Tiempo: {time_str}")
-            self.setToolTip(f"Tiempo: {time_str}")
-        else:
-            if hasattr(self, "timeline_drawing_widget"):
-                self.timeline_drawing_widget.setToolTip("")
-            self.setToolTip("")
 
         # Handle position indicator dragging
         if self._dragging_position and self._duration > 0:
