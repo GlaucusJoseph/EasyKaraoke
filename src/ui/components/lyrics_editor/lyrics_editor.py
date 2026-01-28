@@ -54,6 +54,7 @@ class LyricsEditor(QWidget):
         # Unsaved changes indicator (next to title, always takes space)
         self.unsaved_label = QLabel("")  # Empty by default
         from src.utils.theme import get_color
+
         self.unsaved_label.setStyleSheet(
             f"color: {get_color('alert_warning')}; font-style: italic; padding: 5px;"
         )
@@ -145,31 +146,51 @@ class LyricsEditor(QWidget):
             )
             return
 
-        # Parse text to count blocks that will be generated
-        new_blocks_model = parse_lyrics_to_model(text)
-        new_blocks_count = new_blocks_model.count()
-
-        # Check if there are previous blocks with timings that will be lost
-        previous_synced_count = 0
+        # Calcular cuántos bloques sincronizados se verán afectados realmente
+        # (es decir, dejarán de tener timings de bloque después de aplicar la lógica
+        # de preservación en parse_lyrics_with_preserved_timings), y cuántos
+        # se mantendrán iguales.
+        updated_synced_blocks = 0
+        total_synced_before = 0
+        total_synced_after = 0
         if self._previous_blocks_model:
+            # Modelo hipotético después del guardado, con preservación de tiempos
+            from src.core.parser import parse_lyrics_with_preserved_timings
+
             previous_blocks = self._previous_blocks_model.get_blocks()
-            # Count blocks that are positioned (have valid timings)
-            previous_synced_count = sum(
-                1 for block in previous_blocks if block.is_positioned()
+            # Total de bloques que HOY están sincronizados (tienen timings de bloque)
+            total_synced_before = sum(1 for b in previous_blocks if b.is_positioned())
+
+            simulated_model = parse_lyrics_with_preserved_timings(
+                text, self._previous_blocks_model
             )
 
-        # Build confirmation message
-        message_parts = [
-            f"Se van a generar {new_blocks_count} bloque(s) de texto.",
-        ]
-
-        if previous_synced_count > 0:
-            message_parts.append(
-                f"\n⚠️ ADVERTENCIA: {previous_synced_count} bloque(s) de texto "
-                f"sincronizado(s) dejarán de estar configurados."
+            # Total de bloques que seguirán sincronizados después de aplicar la lógica
+            total_synced_after = sum(
+                1 for b in simulated_model.get_blocks() if b.is_positioned()
             )
 
-        message = "\n".join(message_parts)
+            # Bloques sincronizados que pierden sus tiempos de bloque
+            updated_synced_blocks = max(total_synced_before - total_synced_after, 0)
+
+        # Build confirmation message: solo hablar de bloques sincronizados afectados / preservados
+        if self._previous_blocks_model and total_synced_before > 0:
+            preserved_blocks = max(total_synced_after, 0)
+            line1 = (
+                f"⚠️ {updated_synced_blocks} bloque(s) sincronizado(s) "
+                f"necesitarán ser resincronizados."
+            )
+            line2 = (
+                f"✅ {preserved_blocks} bloque(s) sincronizado(s) "
+                f"mantendrán sus tiempos actuales."
+            )
+            message = f"{line1}\n{line2}"
+        else:
+            # No había bloques sincronizados antes (primer guardado)
+            message = (
+                "Se generarán los bloques de la letra.\n"
+                "Aún no hay bloques sincronizados que puedan verse afectados."
+            )
         message += "\n\n¿Deseas continuar?"
 
         # Show confirmation dialog
