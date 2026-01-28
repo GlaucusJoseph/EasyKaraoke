@@ -286,6 +286,7 @@ class StylePanel(QWidget):
         self.global_color_button = QPushButton()
         self.global_color_button.setFixedSize(60, 30)
         from src.utils.theme import get_color
+
         self.global_color_button.setStyleSheet(
             f"background-color: white; border: 1px solid {get_color('border')};"
         )
@@ -510,7 +511,10 @@ class StylePanel(QWidget):
         )
         self.no_selection_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         from src.utils.theme import get_color
-        self.no_selection_label.setStyleSheet(f"color: {get_color('text_tertiary')}; padding: 20px;")
+
+        self.no_selection_label.setStyleSheet(
+            f"color: {get_color('text_tertiary')}; padding: 20px;"
+        )
         content_layout.addWidget(self.no_selection_label)
 
         # Block info group (shown when a block is selected)
@@ -578,6 +582,7 @@ class StylePanel(QWidget):
             self.tr("Styles are applied in real-time to the selected block")
         )
         from src.utils.theme import get_color
+
         self.preview_info.setStyleSheet(
             f"color: {get_color('text_tertiary')}; font-size: 10pt; font-style: italic;"
         )
@@ -597,6 +602,7 @@ class StylePanel(QWidget):
         self.color_button = QPushButton()
         self.color_button.setFixedSize(60, 30)
         from src.utils.theme import get_color
+
         self.color_button.setStyleSheet(
             f"background-color: white; border: 1px solid {get_color('border')};"
         )
@@ -767,6 +773,7 @@ class StylePanel(QWidget):
         self.highlight_color_button = QPushButton()
         self.highlight_color_button.setFixedSize(60, 30)
         from src.utils.theme import get_color
+
         self.highlight_color_button.setStyleSheet(
             f"background-color: #FFFF00; border: 1px solid {get_color('border')};"
         )
@@ -1043,6 +1050,7 @@ class StylePanel(QWidget):
         color_str = styles.get("text_color", "#FFFFFF")
         color = QColor(color_str)
         from src.utils.theme import get_color
+
         self.color_button.setStyleSheet(
             f"background-color: {color.name()}; border: 1px solid {get_color('border')};"
         )
@@ -1314,6 +1322,7 @@ class StylePanel(QWidget):
         if color.isValid():
             # Update button color
             from src.utils.theme import get_color
+
             self.color_button.setStyleSheet(
                 f"background-color: {color.name()}; border: 1px solid {get_color('border')};"
             )
@@ -2247,18 +2256,18 @@ class StylePanel(QWidget):
         # Unselected button style
         unselected_style = f"""
             QPushButton {{
-                background-color: {get_color('button_background')};
-                color: {get_color('button_text')};
-                border: 2px solid {get_color('border')};
+                background-color: {get_color("button_background")};
+                color: {get_color("button_text")};
+                border: 2px solid {get_color("border")};
                 padding: 5px 15px;
             }}
             QPushButton:hover {{
-                background-color: {get_color('button_background_hover')};
+                background-color: {get_color("button_background_hover")};
             }}
             QPushButton:disabled {{
-                background-color: {get_color('button_background_disabled')};
-                color: {get_color('button_text_disabled')};
-                border: 2px solid {get_color('border_secondary')};
+                background-color: {get_color("button_background_disabled")};
+                color: {get_color("button_text_disabled")};
+                border: 2px solid {get_color("border_secondary")};
             }}
         """
 

@@ -94,6 +94,41 @@ class SubtitleGenerator:
             logger.error(f"✗ Error generating ASS file: {e}", exc_info=True)
             return False
 
+    def _get_effective_dialogue_times(
+        self, block: LyricBlock
+    ) -> tuple[float, float, float]:
+        """Compute effective dialogue start/end times and pre-roll.
+
+        We support two behaviors:
+        - Legacy shift (timing_offset_seconds > 0): shift both start and end.
+        - Pre-roll (timing_offset_seconds < 0): start earlier, keep end unchanged.
+
+        Returns:
+            (start_seconds, end_seconds, preroll_seconds)
+        """
+        offset = float(self.timing_offset_seconds or 0.0)
+        preroll = 0.0
+
+        if offset < 0:
+            # Pre-roll: show earlier but keep the original end time
+            preroll = -offset
+            start = block.start_time - preroll
+            end = block.end_time
+        else:
+            # Legacy behavior: shift whole line
+            start = block.start_time + offset
+            end = block.end_time + offset
+
+        # Clamp start to 0 to avoid negative ASS times
+        if start < 0:
+            start = 0.0
+
+        # Ensure minimal duration
+        if end <= start:
+            end = start + 0.01
+
+        return (start, end, preroll)
+
     def _compute_content_hash(self) -> str:
         """Compute hash of current lyrics model content for cache comparison.
 
@@ -353,19 +388,13 @@ class SubtitleGenerator:
         Returns:
             ASS Dialogue line string
         """
-        # Convert timings (apply export-only timing offset)
-        shifted_start = block.start_time + self.timing_offset_seconds
-        shifted_end = block.end_time + self.timing_offset_seconds
+        # Convert timings (apply either legacy shift or pre-roll)
+        shifted_start, shifted_end, _ = self._get_effective_dialogue_times(block)
 
         # Clamp to avoid negative times in ASS
         if shifted_end <= 0:
             # Entire subtitle would end before 0:00; skip it.
             return ""
-        if shifted_start < 0:
-            shifted_start = 0.0
-        if shifted_end <= shifted_start:
-            # Keep a minimal visible duration
-            shifted_end = shifted_start + 0.01
 
         start_time = self._seconds_to_ass_time(shifted_start)
         end_time = self._seconds_to_ass_time(shifted_end)
@@ -491,6 +520,14 @@ class SubtitleGenerator:
         # Effects (always applied if present, regardless of style mode)
         effects = styles.get("effects", {})
         if effects:
+            # For pre-roll mode, we want subtitles visible earlier BUT keep
+            # word karaoke timing and "end time" consistent.
+            #
+            # Note: \fad's fade-in is tied to dialogue start, so in pre-roll we
+            # disable fade-in (otherwise it would also happen earlier).
+            _, _, preroll_seconds = self._get_effective_dialogue_times(block)
+            preroll_ms = int(max(0.0, preroll_seconds) * 1000)
+
             # Fade in/out
             fade_in = effects.get("fade_in", {})
             fade_out = effects.get("fade_out", {})
@@ -504,12 +541,17 @@ class SubtitleGenerator:
                 fade_out_ms = int(fade_out.get("duration", 0.5) * 1000)
 
             if fade_in_ms > 0 or fade_out_ms > 0:
+                if preroll_ms > 0:
+                    # Keep subtitle visible during pre-roll: disable fade-in
+                    fade_in_ms = 0
                 tags.append(f"\\fad({fade_in_ms},{fade_out_ms})")
 
             # Slide effect
             slide = effects.get("slide", {})
             if slide.get("enabled"):
-                slide_tags = self._build_slide_tags(block, slide, resolved_position)
+                slide_tags = self._build_slide_tags(
+                    block, slide, resolved_position, preroll_ms=preroll_ms
+                )
                 if slide_tags:
                     tags.extend(slide_tags)
 
@@ -519,7 +561,7 @@ class SubtitleGenerator:
         return ""
 
     def _build_slide_tags(
-        self, block: LyricBlock, slide_config: Dict, position
+        self, block: LyricBlock, slide_config: Dict, position, preroll_ms: int = 0
     ) -> List[str]:
         """Build ASS tags for slide effect.
 
@@ -560,8 +602,8 @@ class SubtitleGenerator:
 
         # Use \move for slide animation
         # Format: \move(x1,y1,x2,y2,start_ms,end_ms)
-        start_ms = 0
-        end_ms = int(duration * 1000)
+        start_ms = max(0, int(preroll_ms))
+        end_ms = start_ms + int(duration * 1000)
 
         tags.append(
             f"\\move({int(start_x)},{int(start_y)},{int(end_x)},{int(end_y)},{start_ms},{end_ms})"
@@ -824,8 +866,13 @@ class SubtitleGenerator:
 
         for i, (word, timing) in enumerate(zip(words, word_timings)):
             # Calcular tiempo relativo desde el inicio del bloque
-            rel_start = timing.start_time - block.start_time
-            rel_end = timing.end_time - block.start_time
+            # In pre-roll mode, the dialogue starts earlier, so relative times
+            # must include that pre-roll to keep karaoke timing aligned to the
+            # original absolute times.
+            _, _, preroll_seconds = self._get_effective_dialogue_times(block)
+            dialogue_start = block.start_time - preroll_seconds
+            rel_start = timing.start_time - dialogue_start
+            rel_end = timing.end_time - dialogue_start
             word_duration = timing.end_time - timing.start_time
 
             # Convertir a centisegundos
