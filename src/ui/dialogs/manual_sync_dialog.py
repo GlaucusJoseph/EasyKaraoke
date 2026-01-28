@@ -1747,17 +1747,64 @@ class ManualSyncDialog(QDialog):
 
     def _cleanup_resources(self):
         """Clean up all resources before closing the dialog."""
-        # Stop all timers first to prevent any callbacks
-        if self.position_timer.isActive():
-            self.position_timer.stop()
-        if self.sync_wait_timer.isActive():
-            self.sync_wait_timer.stop()
-        if self.countdown_timer.isActive():
-            self.countdown_timer.stop()
+        # Stop all timers first to prevent any callbacks - disconnect signals first
+        if self.position_timer:
+            try:
+                self.position_timer.timeout.disconnect()
+            except (TypeError, RuntimeError):
+                # Signal may already be disconnected, ignore errors
+                pass
+            if self.position_timer.isActive():
+                self.position_timer.stop()
 
-        # Stop media player
-        if self.media_player.playbackState() != QMediaPlayer.PlaybackState.StoppedState:
-            self.media_player.stop()
+        if self.sync_wait_timer:
+            try:
+                self.sync_wait_timer.timeout.disconnect()
+            except (TypeError, RuntimeError):
+                # Signal may already be disconnected, ignore errors
+                pass
+            if self.sync_wait_timer.isActive():
+                self.sync_wait_timer.stop()
+
+        if self.countdown_timer:
+            try:
+                self.countdown_timer.timeout.disconnect()
+            except (TypeError, RuntimeError):
+                # Signal may already be disconnected, ignore errors
+                pass
+            if self.countdown_timer.isActive():
+                self.countdown_timer.stop()
+
+        # Stop media player - disconnect signals first to prevent segfaults
+        if self.media_player:
+            try:
+                # Disconnect all signals before cleanup
+                self.media_player.durationChanged.disconnect()
+            except (TypeError, RuntimeError):
+                # Signals may already be disconnected, ignore errors
+                pass
+
+            try:
+                if (
+                    self.media_player.playbackState()
+                    != QMediaPlayer.PlaybackState.StoppedState
+                ):
+                    self.media_player.stop()
+                self.media_player.setSource(QUrl())
+            except (RuntimeError, AttributeError):
+                # Media player may already be destroyed, ignore errors
+                pass
+
+        # Disconnect timeline widget signals
+        if self.timeline_widget:
+            try:
+                self.timeline_widget.seek_requested.disconnect()
+                self.timeline_widget.timeline_clicked.disconnect()
+                self.timeline_widget.block_timing_changed.disconnect()
+                self.timeline_widget.block_selected.disconnect()
+            except (TypeError, RuntimeError):
+                # Signals may already be disconnected, ignore errors
+                pass
 
         # Clean up waveform loader thread in timeline widget
         # This is critical - the thread might try to emit signals after dialog closes

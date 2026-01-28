@@ -1095,8 +1095,14 @@ class VideoPreview(QWidget):
         self.duration = duration
         self.duration_changed.emit(duration)
 
-        # Clean up thread
+        # Clean up thread - disconnect signals first to prevent segfaults
         if self._waveform_loader:
+            try:
+                self._waveform_loader.waveform_loaded.disconnect()
+                self._waveform_loader.loading_failed.disconnect()
+            except (TypeError, RuntimeError):
+                # Signals may already be disconnected, ignore errors
+                pass
             self._waveform_loader.deleteLater()
             self._waveform_loader = None
 
@@ -1110,8 +1116,14 @@ class VideoPreview(QWidget):
             error_text = pg.TextItem("Error al cargar waveform", color="r")
             self.waveform_widget.addItem(error_text)
 
-        # Clean up thread
+        # Clean up thread - disconnect signals first to prevent segfaults
         if self._waveform_loader:
+            try:
+                self._waveform_loader.waveform_loaded.disconnect()
+                self._waveform_loader.loading_failed.disconnect()
+            except (TypeError, RuntimeError):
+                # Signals may already be disconnected, ignore errors
+                pass
             self._waveform_loader.deleteLater()
             self._waveform_loader = None
 
@@ -1287,10 +1299,23 @@ class VideoPreview(QWidget):
 
     def _clear_widgets(self):
         """Clear all preview widgets."""
-        # Cancel any running waveform loader
-        if self._waveform_loader and self._waveform_loader.isRunning():
-            self._waveform_loader.quit()
-            self._waveform_loader.wait()
+        # Cancel any running waveform loader - disconnect signals first
+        if self._waveform_loader:
+            try:
+                self._waveform_loader.waveform_loaded.disconnect()
+                self._waveform_loader.loading_failed.disconnect()
+            except (TypeError, RuntimeError):
+                # Signals may already be disconnected, ignore errors
+                pass
+            
+            if self._waveform_loader.isRunning():
+                self._waveform_loader.quit()
+                if not self._waveform_loader.wait(1000):  # Wait up to 1 second
+                    # Thread didn't finish in time, terminate it
+                    self._waveform_loader.terminate()
+                    self._waveform_loader.wait(500)  # Wait a bit more after termination
+            
+            self._waveform_loader.deleteLater()
             self._waveform_loader = None
 
         layout = self.layout()
@@ -1349,17 +1374,38 @@ class VideoPreview(QWidget):
             self.placeholder_label.setParent(None)
             self.placeholder_label = None
 
-        # Stop and cleanup media player
+        # Stop and cleanup media player - disconnect signals first to prevent segfaults
         if self.media_player:
-            self.media_player.stop()
-            self.media_player.setSource(QUrl())
+            try:
+                # Disconnect all signals before cleanup
+                self.media_player.positionChanged.disconnect()
+                self.media_player.durationChanged.disconnect()
+                self.media_player.errorOccurred.disconnect()
+            except (TypeError, RuntimeError):
+                # Signals may already be disconnected, ignore errors
+                pass
+            
+            # Stop playback and clear source
+            try:
+                self.media_player.stop()
+                self.media_player.setSource(QUrl())
+            except (RuntimeError, AttributeError):
+                # Media player may already be destroyed, ignore errors
+                pass
+            
             self.media_player = None
 
         if self.audio_output:
             self.audio_output = None
 
-        # Stop timer
-        self.time_timer.stop()
+        # Stop timer - disconnect signal first
+        if self.time_timer:
+            try:
+                self.time_timer.timeout.disconnect()
+            except (TypeError, RuntimeError):
+                # Signal may already be disconnected, ignore errors
+                pass
+            self.time_timer.stop()
 
         # Clear waveform data
         self.waveform_data = None
@@ -1566,3 +1612,15 @@ class VideoPreview(QWidget):
         """
         # Subtitles are now embedded in the preview video, no real-time rendering
         pass
+
+    def closeEvent(self, event):
+        """Handle widget close event - ensure proper cleanup to prevent segfaults."""
+        # Clean up all resources before closing
+        self._clear_widgets()
+        
+        # Process any pending events to ensure cleanup completes
+        from PyQt6.QtWidgets import QApplication
+        QApplication.processEvents()
+        
+        # Accept the close event
+        event.accept()

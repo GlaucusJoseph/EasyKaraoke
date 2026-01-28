@@ -595,3 +595,39 @@ class WordSyncDialog(QDialog):
             self._seek_to(min(self.block.end_time, current_pos + 1.0))
         else:
             super().keyPressEvent(event)
+
+    def closeEvent(self, event):
+        """Handle dialog close event - ensure proper cleanup to prevent segfaults."""
+        # Stop timer - disconnect signal first
+        if self.position_timer:
+            try:
+                self.position_timer.timeout.disconnect()
+            except (TypeError, RuntimeError):
+                # Signal may already be disconnected, ignore errors
+                pass
+            if self.position_timer.isActive():
+                self.position_timer.stop()
+
+        # Stop media player - disconnect signals first to prevent segfaults
+        if self.media_player:
+            try:
+                # Disconnect all signals before cleanup
+                self.media_player.durationChanged.disconnect()
+            except (TypeError, RuntimeError):
+                # Signals may already be disconnected, ignore errors
+                pass
+
+            try:
+                if self.media_player.playbackState() != QMediaPlayer.PlaybackState.StoppedState:
+                    self.media_player.stop()
+                self.media_player.setSource(QUrl())
+            except (RuntimeError, AttributeError):
+                # Media player may already be destroyed, ignore errors
+                pass
+
+        # Process any pending events to ensure cleanup completes
+        from PyQt6.QtWidgets import QApplication
+        QApplication.processEvents()
+
+        # Accept the close event
+        super().closeEvent(event)
