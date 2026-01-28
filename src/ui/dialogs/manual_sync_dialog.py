@@ -1158,7 +1158,7 @@ class ManualSyncDialog(QDialog):
 
             # Status message removed
 
-            # Pause playback and rewind 3 seconds for convenience (similar to block mode)
+            # Pause playback and rewind a short amount for convenience
             was_playing = (
                 self.media_player.playbackState()
                 == QMediaPlayer.PlaybackState.PlayingState
@@ -1169,10 +1169,8 @@ class ManualSyncDialog(QDialog):
                 self.word_play_button.setText("▶ Reproducir")
                 self.word_play_button.setStyleSheet("")
 
-            # Rewind 3 seconds (but stay within block range)
-            rewind_time = max(
-                block.start_time, self.current_word_end - 3.0
-            )
+            # Rewind only 0.5 seconds in word mode (but stay within block range)
+            rewind_time = max(block.start_time, self.current_word_end - 0.5)
             self._seek_to(rewind_time)
         else:
             # Block sync mode: mark block end
