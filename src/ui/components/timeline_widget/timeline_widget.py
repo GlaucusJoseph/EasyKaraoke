@@ -168,6 +168,9 @@ class TimelineWidget(QWidget):
         # Estado de reproducción para control interno
         self._is_playing = False
 
+        # Flag para evitar loops infinitos entre media player y timeline
+        self._updating_from_player = False  # Flag para evitar loops
+
         self._setup_ui()
 
     def _setup_ui(self):
@@ -304,6 +307,11 @@ class TimelineWidget(QWidget):
     def _on_media_error(self, error, error_string):
         """Handle media player errors."""
         print(f"Error en media player del timeline: {error_string}")
+        # Deshabilitar controles si hay error
+        self._enable_playback_controls(False)
+        # Detener reproducción si está reproduciendo
+        if self._is_playing:
+            self.pause()
 
     def _get_timeline_area(self) -> tuple[int, int]:
         """
@@ -1072,19 +1080,21 @@ class TimelineWidget(QWidget):
         else:
             self._current_position = max(0.0, min(position, self._duration))
 
-        # Actualizar posición del media player si está cargado
-        # Esto permite que cuando se hace seek en el timeline, el audio también se mueva
-        if self.media_player and self.media_player.source().isValid():
-            # Convertir segundos a milisegundos para QMediaPlayer
-            position_ms = int(self._current_position * 1000)
-            # Solo actualizar si es diferente para evitar loops
-            if (
-                abs(self.media_player.position() - position_ms) > 50
-            ):  # 50ms de tolerancia
-                self.media_player.setPosition(position_ms)
-
         # Update active block based on current position
         self._update_active_block(self._current_position)
+
+        # Actualizar posición del media player SOLO si no viene del player
+        # Esto evita loops infinitos
+        if (
+            self.media_player
+            and self.media_player.source().isValid()
+            and not self._updating_from_player
+        ):
+            position_ms = int(self._current_position * 1000)
+            current_ms = self.media_player.position()
+            # Solo actualizar si hay diferencia significativa (más de 50ms)
+            if abs(current_ms - position_ms) > 50:
+                self.media_player.setPosition(position_ms)
 
         # Actualizar label de tiempo
         self._update_time_label()
@@ -1260,31 +1270,30 @@ class TimelineWidget(QWidget):
             self.set_position(0.0)
 
     def _update_position(self):
-        """Actualizar posición desde el media player."""
-        if not self.media_player or not self.media_player.source().isValid():
+        """Actualizar posición visual durante reproducción."""
+        if not self.media_player or not self._is_playing:
             return
 
-        position_ms = self.media_player.position()
-        position_sec = position_ms / 1000.0
+        # Marcar que estamos actualizando desde el player
+        self._updating_from_player = True
 
-        # Clamp position to restricted range if set
-        if self._restricted_time_range:
-            min_time, max_time = self._restricted_time_range
-            position_sec = max(min_time, min(position_sec, max_time))
-        else:
-            position_sec = max(0.0, min(position_sec, self._duration))
+        try:
+            position_ms = self.media_player.position()
+            position_sec = position_ms / 1000.0
 
-        # Actualizar posición interna (sin actualizar el media player para evitar loops)
-        self._current_position = position_sec
+            # Actualizar posición visual (esto NO actualizará el player por el flag)
+            self.set_position(position_sec)
 
-        # Actualizar label de tiempo
-        self._update_time_label()
+            # Actualizar label de tiempo
+            self._update_time_label()
 
-        # Update active block based on current position
-        self._update_active_block(self._current_position)
-
-        # Trigger repaint
-        self.update()
+            # Verificar si llegamos al final
+            duration_ms = self.media_player.duration()
+            if duration_ms > 0 and position_ms >= duration_ms - 100:
+                self.pause()
+        finally:
+            # Siempre resetear el flag
+            self._updating_from_player = False
 
     def _toggle_playback(self):
         """Alternar entre reproducir y pausar."""
