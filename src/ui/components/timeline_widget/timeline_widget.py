@@ -3,9 +3,17 @@
 from pathlib import Path
 from typing import Optional
 
-from PyQt6.QtCore import Qt, QThread, pyqtSignal
+from PyQt6.QtCore import Qt, QThread, QTimer, QUrl, pyqtSignal
 from PyQt6.QtGui import QBrush, QColor, QFont, QPainter, QPen
-from PyQt6.QtWidgets import QScrollBar, QVBoxLayout, QWidget
+from PyQt6.QtMultimedia import QAudioOutput, QMediaPlayer
+from PyQt6.QtWidgets import (
+    QHBoxLayout,
+    QLabel,
+    QPushButton,
+    QScrollBar,
+    QVBoxLayout,
+    QWidget,
+)
 
 from src.core.project_manager import ProjectManager
 from src.models import LyricBlock, LyricsModel
@@ -142,12 +150,35 @@ class TimelineWidget(QWidget):
         # Waveform loader thread
         self._waveform_loader: Optional[TimelineWaveformLoaderThread] = None
 
+        # Media player para reproducción de audio independiente
+        self.media_player: Optional[QMediaPlayer] = None
+        self.audio_output: Optional[QAudioOutput] = None
+
+        # Timer para actualizar posición durante reproducción
+        # Usamos 50ms igual que ManualSyncDialog para consistencia
+        self.position_timer = QTimer()
+        self.position_timer.timeout.connect(self._update_position)
+        self.position_timer.setInterval(50)  # 50ms para actualización suave
+
+        # Control de velocidad de reproducción
+        # Mismas velocidades que ManualSyncDialog para consistencia
+        self._playback_speed = 1.0
+        self._available_speeds = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0]
+
+        # Estado de reproducción para control interno
+        self._is_playing = False
+
         self._setup_ui()
 
     def _setup_ui(self):
         """Set up the UI."""
         layout = QVBoxLayout()
         layout.setContentsMargins(0, 0, 0, 0)
+
+        # Crear y agregar barra de controles arriba del timeline
+        self.controls_widget = self._create_playback_controls()
+        layout.addWidget(self.controls_widget)
+
         self.setLayout(layout)
 
         # Create horizontal scrollbar (will be drawn manually, not in layout)
@@ -159,11 +190,120 @@ class TimelineWidget(QWidget):
         self._scrollbar.valueChanged.connect(self._on_scrollbar_changed)
         # Scrollbar will be positioned and shown in _update_scrollbar()
 
+        # Inicializar media player para reproducción de audio
+        self.audio_output = QAudioOutput()
+        self.media_player = QMediaPlayer()
+        self.media_player.setAudioOutput(self.audio_output)
+
+        # Conectar señales del media player
+        # durationChanged: se emite cuando se carga la duración del archivo
+        self.media_player.durationChanged.connect(self._on_duration_changed)
+        # positionChanged: se emite cuando cambia la posición (pero usaremos el timer)
+        # errorOccurred: se emite si hay un error al cargar/reproducir
+        self.media_player.errorOccurred.connect(self._on_media_error)
+
         # Set minimum height for timeline (will adjust based on blocks)
         self._update_minimum_height()
 
         # Set background color
         self.setStyleSheet("background-color: #2b2b2b;")
+
+    def _create_playback_controls(self):
+        """Crear barra de controles de reproducción compacta."""
+        controls_widget = QWidget()
+        controls_layout = QHBoxLayout()
+        controls_layout.setContentsMargins(5, 5, 5, 5)
+        controls_layout.setSpacing(5)
+        controls_widget.setLayout(controls_layout)
+        controls_widget.setMinimumHeight(45)
+        controls_widget.setMaximumHeight(50)
+
+        # Play/Pause button (toggle)
+        self.play_button = QPushButton("▶ Play")
+        self.play_button.setMinimumHeight(35)
+        self.play_button.setToolTip("Reproducir/Pausar (Espacio)")
+        controls_layout.addWidget(self.play_button)
+
+        # Stop button
+        self.stop_button = QPushButton("⏹ Stop")
+        self.stop_button.setMinimumHeight(35)
+        self.stop_button.setToolTip("Detener reproducción")
+        controls_layout.addWidget(self.stop_button)
+
+        # Speed decrease button
+        self.speed_decrease_button = QPushButton("◀")
+        self.speed_decrease_button.setMinimumWidth(30)
+        self.speed_decrease_button.setMinimumHeight(35)
+        self.speed_decrease_button.setToolTip("Disminuir velocidad de reproducción")
+        controls_layout.addWidget(self.speed_decrease_button)
+
+        # Speed label
+        self.speed_label = QLabel("1.0x")
+        self.speed_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.speed_label.setMinimumWidth(50)
+        self.speed_label.setStyleSheet(
+            "background-color: rgba(0, 0, 0, 0.3); "
+            "color: white; padding: 5px; font-weight: bold;"
+        )
+        self.speed_label.setToolTip("Velocidad de reproducción actual")
+        controls_layout.addWidget(self.speed_label)
+
+        # Speed increase button
+        self.speed_increase_button = QPushButton("▶")
+        self.speed_increase_button.setMinimumWidth(30)
+        self.speed_increase_button.setMinimumHeight(35)
+        self.speed_increase_button.setToolTip("Aumentar velocidad de reproducción")
+        controls_layout.addWidget(self.speed_increase_button)
+
+        # Spacer para empujar el time label a la derecha
+        controls_layout.addStretch()
+
+        # Time label
+        self.time_label = QLabel("00:00 / 00:00")
+        self.time_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.time_label.setStyleSheet(
+            "background-color: rgba(0, 0, 0, 0.7); "
+            "color: white; padding: 5px; font-weight: bold; font-family: monospace;"
+        )
+        self.time_label.setToolTip("Tiempo actual / Duración total")
+        controls_layout.addWidget(self.time_label)
+
+        # Inicialmente deshabilitar controles (se habilitarán cuando se cargue audio)
+        self._enable_playback_controls(False)
+
+        # Conectar señales de los controles
+        self.play_button.clicked.connect(self._toggle_playback)
+        self.stop_button.clicked.connect(self.stop)
+        self.speed_decrease_button.clicked.connect(self._decrease_speed)
+        self.speed_increase_button.clicked.connect(self._increase_speed)
+
+        return controls_widget
+
+    def _enable_playback_controls(self, enabled: bool):
+        """Habilitar o deshabilitar controles de reproducción."""
+        if hasattr(self, "play_button"):
+            self.play_button.setEnabled(enabled)
+        if hasattr(self, "stop_button"):
+            self.stop_button.setEnabled(enabled)
+        if hasattr(self, "speed_decrease_button"):
+            self.speed_decrease_button.setEnabled(enabled)
+        if hasattr(self, "speed_increase_button"):
+            self.speed_increase_button.setEnabled(enabled)
+
+    def _on_duration_changed(self, duration_ms: int):
+        """Handle duration change from media player."""
+        duration_sec = duration_ms / 1000.0
+        if duration_sec > 0:
+            self._duration = duration_sec
+            self.set_duration(duration_sec)  # Actualizar visualización
+            # Habilitar controles cuando se carga un archivo válido
+            self._enable_playback_controls(True)
+            # Actualizar label de tiempo
+            self._update_time_label()
+
+    def _on_media_error(self, error, error_string):
+        """Handle media player errors."""
+        print(f"Error en media player del timeline: {error_string}")
 
     def _get_timeline_area(self) -> tuple[int, int]:
         """
@@ -932,8 +1072,22 @@ class TimelineWidget(QWidget):
         else:
             self._current_position = max(0.0, min(position, self._duration))
 
+        # Actualizar posición del media player si está cargado
+        # Esto permite que cuando se hace seek en el timeline, el audio también se mueva
+        if self.media_player and self.media_player.source().isValid():
+            # Convertir segundos a milisegundos para QMediaPlayer
+            position_ms = int(self._current_position * 1000)
+            # Solo actualizar si es diferente para evitar loops
+            if (
+                abs(self.media_player.position() - position_ms) > 50
+            ):  # 50ms de tolerancia
+                self.media_player.setPosition(position_ms)
+
         # Update active block based on current position
         self._update_active_block(self._current_position)
+
+        # Actualizar label de tiempo
+        self._update_time_label()
 
         self.update()  # Trigger repaint
 
@@ -1050,6 +1204,171 @@ class TimelineWidget(QWidget):
         self._waveform_loader.waveform_loaded.connect(self._on_waveform_loaded)
         self._waveform_loader.loading_failed.connect(self._on_waveform_failed)
         self._waveform_loader.start()
+
+    def load_audio_file(self, file_path: str):
+        """
+        Cargar archivo de audio para reproducción y visualización.
+
+        Este método carga el archivo tanto en el media player (para reproducción)
+        como en el waveform loader (para visualización).
+
+        Args:
+            file_path: Ruta al archivo de audio/video
+        """
+        # Primero cargar el waveform para visualización (mantiene funcionalidad existente)
+        self.load_waveform(file_path)
+
+        # Luego cargar el archivo en el media player para reproducción
+        if file_path and Path(file_path).exists():
+            url = QUrl.fromLocalFile(file_path)
+            self.media_player.setSource(url)
+            # La duración se establecerá cuando durationChanged se emita
+        else:
+            # Si el archivo no existe, limpiar el media player
+            self.media_player.setSource(QUrl())
+            self._duration = 0.0
+            # Deshabilitar controles si no hay archivo
+            self._enable_playback_controls(False)
+            # Actualizar label de tiempo
+            self._update_time_label()
+
+    def play(self):
+        """Iniciar reproducción de audio."""
+        if self.media_player and self._duration > 0:
+            self.media_player.play()
+            self.position_timer.start()  # Iniciar actualización de posición
+            self._is_playing = True
+            if hasattr(self, "play_button"):
+                self.play_button.setText("⏸ Pause")
+
+    def pause(self):
+        """Pausar reproducción de audio."""
+        if self.media_player:
+            self.media_player.pause()
+            self.position_timer.stop()  # Detener actualización de posición
+            self._is_playing = False
+            if hasattr(self, "play_button"):
+                self.play_button.setText("▶ Play")
+
+    def stop(self):
+        """Detener reproducción y resetear posición."""
+        if self.media_player:
+            self.media_player.stop()
+            self.position_timer.stop()
+            self._is_playing = False
+            # Resetear posición a 0
+            self.set_position(0.0)
+
+    def _update_position(self):
+        """Actualizar posición desde el media player."""
+        if not self.media_player or not self.media_player.source().isValid():
+            return
+
+        position_ms = self.media_player.position()
+        position_sec = position_ms / 1000.0
+
+        # Clamp position to restricted range if set
+        if self._restricted_time_range:
+            min_time, max_time = self._restricted_time_range
+            position_sec = max(min_time, min(position_sec, max_time))
+        else:
+            position_sec = max(0.0, min(position_sec, self._duration))
+
+        # Actualizar posición interna (sin actualizar el media player para evitar loops)
+        self._current_position = position_sec
+
+        # Actualizar label de tiempo
+        self._update_time_label()
+
+        # Update active block based on current position
+        self._update_active_block(self._current_position)
+
+        # Trigger repaint
+        self.update()
+
+    def _toggle_playback(self):
+        """Alternar entre reproducir y pausar."""
+        if self._is_playing:
+            self.pause()
+            if hasattr(self, "play_button"):
+                self.play_button.setText("▶ Play")
+        else:
+            self.play()
+            if hasattr(self, "play_button"):
+                self.play_button.setText("⏸ Pause")
+
+    def _decrease_speed(self):
+        """Disminuir velocidad de reproducción."""
+        try:
+            current_idx = self._available_speeds.index(self._playback_speed)
+            if current_idx > 0:
+                new_speed = self._available_speeds[current_idx - 1]
+                self.set_playback_speed(new_speed)
+        except ValueError:
+            # Si la velocidad actual no está en la lista, usar la más cercana
+            self.set_playback_speed(self._available_speeds[0])
+
+    def _increase_speed(self):
+        """Aumentar velocidad de reproducción."""
+        try:
+            current_idx = self._available_speeds.index(self._playback_speed)
+            if current_idx < len(self._available_speeds) - 1:
+                new_speed = self._available_speeds[current_idx + 1]
+                self.set_playback_speed(new_speed)
+        except ValueError:
+            # Si la velocidad actual no está en la lista, usar la más cercana
+            self.set_playback_speed(self._available_speeds[-1])
+
+    def set_playback_speed(self, speed: float):
+        """Establecer velocidad de reproducción."""
+        self._playback_speed = speed
+        if self.media_player:
+            self.media_player.setPlaybackRate(speed)
+
+        # Actualizar label de velocidad
+        if hasattr(self, "speed_label"):
+            if speed == int(speed):
+                self.speed_label.setText(f"{int(speed)}x")
+            elif speed * 10 == int(speed * 10):
+                self.speed_label.setText(f"{speed:.1f}x")
+            else:
+                self.speed_label.setText(f"{speed:.2f}x")
+
+        # Actualizar estado de botones de velocidad
+        if hasattr(self, "speed_decrease_button") and hasattr(
+            self, "speed_increase_button"
+        ):
+            try:
+                current_idx = self._available_speeds.index(speed)
+                self.speed_decrease_button.setEnabled(current_idx > 0)
+                self.speed_increase_button.setEnabled(
+                    current_idx < len(self._available_speeds) - 1
+                )
+            except ValueError:
+                self.speed_decrease_button.setEnabled(True)
+                self.speed_increase_button.setEnabled(True)
+
+    def _update_time_label(self):
+        """Actualizar label de tiempo actual / duración."""
+        if not hasattr(self, "time_label"):
+            return
+
+        current_pos = self._current_position
+        duration = self._duration
+
+        # Formatear tiempo (MM:SS)
+        current_str = self._format_time_display(current_pos)
+        duration_str = self._format_time_display(duration)
+
+        self.time_label.setText(f"{current_str} / {duration_str}")
+
+    def _format_time_display(self, seconds: float) -> str:
+        """Formatear tiempo para display (MM:SS)."""
+        if seconds < 0:
+            seconds = 0
+        minutes = int(seconds // 60)
+        secs = int(seconds % 60)
+        return f"{minutes:02d}:{secs:02d}"
 
     def _on_waveform_loaded(self, waveform_data: list):
         """Handle waveform data loaded successfully."""
