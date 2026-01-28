@@ -59,6 +59,44 @@ class TimelineWaveformLoaderThread(QThread):
             self.loading_failed.emit(str(e))
 
 
+class TimelineDrawingWidget(QWidget):
+    """Widget interno para dibujar el timeline (waveform, bloques, etc.)."""
+
+    def __init__(self, timeline_widget, parent=None):
+        """Initialize the timeline drawing widget.
+
+        Args:
+            timeline_widget: Referencia al TimelineWidget padre que contiene la lógica
+            parent: Parent widget
+        """
+        super().__init__(parent)
+        self.timeline_widget = timeline_widget
+        self.setStyleSheet("background-color: #2b2b2b;")
+        # Habilitar eventos del mouse para este widget
+        self.setMouseTracking(True)
+
+    def paintEvent(self, event):
+        """Paint the timeline drawing area."""
+        # Delegar el dibujo al TimelineWidget padre
+        self.timeline_widget._paint_timeline_area(self, event)
+
+    def mousePressEvent(self, event):
+        """Forward mouse press events to timeline widget."""
+        self.timeline_widget._handle_drawing_widget_mouse_press(event)
+
+    def mouseMoveEvent(self, event):
+        """Forward mouse move events to timeline widget."""
+        self.timeline_widget._handle_drawing_widget_mouse_move(event)
+
+    def mouseReleaseEvent(self, event):
+        """Forward mouse release events to timeline widget."""
+        self.timeline_widget._handle_drawing_widget_mouse_release(event)
+
+    def wheelEvent(self, event):
+        """Forward wheel events to timeline widget."""
+        self.timeline_widget._handle_drawing_widget_wheel(event)
+
+
 class TimelineWidget(QWidget):
     """Widget for displaying timeline with lyric blocks."""
 
@@ -177,14 +215,23 @@ class TimelineWidget(QWidget):
         """Set up the UI."""
         layout = QVBoxLayout()
         layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(0)  # Sin espacio entre controles y timeline
 
         # Crear y agregar barra de controles arriba del timeline
         self.controls_widget = self._create_playback_controls()
         layout.addWidget(self.controls_widget)
 
+        # Crear widget separado para el área de dibujo del timeline
+        # Este widget ocupará el espacio restante en el layout
+        self.timeline_drawing_widget = TimelineDrawingWidget(self)
+        layout.addWidget(
+            self.timeline_drawing_widget, 1
+        )  # Stretch factor = 1 para que ocupe espacio restante
+
         self.setLayout(layout)
 
         # Create horizontal scrollbar (will be drawn manually, not in layout)
+        # El scrollbar es hijo del TimelineWidget principal para poder posicionarlo sobre el drawing widget
         self._scrollbar = QScrollBar(Qt.Orientation.Horizontal, self)
         self._scrollbar.setMinimum(0)
         self._scrollbar.setMaximum(1000)  # Will be updated based on zoom
@@ -210,6 +257,11 @@ class TimelineWidget(QWidget):
 
         # Set background color
         self.setStyleSheet("background-color: #2b2b2b;")
+
+    def _update_timeline_display(self):
+        """Update the timeline drawing widget display."""
+        if hasattr(self, "timeline_drawing_widget"):
+            self.timeline_drawing_widget.update()
 
     def _create_playback_controls(self):
         """Crear barra de controles de reproducción compacta."""
@@ -321,7 +373,11 @@ class TimelineWidget(QWidget):
             Tuple of (timeline_x, timeline_width) using 90% of widget width
             with equal margins on both sides.
         """
-        width = self.width()
+        # Usar el ancho del widget de dibujo si existe, sino el del widget principal
+        if hasattr(self, "timeline_drawing_widget") and self.timeline_drawing_widget:
+            width = self.timeline_drawing_widget.width()
+        else:
+            width = self.width()
         timeline_width = int(width * 0.9)  # 90% of total width
         margin = (width - timeline_width) // 2  # Equal margins on both sides
         timeline_x = margin
@@ -361,12 +417,19 @@ class TimelineWidget(QWidget):
 
     def _update_scrollbar(self):
         """Update scrollbar position, size, and range based on current zoom and view."""
-        # Position scrollbar at the bottom, aligned with timeline area
+        # Position scrollbar at the bottom of the drawing widget, aligned with timeline area
+        if not hasattr(self, "timeline_drawing_widget"):
+            return
+
         scrollbar_height = 20  # Height of scrollbar
-        scrollbar_y = self.height() - scrollbar_height
+        drawing_widget = self.timeline_drawing_widget
+        # Obtener posición del drawing widget relativa al TimelineWidget
+        drawing_widget_y = drawing_widget.y()
+        scrollbar_y = drawing_widget_y + drawing_widget.height() - scrollbar_height
         timeline_x, timeline_width = self._get_timeline_area()
 
         # Set scrollbar geometry to match timeline area (90% width with margins)
+        # El scrollbar es hijo del TimelineWidget principal
         self._scrollbar.setGeometry(
             timeline_x, scrollbar_y, timeline_width, scrollbar_height
         )
@@ -480,13 +543,13 @@ class TimelineWidget(QWidget):
 
         return time_sec
 
-    def paintEvent(self, event):
-        """Paint the timeline widget."""
-        painter = QPainter(self)
+    def _paint_timeline_area(self, drawing_widget, event):
+        """Paint the timeline drawing area (llamado desde TimelineDrawingWidget)."""
+        painter = QPainter(drawing_widget)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
 
-        width = self.width()
-        height = self.height()
+        width = drawing_widget.width()
+        height = drawing_widget.height()
 
         # Calculate timeline drawing area - use 90% of width with equal margins
         timeline_y = self._top_margin
@@ -1018,7 +1081,7 @@ class TimelineWidget(QWidget):
             self._view_start = 0.0
 
         self._update_scrollbar()
-        self.update()  # Trigger repaint
+        self._update_timeline_display()  # Trigger repaint
 
     def set_restricted_time_range(
         self, min_time: Optional[float] = None, max_time: Optional[float] = None
@@ -1589,8 +1652,10 @@ class TimelineWidget(QWidget):
         snapped = round(time / self._snap_interval) * self._snap_interval
         return max(0.0, min(snapped, self._duration))
 
-    def mousePressEvent(self, event):
-        """Handle mouse click on timeline or blocks for seeking or dragging."""
+    def _handle_drawing_widget_mouse_press(self, event):
+        """Handle mouse press events from the drawing widget."""
+        # Este método solo se llama desde TimelineDrawingWidget, así que es seguro procesar
+        # Llamar directamente a la lógica sin verificar controles (ya sabemos que viene del drawing widget)
         if event.button() == Qt.MouseButton.LeftButton and self._duration > 0:
             x = event.position().x()
             y = event.position().y()
@@ -1617,17 +1682,29 @@ class TimelineWidget(QWidget):
                 if abs(x - block_start_x) <= edge_margin:
                     # Resize from left edge
                     self._resize_edge = "left"
+                    if hasattr(self, "timeline_drawing_widget"):
+                        self.timeline_drawing_widget.setCursor(
+                            Qt.CursorShape.SizeHorCursor
+                        )
                     self.setCursor(Qt.CursorShape.SizeHorCursor)
                 elif abs(x - right_edge_x) <= edge_margin:
                     # Resize from right edge
                     self._resize_edge = "right"
+                    if hasattr(self, "timeline_drawing_widget"):
+                        self.timeline_drawing_widget.setCursor(
+                            Qt.CursorShape.SizeHorCursor
+                        )
                     self.setCursor(Qt.CursorShape.SizeHorCursor)
                 else:
                     # Drag whole block
                     self._resize_edge = None
+                    if hasattr(self, "timeline_drawing_widget"):
+                        self.timeline_drawing_widget.setCursor(
+                            Qt.CursorShape.ClosedHandCursor
+                        )
                     self.setCursor(Qt.CursorShape.ClosedHandCursor)
 
-                self.update()
+                self._update_timeline_display()
                 return
 
             # Check if click is within timeline area
@@ -1648,6 +1725,10 @@ class TimelineWidget(QWidget):
                 if abs(x - position_x) <= 5:
                     # Clicking on position indicator - start dragging
                     self._dragging_position = True
+                    if hasattr(self, "timeline_drawing_widget"):
+                        self.timeline_drawing_widget.setCursor(
+                            Qt.CursorShape.SizeHorCursor
+                        )
                     self.setCursor(Qt.CursorShape.SizeHorCursor)
                 else:
                     # Clicking elsewhere - seek and pause playback if playing
@@ -1658,8 +1739,9 @@ class TimelineWidget(QWidget):
                     self.seek_requested.emit(position)
                     self.timeline_clicked.emit(position)  # Signal to pause playback
 
-    def mouseMoveEvent(self, event):
-        """Handle mouse movement for dragging blocks or position indicator, and show tooltip."""
+    def _handle_drawing_widget_mouse_move(self, event):
+        """Handle mouse move events from the drawing widget."""
+        # Este método solo se llama desde TimelineDrawingWidget, así que es seguro procesar
         x = event.position().x()
         y = event.position().y()
         timeline_x, timeline_width = self._get_timeline_area()
@@ -1676,8 +1758,12 @@ class TimelineWidget(QWidget):
             # Calculate time at mouse position
             time_at_mouse = self._x_to_time(x, timeline_x, timeline_width)
             time_str = self._format_time(time_at_mouse)
+            if hasattr(self, "timeline_drawing_widget"):
+                self.timeline_drawing_widget.setToolTip(f"Tiempo: {time_str}")
             self.setToolTip(f"Tiempo: {time_str}")
         else:
+            if hasattr(self, "timeline_drawing_widget"):
+                self.timeline_drawing_widget.setToolTip("")
             self.setToolTip("")
 
         # Handle position indicator dragging
@@ -1686,6 +1772,7 @@ class TimelineWidget(QWidget):
             position = self._snap_to_marker(position)
             self.set_position(position)
             self.seek_requested.emit(position)
+            self._update_timeline_display()
             return
 
         # Handle block dragging
@@ -1760,24 +1847,385 @@ class TimelineWidget(QWidget):
         self._save_blocks_to_project()
 
         # Update display
-        self.update()
+        self._update_timeline_display()
 
-    def mouseReleaseEvent(self, event):
-        """Handle mouse release to end dragging."""
+    def _handle_drawing_widget_mouse_release(self, event):
+        """Handle mouse release events from the drawing widget."""
+        # Este método solo se llama desde TimelineDrawingWidget, así que es seguro procesar
         if self._dragging_position:
             self._dragging_position = False
+            if hasattr(self, "timeline_drawing_widget"):
+                self.timeline_drawing_widget.setCursor(Qt.CursorShape.ArrowCursor)
             self.setCursor(Qt.CursorShape.ArrowCursor)
-            self.update()
+            self._update_timeline_display()
             return
 
         if self._dragging_block_id is not None:
             self._dragging_block_id = None
             self._resize_edge = None
+            if hasattr(self, "timeline_drawing_widget"):
+                self.timeline_drawing_widget.setCursor(Qt.CursorShape.ArrowCursor)
             self.setCursor(Qt.CursorShape.ArrowCursor)
-            self.update()
+            self._update_timeline_display()
+
+    def _handle_drawing_widget_wheel(self, event):
+        """Handle wheel events from the drawing widget."""
+        # Este método solo se llama desde TimelineDrawingWidget, así que es seguro procesar
+        if self._duration <= 0:
+            return
+
+        # Ctrl + wheel => zoom in/out
+        if event.modifiers() & Qt.KeyboardModifier.ControlModifier:
+            delta = event.angleDelta().y()
+            if delta == 0:
+                return
+
+            factor = 1.1 if delta > 0 else 1.0 / 1.1
+            new_zoom = max(
+                self._min_zoom, min(self._zoom_factor * factor, self._max_zoom)
+            )
+
+            # Keep the point under cursor as "anchor" during zoom
+            timeline_x, timeline_width = self._get_timeline_area()
+            cursor_x = event.position().x()
+
+            if timeline_x <= cursor_x <= timeline_x + timeline_width:
+                anchor_time = self._x_to_time(cursor_x, timeline_x, timeline_width)
+            else:
+                # If cursor is outside timeline, use center as anchor
+                anchor_time = (
+                    self._view_start + (self._duration / self._zoom_factor) / 2.0
+                )
+
+            self._zoom_factor = new_zoom
+            new_visible = self._duration / self._zoom_factor
+
+            # Recalculate view_start so anchor_time stays at same relative position
+            if timeline_x <= cursor_x <= timeline_x + timeline_width:
+                relative_pos = (cursor_x - timeline_x) / timeline_width
+                self._view_start = anchor_time - relative_pos * new_visible
+            else:
+                self._view_start = anchor_time - new_visible / 2.0
+
+            # Clamp view_start to valid bounds
+            max_view_start = max(0.0, self._duration - new_visible)
+            self._view_start = max(0.0, min(self._view_start, max_view_start))
+
+            self._update_scrollbar()
+            self._update_timeline_display()
+            return
+
+        # Wheel without Ctrl => horizontal scroll
+        delta_y = event.angleDelta().y()
+        if delta_y != 0 and self._zoom_factor > 1.0:
+            timeline_x, timeline_width = self._get_timeline_area()
+            _, visible_duration, _ = self._get_view_params(timeline_width)
+            scroll_seconds = visible_duration * 0.1  # 10% of visible window per "tick"
+
+            if delta_y > 0:
+                # Scroll left (earlier in time)
+                self._view_start = max(0.0, self._view_start - scroll_seconds)
+            else:
+                # Scroll right (later in time)
+                max_view_start = max(0.0, self._duration - visible_duration)
+                self._view_start = min(
+                    self._view_start + scroll_seconds, max_view_start
+                )
+
+            self._update_scrollbar()
+            self._update_timeline_display()
+
+    def mousePressEvent(self, event):
+        """Handle mouse click on timeline or blocks for seeking or dragging."""
+        # Ignorar eventos que vengan del widget principal (solo procesar los del drawing widget)
+        # Los eventos del drawing widget se manejan a través de _handle_drawing_widget_mouse_press
+        # Si el evento viene directamente al TimelineWidget, probablemente es de la barra de controles
+        # Verificar si el click está en el área de controles
+        if hasattr(self, "controls_widget") and self.controls_widget:
+            controls_rect = self.controls_widget.geometry()
+            click_pos = event.position().toPoint()
+            if controls_rect.contains(click_pos):
+                # El click está en la barra de controles, ignorar
+                event.ignore()
+                return
+
+        # Si llegamos aquí, el evento no está en la barra de controles
+        # Pero solo procesar si viene del drawing widget (a través de _handle_drawing_widget_mouse_press)
+        # Por seguridad, verificar que el click esté en el área del timeline
+        if event.button() == Qt.MouseButton.LeftButton and self._duration > 0:
+            x = event.position().x()
+            y = event.position().y()
+
+            # Verificar que el click esté en el área del drawing widget, no en controles
+            if (
+                hasattr(self, "timeline_drawing_widget")
+                and self.timeline_drawing_widget
+            ):
+                drawing_rect = self.timeline_drawing_widget.geometry()
+                click_pos = event.position().toPoint()
+                if not drawing_rect.contains(click_pos):
+                    # El click no está en el área de dibujo, ignorar
+                    event.ignore()
+                    return
+
+                # Convertir coordenadas al drawing widget
+                local_pos = self.timeline_drawing_widget.mapFromParent(click_pos)
+                x = local_pos.x()
+                y = local_pos.y()
+
+            timeline_x, timeline_width = self._get_timeline_area()
+            timeline_y = self._top_margin
+            timeline_height = self._timeline_height
+
+            # Check if click is on a block (for drag or resize)
+            block_info = self._find_block_at_position(x, y)
+            if block_info:
+                block, _row_index, block_start_x, block_width = block_info
+
+                # Decide if this is a resize (near edges) or a drag (inside body)
+                edge_margin = 6  # pixels
+                right_edge_x = block_start_x + block_width
+
+                self._dragging_block_id = block.id
+                self._drag_start_x = x
+                self._drag_start_time = block.start_time
+                self._selected_block_id = block.id
+                # Emit signal with selected block
+                self.block_selected.emit(block)
+
+                if abs(x - block_start_x) <= edge_margin:
+                    # Resize from left edge
+                    self._resize_edge = "left"
+                    if hasattr(self, "timeline_drawing_widget"):
+                        self.timeline_drawing_widget.setCursor(
+                            Qt.CursorShape.SizeHorCursor
+                        )
+                    self.setCursor(Qt.CursorShape.SizeHorCursor)
+                elif abs(x - right_edge_x) <= edge_margin:
+                    # Resize from right edge
+                    self._resize_edge = "right"
+                    if hasattr(self, "timeline_drawing_widget"):
+                        self.timeline_drawing_widget.setCursor(
+                            Qt.CursorShape.SizeHorCursor
+                        )
+                    self.setCursor(Qt.CursorShape.SizeHorCursor)
+                else:
+                    # Drag whole block
+                    self._resize_edge = None
+                    if hasattr(self, "timeline_drawing_widget"):
+                        self.timeline_drawing_widget.setCursor(
+                            Qt.CursorShape.ClosedHandCursor
+                        )
+                    self.setCursor(Qt.CursorShape.ClosedHandCursor)
+
+                self._update_timeline_display()
+                return
+
+            # Check if click is within timeline area
+            is_in_timeline_area = (
+                timeline_x <= x <= timeline_x + timeline_width
+                and timeline_y <= y <= timeline_y + timeline_height
+            )
+
+            # If click is in timeline area, do seek and pause playback
+            if is_in_timeline_area and timeline_width > 0:
+                position = self._x_to_time(x, timeline_x, timeline_width)
+                position = self._snap_to_marker(position)
+
+                # Check if clicking on position indicator (within 5 pixels)
+                position_x = self._time_to_x(
+                    self._current_position, timeline_x, timeline_width
+                )
+                if abs(x - position_x) <= 5:
+                    # Clicking on position indicator - start dragging
+                    self._dragging_position = True
+                    if hasattr(self, "timeline_drawing_widget"):
+                        self.timeline_drawing_widget.setCursor(
+                            Qt.CursorShape.SizeHorCursor
+                        )
+                    self.setCursor(Qt.CursorShape.SizeHorCursor)
+                else:
+                    # Clicking elsewhere - seek and pause playback if playing
+                    # Pausar reproducción si está reproduciendo (según FASE 5, Tarea 3)
+                    if self._is_playing:
+                        self.pause()
+                    self.set_position(position)
+                    self.seek_requested.emit(position)
+                    self.timeline_clicked.emit(position)  # Signal to pause playback
+
+    def mouseMoveEvent(self, event):
+        """Handle mouse movement for dragging blocks or position indicator, and show tooltip."""
+        # Ignorar eventos que vengan del área de controles
+        if hasattr(self, "controls_widget") and self.controls_widget:
+            controls_rect = self.controls_widget.geometry()
+            click_pos = event.position().toPoint()
+            if controls_rect.contains(click_pos):
+                # El mouse está sobre la barra de controles, ignorar
+                event.ignore()
+                return
+
+        # Verificar que el mouse esté en el área del drawing widget
+        if hasattr(self, "timeline_drawing_widget") and self.timeline_drawing_widget:
+            drawing_rect = self.timeline_drawing_widget.geometry()
+            click_pos = event.position().toPoint()
+            if not drawing_rect.contains(click_pos):
+                # El mouse no está en el área de dibujo, ignorar
+                event.ignore()
+                return
+
+            # Convertir coordenadas al drawing widget
+            local_pos = self.timeline_drawing_widget.mapFromParent(click_pos)
+            x = local_pos.x()
+            y = local_pos.y()
+        else:
+            x = event.position().x()
+            y = event.position().y()
+
+        timeline_x, timeline_width = self._get_timeline_area()
+        timeline_y = self._top_margin
+        timeline_height = self._timeline_height
+
+        # Check if mouse is over timeline area for tooltip
+        is_in_timeline_area = (
+            timeline_x <= x <= timeline_x + timeline_width
+            and timeline_y <= y <= timeline_y + timeline_height
+        )
+
+        if is_in_timeline_area and self._duration > 0:
+            # Calculate time at mouse position
+            time_at_mouse = self._x_to_time(x, timeline_x, timeline_width)
+            time_str = self._format_time(time_at_mouse)
+            if hasattr(self, "timeline_drawing_widget"):
+                self.timeline_drawing_widget.setToolTip(f"Tiempo: {time_str}")
+            self.setToolTip(f"Tiempo: {time_str}")
+        else:
+            if hasattr(self, "timeline_drawing_widget"):
+                self.timeline_drawing_widget.setToolTip("")
+            self.setToolTip("")
+
+        # Handle position indicator dragging
+        if self._dragging_position and self._duration > 0:
+            position = self._x_to_time(x, timeline_x, timeline_width)
+            position = self._snap_to_marker(position)
+            self.set_position(position)
+            self.seek_requested.emit(position)
+            self._update_timeline_display()
+            return
+
+        # Handle block dragging
+        if self._dragging_block_id is None or self._duration <= 0:
+            return
+
+        if not self._blocks_model:
+            return
+
+        block = self._blocks_model.get_block(self._dragging_block_id)
+        if not block:
+            return
+
+        x = event.position().x()
+        timeline_x, timeline_width = self._get_timeline_area()
+
+        # Minimum duration for a block to avoid zero-length
+        min_duration = 0.1
+
+        if self._resize_edge:
+            # RESIZE MODE (adjust left or right edge)
+            # Map cursor position to time
+            cursor_time = self._x_to_time(x, timeline_x, timeline_width)
+            cursor_time = self._snap_to_marker(cursor_time)
+
+            if self._resize_edge == "left":
+                # Adjust start_time, keep end_time
+                new_start_time = min(cursor_time, block.end_time - min_duration)
+                new_start_time = max(0.0, new_start_time)
+                new_end_time = block.end_time
+            else:
+                # Adjust end_time, keep start_time
+                new_end_time = max(cursor_time, block.start_time + min_duration)
+                new_end_time = min(self._duration, new_end_time)
+                new_start_time = block.start_time
+        else:
+            # DRAG MODE (move whole block keeping its duration)
+            # Get current time at cursor position
+            cursor_time = self._x_to_time(x, timeline_x, timeline_width)
+            # Get time at drag start position
+            start_time_at_drag = self._x_to_time(
+                self._drag_start_x, timeline_x, timeline_width
+            )
+            # Calculate delta in time
+            delta_time = cursor_time - start_time_at_drag
+
+            # Calculate new start time
+            new_start_time = self._drag_start_time + delta_time
+            new_start_time = max(0.0, min(new_start_time, self._duration))
+
+            # Apply snap if enabled
+            new_start_time = self._snap_to_marker(new_start_time)
+
+            # Calculate new end time (maintain duration)
+            block_duration = block.end_time - block.start_time
+            new_end_time = new_start_time + block_duration
+            new_end_time = max(new_start_time, min(new_end_time, self._duration))
+
+        # Update block timing
+        self._blocks_model.update_block(
+            self._dragging_block_id,
+            start_time=new_start_time,
+            end_time=new_end_time,
+        )
+
+        # Emit signal
+        self.block_timing_changed.emit(
+            self._dragging_block_id, new_start_time, new_end_time
+        )
+
+        # Save blocks to project when timing changes
+        self._save_blocks_to_project()
+
+        # Update display
+        self._update_timeline_display()
+
+    def mouseReleaseEvent(self, event):
+        """Handle mouse release to end dragging."""
+        # Ignorar eventos que vengan del área de controles
+        if hasattr(self, "controls_widget") and self.controls_widget:
+            controls_rect = self.controls_widget.geometry()
+            click_pos = event.position().toPoint()
+            if controls_rect.contains(click_pos):
+                # El release está en la barra de controles, ignorar
+                event.ignore()
+                return
+
+        if self._dragging_position:
+            self._dragging_position = False
+            if hasattr(self, "timeline_drawing_widget"):
+                self.timeline_drawing_widget.setCursor(Qt.CursorShape.ArrowCursor)
+            self.setCursor(Qt.CursorShape.ArrowCursor)
+            self._update_timeline_display()
+            return
+
+        if self._dragging_block_id is not None:
+            self._dragging_block_id = None
+            self._resize_edge = None
+            if hasattr(self, "timeline_drawing_widget"):
+                self.timeline_drawing_widget.setCursor(Qt.CursorShape.ArrowCursor)
+            self.setCursor(Qt.CursorShape.ArrowCursor)
+            self._update_timeline_display()
 
     def wheelEvent(self, event):
         """Handle mouse wheel for zoom and scroll."""
+        # Ignorar eventos que vengan del área de controles
+        if hasattr(self, "controls_widget") and self.controls_widget:
+            controls_rect = self.controls_widget.geometry()
+            # Obtener posición global del mouse y convertir a coordenadas locales
+            global_pos = event.globalPosition().toPoint()
+            local_pos = self.mapFromGlobal(global_pos)
+            if controls_rect.contains(local_pos):
+                # El wheel está sobre la barra de controles, ignorar
+                event.ignore()
+                return
+
         if self._duration <= 0:
             return
 
