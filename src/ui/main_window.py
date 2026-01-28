@@ -29,6 +29,7 @@ from src.ui.components import (
 )
 from src.ui.dialogs import ManualSyncDialog
 from src.ui.dialogs.export_video_dialog import ExportVideoDialog
+from src.ui.dialogs.subtitle_settings_dialog import SubtitleSettingsDialog
 from src.utils.translator import TranslationManager
 
 logger = logging.getLogger(__name__)
@@ -148,6 +149,10 @@ class MainWindow(QMainWindow):
         # Connect ControlPanel calibrate_positions_requested signal
         self.control_panel.calibrate_positions_requested.connect(
             self._on_calibrate_positions_requested
+        )
+        # Connect ControlPanel subtitle_settings_requested signal
+        self.control_panel.subtitle_settings_requested.connect(
+            self._on_subtitle_settings_requested
         )
         # Connect ControlPanel file_loaded signal to TimelineWidget
         # Note: preview.load_file is NOT connected - we only load the generated preview video
@@ -446,11 +451,66 @@ class MainWindow(QMainWindow):
             project_dir = self.project_manager.get_project_path()
             if project_dir:
                 try:
-                    subtitle_generator = SubtitleGenerator(blocks_model, project_dir)
+                    settings = self._get_subtitle_settings()
+                    subtitle_generator = SubtitleGenerator(
+                        blocks_model,
+                        project_dir,
+                        timing_offset_seconds=settings["timing_offset_seconds"],
+                        uppercase=settings["uppercase_subtitles"],
+                    )
                     subtitle_generator.generate_ass_file()
                     logger.info("ASS file updated after style change")
                 except Exception as e:
                     logger.warning(f"Could not generate ASS file: {e}")
+
+    def _get_subtitle_settings(self) -> dict:
+        """Get subtitle settings from project data with safe defaults."""
+        data = self.project_manager.get_project_data() or {}
+        cfg = data.get("subtitle_settings", {}) or {}
+        advance = bool(cfg.get("advance_subtitles", False))
+        uppercase = bool(cfg.get("uppercase_subtitles", False))
+        offset = -1.5 if advance else 0.0
+        return {
+            "advance_subtitles": advance,
+            "uppercase_subtitles": uppercase,
+            "timing_offset_seconds": offset,
+        }
+
+    def _on_subtitle_settings_requested(self):
+        """Open subtitle settings dialog and persist changes."""
+        current = self._get_subtitle_settings()
+        dialog = SubtitleSettingsDialog(
+            parent=self,
+            advance_subtitles=current["advance_subtitles"],
+            uppercase_subtitles=current["uppercase_subtitles"],
+        )
+        if dialog.exec() != dialog.DialogCode.Accepted:
+            return
+
+        new_cfg = dialog.get_settings()
+        update = {
+            "subtitle_settings": {
+                "advance_subtitles": bool(new_cfg.get("advance_subtitles", False)),
+                "uppercase_subtitles": bool(new_cfg.get("uppercase_subtitles", False)),
+            }
+        }
+        self.project_manager.update_project_data(update)
+
+        # Regenerate ASS if we have a model loaded (affects preview/export)
+        blocks_model = self.timeline_widget._blocks_model
+        project_dir = self.project_manager.get_project_path()
+        if blocks_model and project_dir:
+            try:
+                settings = self._get_subtitle_settings()
+                subtitle_generator = SubtitleGenerator(
+                    blocks_model,
+                    project_dir,
+                    timing_offset_seconds=settings["timing_offset_seconds"],
+                    uppercase=settings["uppercase_subtitles"],
+                )
+                subtitle_generator.generate_ass_file(force=True)
+            except Exception as e:
+                logger.warning(f"Could not regenerate ASS after settings change: {e}")
 
     def _on_calibrate_positions_requested(self):
         """Calibrate subtitle positions for all blocks (Bottom/Center alternation)."""
@@ -538,7 +598,13 @@ class MainWindow(QMainWindow):
         try:
             # Generate ASS file first
             logger.info("Generating ASS subtitle file...")
-            subtitle_generator = SubtitleGenerator(blocks_model, project_dir)
+            settings = self._get_subtitle_settings()
+            subtitle_generator = SubtitleGenerator(
+                blocks_model,
+                project_dir,
+                timing_offset_seconds=settings["timing_offset_seconds"],
+                uppercase=settings["uppercase_subtitles"],
+            )
             if not subtitle_generator.generate_ass_file():
                 logger.error("Failed to generate ASS file")
                 QMessageBox.warning(

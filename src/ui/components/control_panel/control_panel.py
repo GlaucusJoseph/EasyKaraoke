@@ -196,6 +196,9 @@ class ControlPanel(QWidget):
     # Signal emitted when calibrate positions is requested
     calibrate_positions_requested = pyqtSignal()
 
+    # Signal emitted when settings dialog is requested
+    subtitle_settings_requested = pyqtSignal()
+
     def __init__(self, parent=None, project_manager=None):
         """Initialize the control panel widget."""
         super().__init__(parent)
@@ -237,17 +240,40 @@ class ControlPanel(QWidget):
         self.progress_bar.setVisible(False)
         layout.addWidget(self.progress_bar)
 
-        # Generate preview button (initially hidden)
-        self.generate_preview_button = QPushButton(self.tr("Generar Preview"))
-        self.generate_preview_button.clicked.connect(self._on_generate_preview_clicked)
-        self.generate_preview_button.setVisible(False)
-        self.generate_preview_button.setToolTip(
+        # Buttons order:
+        # 1) Sincronización manual
+        # 2) Configuración
+        # 3) Calibrar posiciones
+        # 4) Generar Preview
+        # 5) Exportar video
+
+        # Manual sync button (initially hidden)
+        self.manual_sync_button = QPushButton(self.tr("Sincronización manual"))
+        self.manual_sync_button.clicked.connect(self._on_manual_sync_clicked)
+        self.manual_sync_button.setVisible(False)
+        self.manual_sync_button.setToolTip(
             self.tr(
-                "Generate a preview video with current styles and subtitles\n"
-                "The preview will be shown in the video preview panel"
+                "Manually synchronize lyrics with audio\n"
+                "Press SPACE or click while listening to the audio\n"
+                "to mark the start of each lyrics block"
             )
         )
-        layout.addWidget(self.generate_preview_button)
+        layout.addWidget(self.manual_sync_button)
+
+        # Settings button (subtitle configuration)
+        self.subtitle_settings_button = QPushButton(self.tr("Configuración"))
+        self.subtitle_settings_button.clicked.connect(
+            self._on_subtitle_settings_clicked
+        )
+        self.subtitle_settings_button.setVisible(False)
+        self.subtitle_settings_button.setToolTip(
+            self.tr(
+                "Configuración de subtítulos (afecta preview y exportación)\n"
+                "- Adelantar aparición\n"
+                "- Convertir a MAYÚSCULAS"
+            )
+        )
+        layout.addWidget(self.subtitle_settings_button)
 
         # Calibrate positions button (initially hidden)
         self.calibrate_positions_button = QPushButton(self.tr("Calibrar posiciones"))
@@ -263,18 +289,17 @@ class ControlPanel(QWidget):
         )
         layout.addWidget(self.calibrate_positions_button)
 
-        # Manual sync button (initially hidden)
-        self.manual_sync_button = QPushButton(self.tr("Manual Sync"))
-        self.manual_sync_button.clicked.connect(self._on_manual_sync_clicked)
-        self.manual_sync_button.setVisible(False)
-        self.manual_sync_button.setToolTip(
+        # Generate preview button (initially hidden)
+        self.generate_preview_button = QPushButton(self.tr("Generar Preview"))
+        self.generate_preview_button.clicked.connect(self._on_generate_preview_clicked)
+        self.generate_preview_button.setVisible(False)
+        self.generate_preview_button.setToolTip(
             self.tr(
-                "Manually synchronize lyrics with audio\n"
-                "Press SPACE or click while listening to the audio\n"
-                "to mark the start of each lyrics block"
+                "Generate a preview video with current styles and subtitles\n"
+                "The preview will be shown in the video preview panel"
             )
         )
-        layout.addWidget(self.manual_sync_button)
+        layout.addWidget(self.generate_preview_button)
 
         # Export video button (initially hidden)
         self.export_video_button = QPushButton(self.tr("Export Video"))
@@ -638,6 +663,8 @@ class ControlPanel(QWidget):
         self.generate_preview_button.setVisible(should_show)
         if hasattr(self, "calibrate_positions_button"):
             self.calibrate_positions_button.setVisible(should_show)
+        if hasattr(self, "subtitle_settings_button"):
+            self.subtitle_settings_button.setVisible(should_show)
         self.export_video_button.setVisible(should_show)
 
     def changeEvent(self, event: QEvent):
@@ -657,7 +684,7 @@ class ControlPanel(QWidget):
             )
         )
         if hasattr(self, "manual_sync_button"):
-            self.manual_sync_button.setText(self.tr("Manual Sync"))
+            self.manual_sync_button.setText(self.tr("Sincronización manual"))
             self.manual_sync_button.setToolTip(
                 self.tr(
                     "Manually synchronize lyrics with audio\n"
@@ -679,6 +706,15 @@ class ControlPanel(QWidget):
                 self.tr(
                     "Asignar posiciones alternadas a todos los bloques (Bottom/Center)\n"
                     "sin cambiar el texto ni los timings."
+                )
+            )
+        if hasattr(self, "subtitle_settings_button"):
+            self.subtitle_settings_button.setText(self.tr("Configuración"))
+            self.subtitle_settings_button.setToolTip(
+                self.tr(
+                    "Configuración de subtítulos (afecta preview y exportación)\n"
+                    "- Adelantar aparición\n"
+                    "- Convertir a MAYÚSCULAS"
                 )
             )
         if hasattr(self, "export_video_button"):
@@ -744,6 +780,10 @@ class ControlPanel(QWidget):
         )
         if result == QMessageBox.StandardButton.Yes:
             self.calibrate_positions_requested.emit()
+
+    def _on_subtitle_settings_clicked(self):
+        """Open subtitle settings dialog (handled by MainWindow)."""
+        self.subtitle_settings_requested.emit()
 
     def _on_export_video_clicked(self):
         """Handle export video button click."""

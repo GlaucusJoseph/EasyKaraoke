@@ -31,6 +31,7 @@ class SubtitleGenerator:
         lyrics_model: LyricsModel,
         project_dir: Path,
         timing_offset_seconds: float = 0.0,
+        uppercase: bool = False,
     ):
         """Initialize the subtitle generator.
 
@@ -39,12 +40,14 @@ class SubtitleGenerator:
             project_dir: Path to the project directory where ASS file will be saved
             timing_offset_seconds: Global timing offset applied ONLY to the generated ASS.
                 Negative values make subtitles appear earlier (e.g., -0.5).
+            uppercase: If True, convert subtitle text to uppercase in the generated ASS.
         """
         self.lyrics_model = lyrics_model
         self.project_dir = Path(project_dir)
         self.ass_file_path = self.project_dir / "subtitles.ass"
         self._cache_file = self.project_dir / ".ass_cache.json"
         self.timing_offset_seconds = float(timing_offset_seconds or 0.0)
+        self.uppercase = bool(uppercase)
 
     def generate_ass_file(self, force: bool = False) -> bool:
         """Generate ASS subtitle file from lyrics model.
@@ -122,6 +125,7 @@ class SubtitleGenerator:
             "global_styles": self.lyrics_model.global_styles,
             "groups": self.lyrics_model.get_groups_config(),
             "timing_offset_seconds": self.timing_offset_seconds,
+            "uppercase": self.uppercase,
         }
 
         # Convert to JSON string and hash
@@ -391,7 +395,8 @@ class SubtitleGenerator:
             text = self._apply_karaoke_effect(block)
         else:
             # Original text handling
-            text = block.text.replace("\n", "\\N")
+            raw_text = block.text.upper() if self.uppercase else block.text
+            text = raw_text.replace("\n", "\\N")
 
         ass_tags = self._build_ass_tags(block, resolved_styles, base_styles)
 
@@ -772,7 +777,8 @@ class SubtitleGenerator:
                 f"{len(words)} words but {len(word_timings)} timings. "
                 f"Using plain text without karaoke effect"
             )
-            return block.text.replace("\n", "\\N")
+            fallback_text = block.text.upper() if self.uppercase else block.text
+            return fallback_text.replace("\n", "\\N")
 
         # Construir texto con tags de karaoke fill progresivo
         # Formato: {\\kf<duration>}word
@@ -849,7 +855,8 @@ class SubtitleGenerator:
                 accumulated_cs += wait_cs
 
             # Agregar tag de fill progresivo para esta palabra
-            result_parts.append(f"{{\\kf{duration_cs}}}{word}")
+            word_out = word.upper() if self.uppercase else word
+            result_parts.append(f"{{\\kf{duration_cs}}}{word_out}")
 
             # Actualizar tiempo acumulado: agregar la duración del fill
             accumulated_cs += duration_cs

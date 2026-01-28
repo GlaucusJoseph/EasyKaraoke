@@ -6,7 +6,6 @@ from typing import Optional
 
 from PyQt6.QtCore import QThread, pyqtSignal
 from PyQt6.QtWidgets import (
-    QCheckBox,
     QComboBox,
     QDialog,
     QDialogButtonBox,
@@ -49,6 +48,7 @@ class VideoExportWorker(QThread):
         project_dir: Optional[Path] = None,
         ass_file_path: Optional[str] = None,
         subtitle_timing_offset_seconds: float = 0.0,
+        subtitle_uppercase: bool = False,
     ):
         """Initialize export worker.
 
@@ -76,6 +76,7 @@ class VideoExportWorker(QThread):
         self.project_dir = project_dir
         self.ass_file_path = ass_file_path
         self.subtitle_timing_offset_seconds = float(subtitle_timing_offset_seconds or 0.0)
+        self.subtitle_uppercase = bool(subtitle_uppercase)
         self._cancelled = False
 
     def cancel(self):
@@ -105,6 +106,7 @@ class VideoExportWorker(QThread):
                     self.lyrics_model,
                     Path(self.project_dir),
                     timing_offset_seconds=self.subtitle_timing_offset_seconds,
+                    uppercase=self.subtitle_uppercase,
                 )
                 if subtitle_generator.generate_ass_file():
                     ass_file_path = str(subtitle_generator.get_ass_file_path())
@@ -350,15 +352,6 @@ class ExportVideoDialog(QDialog):
         self.preset_combo.setCurrentText("Medio (medium) - Balance recomendado")
         form_layout.addRow("Preset de codificación:", self.preset_combo)
 
-        # Subtitle timing offset (export-only)
-        self.advance_subtitles_checkbox = QCheckBox("Adelantar subtítulos 0.5s")
-        self.advance_subtitles_checkbox.setToolTip(
-            "Aplica un offset SOLO al generar el archivo .ass para exportación.\n"
-            "No modifica la sincronización guardada en el proyecto."
-        )
-        self.advance_subtitles_checkbox.setChecked(False)  # Keep existing behavior by default
-        form_layout.addRow("Timing subtítulos:", self.advance_subtitles_checkbox)
-
         layout.addLayout(form_layout)
 
         # Progress section (initially hidden)
@@ -507,8 +500,18 @@ class ExportVideoDialog(QDialog):
         video_bitrate = self.BITRATE_PRESETS.get(bitrate_preset, "5000k")
         preset_name = self.preset_combo.currentText()
         encoding_preset = self.ENCODING_PRESETS.get(preset_name, "medium")
-
-        subtitle_timing_offset_seconds = -0.5 if self.advance_subtitles_checkbox.isChecked() else 0.0
+        subtitle_timing_offset_seconds = 0.0
+        subtitle_uppercase = False
+        try:
+            if self.project_manager and self.project_manager.is_project_open:
+                data = self.project_manager.get_project_data() or {}
+                cfg = data.get("subtitle_settings", {}) or {}
+                if bool(cfg.get("advance_subtitles", False)):
+                    subtitle_timing_offset_seconds = -1.5
+                subtitle_uppercase = bool(cfg.get("uppercase_subtitles", False))
+        except Exception:
+            subtitle_timing_offset_seconds = 0.0
+            subtitle_uppercase = False
 
         # Show progress UI
         self.progress_widget.setVisible(True)
@@ -552,14 +555,8 @@ class ExportVideoDialog(QDialog):
             if self.project_manager and self.project_manager.is_project_open:
                 project_dir = self.project_manager.get_project_path()
 
-            # Check if ASS file already exists
+            # Always (re)generate ASS in the worker (cache will skip if unchanged)
             ass_file_path = None
-            if project_dir:
-                ass_file = Path(project_dir) / "subtitles.ass"
-                # Reuse existing ASS only when no export-only timing offset is requested
-                if ass_file.exists() and subtitle_timing_offset_seconds == 0.0:
-                    ass_file_path = str(ass_file)
-                    logger.info(f"Using existing ASS file: {ass_file_path}")
 
             # Create worker thread
             self.worker = VideoExportWorker(
@@ -574,6 +571,7 @@ class ExportVideoDialog(QDialog):
                 project_dir=project_dir,
                 ass_file_path=ass_file_path,
                 subtitle_timing_offset_seconds=subtitle_timing_offset_seconds,
+                subtitle_uppercase=subtitle_uppercase,
             )
 
             # Connect signals
