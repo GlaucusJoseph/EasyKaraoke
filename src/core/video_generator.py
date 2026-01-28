@@ -73,6 +73,13 @@ class VideoGenerator:
     DEFAULT_FPS = 30
     DEFAULT_BACKGROUND_COLOR = (0, 0, 0)  # Black
 
+    # Preview video settings (optimized for speed over quality)
+    PREVIEW_VIDEO_SIZE = (854, 480)  # SD 16:9, much faster than 720p
+    PREVIEW_FPS = 24  # Slightly lower FPS is enough for preview
+    PREVIEW_VIDEO_BITRATE = "1000k"  # Lower bitrate for faster encoding
+    PREVIEW_AUDIO_BITRATE = "96k"  # Lower audio bitrate
+    PREVIEW_ENCODING_PRESET = "superfast"  # Faster than veryfast, still reasonably compatible
+
     # Position mappings (position name -> (x, y) or function)
     POSITION_MAP = {
         "Centro": "center",
@@ -279,10 +286,11 @@ class VideoGenerator:
                 duration = audio_clip.duration
                 original_size = None
 
-            # Determine video size based on preview mode
+            # Determine video size and fps based on preview mode
             if is_preview:
-                # For preview, use lower resolution (720p)
-                size = (1280, 720)
+                # For preview, use lower resolution and FPS for speed
+                size = self.PREVIEW_VIDEO_SIZE
+                fps = self.PREVIEW_FPS
             else:
                 # Normal mode: use provided size or original/default
                 if is_video:
@@ -436,13 +444,13 @@ class VideoGenerator:
 
             if is_preview:
                 # Lower quality settings for preview
-                bitrate = "2000k"  # Lower bitrate for faster encoding
-                audio_bitrate = "128k"  # Lower audio bitrate
-                preset = (
-                    "veryfast"  # Fast preset with better compatibility than ultrafast
-                )
+                bitrate = self.PREVIEW_VIDEO_BITRATE
+                audio_bitrate = self.PREVIEW_AUDIO_BITRATE
+                preset = self.PREVIEW_ENCODING_PRESET
                 logger.info(
-                    "Using preview settings: 720p, 2000k bitrate, veryfast preset"
+                    f"Using preview settings: size={size}, fps={fps}, "
+                    f"bitrate={bitrate}, audio_bitrate={audio_bitrate}, "
+                    f"preset={preset}"
                 )
             else:
                 # Normal quality settings (use provided values or defaults)
