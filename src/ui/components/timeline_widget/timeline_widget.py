@@ -1472,10 +1472,10 @@ class TimelineWidget(QWidget):
             self._current_file_path = None
             self._waveform_max_amplitude = None  # Invalidate cache
             self._active_block_id = None  # Reset active block
-            
+
             # Actualizar label de tiempo
             self._update_time_label()
-            
+
             self.update()
 
     def clear_blocks(self):
@@ -1650,7 +1650,10 @@ class TimelineWidget(QWidget):
                     self._dragging_position = True
                     self.setCursor(Qt.CursorShape.SizeHorCursor)
                 else:
-                    # Clicking elsewhere - seek and pause
+                    # Clicking elsewhere - seek and pause playback if playing
+                    # Pausar reproducción si está reproduciendo (según FASE 5, Tarea 3)
+                    if self._is_playing:
+                        self.pause()
                     self.set_position(position)
                     self.seek_requested.emit(position)
                     self.timeline_clicked.emit(position)  # Signal to pause playback
