@@ -2,13 +2,15 @@
 
 from typing import Optional
 
-from PyQt6.QtCore import pyqtSignal
+from PyQt6.QtCore import QEvent, pyqtSignal
+from PyQt6.QtGui import QColor, QSyntaxHighlighter, QTextCharFormat
 from PyQt6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QMessageBox,
     QPlainTextEdit,
     QPushButton,
+    QToolTip,
     QVBoxLayout,
     QWidget,
 )
@@ -16,6 +18,26 @@ from PyQt6.QtWidgets import (
 from src.core.parser import parse_lyrics_to_model, parse_lyrics_with_preserved_timings
 from src.core.project_manager import ProjectManager
 from src.models import LyricsModel
+
+
+class LineLengthHighlighter(QSyntaxHighlighter):
+    """Highlighter to underline text when a line exceeds a maximum length."""
+
+    def __init__(self, document, max_length: int = 35):
+        super().__init__(document)
+        self.max_length = max_length
+        self._format = QTextCharFormat()
+        self._format.setUnderlineColor(QColor("red"))
+        # Wave underline is typically used to indicate a warning
+        self._format.setUnderlineStyle(QTextCharFormat.UnderlineStyle.WaveUnderline)
+
+    def highlightBlock(self, text: str):
+        """Underline the overflow part of a line when it exceeds max_length."""
+        length = len(text)
+        if length > self.max_length:
+            overflow_start = self.max_length
+            overflow_length = length - self.max_length
+            self.setFormat(overflow_start, overflow_length, self._format)
 
 
 class LyricsEditor(QWidget):
@@ -35,6 +57,8 @@ class LyricsEditor(QWidget):
             None  # For preserving timings
         )
         self._saved_text: str = ""  # Track saved text to detect unsaved changes
+        # Máxima longitud recomendada por línea antes de avisar
+        self._max_line_length: int = 35
         self._setup_ui()
         self._connect_signals()
 
@@ -83,8 +107,19 @@ class LyricsEditor(QWidget):
             "Usa [Grupo] antes de un bloque para agruparlo\n"
             "Ejemplo:\n"
             "[Coro]\n"
-            "Este es el coro de la canción"
+            "Este es el coro de la canción\n\n"
+            f"Las partes subrayadas en rojo indican más de {self._max_line_length} caracteres\n"
+            "y pueden no caber correctamente en el vídeo."
         )
+
+        # Highlighter para marcar en rojo las partes de líneas demasiado largas
+        self._line_length_highlighter = LineLengthHighlighter(
+            self.text_edit.document(), max_length=self._max_line_length
+        )
+
+        # Event filter para mostrar tooltip contextual al pasar el ratón
+        self.text_edit.viewport().installEventFilter(self)
+
         layout.addWidget(self.text_edit)
 
         # Save button and discard button
@@ -106,6 +141,30 @@ class LyricsEditor(QWidget):
 
         button_layout.addStretch()  # Push items to the left
         layout.addLayout(button_layout)
+
+    def eventFilter(self, obj, event):
+        """Show a tooltip when hovering over text that exceeds the recommended length."""
+        if obj is self.text_edit.viewport() and event.type() == QEvent.Type.ToolTip:
+            # Posición local dentro del editor
+            help_event = event
+            cursor = self.text_edit.cursorForPosition(help_event.pos())
+            block = cursor.block()
+            text = block.text()
+
+            if len(text) > self._max_line_length:
+                QToolTip.showText(
+                    help_event.globalPos(),
+                    (
+                        f"Esta línea tiene más de {self._max_line_length} caracteres.\n"
+                        "Existe riesgo de que el texto no quepa completo en el vídeo."
+                    ),
+                    self.text_edit,
+                )
+            else:
+                QToolTip.hideText()
+            return True
+
+        return super().eventFilter(obj, event)
 
     def _connect_signals(self):
         """Connect signals for text change notifications."""
