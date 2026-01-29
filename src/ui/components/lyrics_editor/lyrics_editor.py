@@ -70,10 +70,10 @@ class LyricsEditor(QWidget):
 
         # Title label with unsaved changes indicator
         title_layout = QHBoxLayout()
-        title_label = QLabel("Editor de Letras")
-        title_label.setProperty("heading", True)
-        title_label.setStyleSheet("padding: 5px;")
-        title_layout.addWidget(title_label)
+        self.title_label = QLabel(self.tr("Lyrics Editor"))
+        self.title_label.setProperty("heading", True)
+        self.title_label.setStyleSheet("padding: 5px;")
+        title_layout.addWidget(self.title_label)
 
         # Unsaved changes indicator (next to title, always takes space)
         self.unsaved_label = QLabel("")  # Empty by default
@@ -84,7 +84,7 @@ class LyricsEditor(QWidget):
         )
         # Set minimum width to prevent layout shifts when text appears/disappears
         # Calculate width based on expected text "Cambios sin guardar"
-        self.unsaved_label.setText("Cambios sin guardar")  # Temporary to measure
+        self.unsaved_label.setText(self.tr("Unsaved Changes"))  # Temporary to measure
         self.unsaved_label.adjustSize()
         min_width = self.unsaved_label.width()
         self.unsaved_label.setText("")  # Clear for now
@@ -96,20 +96,15 @@ class LyricsEditor(QWidget):
         # Text editor (plain text only, no formatting)
         self.text_edit = QPlainTextEdit()
         self.text_edit.setPlaceholderText(
-            "Escribe las letras aquí...\n\n"
-            "Solo se acepta texto plano (sin formato).\n"
-            "Haz clic en 'Guardar letra' para procesar las letras."
+            self.tr("Write the lyrics here...")
+            + "\n\n"
+            + self.tr("Plain text only. Click 'Save Lyrics' to process.")
         )
         self.text_edit.setReadOnly(True)  # Disabled until project is open
         self.text_edit.setToolTip(
-            "Editor de letras (solo texto plano)\n\n"
-            "Separa los bloques con líneas en blanco\n"
-            "Usa [Grupo] antes de un bloque para agruparlo\n"
-            "Ejemplo:\n"
-            "[Coro]\n"
-            "Este es el coro de la canción\n\n"
-            f"Las partes subrayadas en rojo indican más de {self._max_line_length} caracteres\n"
-            "y pueden no caber correctamente en el vídeo."
+            self.tr(
+                "Lyrics editor (plain text). Separate blocks with blank lines. Use [Group] before a block. Lines over %1 characters may not fit on screen."
+            ).replace("%1", str(self._max_line_length))
         )
 
         # Highlighter para marcar en rojo las partes de líneas demasiado largas
@@ -125,13 +120,13 @@ class LyricsEditor(QWidget):
         # Save button and discard button
         button_layout = QHBoxLayout()
 
-        self.save_button = QPushButton("Guardar letra")
+        self.save_button = QPushButton(self.tr("Save Lyrics"))
         self.save_button.setEnabled(False)  # Disabled until project is open
         self.save_button.clicked.connect(self._on_save_clicked)
         button_layout.addWidget(self.save_button)
 
         # Discard changes button
-        self.discard_button = QPushButton("Descartar cambios")
+        self.discard_button = QPushButton(self.tr("Discard Changes"))
         self.discard_button.setEnabled(False)  # Disabled until project is open
         self.discard_button.clicked.connect(self._on_discard_clicked)
         self.discard_button.setVisible(
@@ -141,6 +136,35 @@ class LyricsEditor(QWidget):
 
         button_layout.addStretch()  # Push items to the left
         layout.addLayout(button_layout)
+
+    def changeEvent(self, event: QEvent):
+        """Handle language change events."""
+        if event.type() == QEvent.Type.LanguageChange:
+            self._retranslate_ui()
+        super().changeEvent(event)
+
+    def _retranslate_ui(self):
+        """Retranslate UI elements when language changes."""
+        if hasattr(self, "title_label"):
+            self.title_label.setText(self.tr("Lyrics Editor"))
+        if hasattr(self, "save_button"):
+            self.save_button.setText(self.tr("Save Lyrics"))
+        if hasattr(self, "discard_button"):
+            self.discard_button.setText(self.tr("Discard Changes"))
+        if hasattr(self, "text_edit"):
+            self.text_edit.setPlaceholderText(
+                self.tr("Write the lyrics here...")
+                + "\n\n"
+                + self.tr("Plain text only. Click 'Save Lyrics' to process.")
+            )
+            self.text_edit.setToolTip(
+                self.tr(
+                    "Lyrics editor (plain text). Separate blocks with blank lines. Use [Group] before a block. Lines over %1 characters may not fit on screen."
+                ).replace("%1", str(self._max_line_length))
+            )
+        current = getattr(self, "unsaved_label", None)
+        if current and current.text():
+            self.unsaved_label.setText(self.tr("Unsaved Changes"))
 
     def eventFilter(self, obj, event):
         """Show a tooltip when hovering over text that exceeds the recommended length."""
@@ -154,10 +178,9 @@ class LyricsEditor(QWidget):
             if len(text) > self._max_line_length:
                 QToolTip.showText(
                     help_event.globalPos(),
-                    (
-                        f"Esta línea tiene más de {self._max_line_length} caracteres.\n"
-                        "Existe riesgo de que el texto no quepa completo en el vídeo."
-                    ),
+                    self.tr(
+                        "This line has more than %1 characters. Text may not fit on video."
+                    ).replace("%1", str(self._max_line_length)),
                     self.text_edit,
                 )
             else:
@@ -188,7 +211,7 @@ class LyricsEditor(QWidget):
         has_unsaved_changes = current_text != self._saved_text
         # Update text instead of visibility to prevent layout shifts
         if has_unsaved_changes:
-            self.unsaved_label.setText("Cambios sin guardar")
+            self.unsaved_label.setText(self.tr("Unsaved Changes"))
         else:
             self.unsaved_label.setText("")  # Empty but still takes space
         self.discard_button.setVisible(has_unsaved_changes)
@@ -200,8 +223,8 @@ class LyricsEditor(QWidget):
         if not text:
             QMessageBox.warning(
                 self,
-                "Sin contenido",
-                "No hay texto para guardar. Por favor, escribe las letras primero.",
+                self.tr("No content"),
+                self.tr("No text to save. Please write the lyrics first."),
             )
             return
 
@@ -361,7 +384,7 @@ class LyricsEditor(QWidget):
             self.save_button.setEnabled(False)
             self.discard_button.setEnabled(False)
             self.text_edit.clear()
-            self.text_edit.setPlaceholderText("Abre un proyecto para comenzar")
+            self.text_edit.setPlaceholderText(self.tr("Open a project to begin"))
             self._saved_text = ""
             self.unsaved_label.setText("")  # Clear text
             self.discard_button.setVisible(False)

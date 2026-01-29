@@ -7,7 +7,7 @@ import re
 from pathlib import Path
 from typing import TYPE_CHECKING, Optional
 
-from PyQt6.QtCore import QPointF, QRectF, Qt, QThread, QTimer, QUrl, pyqtSignal
+from PyQt6.QtCore import QEvent, QPointF, QRectF, Qt, QThread, QTimer, QUrl, pyqtSignal
 from PyQt6.QtGui import QBrush, QColor, QFont, QPainter, QPainterPath, QPen
 from PyQt6.QtMultimedia import QAudioOutput, QMediaPlayer
 from PyQt6.QtMultimediaWidgets import QGraphicsVideoItem
@@ -1150,7 +1150,7 @@ class VideoPreview(QWidget):
         buttons_layout.setContentsMargins(5, 5, 5, 5)
 
         # Single play/pause toggle button
-        self.play_button = QPushButton("▶ Play")
+        self.play_button = QPushButton("▶ " + self.tr("Play"))
         self.play_button.setCheckable(False)  # Not checkable, we'll change text/icon
         self.play_button.clicked.connect(self._on_play_pause_clicked)
         self.play_button.setEnabled(False)
@@ -1159,14 +1159,14 @@ class VideoPreview(QWidget):
         # Keep pause_button reference for backward compatibility, but don't create it
         self.pause_button = None
 
-        self.stop_button = QPushButton("⏹ Stop")
+        self.stop_button = QPushButton("⏹ " + self.tr("Stop"))
         self.stop_button.clicked.connect(self.stop)
         self.stop_button.setEnabled(False)
         buttons_layout.addWidget(self.stop_button)
 
         # Playback speed control (replaces subtitle toggle button)
         self.speed_decrease_button = QPushButton("◀")
-        self.speed_decrease_button.setToolTip("Disminuir velocidad de reproducción")
+        self.speed_decrease_button.setToolTip(self.tr("Decrease playback speed"))
         self.speed_decrease_button.clicked.connect(self._decrease_speed)
         self.speed_decrease_button.setEnabled(False)
         buttons_layout.addWidget(self.speed_decrease_button)
@@ -1177,11 +1177,11 @@ class VideoPreview(QWidget):
             "background-color: rgba(0, 0, 0, 0.3); "
             "color: white; padding: 5px; font-weight: bold; min-width: 50px;"
         )
-        self.speed_label.setToolTip("Velocidad de reproducción actual")
+        self.speed_label.setToolTip(self.tr("Current playback speed"))
         buttons_layout.addWidget(self.speed_label)
 
         self.speed_increase_button = QPushButton("▶")
-        self.speed_increase_button.setToolTip("Aumentar velocidad de reproducción")
+        self.speed_increase_button.setToolTip(self.tr("Increase playback speed"))
         self.speed_increase_button.clicked.connect(self._increase_speed)
         self.speed_increase_button.setEnabled(False)
         buttons_layout.addWidget(self.speed_increase_button)
@@ -1307,7 +1307,7 @@ class VideoPreview(QWidget):
     def _on_media_error(self, error, error_string):
         """Handle media player errors."""
         print(f"Media player error: {error_string}")
-        self._show_placeholder(f"Error al cargar archivo:\n{error_string}")
+        self._show_placeholder(self.tr("Error loading file:") + "\n" + error_string)
 
     def _clear_widgets(self):
         """Clear all preview widgets."""
@@ -1418,10 +1418,12 @@ class VideoPreview(QWidget):
         # Clear waveform data
         self.waveform_data = None
 
-    def _show_placeholder(self, message: str = "Video Preview"):
+    def _show_placeholder(self, message: str = None):
         """Show placeholder message."""
         self._clear_widgets()
         layout = self.layout()
+        if message is None:
+            message = self.tr("Video Preview")
 
         self.placeholder_label = QLabel(message)
         self.placeholder_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -1480,9 +1482,33 @@ class VideoPreview(QWidget):
             return
 
         if show_play:
-            self.play_button.setText("▶ Play")
+            self.play_button.setText("▶ " + self.tr("Play"))
         else:
-            self.play_button.setText("⏸ Pause")
+            self.play_button.setText("⏸ " + self.tr("Pause"))
+
+    def changeEvent(self, event: QEvent):
+        """Handle language change events."""
+        if event.type() == QEvent.Type.LanguageChange:
+            self._retranslate_ui()
+        super().changeEvent(event)
+
+    def _retranslate_ui(self):
+        """Retranslate UI elements when language changes."""
+        if self.play_button:
+            is_playing = (
+                self.media_player
+                and self.media_player.playbackState()
+                == QMediaPlayer.PlaybackState.PlayingState
+            )
+            self._set_play_button_state(not is_playing)
+        if self.stop_button:
+            self.stop_button.setText("⏹ " + self.tr("Stop"))
+        if self.speed_decrease_button:
+            self.speed_decrease_button.setToolTip(self.tr("Decrease playback speed"))
+        if self.speed_increase_button:
+            self.speed_increase_button.setToolTip(self.tr("Increase playback speed"))
+        if self.speed_label:
+            self.speed_label.setToolTip(self.tr("Current playback speed"))
 
     def play(self):
         """Start playback."""

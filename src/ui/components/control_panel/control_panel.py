@@ -252,7 +252,7 @@ class ControlPanel(QWidget):
         # 6) Exportar video
 
         # Manual sync button (initially hidden)
-        self.manual_sync_button = QPushButton(self.tr("Sincronización manual"))
+        self.manual_sync_button = QPushButton(self.tr("Manual Sync"))
         self.manual_sync_button.clicked.connect(self._on_manual_sync_clicked)
         self.manual_sync_button.setVisible(False)
         self.manual_sync_button.setToolTip(
@@ -265,7 +265,7 @@ class ControlPanel(QWidget):
         layout.addWidget(self.manual_sync_button)
 
         # Settings button (subtitle configuration)
-        self.subtitle_settings_button = QPushButton(self.tr("Configuración"))
+        self.subtitle_settings_button = QPushButton(self.tr("Settings"))
         self.subtitle_settings_button.clicked.connect(
             self._on_subtitle_settings_clicked
         )
@@ -280,7 +280,7 @@ class ControlPanel(QWidget):
         layout.addWidget(self.subtitle_settings_button)
 
         # Bulk apply styles button (initially hidden)
-        self.bulk_apply_styles_button = QPushButton(self.tr("Aplicar estilos"))
+        self.bulk_apply_styles_button = QPushButton(self.tr("Apply Styles"))
         self.bulk_apply_styles_button.clicked.connect(
             self._on_bulk_apply_styles_clicked
         )
@@ -294,7 +294,7 @@ class ControlPanel(QWidget):
         layout.addWidget(self.bulk_apply_styles_button)
 
         # Calibrate positions button (initially hidden)
-        self.calibrate_positions_button = QPushButton(self.tr("Calibrar posiciones"))
+        self.calibrate_positions_button = QPushButton(self.tr("Calibrate Positions"))
         self.calibrate_positions_button.clicked.connect(
             self._on_calibrate_positions_clicked
         )
@@ -308,7 +308,7 @@ class ControlPanel(QWidget):
         layout.addWidget(self.calibrate_positions_button)
 
         # Generate preview button (initially hidden)
-        self.generate_preview_button = QPushButton(self.tr("Generar Preview"))
+        self.generate_preview_button = QPushButton(self.tr("Generate Preview"))
         self.generate_preview_button.clicked.connect(self._on_generate_preview_clicked)
         self.generate_preview_button.setVisible(False)
         self.generate_preview_button.setToolTip(
@@ -347,7 +347,7 @@ class ControlPanel(QWidget):
         )
 
         file_path, _ = QFileDialog.getOpenFileName(
-            self, "Seleccionar Archivo de Audio/Video", "", filters
+            self, self.tr("Select Audio/Video File"), "", filters
         )
 
         if not file_path:
@@ -358,8 +358,8 @@ class ControlPanel(QWidget):
         if validation_error:
             QMessageBox.warning(
                 self,
-                "Error de Validación",
-                f"No se puede cargar el archivo:\n\n{validation_error}",
+                self.tr("Validation Error"),
+                self.tr("Cannot load file:") + "\n\n" + validation_error,
             )
             return
 
@@ -399,11 +399,11 @@ class ControlPanel(QWidget):
 
         # Check if file exists
         if not file_path_obj.exists():
-            return f"El archivo no existe:\n{file_path}"
+            return self.tr("File not found:") + "\n" + file_path
 
         # Check if it's a file (not a directory)
         if not file_path_obj.is_file():
-            return f"La ruta especificada no es un archivo:\n{file_path}"
+            return self.tr("The path is not a file:") + "\n" + file_path
 
         # Check file size (max 2GB)
         try:
@@ -411,14 +411,13 @@ class ControlPanel(QWidget):
             max_size = 2 * 1024 * 1024 * 1024  # 2GB
             if file_size > max_size:
                 size_mb = file_size / (1024 * 1024)
-                return (
-                    f"El archivo es demasiado grande ({size_mb:.1f} MB).\n"
-                    f"El tamaño máximo permitido es 2 GB."
+                return self.tr("File too large (%1 MB). Maximum size is 2 GB.").replace(
+                    "%1", f"{size_mb:.1f}"
                 )
             if file_size == 0:
-                return "El archivo está vacío (0 bytes)."
+                return self.tr("File is empty (0 bytes).")
         except OSError as e:
-            return f"No se puede acceder al archivo:\n{str(e)}"
+            return self.tr("Cannot access file:") + "\n" + str(e)
 
         # Check file extension
         valid_extensions = {
@@ -439,10 +438,11 @@ class ControlPanel(QWidget):
         file_ext = file_path_obj.suffix.lower()
         if file_ext not in valid_extensions:
             return (
-                f"Formato de archivo no soportado: {file_ext}\n\n"
-                f"Formatos soportados:\n"
-                f"Audio: MP3, WAV, M4A, AAC, OGG, FLAC\n"
-                f"Video: MP4, AVI, MKV, MOV, WMV, FLV, WEBM"
+                self.tr("Unsupported format: %1").replace("%1", file_ext)
+                + "\n\n"
+                + self.tr(
+                    "Supported: Audio: MP3, WAV, M4A, AAC, OGG, FLAC. Video: MP4, AVI, MKV, MOV, WMV, FLV, WEBM"
+                )
             )
 
         # Check if file is readable
@@ -450,9 +450,9 @@ class ControlPanel(QWidget):
             with open(file_path, "rb") as f:
                 f.read(1)  # Try to read first byte
         except PermissionError:
-            return f"No tienes permisos para leer el archivo:\n{file_path}"
+            return self.tr("No permission to read file:") + "\n" + file_path
         except Exception as e:
-            return f"Error al leer el archivo:\n{str(e)}"
+            return self.tr("Error reading file:") + "\n" + str(e)
 
         return None  # File is valid
 
@@ -467,9 +467,9 @@ class ControlPanel(QWidget):
 
         # Update info label
         info_text = (
-            f"<b>Archivo:</b> {file_name}<br>"
-            f"<b>Duración:</b> {duration_str}<br>"
-            f"<b>Tamaño:</b> {size_str}"
+            f"<b>{self.tr('File:')}</b> {file_name}<br>"
+            f"<b>{self.tr('Duration:')}</b> {duration_str}<br>"
+            f"<b>{self.tr('Size:')}</b> {size_str}"
         )
         self.info_label.setText(info_text)
         self.info_label.setStyleSheet(
@@ -704,7 +704,7 @@ class ControlPanel(QWidget):
             )
         )
         if hasattr(self, "manual_sync_button"):
-            self.manual_sync_button.setText(self.tr("Sincronización manual"))
+            self.manual_sync_button.setText(self.tr("Manual Sync"))
             self.manual_sync_button.setToolTip(
                 self.tr(
                     "Manually synchronize lyrics with audio\n"
@@ -713,7 +713,7 @@ class ControlPanel(QWidget):
                 )
             )
         if hasattr(self, "generate_preview_button"):
-            self.generate_preview_button.setText(self.tr("Generar Preview"))
+            self.generate_preview_button.setText(self.tr("Generate Preview"))
             self.generate_preview_button.setToolTip(
                 self.tr(
                     "Generate a preview video with current styles and subtitles\n"
@@ -721,7 +721,7 @@ class ControlPanel(QWidget):
                 )
             )
         if hasattr(self, "calibrate_positions_button"):
-            self.calibrate_positions_button.setText(self.tr("Calibrar posiciones"))
+            self.calibrate_positions_button.setText(self.tr("Calibrate Positions"))
             self.calibrate_positions_button.setToolTip(
                 self.tr(
                     "Asignar posiciones alternadas a todos los bloques (Bottom/Center)\n"
@@ -729,7 +729,7 @@ class ControlPanel(QWidget):
                 )
             )
         if hasattr(self, "subtitle_settings_button"):
-            self.subtitle_settings_button.setText(self.tr("Configuración"))
+            self.subtitle_settings_button.setText(self.tr("Settings"))
             self.subtitle_settings_button.setToolTip(
                 self.tr(
                     "Configuración de subtítulos (afecta preview y exportación)\n"
@@ -738,7 +738,7 @@ class ControlPanel(QWidget):
                 )
             )
         if hasattr(self, "bulk_apply_styles_button"):
-            self.bulk_apply_styles_button.setText(self.tr("Aplicar estilos"))
+            self.bulk_apply_styles_button.setText(self.tr("Apply Styles"))
             self.bulk_apply_styles_button.setToolTip(
                 self.tr(
                     "Aplicar cambios de estilo de forma masiva a todos los bloques en modo Individual.\n"
@@ -790,18 +790,28 @@ class ControlPanel(QWidget):
     def _on_calibrate_positions_clicked(self):
         """Handle calibrate positions button click with confirmation."""
         msg = (
-            "Esto recalibrará la posición de TODOS los bloques.\n\n"
-            "Qué hará:\n"
-            "- Cambia todos los bloques a estilo Individual\n"
-            "- Asigna posición alternada: Bottom / Center / Bottom / Center ...\n"
-            "- Solo modifica la posición (no cambia texto ni timings)\n\n"
-            "Nota: si tenías posiciones individuales personalizadas por bloque, "
-            "serán reemplazadas.\n\n"
-            "¿Deseas continuar?"
+            self.tr("This will recalibrate the position of ALL blocks.")
+            + "\n\n"
+            + self.tr("What it will do:")
+            + "\n"
+            + "- "
+            + self.tr("Change all blocks to Individual style")
+            + "\n"
+            + "- "
+            + self.tr(
+                "Assign alternating position: Bottom / Center / Bottom / Center ..."
+            )
+            + "\n"
+            + "- "
+            + self.tr("Only position is modified (text and timings unchanged)")
+            + "\n\n"
+            + self.tr("Note: Custom per-block positions will be replaced.")
+            + "\n\n"
+            + self.tr("Do you want to continue?")
         )
         result = QMessageBox.question(
             self,
-            "Calibrar posiciones",
+            self.tr("Calibrate Positions"),
             msg,
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             QMessageBox.StandardButton.No,

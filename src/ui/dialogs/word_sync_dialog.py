@@ -3,7 +3,7 @@
 import re
 from typing import Optional
 
-from PyQt6.QtCore import Qt, QTimer, QUrl, pyqtSignal
+from PyQt6.QtCore import QEvent, Qt, QTimer, QUrl, pyqtSignal
 from PyQt6.QtGui import QColor, QKeyEvent
 from PyQt6.QtMultimedia import QAudioOutput, QMediaPlayer
 from PyQt6.QtWidgets import (
@@ -40,7 +40,7 @@ class WordSyncDialog(QDialog):
         """
         super().__init__(parent)
         self.setWindowTitle(
-            f"Sincronización Palabra por Palabra - Bloque {block.id if block else 'N/A'}"
+            self.tr("Word-by-Word Sync - Block %1").replace("%1", str(block.id if block else "N/A"))
         )
         self.setModal(True)
         self.setMinimumSize(900, 600)
@@ -48,8 +48,8 @@ class WordSyncDialog(QDialog):
         if not block or not block.is_positioned():
             QMessageBox.warning(
                 self,
-                "Error",
-                "El bloque debe tener timings de inicio y fin antes de sincronizar palabras.",
+                self.tr("Error"),
+                self.tr("Block must have start and end timings before syncing words."),
             )
             self.reject()
             return
@@ -150,13 +150,13 @@ class WordSyncDialog(QDialog):
         # Playback controls
         controls_layout = QHBoxLayout()
 
-        self.play_button = QPushButton("▶ Reproducir")
+        self.play_button = QPushButton("▶ " + self.tr("Play"))
         self.play_button.setMinimumHeight(40)
         self.play_button.clicked.connect(self._toggle_playback)
         controls_layout.addWidget(self.play_button)
 
         # Seek to block start button
-        self.seek_start_button = QPushButton("⏮ Ir al Inicio del Bloque")
+        self.seek_start_button = QPushButton("⏮ " + self.tr("Go to Block Start"))
         self.seek_start_button.setMinimumHeight(40)
         self.seek_start_button.clicked.connect(self._seek_to_block_start)
         controls_layout.addWidget(self.seek_start_button)
@@ -166,7 +166,7 @@ class WordSyncDialog(QDialog):
         # Marker controls
         marker_layout = QHBoxLayout()
 
-        self.mark_start_button = QPushButton("⬤ Marcar Inicio (ESPACIO)")
+        self.mark_start_button = QPushButton("⬤ " + self.tr("Mark Start (SPACE)"))
         self.mark_start_button.setMinimumHeight(50)
         self.mark_start_button.setStyleSheet(
             "background-color: #2d5f2d; font-size: 14px; font-weight: bold;"
@@ -174,7 +174,7 @@ class WordSyncDialog(QDialog):
         self.mark_start_button.clicked.connect(self._mark_start)
         marker_layout.addWidget(self.mark_start_button)
 
-        self.mark_end_button = QPushButton("⬤ Marcar Fin (ESPACIO)")
+        self.mark_end_button = QPushButton("⬤ " + self.tr("Mark End (SPACE)"))
         self.mark_end_button.setMinimumHeight(50)
         self.mark_end_button.setEnabled(False)
         self.mark_end_button.setStyleSheet(
@@ -188,17 +188,17 @@ class WordSyncDialog(QDialog):
         # Action controls
         action_layout = QHBoxLayout()
 
-        self.back_button = QPushButton("← Regresar")
+        self.back_button = QPushButton("← " + self.tr("Back"))
         self.back_button.setMinimumHeight(40)
         self.back_button.clicked.connect(self._go_back)
         action_layout.addWidget(self.back_button)
 
-        self.restart_word_button = QPushButton("⟲ Reiniciar Palabra")
+        self.restart_word_button = QPushButton("⟲ " + self.tr("Restart Word"))
         self.restart_word_button.setMinimumHeight(40)
         self.restart_word_button.clicked.connect(self._restart_word)
         action_layout.addWidget(self.restart_word_button)
 
-        self.next_button = QPushButton("Guardar y Avanzar (ENTER) →")
+        self.next_button = QPushButton(self.tr("Save and Next (ENTER)") + " →")
         self.next_button.setMinimumHeight(40)
         self.next_button.setEnabled(False)
         self.next_button.setStyleSheet("font-size: 14px; font-weight: bold;")
@@ -214,22 +214,20 @@ class WordSyncDialog(QDialog):
         layout.addWidget(self.status_label)
 
         # Keyboard shortcuts help
-        shortcuts_label = QLabel(
-            "<b>Atajos de teclado:</b> "
-            "ESPACIO: Marcar | ENTER: Avanzar | P/K: Play/Pausa | "
-            "Backspace/Z: Regresar | R: Reiniciar | ←/→: Retroceder/Avanzar 1s"
+        self.shortcuts_label = QLabel(
+            "<b>" + self.tr("Keyboard shortcuts: SPACE: Mark | ENTER: Next | P/K: Play/Pause | Backspace: Back | R: Restart | Left/Right: Seek 1s") + "</b>"
         )
-        shortcuts_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        shortcuts_label.setWordWrap(True)
-        shortcuts_label.setStyleSheet(
+        self.shortcuts_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.shortcuts_label.setWordWrap(True)
+        self.shortcuts_label.setStyleSheet(
             "font-size: 10px; padding: 5px; color: #666; background-color: #1e1e1e; border-radius: 5px;"
         )
-        layout.addWidget(shortcuts_label)
+        layout.addWidget(self.shortcuts_label)
 
         # Close buttons
         close_layout = QHBoxLayout()
 
-        self.cancel_button = QPushButton("✖ Cancelar")
+        self.cancel_button = QPushButton("✖ " + self.tr("Cancel"))
         self.cancel_button.setMinimumWidth(100)
         self.cancel_button.setMinimumHeight(35)
         self.cancel_button.setStyleSheet("background-color: #5f2d2d;")
@@ -238,7 +236,7 @@ class WordSyncDialog(QDialog):
 
         close_layout.addStretch()
 
-        self.close_button = QPushButton("💾 Guardar y Cerrar")
+        self.close_button = QPushButton("💾 " + self.tr("Save and Close"))
         self.close_button.setMinimumWidth(150)
         self.close_button.setMinimumHeight(35)
         self.close_button.clicked.connect(self._close_dialog)

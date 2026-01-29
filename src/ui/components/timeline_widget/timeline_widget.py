@@ -3,7 +3,7 @@
 from pathlib import Path
 from typing import Optional
 
-from PyQt6.QtCore import Qt, QThread, QTimer, QUrl, pyqtSignal
+from PyQt6.QtCore import QEvent, Qt, QThread, QTimer, QUrl, pyqtSignal
 from PyQt6.QtGui import QBrush, QColor, QFont, QPainter, QPen
 from PyQt6.QtMultimedia import QAudioOutput, QMediaPlayer
 from PyQt6.QtWidgets import (
@@ -273,22 +273,22 @@ class TimelineWidget(QWidget):
         controls_widget.setMaximumHeight(50)
 
         # Play/Pause button (toggle)
-        self.play_button = QPushButton("▶ Play")
+        self.play_button = QPushButton("▶ " + self.tr("Play"))
         self.play_button.setMinimumHeight(35)
-        self.play_button.setToolTip("Reproducir/Pausar (Espacio)")
+        self.play_button.setToolTip(self.tr("Play/Pause (Space)"))
         controls_layout.addWidget(self.play_button)
 
         # Stop button
-        self.stop_button = QPushButton("⏹ Stop")
+        self.stop_button = QPushButton("⏹ " + self.tr("Stop"))
         self.stop_button.setMinimumHeight(35)
-        self.stop_button.setToolTip("Detener reproducción")
+        self.stop_button.setToolTip(self.tr("Stop playback"))
         controls_layout.addWidget(self.stop_button)
 
         # Speed decrease button
         self.speed_decrease_button = QPushButton("◀")
         self.speed_decrease_button.setMinimumWidth(30)
         self.speed_decrease_button.setMinimumHeight(35)
-        self.speed_decrease_button.setToolTip("Disminuir velocidad de reproducción")
+        self.speed_decrease_button.setToolTip(self.tr("Decrease playback speed"))
         controls_layout.addWidget(self.speed_decrease_button)
 
         # Speed label
@@ -299,14 +299,14 @@ class TimelineWidget(QWidget):
             "background-color: rgba(0, 0, 0, 0.3); "
             "color: white; padding: 5px; font-weight: bold;"
         )
-        self.speed_label.setToolTip("Velocidad de reproducción actual")
+        self.speed_label.setToolTip(self.tr("Current playback speed"))
         controls_layout.addWidget(self.speed_label)
 
         # Speed increase button
         self.speed_increase_button = QPushButton("▶")
         self.speed_increase_button.setMinimumWidth(30)
         self.speed_increase_button.setMinimumHeight(35)
-        self.speed_increase_button.setToolTip("Aumentar velocidad de reproducción")
+        self.speed_increase_button.setToolTip(self.tr("Increase playback speed"))
         controls_layout.addWidget(self.speed_increase_button)
 
         # Spacer para empujar el time label a la derecha
@@ -319,7 +319,7 @@ class TimelineWidget(QWidget):
             "background-color: rgba(0, 0, 0, 0.7); "
             "color: white; padding: 5px; font-weight: bold; font-family: monospace;"
         )
-        self.time_label.setToolTip("Tiempo actual / Duración total")
+        self.time_label.setToolTip(self.tr("Current time / Total duration"))
         controls_layout.addWidget(self.time_label)
 
         # Inicialmente deshabilitar controles (se habilitarán cuando se cargue audio)
@@ -343,6 +343,35 @@ class TimelineWidget(QWidget):
             self.speed_decrease_button.setEnabled(enabled)
         if hasattr(self, "speed_increase_button"):
             self.speed_increase_button.setEnabled(enabled)
+
+    def changeEvent(self, event: QEvent):
+        """Handle language change events."""
+        if event.type() == QEvent.Type.LanguageChange:
+            self._retranslate_ui()
+        super().changeEvent(event)
+
+    def _retranslate_ui(self):
+        """Retranslate UI elements when language changes."""
+        if hasattr(self, "play_button") and self.play_button:
+            is_playing = (
+                hasattr(self, "media_player")
+                and self.media_player
+                and self.media_player.playbackState()
+                == QMediaPlayer.PlaybackState.PlayingState
+            )
+            self.play_button.setText(
+                "⏸ " + self.tr("Pause") if is_playing else "▶ " + self.tr("Play")
+            )
+        if hasattr(self, "stop_button") and self.stop_button:
+            self.stop_button.setText("⏹ " + self.tr("Stop"))
+        if hasattr(self, "speed_decrease_button") and self.speed_decrease_button:
+            self.speed_decrease_button.setToolTip(self.tr("Decrease playback speed"))
+        if hasattr(self, "speed_increase_button") and self.speed_increase_button:
+            self.speed_increase_button.setToolTip(self.tr("Increase playback speed"))
+        if hasattr(self, "speed_label") and self.speed_label:
+            self.speed_label.setToolTip(self.tr("Current playback speed"))
+        if hasattr(self, "time_label") and self.time_label:
+            self.time_label.setToolTip(self.tr("Current time / Total duration"))
 
     def _on_duration_changed(self, duration_ms: int):
         """Handle duration change from media player."""
@@ -1341,7 +1370,7 @@ class TimelineWidget(QWidget):
             self.position_timer.start()  # Iniciar actualización de posición
             self._is_playing = True
             if hasattr(self, "play_button"):
-                self.play_button.setText("⏸ Pause")
+                self.play_button.setText("⏸ " + self.tr("Pause"))
 
     def pause(self):
         """Pausar reproducción de audio."""
@@ -1350,7 +1379,7 @@ class TimelineWidget(QWidget):
             self.position_timer.stop()  # Detener actualización de posición
             self._is_playing = False
             if hasattr(self, "play_button"):
-                self.play_button.setText("▶ Play")
+                self.play_button.setText("▶ " + self.tr("Play"))
 
     def stop(self):
         """Detener reproducción y resetear posición."""
@@ -1360,7 +1389,7 @@ class TimelineWidget(QWidget):
             self._is_playing = False
             # Actualizar botón de play/pause
             if hasattr(self, "play_button"):
-                self.play_button.setText("▶ Play")
+                self.play_button.setText("▶ " + self.tr("Play"))
             # Resetear posición a 0
             self.set_position(0.0)
 
@@ -1395,11 +1424,11 @@ class TimelineWidget(QWidget):
         if self._is_playing:
             self.pause()
             if hasattr(self, "play_button"):
-                self.play_button.setText("▶ Play")
+                self.play_button.setText("▶ " + self.tr("Play"))
         else:
             self.play()
             if hasattr(self, "play_button"):
-                self.play_button.setText("⏸ Pause")
+                self.play_button.setText("⏸ " + self.tr("Pause"))
 
     def _decrease_speed(self):
         """Disminuir velocidad de reproducción."""

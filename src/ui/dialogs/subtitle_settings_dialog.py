@@ -24,7 +24,7 @@ class SubtitleSettingsDialog(QDialog):
         uppercase_subtitles: bool = False,
     ):
         super().__init__(parent)
-        self.setWindowTitle(self.tr("Configuración"))
+        self.setWindowTitle(self.tr("Subtitle Settings"))
         self.setModal(True)
         self.setMinimumWidth(460)
 
@@ -37,31 +37,28 @@ class SubtitleSettingsDialog(QDialog):
         layout = QVBoxLayout()
         self.setLayout(layout)
 
-        title = QLabel(self.tr("<b>Configuración de subtítulos</b>"))
+        title = QLabel("<b>" + self.tr("Subtitle settings") + "</b>")
         title.setAlignment(Qt.AlignmentFlag.AlignCenter)
         layout.addWidget(title)
 
         desc = QLabel(
-            self.tr(
-                "Estas opciones afectan tanto el <b>Preview</b> como la <b>Exportación final</b>.<br>"
-                "No modifican los timings guardados del proyecto; solo cambian cómo se genera el archivo <code>.ass</code>."
-            )
+            self.tr("These options affect both Preview and final Export. They do not change saved timings; only how the .ass file is generated.")
         )
         desc.setWordWrap(True)
         desc.setTextFormat(Qt.TextFormat.RichText)
         layout.addWidget(desc)
 
-        self.advance_checkbox = QCheckBox(self.tr("Adelantar aparición de subtítulos 1.5s"))
+        self.advance_checkbox = QCheckBox(self.tr("Advance subtitle appearance by 1.5s"))
         self.advance_checkbox.setChecked(self._advance_default)
         self.advance_checkbox.setToolTip(
-            self.tr("Hace que los subtítulos aparezcan 1.5s antes (en el .ass).")
+            self.tr("Makes subtitles appear 1.5s earlier (in .ass).")
         )
         layout.addWidget(self.advance_checkbox)
 
-        self.uppercase_checkbox = QCheckBox(self.tr("Convertir letras a MAYÚSCULAS"))
+        self.uppercase_checkbox = QCheckBox(self.tr("Convert lyrics to UPPERCASE"))
         self.uppercase_checkbox.setChecked(self._uppercase_default)
         self.uppercase_checkbox.setToolTip(
-            self.tr("Convierte el texto mostrado en el .ass a mayúsculas.")
+            self.tr("Converts the text in .ass to uppercase.")
         )
         layout.addWidget(self.uppercase_checkbox)
 
@@ -71,9 +68,9 @@ class SubtitleSettingsDialog(QDialog):
         ok_btn = buttons.button(QDialogButtonBox.StandardButton.Ok)
         cancel_btn = buttons.button(QDialogButtonBox.StandardButton.Cancel)
         if ok_btn:
-            ok_btn.setText(self.tr("Guardar"))
+            ok_btn.setText(self.tr("Save"))
         if cancel_btn:
-            cancel_btn.setText(self.tr("Cancelar"))
+            cancel_btn.setText(self.tr("Cancel"))
         buttons.accepted.connect(self.accept)
         buttons.rejected.connect(self.reject)
         layout.addWidget(buttons)

@@ -7,6 +7,7 @@ from typing import Optional
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QFont
 from PyQt6.QtWidgets import (
+    QColorDialog,
     QComboBox,
     QDialog,
     QDoubleSpinBox,
@@ -18,7 +19,6 @@ from PyQt6.QtWidgets import (
     QPushButton,
     QSpinBox,
     QVBoxLayout,
-    QColorDialog,
     QWidget,
 )
 
@@ -40,7 +40,7 @@ class BulkApplyStylesDialog(QDialog):
         self._lyrics_model = lyrics_model
         self._font_family = "Arial"
 
-        self.setWindowTitle(self.tr("Aplicar estilos (Individual)"))
+        self.setWindowTitle(self.tr("Apply Styles (Individual)"))
         self.setModal(True)
         self._setup_ui()
 
@@ -50,8 +50,7 @@ class BulkApplyStylesDialog(QDialog):
 
         info = QLabel(
             self.tr(
-                "Estos cambios se aplican a <b>todos los bloques en modo Individual</b>.\n"
-                "Cada opción tiene su botón <b>Aplicar</b>."
+                "These changes apply to all blocks in Individual mode. Each option has its Apply button."
             )
         )
         info.setWordWrap(True)
@@ -66,23 +65,26 @@ class BulkApplyStylesDialog(QDialog):
         self.text_color_button.setFixedSize(60, 30)
         self._set_color_button(self.text_color_button, "#FFFFFF")
         self.text_color_button.clicked.connect(
-            lambda: self._pick_color(self.text_color_button, self.tr("Color de texto"))
+            lambda: self._pick_color(self.text_color_button, self.tr("Text color"))
         )
-        apply_text_color = QPushButton(self.tr("Aplicar"))
+        apply_text_color = QPushButton(self.tr("Apply"))
         apply_text_color.clicked.connect(self._apply_text_color)
-        form.addRow(self.tr("Color texto:"), self._row(self.text_color_button, apply_text_color))
+        form.addRow(
+            self.tr("Text color:"), self._row(self.text_color_button, apply_text_color)
+        )
 
         # --- Border color ---
         self.stroke_color_button = QPushButton()
         self.stroke_color_button.setFixedSize(60, 30)
         self._set_color_button(self.stroke_color_button, "#000000")
         self.stroke_color_button.clicked.connect(
-            lambda: self._pick_color(self.stroke_color_button, self.tr("Color de borde"))
+            lambda: self._pick_color(self.stroke_color_button, self.tr("Border color:"))
         )
-        apply_stroke_color = QPushButton(self.tr("Aplicar"))
+        apply_stroke_color = QPushButton(self.tr("Apply"))
         apply_stroke_color.clicked.connect(self._apply_stroke_color)
         form.addRow(
-            self.tr("Color borde:"), self._row(self.stroke_color_button, apply_stroke_color)
+            self.tr("Border color:"),
+            self._row(self.stroke_color_button, apply_stroke_color),
         )
 
         # --- Border size ---
@@ -90,34 +92,37 @@ class BulkApplyStylesDialog(QDialog):
         self.stroke_width_spin.setRange(0, 20)
         self.stroke_width_spin.setValue(2)
         self.stroke_width_spin.setSuffix(" px")
-        apply_stroke_width = QPushButton(self.tr("Aplicar"))
+        apply_stroke_width = QPushButton(self.tr("Apply"))
         apply_stroke_width.clicked.connect(self._apply_stroke_width)
         form.addRow(
-            self.tr("Tamaño borde:"), self._row(self.stroke_width_spin, apply_stroke_width)
+            self.tr("Border size:"),
+            self._row(self.stroke_width_spin, apply_stroke_width),
         )
 
         # --- Font family ---
         font_layout = QHBoxLayout()
         self.font_label = QLabel(self._font_family)
-        pick_font = QPushButton(self.tr("Seleccionar"))
+        pick_font = QPushButton(self.tr("Select"))
         pick_font.clicked.connect(self._pick_font)
         font_layout.addWidget(self.font_label)
         font_layout.addWidget(pick_font)
         font_layout.addStretch()
         font_widget = QWidget()
         font_widget.setLayout(font_layout)
-        apply_font = QPushButton(self.tr("Aplicar"))
+        apply_font = QPushButton(self.tr("Apply"))
         apply_font.clicked.connect(self._apply_font_family)
-        form.addRow(self.tr("Fuente:"), self._row(font_widget, apply_font))
+        form.addRow(self.tr("Font:"), self._row(font_widget, apply_font))
 
         # --- Font size ---
         self.font_size_spin = QSpinBox()
         self.font_size_spin.setRange(8, 200)
         self.font_size_spin.setValue(48)
         self.font_size_spin.setSuffix(" pt")
-        apply_font_size = QPushButton(self.tr("Aplicar"))
+        apply_font_size = QPushButton(self.tr("Apply"))
         apply_font_size.clicked.connect(self._apply_font_size)
-        form.addRow(self.tr("Tamaño fuente:"), self._row(self.font_size_spin, apply_font_size))
+        form.addRow(
+            self.tr("Font size:"), self._row(self.font_size_spin, apply_font_size)
+        )
 
         # --- Position ---
         self.position_combo = QComboBox()
@@ -151,43 +156,47 @@ class BulkApplyStylesDialog(QDialog):
         pos_widget = QWidget()
         pos_widget.setLayout(pos_layout)
 
-        apply_position = QPushButton(self.tr("Aplicar"))
+        apply_position = QPushButton(self.tr("Apply"))
         apply_position.clicked.connect(self._apply_position)
-        form.addRow(self.tr("Posición:"), self._row(pos_widget, apply_position))
+        form.addRow(self.tr("Position:"), self._row(pos_widget, apply_position))
 
         # --- Effects: Fade in ---
         self.fade_in_enabled = QComboBox()
-        self.fade_in_enabled.addItems([self.tr("Desactivado"), self.tr("Activado")])
+        self.fade_in_enabled.addItems([self.tr("Disabled"), self.tr("Enabled")])
         self.fade_in_duration = QDoubleSpinBox()
         self.fade_in_duration.setRange(0.1, 5.0)
         self.fade_in_duration.setSingleStep(0.1)
         self.fade_in_duration.setValue(0.5)
         self.fade_in_duration.setSuffix(" s")
-        apply_fade_in = QPushButton(self.tr("Aplicar"))
+        apply_fade_in = QPushButton(self.tr("Apply"))
         apply_fade_in.clicked.connect(self._apply_fade_in)
         form.addRow(
             self.tr("Fade in:"),
-            self._row(self._row(self.fade_in_enabled, self.fade_in_duration), apply_fade_in),
+            self._row(
+                self._row(self.fade_in_enabled, self.fade_in_duration), apply_fade_in
+            ),
         )
 
         # --- Effects: Fade out ---
         self.fade_out_enabled = QComboBox()
-        self.fade_out_enabled.addItems([self.tr("Desactivado"), self.tr("Activado")])
+        self.fade_out_enabled.addItems([self.tr("Disabled"), self.tr("Enabled")])
         self.fade_out_duration = QDoubleSpinBox()
         self.fade_out_duration.setRange(0.1, 5.0)
         self.fade_out_duration.setSingleStep(0.1)
         self.fade_out_duration.setValue(0.5)
         self.fade_out_duration.setSuffix(" s")
-        apply_fade_out = QPushButton(self.tr("Aplicar"))
+        apply_fade_out = QPushButton(self.tr("Apply"))
         apply_fade_out.clicked.connect(self._apply_fade_out)
         form.addRow(
             self.tr("Fade out:"),
-            self._row(self._row(self.fade_out_enabled, self.fade_out_duration), apply_fade_out),
+            self._row(
+                self._row(self.fade_out_enabled, self.fade_out_duration), apply_fade_out
+            ),
         )
 
         # --- Effects: Slide ---
         self.slide_enabled = QComboBox()
-        self.slide_enabled.addItems([self.tr("Desactivado"), self.tr("Activado")])
+        self.slide_enabled.addItems([self.tr("Disabled"), self.tr("Enabled")])
         self.slide_direction = QComboBox()
         self.slide_direction.addItems(
             [self.tr("Left"), self.tr("Right"), self.tr("Top"), self.tr("Bottom")]
@@ -197,31 +206,36 @@ class BulkApplyStylesDialog(QDialog):
         self.slide_duration.setSingleStep(0.1)
         self.slide_duration.setValue(0.5)
         self.slide_duration.setSuffix(" s")
-        apply_slide = QPushButton(self.tr("Aplicar"))
+        apply_slide = QPushButton(self.tr("Apply"))
         apply_slide.clicked.connect(self._apply_slide)
-        slide_controls = self._row(self.slide_enabled, self.slide_direction, self.slide_duration)
+        slide_controls = self._row(
+            self.slide_enabled, self.slide_direction, self.slide_duration
+        )
         form.addRow(self.tr("Slide:"), self._row(slide_controls, apply_slide))
 
         # --- Effects: Highlight ---
         self.highlight_enabled = QComboBox()
-        self.highlight_enabled.addItems([self.tr("Desactivado"), self.tr("Activado")])
+        self.highlight_enabled.addItems([self.tr("Disabled"), self.tr("Enabled")])
         self.highlight_color_button = QPushButton()
         self.highlight_color_button.setFixedSize(60, 30)
         self._set_color_button(self.highlight_color_button, "#FFFF00")
         self.highlight_color_button.clicked.connect(
-            lambda: self._pick_color(self.highlight_color_button, self.tr("Color highlight"))
+            lambda: self._pick_color(
+                self.highlight_color_button, self.tr("Highlight color")
+            )
         )
-        apply_highlight = QPushButton(self.tr("Aplicar"))
+        apply_highlight = QPushButton(self.tr("Apply"))
         apply_highlight.clicked.connect(self._apply_highlight)
         form.addRow(
             self.tr("Highlight:"),
             self._row(
-                self._row(self.highlight_enabled, self.highlight_color_button), apply_highlight
+                self._row(self.highlight_enabled, self.highlight_color_button),
+                apply_highlight,
             ),
         )
 
         # Close button
-        close_btn = QPushButton(self.tr("Cerrar"))
+        close_btn = QPushButton(self.tr("Close"))
         close_btn.clicked.connect(self.close)
         close_btn.setProperty("secondary", True)
         layout.addWidget(close_btn, alignment=Qt.AlignmentFlag.AlignRight)
@@ -254,7 +268,9 @@ class BulkApplyStylesDialog(QDialog):
             self._set_color_button(button, color.name())
 
     def _pick_font(self):
-        font, ok = QFontDialog.getFont(QFont(self._font_family, 48), self, self.tr("Fuente"))
+        font, ok = QFontDialog.getFont(
+            QFont(self._font_family, 48), self, self.tr("Font")
+        )
         if ok:
             self._font_family = font.family()
             self.font_label.setText(self._font_family)
@@ -282,7 +298,9 @@ class BulkApplyStylesDialog(QDialog):
 
     def _apply_to_individuals(self, update_fn, label: str):
         if not self._lyrics_model:
-            QMessageBox.warning(self, self.tr("Error"), self.tr("No hay modelo de letras."))
+            QMessageBox.warning(
+                self, self.tr("Error"), self.tr("No hay modelo de letras.")
+            )
             return
         changed = 0
         for block in self._lyrics_model.get_blocks():
@@ -404,4 +422,3 @@ class BulkApplyStylesDialog(QDialog):
             hi["color"] = color
 
         self._apply_to_individuals(upd, self.tr("Highlight"))
-

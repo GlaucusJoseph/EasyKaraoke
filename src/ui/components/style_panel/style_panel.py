@@ -63,7 +63,7 @@ class StylePanel(QWidget):
 
         # Mode buttons
         self.global_mode_button.setText(self.tr("Global"))
-        self.group_mode_button.setText(self.tr("Grupal"))
+        self.group_mode_button.setText(self.tr("Group mode"))
         self.individual_mode_button.setText(self.tr("Individual"))
 
         # Global styles group
@@ -237,7 +237,7 @@ class StylePanel(QWidget):
         mode_buttons_layout.addWidget(self.global_mode_button)
 
         # Group button
-        self.group_mode_button = QPushButton(self.tr("Grupal"))
+        self.group_mode_button = QPushButton(self.tr("Group mode"))
         self.group_mode_button.setCheckable(True)
         self.group_mode_button.clicked.connect(
             lambda: self._on_mode_button_clicked("group")

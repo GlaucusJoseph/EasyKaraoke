@@ -611,6 +611,10 @@ para editar sus estilos</translation>
         <translation>Grupo</translation>
     </message>
     <message>
+        <source>Group mode</source>
+        <translation>Grupal</translation>
+    </message>
+    <message>
         <source>Individual</source>
         <translation>Individual</translation>
     </message>
@@ -737,6 +741,705 @@ para editar sus estilos</translation>
     <message>
         <source>(No groups)</source>
         <translation>(Sin grupos)</translation>
+    </message>
+    <message>
+        <source>Border color:</source>
+        <translation>Color de borde:</translation>
+    </message>
+    <message>
+        <source>Border size:</source>
+        <translation>Tamaño de borde:</translation>
+    </message>
+    <message>
+        <source>Border size in pixels</source>
+        <translation>Tamaño de borde en píxeles</translation>
+    </message>
+</context>
+<context>
+    <name>ControlPanel</name>
+    <message>
+        <source>Settings</source>
+        <translation>Configuración</translation>
+    </message>
+    <message>
+        <source>Apply Styles</source>
+        <translation>Aplicar estilos</translation>
+    </message>
+    <message>
+        <source>Calibrate Positions</source>
+        <translation>Calibrar posiciones</translation>
+    </message>
+    <message>
+        <source>Generate Preview</source>
+        <translation>Generar Preview</translation>
+    </message>
+    <message>
+        <source>Select Audio/Video File</source>
+        <translation>Seleccionar Archivo de Audio/Video</translation>
+    </message>
+    <message>
+        <source>Validation Error</source>
+        <translation>Error de Validación</translation>
+    </message>
+    <message>
+        <source>Cannot load file:</source>
+        <translation>No se puede cargar el archivo:</translation>
+    </message>
+    <message>
+        <source>File not found:</source>
+        <translation>El archivo no existe:</translation>
+    </message>
+    <message>
+        <source>The path is not a file:</source>
+        <translation>La ruta especificada no es un archivo:</translation>
+    </message>
+    <message>
+        <source>File too large (%1 MB). Maximum size is 2 GB.</source>
+        <translation>El archivo es demasiado grande (%1 MB). El tamaño máximo es 2 GB.</translation>
+    </message>
+    <message>
+        <source>File is empty (0 bytes).</source>
+        <translation>El archivo está vacío (0 bytes).</translation>
+    </message>
+    <message>
+        <source>Cannot access file:</source>
+        <translation>No se puede acceder al archivo:</translation>
+    </message>
+    <message>
+        <source>Unsupported format: %1</source>
+        <translation>Formato de archivo no soportado: %1</translation>
+    </message>
+    <message>
+        <source>Supported: Audio: MP3, WAV, M4A, AAC, OGG, FLAC. Video: MP4, AVI, MKV, MOV, WMV, FLV, WEBM</source>
+        <translation>Formatos soportados: Audio: MP3, WAV, M4A, AAC, OGG, FLAC. Video: MP4, AVI, MKV, MOV, WMV, FLV, WEBM</translation>
+    </message>
+    <message>
+        <source>No permission to read file:</source>
+        <translation>No tienes permisos para leer el archivo:</translation>
+    </message>
+    <message>
+        <source>Error reading file:</source>
+        <translation>Error al leer el archivo:</translation>
+    </message>
+    <message>
+        <source>This will recalibrate the position of ALL blocks.</source>
+        <translation>Esto recalibrará la posición de TODOS los bloques.</translation>
+    </message>
+    <message>
+        <source>What it will do:</source>
+        <translation>Qué hará:</translation>
+    </message>
+    <message>
+        <source>Change all blocks to Individual style</source>
+        <translation>Cambiar todos los bloques a estilo Individual</translation>
+    </message>
+    <message>
+        <source>Assign alternating position: Bottom / Center / Bottom / Center ...</source>
+        <translation>Asignar posición alternada: Abajo / Centro / Abajo / Centro ...</translation>
+    </message>
+    <message>
+        <source>Only position is modified (text and timings unchanged)</source>
+        <translation>Solo se modifica la posición (no cambia texto ni timings)</translation>
+    </message>
+    <message>
+        <source>Note: Custom per-block positions will be replaced.</source>
+        <translation>Nota: Las posiciones personalizadas por bloque serán reemplazadas.</translation>
+    </message>
+    <message>
+        <source>Do you want to continue?</source>
+        <translation>¿Deseas continuar?</translation>
+    </message>
+    <message>
+        <source>File:</source>
+        <translation>Archivo:</translation>
+    </message>
+    <message>
+        <source>Duration:</source>
+        <translation>Duración:</translation>
+    </message>
+    <message>
+        <source>Size:</source>
+        <translation>Tamaño:</translation>
+    </message>
+</context>
+<context>
+    <name>LyricsEditor</name>
+    <message>
+        <source>Lyrics Editor</source>
+        <translation>Editor de Letras</translation>
+    </message>
+    <message>
+        <source>Save Lyrics</source>
+        <translation>Guardar letra</translation>
+    </message>
+    <message>
+        <source>Discard Changes</source>
+        <translation>Descartar cambios</translation>
+    </message>
+    <message>
+        <source>Unsaved Changes</source>
+        <translation>Cambios sin guardar</translation>
+    </message>
+    <message>
+        <source>Write the lyrics here...</source>
+        <translation>Escribe las letras aquí...</translation>
+    </message>
+    <message>
+        <source>Plain text only. Click 'Save Lyrics' to process.</source>
+        <translation>Solo texto plano. Haz clic en 'Guardar letra' para procesar las letras.</translation>
+    </message>
+    <message>
+        <source>Lyrics editor (plain text). Separate blocks with blank lines. Use [Group] before a block. Lines over %1 characters may not fit on screen.</source>
+        <translation>Editor de letras (solo texto plano). Separa los bloques con líneas en blanco. Usa [Grupo] antes de un bloque. Las líneas de más de %1 caracteres pueden no caber en pantalla.</translation>
+    </message>
+    <message>
+        <source>This line has more than %1 characters. Text may not fit on video.</source>
+        <translation>Esta línea tiene más de %1 caracteres. El texto puede no caber en el vídeo.</translation>
+    </message>
+    <message>
+        <source>No content</source>
+        <translation>Sin contenido</translation>
+    </message>
+    <message>
+        <source>No text to save. Please write the lyrics first.</source>
+        <translation>No hay texto para guardar. Por favor, escribe las letras primero.</translation>
+    </message>
+    <message>
+        <source>Open a project to begin</source>
+        <translation>Abre un proyecto para comenzar</translation>
+    </message>
+</context>
+<context>
+    <name>ExportVideoDialog</name>
+    <message>
+        <source>Export Karaoke Video</source>
+        <translation>Exportar Video Karaoke</translation>
+    </message>
+    <message>
+        <source>Select output location for video...</source>
+        <translation>Selecciona la ubicación del video...</translation>
+    </message>
+    <message>
+        <source>Browse...</source>
+        <translation>Examinar...</translation>
+    </message>
+    <message>
+        <source>Output file:</source>
+        <translation>Archivo de salida:</translation>
+    </message>
+    <message>
+        <source>Resolution:</source>
+        <translation>Resolución:</translation>
+    </message>
+    <message>
+        <source>Frames per second:</source>
+        <translation>Fotogramas por segundo:</translation>
+    </message>
+    <message>
+        <source>Video quality:</source>
+        <translation>Calidad de video:</translation>
+    </message>
+    <message>
+        <source>Encoding preset:</source>
+        <translation>Preset de codificación:</translation>
+    </message>
+    <message>
+        <source>Preparing export...</source>
+        <translation>Preparando exportación...</translation>
+    </message>
+    <message>
+        <source>Export</source>
+        <translation>Exportar</translation>
+    </message>
+    <message>
+        <source>Total blocks:</source>
+        <translation>Bloques totales:</translation>
+    </message>
+    <message>
+        <source>Synced blocks:</source>
+        <translation>Bloques sincronizados:</translation>
+    </message>
+    <message>
+        <source>NO SYNCED BLOCKS</source>
+        <translation>SIN BLOQUES SINCRONIZADOS</translation>
+    </message>
+    <message>
+        <source>Video will be generated without subtitles. Use Manual Sync to sync lyrics.</source>
+        <translation>El video se generará sin subtítulos. Usa Configuración Manual para sincronizar la letra.</translation>
+    </message>
+    <message>
+        <source>%1 blocks ready to export</source>
+        <translation>%1 bloques listos para exportar</translation>
+    </message>
+    <message>
+        <source>First blocks:</source>
+        <translation>Primeros bloques:</translation>
+    </message>
+    <message>
+        <source>and %1 more</source>
+        <translation>y %1 más</translation>
+    </message>
+    <message>
+        <source>This process will generate a video with styled subtitles synced with the audio.</source>
+        <translation>Este proceso generará un video con subtítulos estilizados sincronizados con el audio.</translation>
+    </message>
+    <message>
+        <source>Validation Error</source>
+        <translation>Error de validación</translation>
+    </message>
+    <message>
+        <source>Error:</source>
+        <translation>Error:</translation>
+    </message>
+    <message>
+        <source>Please select an output location for the video file.</source>
+        <translation>Por favor selecciona una ubicación para el archivo de salida.</translation>
+    </message>
+    <message>
+        <source>No media file loaded. Please load an audio or video file.</source>
+        <translation>No hay archivo de media cargado. Por favor carga un archivo de audio o video.</translation>
+    </message>
+    <message>
+        <source>Media file does not exist:</source>
+        <translation>El archivo de media no existe:</translation>
+    </message>
+    <message>
+        <source>No lyrics model available.</source>
+        <translation>No hay modelo de letras disponible.</translation>
+    </message>
+    <message>
+        <source>No synced blocks. Generate video without subtitles?</source>
+        <translation>No hay bloques con timings definidos. ¿Deseas generar el video sin subtítulos?</translation>
+    </message>
+    <message>
+        <source>Could not create output directory:</source>
+        <translation>No se pudo crear el directorio de salida:</translation>
+    </message>
+    <message>
+        <source>Export Error</source>
+        <translation>Error de Exportación</translation>
+    </message>
+    <message>
+        <source>Could not start export:</source>
+        <translation>No se pudo iniciar la exportación:</translation>
+    </message>
+    <message>
+        <source>Unexpected Error</source>
+        <translation>Error Inesperado</translation>
+    </message>
+    <message>
+        <source>An unexpected error occurred:</source>
+        <translation>Ocurrió un error inesperado:</translation>
+    </message>
+    <message>
+        <source>Export successful</source>
+        <translation>Exportación Exitosa</translation>
+    </message>
+    <message>
+        <source>File saved at:</source>
+        <translation>Archivo guardado en:</translation>
+    </message>
+    <message>
+        <source>Size:</source>
+        <translation>Tamaño:</translation>
+    </message>
+    <message>
+        <source>Export completed but file not found at:</source>
+        <translation>La exportación se completó, pero el archivo no se encontró en:</translation>
+    </message>
+    <message>
+        <source>Cancel Export</source>
+        <translation>Cancelar Exportación</translation>
+    </message>
+    <message>
+        <source>Are you sure you want to cancel the export in progress?</source>
+        <translation>¿Estás seguro de que deseas cancelar la exportación en progreso?</translation>
+    </message>
+    <message>
+        <source>Export in progress</source>
+        <translation>Exportación en Progreso</translation>
+    </message>
+    <message>
+        <source>Export is in progress. Do you want to cancel?</source>
+        <translation>La exportación está en progreso. ¿Deseas cancelarla?</translation>
+    </message>
+</context>
+<context>
+    <name>VideoPreview</name>
+    <message>
+        <source>Play</source>
+        <translation>Reproducir</translation>
+    </message>
+    <message>
+        <source>Pause</source>
+        <translation>Pausar</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Detener</translation>
+    </message>
+    <message>
+        <source>Decrease playback speed</source>
+        <translation>Disminuir velocidad de reproducción</translation>
+    </message>
+    <message>
+        <source>Increase playback speed</source>
+        <translation>Aumentar velocidad de reproducción</translation>
+    </message>
+    <message>
+        <source>Current playback speed</source>
+        <translation>Velocidad de reproducción actual</translation>
+    </message>
+    <message>
+        <source>Video Preview</source>
+        <translation>Vista previa de video</translation>
+    </message>
+    <message>
+        <source>Error loading file:</source>
+        <translation>Error al cargar archivo:</translation>
+    </message>
+</context>
+<context>
+    <name>TimelineWidget</name>
+    <message>
+        <source>Play</source>
+        <translation>Reproducir</translation>
+    </message>
+    <message>
+        <source>Pause</source>
+        <translation>Pausar</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Detener</translation>
+    </message>
+    <message>
+        <source>Play/Pause (Space)</source>
+        <translation>Reproducir/Pausar (Espacio)</translation>
+    </message>
+    <message>
+        <source>Stop playback</source>
+        <translation>Detener reproducción</translation>
+    </message>
+    <message>
+        <source>Decrease playback speed</source>
+        <translation>Disminuir velocidad de reproducción</translation>
+    </message>
+    <message>
+        <source>Increase playback speed</source>
+        <translation>Aumentar velocidad de reproducción</translation>
+    </message>
+    <message>
+        <source>Current playback speed</source>
+        <translation>Velocidad de reproducción actual</translation>
+    </message>
+    <message>
+        <source>Current time / Total duration</source>
+        <translation>Tiempo actual / Duración total</translation>
+    </message>
+</context>
+<context>
+    <name>ManualSyncDialog</name>
+    <message>
+        <source>Error</source>
+        <translation>Error</translation>
+    </message>
+    <message>
+        <source>Manual Synchronization</source>
+        <translation>Sincronización Manual</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>Reproducir</translation>
+    </message>
+    <message>
+        <source>Play Block</source>
+        <translation>Reproducir Bloque</translation>
+    </message>
+    <message>
+        <source>Start Sync (SPACE)</source>
+        <translation>Comenzar Sincronización (ESPACIO)</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Regresar</translation>
+    </message>
+    <message>
+        <source>Restart Block</source>
+        <translation>Reiniciar Bloque</translation>
+    </message>
+    <message>
+        <source>Skip Block</source>
+        <translation>Saltar Bloque</translation>
+    </message>
+    <message>
+        <source>Sync Words</source>
+        <translation>Sincronizar Palabras</translation>
+    </message>
+    <message>
+        <source>Save and Next (ENTER)</source>
+        <translation>Guardar y Avanzar (ENTER)</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Cancelar</translation>
+    </message>
+    <message>
+        <source>Save and Close</source>
+        <translation>Guardar y Cerrar</translation>
+    </message>
+    <message>
+        <source>Finish Sync</source>
+        <translation>Finalizar Sincronización</translation>
+    </message>
+    <message>
+        <source>Play Word</source>
+        <translation>Reproducir Palabra</translation>
+    </message>
+    <message>
+        <source>Keyboard shortcuts: SPACE: Mark | ENTER: Next | P/K: Play/Pause | Backspace: Back | R: Restart | Left/Right: Seek 5s | [/]: Speed</source>
+        <translation>Atajos de teclado: ESPACIO: Marcar | ENTER: Avanzar | P/K: Play/Pausa | Backspace: Regresar | R: Reiniciar | Izq/Der: 5s | [/]: Velocidad</translation>
+    </message>
+    <message>
+        <source>Word completed</source>
+        <translation>Palabra completada</translation>
+    </message>
+    <message>
+        <source>Synced</source>
+        <translation>Sincronizado</translation>
+    </message>
+    <message>
+        <source>Waiting... (%1s)</source>
+        <translation>Esperando... (%1s)</translation>
+    </message>
+    <message>
+        <source>Mark Start (SPACE)</source>
+        <translation>Marcar Inicio (ESPACIO)</translation>
+    </message>
+    <message>
+        <source>Mark End (SPACE)</source>
+        <translation>Marcar Fin (ESPACIO)</translation>
+    </message>
+    <message>
+        <source>Pause</source>
+        <translation>Pausa</translation>
+    </message>
+    <message>
+        <source>Block %1 of %2 - Words: %3/%4 synced</source>
+        <translation>Bloque %1 de %2 - Palabras: %3/%4 sincronizadas</translation>
+    </message>
+    <message>
+        <source>Word %1 of %2 (%3 synced) - Block %4</source>
+        <translation>Palabra %1 de %2 (%3 sincronizadas) - Bloque %4</translation>
+    </message>
+    <message>
+        <source>Block %1 of %2 (%3 synced)</source>
+        <translation>Bloque %1 de %2 (%3 sincronizados)</translation>
+    </message>
+    <message>
+        <source>Block must have start and end timings to play it.</source>
+        <translation>El bloque debe tener timings para reproducirlo.</translation>
+    </message>
+    <message>
+        <source>Word must have timings to play it.</source>
+        <translation>La palabra debe tener timings para reproducirla.</translation>
+    </message>
+    <message>
+        <source>Start time must be after block start.</source>
+        <translation>El tiempo de inicio debe ser después del inicio del bloque.</translation>
+    </message>
+    <message>
+        <source>Start time must be before block end.</source>
+        <translation>El tiempo de inicio debe ser antes del fin del bloque.</translation>
+    </message>
+    <message>
+        <source>End time must be greater than start time.</source>
+        <translation>El tiempo final debe ser mayor que el tiempo inicial.</translation>
+    </message>
+    <message>
+        <source>End time must be before block end.</source>
+        <translation>El tiempo final debe ser antes del fin del bloque.</translation>
+    </message>
+    <message>
+        <source>Word must be at least 0.05 seconds long.</source>
+        <translation>La palabra debe tener al menos 0.05 segundos de duración.</translation>
+    </message>
+    <message>
+        <source>Block must be at least 0.1 seconds long.</source>
+        <translation>El bloque debe tener al menos 0.1 segundos de duración.</translation>
+    </message>
+    <message>
+        <source>Block must have start and end timings before syncing words.</source>
+        <translation>El bloque debe tener timings de inicio y fin antes de sincronizar palabras.</translation>
+    </message>
+    <message>
+        <source>Start time must be before block end.</source>
+        <translation>El tiempo de inicio debe ser antes del fin del bloque.</translation>
+    </message>
+    <message>
+        <source>End time must be before block end.</source>
+        <translation>El tiempo final debe ser antes del fin del bloque.</translation>
+    </message>
+</context>
+<context>
+    <name>WordSyncDialog</name>
+    <message>
+        <source>Error</source>
+        <translation>Error</translation>
+    </message>
+    <message>
+        <source>Word-by-Word Sync - Block %1</source>
+        <translation>Sincronización Palabra por Palabra - Bloque %1</translation>
+    </message>
+    <message>
+        <source>Block must have start and end timings before syncing words.</source>
+        <translation>El bloque debe tener timings de inicio y fin antes de sincronizar palabras.</translation>
+    </message>
+    <message>
+        <source>Go to Block Start</source>
+        <translation>Ir al Inicio del Bloque</translation>
+    </message>
+    <message>
+        <source>Mark Start (SPACE)</source>
+        <translation>Marcar Inicio (ESPACIO)</translation>
+    </message>
+    <message>
+        <source>Mark End (SPACE)</source>
+        <translation>Marcar Fin (ESPACIO)</translation>
+    </message>
+    <message>
+        <source>Restart Word</source>
+        <translation>Reiniciar Palabra</translation>
+    </message>
+    <message>
+        <source>Keyboard shortcuts: SPACE: Mark | ENTER: Next | P/K: Play/Pause | Backspace: Back | R: Restart | Left/Right: Seek 1s</source>
+        <translation>Atajos de teclado: ESPACIO: Marcar | ENTER: Avanzar | P/K: Play/Pausa | Backspace: Regresar | R: Reiniciar | Izq/Der: 1s</translation>
+    </message>
+</context>
+<context>
+    <name>BulkApplyStylesDialog</name>
+    <message>
+        <source>Apply Styles (Individual)</source>
+        <translation>Aplicar estilos (Individual)</translation>
+    </message>
+    <message>
+        <source>These changes apply to all blocks in Individual mode. Each option has its Apply button.</source>
+        <translation>Estos cambios se aplican a todos los bloques en modo Individual. Cada opción tiene su botón Aplicar.</translation>
+    </message>
+    <message>
+        <source>Apply</source>
+        <translation>Aplicar</translation>
+    </message>
+    <message>
+        <source>Select</source>
+        <translation>Seleccionar</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Cerrar</translation>
+    </message>
+    <message>
+        <source>Text color:</source>
+        <translation>Color texto:</translation>
+    </message>
+    <message>
+        <source>Border color:</source>
+        <translation>Color borde:</translation>
+    </message>
+    <message>
+        <source>Border size:</source>
+        <translation>Tamaño borde:</translation>
+    </message>
+    <message>
+        <source>Font:</source>
+        <translation>Fuente:</translation>
+    </message>
+    <message>
+        <source>Font size:</source>
+        <translation>Tamaño fuente:</translation>
+    </message>
+    <message>
+        <source>Position:</source>
+        <translation>Posición:</translation>
+    </message>
+    <message>
+        <source>Fade in:</source>
+        <translation>Fade in:</translation>
+    </message>
+    <message>
+        <source>Fade out:</source>
+        <translation>Fade out:</translation>
+    </message>
+    <message>
+        <source>Slide:</source>
+        <translation>Slide:</translation>
+    </message>
+    <message>
+        <source>Highlight:</source>
+        <translation>Highlight:</translation>
+    </message>
+    <message>
+        <source>Highlight color</source>
+        <translation>Color highlight</translation>
+    </message>
+    <message>
+        <source>Text color</source>
+        <translation>Color de texto</translation>
+    </message>
+    <message>
+        <source>Disabled</source>
+        <translation>Desactivado</translation>
+    </message>
+    <message>
+        <source>Enabled</source>
+        <translation>Activado</translation>
+    </message>
+    <message>
+        <source>Custom</source>
+        <translation>Personalizado</translation>
+    </message>
+    <message>
+        <source>Font</source>
+        <translation>Fuente</translation>
+    </message>
+</context>
+<context>
+    <name>SubtitleSettingsDialog</name>
+    <message>
+        <source>Subtitle Settings</source>
+        <translation>Configuración de subtítulos</translation>
+    </message>
+    <message>
+        <source>Subtitle settings</source>
+        <translation>Configuración de subtítulos</translation>
+    </message>
+    <message>
+        <source>These options affect both Preview and final Export. They do not change saved timings; only how the .ass file is generated.</source>
+        <translation>Estas opciones afectan tanto el Preview como la Exportación final. No modifican los timings guardados; solo cómo se genera el archivo .ass.</translation>
+    </message>
+    <message>
+        <source>Advance subtitle appearance by 1.5s</source>
+        <translation>Adelantar aparición de subtítulos 1.5s</translation>
+    </message>
+    <message>
+        <source>Makes subtitles appear 1.5s earlier (in .ass).</source>
+        <translation>Hace que los subtítulos aparezcan 1.5s antes (en el .ass).</translation>
+    </message>
+    <message>
+        <source>Convert lyrics to UPPERCASE</source>
+        <translation>Convertir letras a MAYÚSCULAS</translation>
+    </message>
+    <message>
+        <source>Converts the text in .ass to uppercase.</source>
+        <translation>Convierte el texto mostrado en el .ass a mayúsculas.</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>Guardar</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Cancelar</translation>
     </message>
 </context>
 </TS>
