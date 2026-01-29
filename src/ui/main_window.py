@@ -27,6 +27,7 @@ from src.ui.components import (
     TimelineWidget,
     VideoPreview,
 )
+from src.ui.components.progress_manager import ProgressManager
 from src.ui.dialogs import ManualSyncDialog
 from src.ui.dialogs.bulk_apply_styles_dialog import BulkApplyStylesDialog
 from src.ui.dialogs.export_video_dialog import ExportVideoDialog
@@ -95,14 +96,25 @@ class PreviewGenerationWorker(QThread):
 
             if self._cancelled:
                 self.preview_finished.emit(False, "Generación cancelada")
-                # Try to clean up partial file
-                try:
-                    preview_file = self.project_dir / "preview.mp4"
-                    if preview_file.exists():
-                        preview_file.unlink()
-                        logger.info("Partial preview file deleted")
-                except Exception as e:
-                    logger.warning(f"Could not delete partial preview file: {e}")
+                # Try to clean up partial file (with retry logic)
+                preview_file = self.project_dir / "preview.mp4"
+                if preview_file.exists():
+                    import time
+                    max_retries = 5
+                    for retry in range(max_retries):
+                        try:
+                            preview_file.unlink()
+                            logger.info("Partial preview file deleted")
+                            break
+                        except PermissionError:
+                            if retry < max_retries - 1:
+                                time.sleep(0.5)  # Wait 500ms before retry
+                                logger.debug(f"Retrying to delete preview file (attempt {retry + 1}/{max_retries})")
+                            else:
+                                logger.warning(f"Could not delete partial preview file after {max_retries} attempts: file may be in use")
+                        except Exception as e:
+                            logger.warning(f"Could not delete partial preview file: {e}")
+                            break
             else:
                 self.preview_finished.emit(True, "Preview generado exitosamente!")
                 logger.info("Preview generation completed successfully")
@@ -130,6 +142,7 @@ class MainWindow(QMainWindow):
         self.translation_manager = translation_manager
         self._preview_worker: Optional[PreviewGenerationWorker] = None
         self._preview_progress_dialog: Optional[QProgressDialog] = None
+        self._preview_progress_manager: Optional[ProgressManager] = None
         self._setup_ui()
         self._connect_signals()
         self._update_project_state()
@@ -613,7 +626,23 @@ class MainWindow(QMainWindow):
         if self._preview_worker and self._preview_worker.isRunning():
             logger.info("Cancelling existing preview generation")
             self._preview_worker.cancel()
-            self._preview_worker.wait()
+            # Wait for worker to finish (with timeout)
+            if not self._preview_worker.wait(5000):  # Wait up to 5 seconds
+                logger.warning("Preview worker did not finish within timeout")
+            # Clean up dialog if still exists
+            if self._preview_progress_dialog:
+                try:
+                    self._preview_progress_dialog.close()
+                except Exception:
+                    pass
+                self._preview_progress_dialog = None
+            # Clean up progress manager
+            if self._preview_progress_manager:
+                try:
+                    self._preview_progress_manager.stop()
+                except Exception:
+                    pass
+                self._preview_progress_manager = None
 
         try:
             # Generate ASS file first
@@ -645,6 +674,57 @@ class MainWindow(QMainWindow):
             )
             self._preview_progress_dialog.setAutoClose(False)
             self._preview_progress_dialog.setAutoReset(False)
+            
+            # Add CSS for pulse effect
+            self._preview_progress_dialog.setStyleSheet("""
+                QProgressBar {
+                    border: 2px solid grey;
+                    border-radius: 5px;
+                    text-align: center;
+                }
+                QProgressBar::chunk {
+                    background-color: qlineargradient(x1:0, y1:0, x2:1, y2:0,
+                        stop:0 #4CAF50, stop:0.5 #45a049, stop:1 #4CAF50);
+                    border-radius: 3px;
+                }
+                QProgressBar[stalled="true"]::chunk {
+                    background-color: qlineargradient(x1:0, y1:0, x2:1, y2:0,
+                        stop:0 #2196F3, stop:0.5 #1976D2, stop:1 #2196F3);
+                }
+            """)
+
+            # Estimate duration for progress manager
+            estimated_duration = None
+            if media_file_path:
+                try:
+                    from moviepy.editor import VideoFileClip, AudioFileClip
+                    import os
+                    if os.path.exists(media_file_path):
+                        try:
+                            clip = VideoFileClip(media_file_path)
+                            duration = clip.duration
+                            clip.close()
+                        except:
+                            try:
+                                clip = AudioFileClip(media_file_path)
+                                duration = clip.duration
+                                clip.close()
+                            except:
+                                duration = None
+                        if duration:
+                            # Estimate: ~20 seconds per minute for preview (faster than export)
+                            estimated_duration = duration * 0.33  # ~20 seconds per minute
+                except ImportError:
+                    pass
+                except Exception as e:
+                    logger.debug(f"Could not estimate duration: {e}")
+
+            # Create progress manager
+            self._preview_progress_manager = ProgressManager(
+                progress_callback=self._on_preview_progress,
+                estimated_duration=estimated_duration,
+            )
+            self._preview_progress_manager.start()
 
             # Create and start worker thread
             self._preview_worker = PreviewGenerationWorker(
@@ -654,8 +734,10 @@ class MainWindow(QMainWindow):
                 ass_file_path=str(ass_file_path),
             )
 
-            # Connect signals
-            self._preview_worker.progress_updated.connect(self._on_preview_progress)
+            # Connect signals - worker -> progress manager -> UI
+            self._preview_worker.progress_updated.connect(
+                self._preview_progress_manager.update_progress
+            )
             self._preview_worker.preview_finished.connect(self._on_preview_finished)
 
             # Connect cancel button
@@ -679,7 +761,8 @@ class MainWindow(QMainWindow):
         dialog = self._preview_progress_dialog
         if dialog is not None:
             try:
-                dialog.setValue(int(progress * 100))
+                progress_value = int(progress * 100)
+                dialog.setValue(progress_value)
                 dialog.setLabelText(status)
             except (AttributeError, RuntimeError):
                 # El diálogo fue cerrado o destruido, ignorar
@@ -687,6 +770,11 @@ class MainWindow(QMainWindow):
 
     def _on_preview_finished(self, success: bool, message: str):
         """Handle preview generation completion."""
+        # Stop progress manager
+        if self._preview_progress_manager:
+            self._preview_progress_manager.finish(success, message)
+            self._preview_progress_manager = None
+        
         # Guardar referencia local para evitar condición de carrera
         dialog = self._preview_progress_dialog
         if dialog is not None:
