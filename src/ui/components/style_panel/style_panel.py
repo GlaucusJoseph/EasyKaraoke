@@ -63,7 +63,7 @@ class StylePanel(QWidget):
 
         # Mode buttons
         self.global_mode_button.setText(self.tr("Global"))
-        self.group_mode_button.setText(self.tr("Grupal"))
+        self.group_mode_button.setText(self.tr("Group mode"))
         self.individual_mode_button.setText(self.tr("Individual"))
 
         # Global styles group
@@ -75,6 +75,8 @@ class StylePanel(QWidget):
         self.global_font_row_label.setText(self.tr("Font:"))
         self.global_size_label.setText(self.tr("Size:"))
         self.global_position_label.setText(self.tr("Position:"))
+        self.global_stroke_color_label.setText(self.tr("Border color:"))
+        self.global_stroke_width_label.setText(self.tr("Border size:"))
         self.global_font_button.setText(self.tr("Select Font"))
 
         # Group styles group
@@ -90,6 +92,8 @@ class StylePanel(QWidget):
         self.group_font_row_label.setText(self.tr("Font:"))
         self.group_size_row_label.setText(self.tr("Size:"))
         self.group_position_row_label.setText(self.tr("Position:"))
+        self.group_stroke_color_row_label.setText(self.tr("Border color:"))
+        self.group_stroke_width_row_label.setText(self.tr("Border size:"))
         self.group_font_button.setText(self.tr("Select Font"))
 
         # Block info group
@@ -114,6 +118,8 @@ class StylePanel(QWidget):
         self.font_row_label.setText(self.tr("Font:"))
         self.size_row_label.setText(self.tr("Size:"))
         self.position_row_label.setText(self.tr("Position:"))
+        self.stroke_color_row_label.setText(self.tr("Border color:"))
+        self.stroke_width_row_label.setText(self.tr("Border size:"))
         self.font_button.setText(self.tr("Select Font"))
 
         # Effects group
@@ -231,7 +237,7 @@ class StylePanel(QWidget):
         mode_buttons_layout.addWidget(self.global_mode_button)
 
         # Group button
-        self.group_mode_button = QPushButton(self.tr("Grupal"))
+        self.group_mode_button = QPushButton(self.tr("Group mode"))
         self.group_mode_button.setCheckable(True)
         self.group_mode_button.clicked.connect(
             lambda: self._on_mode_button_clicked("group")
@@ -286,6 +292,7 @@ class StylePanel(QWidget):
         self.global_color_button = QPushButton()
         self.global_color_button.setFixedSize(60, 30)
         from src.utils.theme import get_color
+
         self.global_color_button.setStyleSheet(
             f"background-color: white; border: 1px solid {get_color('border')};"
         )
@@ -295,6 +302,39 @@ class StylePanel(QWidget):
         global_color_layout.addStretch()
         self.global_color_label = QLabel(self.tr("Color:"))
         global_styles_layout.addRow(self.global_color_label, global_color_layout)
+
+        # Global stroke/border color
+        global_stroke_color_layout = QHBoxLayout()
+        self.global_stroke_color_button = QPushButton()
+        self.global_stroke_color_button.setFixedSize(60, 30)
+        self.global_stroke_color_button.setStyleSheet(
+            f"background-color: black; border: 1px solid {get_color('border')};"
+        )
+        self.global_stroke_color_button.setToolTip(self.tr("Select border color"))
+        self.global_stroke_color_button.clicked.connect(
+            self._on_global_stroke_color_clicked
+        )
+        global_stroke_color_layout.addWidget(self.global_stroke_color_button)
+        global_stroke_color_layout.addStretch()
+        self.global_stroke_color_label = QLabel(self.tr("Border color:"))
+        global_styles_layout.addRow(
+            self.global_stroke_color_label, global_stroke_color_layout
+        )
+
+        # Global stroke/border width
+        self.global_stroke_width_spinbox = QSpinBox()
+        self.global_stroke_width_spinbox.setMinimum(0)
+        self.global_stroke_width_spinbox.setMaximum(20)
+        self.global_stroke_width_spinbox.setValue(2)
+        self.global_stroke_width_spinbox.setSuffix(" px")
+        self.global_stroke_width_spinbox.setToolTip(self.tr("Border size in pixels"))
+        self.global_stroke_width_spinbox.valueChanged.connect(
+            self._on_global_stroke_width_changed
+        )
+        self.global_stroke_width_label = QLabel(self.tr("Border size:"))
+        global_styles_layout.addRow(
+            self.global_stroke_width_label, self.global_stroke_width_spinbox
+        )
 
         global_font_layout = QHBoxLayout()
         self.global_font_label = QLabel(self.tr("Undefined"))
@@ -420,6 +460,39 @@ class StylePanel(QWidget):
         self.group_color_row_label = QLabel(self.tr("Color:"))
         group_styles_layout.addRow(self.group_color_row_label, group_color_layout)
 
+        # Group stroke/border color
+        group_stroke_color_layout = QHBoxLayout()
+        self.group_stroke_color_button = QPushButton()
+        self.group_stroke_color_button.setFixedSize(60, 30)
+        self.group_stroke_color_button.setStyleSheet(
+            f"background-color: black; border: 1px solid {get_color('border')};"
+        )
+        self.group_stroke_color_button.setToolTip(self.tr("Select border color"))
+        self.group_stroke_color_button.clicked.connect(
+            self._on_group_stroke_color_clicked
+        )
+        group_stroke_color_layout.addWidget(self.group_stroke_color_button)
+        group_stroke_color_layout.addStretch()
+        self.group_stroke_color_row_label = QLabel(self.tr("Border color:"))
+        group_styles_layout.addRow(
+            self.group_stroke_color_row_label, group_stroke_color_layout
+        )
+
+        # Group stroke/border width
+        self.group_stroke_width_spinbox = QSpinBox()
+        self.group_stroke_width_spinbox.setMinimum(0)
+        self.group_stroke_width_spinbox.setMaximum(20)
+        self.group_stroke_width_spinbox.setValue(2)
+        self.group_stroke_width_spinbox.setSuffix(" px")
+        self.group_stroke_width_spinbox.setToolTip(self.tr("Border size in pixels"))
+        self.group_stroke_width_spinbox.valueChanged.connect(
+            self._on_group_stroke_width_changed
+        )
+        self.group_stroke_width_row_label = QLabel(self.tr("Border size:"))
+        group_styles_layout.addRow(
+            self.group_stroke_width_row_label, self.group_stroke_width_spinbox
+        )
+
         group_font_layout = QHBoxLayout()
         self.group_font_label = QLabel(self.tr("Undefined"))
         self.group_font_button = QPushButton(self.tr("Select Font"))
@@ -510,7 +583,10 @@ class StylePanel(QWidget):
         )
         self.no_selection_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         from src.utils.theme import get_color
-        self.no_selection_label.setStyleSheet(f"color: {get_color('text_tertiary')}; padding: 20px;")
+
+        self.no_selection_label.setStyleSheet(
+            f"color: {get_color('text_tertiary')}; padding: 20px;"
+        )
         content_layout.addWidget(self.no_selection_label)
 
         # Block info group (shown when a block is selected)
@@ -578,6 +654,7 @@ class StylePanel(QWidget):
             self.tr("Styles are applied in real-time to the selected block")
         )
         from src.utils.theme import get_color
+
         self.preview_info.setStyleSheet(
             f"color: {get_color('text_tertiary')}; font-size: 10pt; font-style: italic;"
         )
@@ -597,6 +674,7 @@ class StylePanel(QWidget):
         self.color_button = QPushButton()
         self.color_button.setFixedSize(60, 30)
         from src.utils.theme import get_color
+
         self.color_button.setStyleSheet(
             f"background-color: white; border: 1px solid {get_color('border')};"
         )
@@ -605,6 +683,29 @@ class StylePanel(QWidget):
         color_layout.addStretch()
         self.color_row_label = QLabel(self.tr("Color:"))
         style_controls_layout.addRow(self.color_row_label, color_layout)
+
+        # Stroke/border color control
+        stroke_color_layout = QHBoxLayout()
+        self.stroke_color_button = QPushButton()
+        self.stroke_color_button.setFixedSize(60, 30)
+        self.stroke_color_button.setStyleSheet(
+            f"background-color: black; border: 1px solid {get_color('border')};"
+        )
+        self.stroke_color_button.clicked.connect(self._on_stroke_color_button_clicked)
+        stroke_color_layout.addWidget(self.stroke_color_button)
+        stroke_color_layout.addStretch()
+        self.stroke_color_row_label = QLabel(self.tr("Border color:"))
+        style_controls_layout.addRow(self.stroke_color_row_label, stroke_color_layout)
+
+        # Stroke/border width control
+        self.stroke_width_spinbox = QSpinBox()
+        self.stroke_width_spinbox.setMinimum(0)
+        self.stroke_width_spinbox.setMaximum(20)
+        self.stroke_width_spinbox.setValue(2)
+        self.stroke_width_spinbox.setSuffix(" px")
+        self.stroke_width_spinbox.valueChanged.connect(self._on_stroke_width_changed)
+        self.stroke_width_row_label = QLabel(self.tr("Border size:"))
+        style_controls_layout.addRow(self.stroke_width_row_label, self.stroke_width_spinbox)
 
         # Font control
         font_layout = QHBoxLayout()
@@ -767,6 +868,7 @@ class StylePanel(QWidget):
         self.highlight_color_button = QPushButton()
         self.highlight_color_button.setFixedSize(60, 30)
         from src.utils.theme import get_color
+
         self.highlight_color_button.setStyleSheet(
             f"background-color: #FFFF00; border: 1px solid {get_color('border')};"
         )
@@ -1043,9 +1145,25 @@ class StylePanel(QWidget):
         color_str = styles.get("text_color", "#FFFFFF")
         color = QColor(color_str)
         from src.utils.theme import get_color
+
         self.color_button.setStyleSheet(
             f"background-color: {color.name()}; border: 1px solid {get_color('border')};"
         )
+
+        # Load stroke/border
+        stroke_color_str = styles.get("stroke_color", "#000000")
+        stroke_color = QColor(stroke_color_str)
+        self.stroke_color_button.setStyleSheet(
+            f"background-color: {stroke_color.name()}; border: 1px solid {get_color('border')};"
+        )
+        stroke_width = styles.get("stroke_width", 2)
+        try:
+            stroke_width_int = max(0, int(stroke_width))
+        except (ValueError, TypeError):
+            stroke_width_int = 2
+        self.stroke_width_spinbox.blockSignals(True)
+        self.stroke_width_spinbox.setValue(stroke_width_int)
+        self.stroke_width_spinbox.blockSignals(False)
 
         # Load font
         font_family = styles.get("font_family", "Arial")
@@ -1278,9 +1396,11 @@ class StylePanel(QWidget):
 
         # Base style controls
         self.color_button.setEnabled(editable)
+        self.stroke_color_button.setEnabled(editable)
         self.font_button.setEnabled(editable)
         self.font_size_spinbox.setEnabled(editable)
         self.position_combo.setEnabled(editable)
+        self.stroke_width_spinbox.setEnabled(editable)
 
         # Effects controls
         self.fade_in_checkbox.setEnabled(editable)
@@ -1314,6 +1434,7 @@ class StylePanel(QWidget):
         if color.isValid():
             # Update button color
             from src.utils.theme import get_color
+
             self.color_button.setStyleSheet(
                 f"background-color: {color.name()}; border: 1px solid {get_color('border')};"
             )
@@ -1323,6 +1444,35 @@ class StylePanel(QWidget):
             self._update_style_preview()
             # Emit signal
             self.style_changed.emit(self._current_block.id)
+
+    def _on_stroke_color_button_clicked(self):
+        """Handle border (stroke) color button click."""
+        if not self._current_block:
+            return
+        if (self._current_block.style_mode or "global").lower() != "individual":
+            return
+
+        current_color_str = self._current_block.styles.get("stroke_color", "#000000")
+        current_color = QColor(current_color_str)
+        color = QColorDialog.getColor(
+            current_color, self, self.tr("Select Border Color")
+        )
+        if color.isValid():
+            self.stroke_color_button.setStyleSheet(
+                f"background-color: {color.name()}; border: 1px solid {get_color('border')};"
+            )
+            self._current_block.styles["stroke_color"] = color.name()
+            self._update_style_preview()
+            self.style_changed.emit(self._current_block.id)
+
+    def _on_stroke_width_changed(self, value: int):
+        """Handle border (stroke) width change."""
+        if not self._current_block:
+            return
+        if (self._current_block.style_mode or "global").lower() != "individual":
+            return
+        self._current_block.styles["stroke_width"] = max(0, int(value))
+        self.style_changed.emit(self._current_block.id)
 
     def _on_font_button_clicked(self):
         """Handle font button click."""
@@ -1715,6 +1865,19 @@ class StylePanel(QWidget):
             f"background-color: {QColor(color_str).name()}; border: 1px solid gray;"
         )
 
+        stroke_color_str = styles.get("stroke_color", "#000000")
+        self.global_stroke_color_button.setStyleSheet(
+            f"background-color: {QColor(stroke_color_str).name()}; border: 1px solid gray;"
+        )
+        stroke_width = styles.get("stroke_width", 2)
+        try:
+            stroke_width_int = max(0, int(stroke_width))
+        except (ValueError, TypeError):
+            stroke_width_int = 2
+        self.global_stroke_width_spinbox.blockSignals(True)
+        self.global_stroke_width_spinbox.setValue(stroke_width_int)
+        self.global_stroke_width_spinbox.blockSignals(False)
+
         font_family = styles.get("font_family", "Arial")
         font_size = styles.get("font_size", 48)
         self.global_font_label.setText(font_family)
@@ -1760,6 +1923,35 @@ class StylePanel(QWidget):
         self.global_position_combo.blockSignals(False)
         self.global_position_horizontal_spinbox.blockSignals(False)
         self.global_position_vertical_spinbox.blockSignals(False)
+
+    def _on_global_stroke_color_clicked(self):
+        styles = self._get_global_styles_dict()
+        if styles is None:
+            return
+        current_color_str = styles.get("stroke_color", "#000000")
+        current_color = QColor(current_color_str)
+        color = QColorDialog.getColor(
+            current_color, self, self.tr("Select Global Border Color")
+        )
+        if color.isValid():
+            styles["stroke_color"] = color.name()
+            self.global_stroke_color_button.setStyleSheet(
+                f"background-color: {color.name()}; border: 1px solid {get_color('border')};"
+            )
+            self.style_changed.emit(-1)
+            if self._current_block:
+                self._load_block_styles()
+                self._update_style_preview()
+
+    def _on_global_stroke_width_changed(self, value: int):
+        styles = self._get_global_styles_dict()
+        if styles is None:
+            return
+        styles["stroke_width"] = max(0, int(value))
+        self.style_changed.emit(-1)
+        if self._current_block:
+            self._load_block_styles()
+            self._update_style_preview()
 
     def _get_global_styles_dict(self) -> Optional[Dict[str, Any]]:
         if not self._blocks_model:
@@ -2042,6 +2234,19 @@ class StylePanel(QWidget):
             f"background-color: {QColor(color_str).name()}; border: 1px solid gray;"
         )
 
+        stroke_color_str = styles.get("stroke_color", "#000000")
+        self.group_stroke_color_button.setStyleSheet(
+            f"background-color: {QColor(stroke_color_str).name()}; border: 1px solid gray;"
+        )
+        stroke_width = styles.get("stroke_width", 2)
+        try:
+            stroke_width_int = max(0, int(stroke_width))
+        except (ValueError, TypeError):
+            stroke_width_int = 2
+        self.group_stroke_width_spinbox.blockSignals(True)
+        self.group_stroke_width_spinbox.setValue(stroke_width_int)
+        self.group_stroke_width_spinbox.blockSignals(False)
+
         # Font
         font_family = styles.get("font_family", "Arial")
         font_size = styles.get("font_size", 48)
@@ -2085,6 +2290,35 @@ class StylePanel(QWidget):
         self.group_position_combo.blockSignals(False)
         self.group_position_horizontal_spinbox.blockSignals(False)
         self.group_position_vertical_spinbox.blockSignals(False)
+
+    def _on_group_stroke_color_clicked(self):
+        styles = self._get_current_group_styles_dict()
+        if styles is None:
+            return
+        current_color_str = styles.get("stroke_color", "#000000")
+        current_color = QColor(current_color_str)
+        color = QColorDialog.getColor(
+            current_color, self, self.tr("Select Group Border Color")
+        )
+        if color.isValid():
+            styles["stroke_color"] = color.name()
+            self.group_stroke_color_button.setStyleSheet(
+                f"background-color: {color.name()}; border: 1px solid {get_color('border')};"
+            )
+            self.style_changed.emit(-1)
+            if self._current_block and self._current_block.group == self._current_group:
+                self._load_block_styles()
+                self._update_style_preview()
+
+    def _on_group_stroke_width_changed(self, value: int):
+        styles = self._get_current_group_styles_dict()
+        if styles is None:
+            return
+        styles["stroke_width"] = max(0, int(value))
+        self.style_changed.emit(-1)
+        if self._current_block and self._current_block.group == self._current_group:
+            self._load_block_styles()
+            self._update_style_preview()
 
     def _get_current_group_styles_dict(self) -> Optional[Dict[str, Any]]:
         if not self._blocks_model or not self._current_group:
@@ -2247,18 +2481,18 @@ class StylePanel(QWidget):
         # Unselected button style
         unselected_style = f"""
             QPushButton {{
-                background-color: {get_color('button_background')};
-                color: {get_color('button_text')};
-                border: 2px solid {get_color('border')};
+                background-color: {get_color("button_background")};
+                color: {get_color("button_text")};
+                border: 2px solid {get_color("border")};
                 padding: 5px 15px;
             }}
             QPushButton:hover {{
-                background-color: {get_color('button_background_hover')};
+                background-color: {get_color("button_background_hover")};
             }}
             QPushButton:disabled {{
-                background-color: {get_color('button_background_disabled')};
-                color: {get_color('button_text_disabled')};
-                border: 2px solid {get_color('border_secondary')};
+                background-color: {get_color("button_background_disabled")};
+                color: {get_color("button_text_disabled")};
+                border: 2px solid {get_color("border_secondary")};
             }}
         """
 

@@ -611,6 +611,10 @@ to edit its styles</translation>
         <translation>Group</translation>
     </message>
     <message>
+        <source>Group mode</source>
+        <translation>Group mode</translation>
+    </message>
+    <message>
         <source>Individual</source>
         <translation>Individual</translation>
     </message>
@@ -737,6 +741,705 @@ to edit its styles</translation>
     <message>
         <source>(No groups)</source>
         <translation>(No groups)</translation>
+    </message>
+    <message>
+        <source>Border color:</source>
+        <translation>Border color:</translation>
+    </message>
+    <message>
+        <source>Border size:</source>
+        <translation>Border size:</translation>
+    </message>
+    <message>
+        <source>Border size in pixels</source>
+        <translation>Border size in pixels</translation>
+    </message>
+</context>
+<context>
+    <name>ControlPanel</name>
+    <message>
+        <source>Settings</source>
+        <translation>Settings</translation>
+    </message>
+    <message>
+        <source>Apply Styles</source>
+        <translation>Apply Styles</translation>
+    </message>
+    <message>
+        <source>Calibrate Positions</source>
+        <translation>Calibrate Positions</translation>
+    </message>
+    <message>
+        <source>Generate Preview</source>
+        <translation>Generate Preview</translation>
+    </message>
+    <message>
+        <source>Select Audio/Video File</source>
+        <translation>Select Audio/Video File</translation>
+    </message>
+    <message>
+        <source>Validation Error</source>
+        <translation>Validation Error</translation>
+    </message>
+    <message>
+        <source>Cannot load file:</source>
+        <translation>Cannot load file:</translation>
+    </message>
+    <message>
+        <source>File not found:</source>
+        <translation>File not found:</translation>
+    </message>
+    <message>
+        <source>The path is not a file:</source>
+        <translation>The path is not a file:</translation>
+    </message>
+    <message>
+        <source>File too large (%1 MB). Maximum size is 2 GB.</source>
+        <translation>File too large (%1 MB). Maximum size is 2 GB.</translation>
+    </message>
+    <message>
+        <source>File is empty (0 bytes).</source>
+        <translation>File is empty (0 bytes).</translation>
+    </message>
+    <message>
+        <source>Cannot access file:</source>
+        <translation>Cannot access file:</translation>
+    </message>
+    <message>
+        <source>Unsupported format: %1</source>
+        <translation>Unsupported format: %1</translation>
+    </message>
+    <message>
+        <source>Supported: Audio: MP3, WAV, M4A, AAC, OGG, FLAC. Video: MP4, AVI, MKV, MOV, WMV, FLV, WEBM</source>
+        <translation>Supported: Audio: MP3, WAV, M4A, AAC, OGG, FLAC. Video: MP4, AVI, MKV, MOV, WMV, FLV, WEBM</translation>
+    </message>
+    <message>
+        <source>No permission to read file:</source>
+        <translation>No permission to read file:</translation>
+    </message>
+    <message>
+        <source>Error reading file:</source>
+        <translation>Error reading file:</translation>
+    </message>
+    <message>
+        <source>This will recalibrate the position of ALL blocks.</source>
+        <translation>This will recalibrate the position of ALL blocks.</translation>
+    </message>
+    <message>
+        <source>What it will do:</source>
+        <translation>What it will do:</translation>
+    </message>
+    <message>
+        <source>Change all blocks to Individual style</source>
+        <translation>Change all blocks to Individual style</translation>
+    </message>
+    <message>
+        <source>Assign alternating position: Bottom / Center / Bottom / Center ...</source>
+        <translation>Assign alternating position: Bottom / Center / Bottom / Center ...</translation>
+    </message>
+    <message>
+        <source>Only position is modified (text and timings unchanged)</source>
+        <translation>Only position is modified (text and timings unchanged)</translation>
+    </message>
+    <message>
+        <source>Note: Custom per-block positions will be replaced.</source>
+        <translation>Note: Custom per-block positions will be replaced.</translation>
+    </message>
+    <message>
+        <source>Do you want to continue?</source>
+        <translation>Do you want to continue?</translation>
+    </message>
+    <message>
+        <source>File:</source>
+        <translation>File:</translation>
+    </message>
+    <message>
+        <source>Duration:</source>
+        <translation>Duration:</translation>
+    </message>
+    <message>
+        <source>Size:</source>
+        <translation>Size:</translation>
+    </message>
+</context>
+<context>
+    <name>LyricsEditor</name>
+    <message>
+        <source>Lyrics Editor</source>
+        <translation>Lyrics Editor</translation>
+    </message>
+    <message>
+        <source>Save Lyrics</source>
+        <translation>Save Lyrics</translation>
+    </message>
+    <message>
+        <source>Discard Changes</source>
+        <translation>Discard Changes</translation>
+    </message>
+    <message>
+        <source>Unsaved Changes</source>
+        <translation>Unsaved Changes</translation>
+    </message>
+    <message>
+        <source>Write the lyrics here...</source>
+        <translation>Write the lyrics here...</translation>
+    </message>
+    <message>
+        <source>Plain text only. Click 'Save Lyrics' to process.</source>
+        <translation>Plain text only. Click 'Save Lyrics' to process.</translation>
+    </message>
+    <message>
+        <source>Lyrics editor (plain text). Separate blocks with blank lines. Use [Group] before a block. Lines over %1 characters may not fit on screen.</source>
+        <translation>Lyrics editor (plain text). Separate blocks with blank lines. Use [Group] before a block. Lines over %1 characters may not fit on screen.</translation>
+    </message>
+    <message>
+        <source>This line has more than %1 characters. Text may not fit on video.</source>
+        <translation>This line has more than %1 characters. Text may not fit on video.</translation>
+    </message>
+    <message>
+        <source>No content</source>
+        <translation>No content</translation>
+    </message>
+    <message>
+        <source>No text to save. Please write the lyrics first.</source>
+        <translation>No text to save. Please write the lyrics first.</translation>
+    </message>
+    <message>
+        <source>Open a project to begin</source>
+        <translation>Open a project to begin</translation>
+    </message>
+</context>
+<context>
+    <name>ExportVideoDialog</name>
+    <message>
+        <source>Export Karaoke Video</source>
+        <translation>Export Karaoke Video</translation>
+    </message>
+    <message>
+        <source>Select output location for video...</source>
+        <translation>Select output location for video...</translation>
+    </message>
+    <message>
+        <source>Browse...</source>
+        <translation>Browse...</translation>
+    </message>
+    <message>
+        <source>Output file:</source>
+        <translation>Output file:</translation>
+    </message>
+    <message>
+        <source>Resolution:</source>
+        <translation>Resolution:</translation>
+    </message>
+    <message>
+        <source>Frames per second:</source>
+        <translation>Frames per second:</translation>
+    </message>
+    <message>
+        <source>Video quality:</source>
+        <translation>Video quality:</translation>
+    </message>
+    <message>
+        <source>Encoding preset:</source>
+        <translation>Encoding preset:</translation>
+    </message>
+    <message>
+        <source>Preparing export...</source>
+        <translation>Preparing export...</translation>
+    </message>
+    <message>
+        <source>Export</source>
+        <translation>Export</translation>
+    </message>
+    <message>
+        <source>Total blocks:</source>
+        <translation>Total blocks:</translation>
+    </message>
+    <message>
+        <source>Synced blocks:</source>
+        <translation>Synced blocks:</translation>
+    </message>
+    <message>
+        <source>NO SYNCED BLOCKS</source>
+        <translation>NO SYNCED BLOCKS</translation>
+    </message>
+    <message>
+        <source>Video will be generated without subtitles. Use Manual Sync to sync lyrics.</source>
+        <translation>Video will be generated without subtitles. Use Manual Sync to sync lyrics.</translation>
+    </message>
+    <message>
+        <source>%1 blocks ready to export</source>
+        <translation>%1 blocks ready to export</translation>
+    </message>
+    <message>
+        <source>First blocks:</source>
+        <translation>First blocks:</translation>
+    </message>
+    <message>
+        <source>and %1 more</source>
+        <translation>and %1 more</translation>
+    </message>
+    <message>
+        <source>This process will generate a video with styled subtitles synced with the audio.</source>
+        <translation>This process will generate a video with styled subtitles synced with the audio.</translation>
+    </message>
+    <message>
+        <source>Validation Error</source>
+        <translation>Validation Error</translation>
+    </message>
+    <message>
+        <source>Error:</source>
+        <translation>Error:</translation>
+    </message>
+    <message>
+        <source>Please select an output location for the video file.</source>
+        <translation>Please select an output location for the video file.</translation>
+    </message>
+    <message>
+        <source>No media file loaded. Please load an audio or video file.</source>
+        <translation>No media file loaded. Please load an audio or video file.</translation>
+    </message>
+    <message>
+        <source>Media file does not exist:</source>
+        <translation>Media file does not exist:</translation>
+    </message>
+    <message>
+        <source>No lyrics model available.</source>
+        <translation>No lyrics model available.</translation>
+    </message>
+    <message>
+        <source>No synced blocks. Generate video without subtitles?</source>
+        <translation>No synced blocks. Generate video without subtitles?</translation>
+    </message>
+    <message>
+        <source>Could not create output directory:</source>
+        <translation>Could not create output directory:</translation>
+    </message>
+    <message>
+        <source>Export Error</source>
+        <translation>Export Error</translation>
+    </message>
+    <message>
+        <source>Could not start export:</source>
+        <translation>Could not start export:</translation>
+    </message>
+    <message>
+        <source>Unexpected Error</source>
+        <translation>Unexpected Error</translation>
+    </message>
+    <message>
+        <source>An unexpected error occurred:</source>
+        <translation>An unexpected error occurred:</translation>
+    </message>
+    <message>
+        <source>Export successful</source>
+        <translation>Export successful</translation>
+    </message>
+    <message>
+        <source>File saved at:</source>
+        <translation>File saved at:</translation>
+    </message>
+    <message>
+        <source>Size:</source>
+        <translation>Size:</translation>
+    </message>
+    <message>
+        <source>Export completed but file not found at:</source>
+        <translation>Export completed but file not found at:</translation>
+    </message>
+    <message>
+        <source>Cancel Export</source>
+        <translation>Cancel Export</translation>
+    </message>
+    <message>
+        <source>Are you sure you want to cancel the export in progress?</source>
+        <translation>Are you sure you want to cancel the export in progress?</translation>
+    </message>
+    <message>
+        <source>Export in progress</source>
+        <translation>Export in progress</translation>
+    </message>
+    <message>
+        <source>Export is in progress. Do you want to cancel?</source>
+        <translation>Export is in progress. Do you want to cancel?</translation>
+    </message>
+</context>
+<context>
+    <name>VideoPreview</name>
+    <message>
+        <source>Play</source>
+        <translation>Play</translation>
+    </message>
+    <message>
+        <source>Pause</source>
+        <translation>Pause</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Stop</translation>
+    </message>
+    <message>
+        <source>Decrease playback speed</source>
+        <translation>Decrease playback speed</translation>
+    </message>
+    <message>
+        <source>Increase playback speed</source>
+        <translation>Increase playback speed</translation>
+    </message>
+    <message>
+        <source>Current playback speed</source>
+        <translation>Current playback speed</translation>
+    </message>
+    <message>
+        <source>Video Preview</source>
+        <translation>Video Preview</translation>
+    </message>
+    <message>
+        <source>Error loading file:</source>
+        <translation>Error loading file:</translation>
+    </message>
+</context>
+<context>
+    <name>TimelineWidget</name>
+    <message>
+        <source>Play</source>
+        <translation>Play</translation>
+    </message>
+    <message>
+        <source>Pause</source>
+        <translation>Pause</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Stop</translation>
+    </message>
+    <message>
+        <source>Play/Pause (Space)</source>
+        <translation>Play/Pause (Space)</translation>
+    </message>
+    <message>
+        <source>Stop playback</source>
+        <translation>Stop playback</translation>
+    </message>
+    <message>
+        <source>Decrease playback speed</source>
+        <translation>Decrease playback speed</translation>
+    </message>
+    <message>
+        <source>Increase playback speed</source>
+        <translation>Increase playback speed</translation>
+    </message>
+    <message>
+        <source>Current playback speed</source>
+        <translation>Current playback speed</translation>
+    </message>
+    <message>
+        <source>Current time / Total duration</source>
+        <translation>Current time / Total duration</translation>
+    </message>
+</context>
+<context>
+    <name>ManualSyncDialog</name>
+    <message>
+        <source>Error</source>
+        <translation>Error</translation>
+    </message>
+    <message>
+        <source>Manual Synchronization</source>
+        <translation>Manual Synchronization</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>Play</translation>
+    </message>
+    <message>
+        <source>Play Block</source>
+        <translation>Play Block</translation>
+    </message>
+    <message>
+        <source>Start Sync (SPACE)</source>
+        <translation>Start Sync (SPACE)</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Back</translation>
+    </message>
+    <message>
+        <source>Restart Block</source>
+        <translation>Restart Block</translation>
+    </message>
+    <message>
+        <source>Skip Block</source>
+        <translation>Skip Block</translation>
+    </message>
+    <message>
+        <source>Sync Words</source>
+        <translation>Sync Words</translation>
+    </message>
+    <message>
+        <source>Save and Next (ENTER)</source>
+        <translation>Save and Next (ENTER)</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Cancel</translation>
+    </message>
+    <message>
+        <source>Save and Close</source>
+        <translation>Save and Close</translation>
+    </message>
+    <message>
+        <source>Finish Sync</source>
+        <translation>Finish Sync</translation>
+    </message>
+    <message>
+        <source>Play Word</source>
+        <translation>Play Word</translation>
+    </message>
+    <message>
+        <source>Keyboard shortcuts: SPACE: Mark | ENTER: Next | P/K: Play/Pause | Backspace: Back | R: Restart | Left/Right: Seek 5s | [/]: Speed</source>
+        <translation>Keyboard shortcuts: SPACE: Mark | ENTER: Next | P/K: Play/Pause | Backspace: Back | R: Restart | Left/Right: Seek 5s | [/]: Speed</translation>
+    </message>
+    <message>
+        <source>Word completed</source>
+        <translation>Word completed</translation>
+    </message>
+    <message>
+        <source>Synced</source>
+        <translation>Synced</translation>
+    </message>
+    <message>
+        <source>Waiting... (%1s)</source>
+        <translation>Waiting... (%1s)</translation>
+    </message>
+    <message>
+        <source>Mark Start (SPACE)</source>
+        <translation>Mark Start (SPACE)</translation>
+    </message>
+    <message>
+        <source>Mark End (SPACE)</source>
+        <translation>Mark End (SPACE)</translation>
+    </message>
+    <message>
+        <source>Pause</source>
+        <translation>Pause</translation>
+    </message>
+    <message>
+        <source>Block %1 of %2 - Words: %3/%4 synced</source>
+        <translation>Block %1 of %2 - Words: %3/%4 synced</translation>
+    </message>
+    <message>
+        <source>Word %1 of %2 (%3 synced) - Block %4</source>
+        <translation>Word %1 of %2 (%3 synced) - Block %4</translation>
+    </message>
+    <message>
+        <source>Block %1 of %2 (%3 synced)</source>
+        <translation>Block %1 of %2 (%3 synced)</translation>
+    </message>
+    <message>
+        <source>Block must have start and end timings to play it.</source>
+        <translation>Block must have start and end timings to play it.</translation>
+    </message>
+    <message>
+        <source>Word must have timings to play it.</source>
+        <translation>Word must have timings to play it.</translation>
+    </message>
+    <message>
+        <source>Start time must be after block start.</source>
+        <translation>Start time must be after block start.</translation>
+    </message>
+    <message>
+        <source>Start time must be before block end.</source>
+        <translation>Start time must be before block end.</translation>
+    </message>
+    <message>
+        <source>End time must be greater than start time.</source>
+        <translation>End time must be greater than start time.</translation>
+    </message>
+    <message>
+        <source>End time must be before block end.</source>
+        <translation>End time must be before block end.</translation>
+    </message>
+    <message>
+        <source>Word must be at least 0.05 seconds long.</source>
+        <translation>Word must be at least 0.05 seconds long.</translation>
+    </message>
+    <message>
+        <source>Block must be at least 0.1 seconds long.</source>
+        <translation>Block must be at least 0.1 seconds long.</translation>
+    </message>
+    <message>
+        <source>Block must have start and end timings before syncing words.</source>
+        <translation>Block must have start and end timings before syncing words.</translation>
+    </message>
+    <message>
+        <source>Start time must be before block end.</source>
+        <translation>Start time must be before block end.</translation>
+    </message>
+    <message>
+        <source>End time must be before block end.</source>
+        <translation>End time must be before block end.</translation>
+    </message>
+</context>
+<context>
+    <name>WordSyncDialog</name>
+    <message>
+        <source>Error</source>
+        <translation>Error</translation>
+    </message>
+    <message>
+        <source>Word-by-Word Sync - Block %1</source>
+        <translation>Word-by-Word Sync - Block %1</translation>
+    </message>
+    <message>
+        <source>Block must have start and end timings before syncing words.</source>
+        <translation>Block must have start and end timings before syncing words.</translation>
+    </message>
+    <message>
+        <source>Go to Block Start</source>
+        <translation>Go to Block Start</translation>
+    </message>
+    <message>
+        <source>Mark Start (SPACE)</source>
+        <translation>Mark Start (SPACE)</translation>
+    </message>
+    <message>
+        <source>Mark End (SPACE)</source>
+        <translation>Mark End (SPACE)</translation>
+    </message>
+    <message>
+        <source>Restart Word</source>
+        <translation>Restart Word</translation>
+    </message>
+    <message>
+        <source>Keyboard shortcuts: SPACE: Mark | ENTER: Next | P/K: Play/Pause | Backspace: Back | R: Restart | Left/Right: Seek 1s</source>
+        <translation>Keyboard shortcuts: SPACE: Mark | ENTER: Next | P/K: Play/Pause | Backspace: Back | R: Restart | Left/Right: Seek 1s</translation>
+    </message>
+</context>
+<context>
+    <name>BulkApplyStylesDialog</name>
+    <message>
+        <source>Apply Styles (Individual)</source>
+        <translation>Apply Styles (Individual)</translation>
+    </message>
+    <message>
+        <source>These changes apply to all blocks in Individual mode. Each option has its Apply button.</source>
+        <translation>These changes apply to all blocks in Individual mode. Each option has its Apply button.</translation>
+    </message>
+    <message>
+        <source>Apply</source>
+        <translation>Apply</translation>
+    </message>
+    <message>
+        <source>Select</source>
+        <translation>Select</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Close</translation>
+    </message>
+    <message>
+        <source>Text color:</source>
+        <translation>Text color:</translation>
+    </message>
+    <message>
+        <source>Border color:</source>
+        <translation>Border color:</translation>
+    </message>
+    <message>
+        <source>Border size:</source>
+        <translation>Border size:</translation>
+    </message>
+    <message>
+        <source>Font:</source>
+        <translation>Font:</translation>
+    </message>
+    <message>
+        <source>Font size:</source>
+        <translation>Font size:</translation>
+    </message>
+    <message>
+        <source>Position:</source>
+        <translation>Position:</translation>
+    </message>
+    <message>
+        <source>Fade in:</source>
+        <translation>Fade in:</translation>
+    </message>
+    <message>
+        <source>Fade out:</source>
+        <translation>Fade out:</translation>
+    </message>
+    <message>
+        <source>Slide:</source>
+        <translation>Slide:</translation>
+    </message>
+    <message>
+        <source>Highlight:</source>
+        <translation>Highlight:</translation>
+    </message>
+    <message>
+        <source>Highlight color</source>
+        <translation>Highlight color</translation>
+    </message>
+    <message>
+        <source>Text color</source>
+        <translation>Text color</translation>
+    </message>
+    <message>
+        <source>Disabled</source>
+        <translation>Disabled</translation>
+    </message>
+    <message>
+        <source>Enabled</source>
+        <translation>Enabled</translation>
+    </message>
+    <message>
+        <source>Custom</source>
+        <translation>Custom</translation>
+    </message>
+    <message>
+        <source>Font</source>
+        <translation>Font</translation>
+    </message>
+</context>
+<context>
+    <name>SubtitleSettingsDialog</name>
+    <message>
+        <source>Subtitle Settings</source>
+        <translation>Subtitle Settings</translation>
+    </message>
+    <message>
+        <source>Subtitle settings</source>
+        <translation>Subtitle settings</translation>
+    </message>
+    <message>
+        <source>These options affect both Preview and final Export. They do not change saved timings; only how the .ass file is generated.</source>
+        <translation>These options affect both Preview and final Export. They do not change saved timings; only how the .ass file is generated.</translation>
+    </message>
+    <message>
+        <source>Advance subtitle appearance by 1.5s</source>
+        <translation>Advance subtitle appearance by 1.5s</translation>
+    </message>
+    <message>
+        <source>Makes subtitles appear 1.5s earlier (in .ass).</source>
+        <translation>Makes subtitles appear 1.5s earlier (in .ass).</translation>
+    </message>
+    <message>
+        <source>Convert lyrics to UPPERCASE</source>
+        <translation>Convert lyrics to UPPERCASE</translation>
+    </message>
+    <message>
+        <source>Converts the text in .ass to uppercase.</source>
+        <translation>Converts the text in .ass to uppercase.</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>Save</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Cancel</translation>
     </message>
 </context>
 </TS>

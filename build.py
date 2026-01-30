@@ -71,12 +71,12 @@ def check_dependencies():
     """Check if all required dependencies are installed."""
     print_header("Checking Dependencies")
 
-    dependencies = ["PyQt6", "moviepy", "librosa", "numpy", "scipy", "vlc"]
+    dependencies = ["PyQt6", "moviepy", "librosa", "numpy", "scipy"]
     missing = []
 
     for dep in dependencies:
         try:
-            __import__(dep if dep != "vlc" else "vlc")
+            __import__(dep)
             print_success(f"{dep} installed")
         except ImportError:
             print_error(f"{dep} not found")
@@ -315,7 +315,10 @@ def main():
 
     # Step 6: Create installer (if requested and on Windows)
     if args.installer:
-        create_windows_installer()
+        if not create_windows_installer():
+            print_error("\n❌ Instalador no generado: instala Inno Setup 6")
+            print_info("Descarga: https://jrsoftware.org/isinfo.php")
+            sys.exit(1)
 
     # Step 7: Show summary
     show_build_summary()

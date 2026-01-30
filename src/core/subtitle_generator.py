@@ -26,17 +26,28 @@ logger = logging.getLogger(__name__)
 class SubtitleGenerator:
     """Generates ASS subtitle files from lyrics model."""
 
-    def __init__(self, lyrics_model: LyricsModel, project_dir: Path):
+    def __init__(
+        self,
+        lyrics_model: LyricsModel,
+        project_dir: Path,
+        timing_offset_seconds: float = 0.0,
+        uppercase: bool = False,
+    ):
         """Initialize the subtitle generator.
 
         Args:
             lyrics_model: The lyrics model containing blocks and styles
             project_dir: Path to the project directory where ASS file will be saved
+            timing_offset_seconds: Global timing offset applied ONLY to the generated ASS.
+                Negative values make subtitles appear earlier (e.g., -0.5).
+            uppercase: If True, convert subtitle text to uppercase in the generated ASS.
         """
         self.lyrics_model = lyrics_model
         self.project_dir = Path(project_dir)
         self.ass_file_path = self.project_dir / "subtitles.ass"
         self._cache_file = self.project_dir / ".ass_cache.json"
+        self.timing_offset_seconds = float(timing_offset_seconds or 0.0)
+        self.uppercase = bool(uppercase)
 
     def generate_ass_file(self, force: bool = False) -> bool:
         """Generate ASS subtitle file from lyrics model.
@@ -83,6 +94,41 @@ class SubtitleGenerator:
             logger.error(f"✗ Error generating ASS file: {e}", exc_info=True)
             return False
 
+    def _get_effective_dialogue_times(
+        self, block: LyricBlock
+    ) -> tuple[float, float, float]:
+        """Compute effective dialogue start/end times and pre-roll.
+
+        We support two behaviors:
+        - Legacy shift (timing_offset_seconds > 0): shift both start and end.
+        - Pre-roll (timing_offset_seconds < 0): start earlier, keep end unchanged.
+
+        Returns:
+            (start_seconds, end_seconds, preroll_seconds)
+        """
+        offset = float(self.timing_offset_seconds or 0.0)
+        preroll = 0.0
+
+        if offset < 0:
+            # Pre-roll: show earlier but keep the original end time
+            preroll = -offset
+            start = block.start_time - preroll
+            end = block.end_time
+        else:
+            # Legacy behavior: shift whole line
+            start = block.start_time + offset
+            end = block.end_time + offset
+
+        # Clamp start to 0 to avoid negative ASS times
+        if start < 0:
+            start = 0.0
+
+        # Ensure minimal duration
+        if end <= start:
+            end = start + 0.01
+
+        return (start, end, preroll)
+
     def _compute_content_hash(self) -> str:
         """Compute hash of current lyrics model content for cache comparison.
 
@@ -113,6 +159,8 @@ class SubtitleGenerator:
             ],
             "global_styles": self.lyrics_model.global_styles,
             "groups": self.lyrics_model.get_groups_config(),
+            "timing_offset_seconds": self.timing_offset_seconds,
+            "uppercase": self.uppercase,
         }
 
         # Convert to JSON string and hash
@@ -249,6 +297,8 @@ class SubtitleGenerator:
         font_family = merged_styles.get("font_family", "Arial")
         font_size = merged_styles.get("font_size", 48)
         text_color = merged_styles.get("text_color", "#FFFFFF")
+        stroke_color = merged_styles.get("stroke_color", "#000000")
+        stroke_width = merged_styles.get("stroke_width", 2)
 
         # Get karaoke secondary color (for unsung words)
         # This is the color that words have before they are "sung" in karaoke
@@ -261,7 +311,7 @@ class SubtitleGenerator:
 
         # Convert secondary color to ASS format
         secondary_color = self._hex_to_ass_color(karaoke_secondary_color)
-        outline_color = "&H00000000&"  # Black
+        outline_color = self._hex_to_ass_color(stroke_color)
         back_color = "&H80000000&"  # Semi-transparent black
         bold = 0
         italic = 0
@@ -272,13 +322,28 @@ class SubtitleGenerator:
         spacing = 0
         angle = 0
         border_style = 1  # Opaque box
-        outline = 2  # Outline width
+        try:
+            outline = max(0, int(stroke_width))
+        except (ValueError, TypeError):
+            outline = 2  # Outline width
         shadow = 0  # Shadow depth
-        # For style definition, use center alignment by default
-        # Actual positioning will be done via \pos tags in dialogue lines
-        alignment = 5  # Center alignment (works well with \pos)
+
+        # Determine base alignment from the configured position.
+        #
+        # IMPORTANTE:
+        # - Para el estilo por defecto/global queremos que el Alignment de ASS
+        #   refleje la posición global que el usuario eligió (Arriba/Centro/Abajo),
+        #   de lo contrario todo queda visualmente centrado aunque en la app
+        #   se haya configurado “Abajo”.
+        # - Los overrides por-bloque siguen usando \pos y \an cuando la posición
+        #   del bloque difiere de la posición base (ver _build_ass_tags).
+        position_value = merged_styles.get("position", "Abajo")
+        alignment = self._position_to_alignment(position_value)
+
         margin_l = 10
         margin_r = 10
+        # Mantener un margin_v moderado; el Alignment ya mueve el bloque a
+        # arriba/centro/abajo según corresponda.
         margin_v = 10
         encoding = 1  # ANSI
 
@@ -313,7 +378,8 @@ class SubtitleGenerator:
 
         for block in blocks:
             dialogue_line = self._create_dialogue_line(block)
-            lines.append(dialogue_line)
+            if dialogue_line:
+                lines.append(dialogue_line)
 
         lines.append("")  # Empty line at end
         return "\n".join(lines)
@@ -327,9 +393,16 @@ class SubtitleGenerator:
         Returns:
             ASS Dialogue line string
         """
-        # Convert timings
-        start_time = self._seconds_to_ass_time(block.start_time)
-        end_time = self._seconds_to_ass_time(block.end_time)
+        # Convert timings (apply either legacy shift or pre-roll)
+        shifted_start, shifted_end, _ = self._get_effective_dialogue_times(block)
+
+        # Clamp to avoid negative times in ASS
+        if shifted_end <= 0:
+            # Entire subtitle would end before 0:00; skip it.
+            return ""
+
+        start_time = self._seconds_to_ass_time(shifted_start)
+        end_time = self._seconds_to_ass_time(shifted_end)
 
         # Determine style name
         from src.utils.style_utils import DEFAULT_GLOBAL_STYLES
@@ -356,7 +429,8 @@ class SubtitleGenerator:
             text = self._apply_karaoke_effect(block)
         else:
             # Original text handling
-            text = block.text.replace("\n", "\\N")
+            raw_text = block.text.upper() if self.uppercase else block.text
+            text = raw_text.replace("\n", "\\N")
 
         ass_tags = self._build_ass_tags(block, resolved_styles, base_styles)
 
@@ -408,6 +482,28 @@ class SubtitleGenerator:
         if resolved_font_size != base_font_size:
             tags.append(f"\\fs{int(resolved_font_size)}")
 
+        # Outline (border) override (if different from base style)
+        resolved_stroke_color = styles.get("stroke_color", "#000000")
+        base_stroke_color = base_styles.get("stroke_color", "#000000")
+        if resolved_stroke_color != base_stroke_color:
+            outline_ass = self._hex_to_ass_color(
+                resolved_stroke_color, include_alpha=False
+            )
+            tags.append(f"\\3c{outline_ass}")
+
+        resolved_stroke_width = styles.get("stroke_width", 2)
+        base_stroke_width = base_styles.get("stroke_width", 2)
+        try:
+            resolved_bord = max(0, int(resolved_stroke_width))
+        except (ValueError, TypeError):
+            resolved_bord = 2
+        try:
+            base_bord = max(0, int(base_stroke_width))
+        except (ValueError, TypeError):
+            base_bord = 2
+        if resolved_bord != base_bord:
+            tags.append(f"\\bord{resolved_bord}")
+
         # Position override (if different from base style)
         resolved_position = styles.get("position", "Abajo")
         base_position = base_styles.get("position", "Abajo")
@@ -416,30 +512,49 @@ class SubtitleGenerator:
         resolved_pos_dict = self._normalize_position_to_dict(resolved_position)
         base_pos_dict = self._normalize_position_to_dict(base_position)
 
-        # Check if position changed
-        if resolved_pos_dict != base_pos_dict:
+        # Posicionamiento:
+        # - Si la posición está expresada como dict de porcentajes {"x": .., "y": ..},
+        #   la interpretamos como una posición absoluta en la pantalla y SIEMPRE
+        #   generamos un \pos(...) para el bloque (aunque coincida con la base).
+        # - Si es un preset ("Arriba", "Centro", "Abajo") o un porcentaje vertical
+        #   legacy, solo generamos overrides cuando difiere de la posición base.
+        if isinstance(resolved_position, dict):
             # Convert percentage coordinates to absolute pixels (based on 1920x1080)
             x_percent = resolved_pos_dict.get("x", 50)
             y_percent = resolved_pos_dict.get("y", 50)
 
-            # Convert percentages to absolute coordinates (1920x1080 reference)
             x_abs = int(1920 * x_percent / 100)
             y_abs = int(1080 * y_percent / 100)
 
-            # Use \pos for absolute positioning
             tags.append(f"\\pos({x_abs},{y_abs})")
+            # Para posiciones absolutas, centramos el texto respecto a ese punto
+            tags.append("\\an5")
+        else:
+            # Solo cuando la posición del bloque difiere de la base generamos override
+            if resolved_pos_dict != base_pos_dict:
+                x_percent = resolved_pos_dict.get("x", 50)
+                y_percent = resolved_pos_dict.get("y", 50)
 
-            # Also set alignment based on position (for text alignment within the position)
-            # If position is custom, use center alignment by default
-            if isinstance(resolved_position, dict):
-                alignment = 5  # Center alignment for custom positions
-            else:
+                x_abs = int(1920 * x_percent / 100)
+                y_abs = int(1080 * y_percent / 100)
+
+                tags.append(f"\\pos({x_abs},{y_abs})")
+
+                # Alignment acorde al preset (Arriba/Centro/Abajo, etc.)
                 alignment = self._position_to_alignment(resolved_position)
-            tags.append(f"\\an{alignment}")
+                tags.append(f"\\an{alignment}")
 
         # Effects (always applied if present, regardless of style mode)
         effects = styles.get("effects", {})
         if effects:
+            # For pre-roll mode, we want subtitles visible earlier BUT keep
+            # word karaoke timing and "end time" consistent.
+            #
+            # Note: \fad's fade-in is tied to dialogue start, so in pre-roll we
+            # disable fade-in (otherwise it would also happen earlier).
+            _, _, preroll_seconds = self._get_effective_dialogue_times(block)
+            preroll_ms = int(max(0.0, preroll_seconds) * 1000)
+
             # Fade in/out
             fade_in = effects.get("fade_in", {})
             fade_out = effects.get("fade_out", {})
@@ -453,12 +568,17 @@ class SubtitleGenerator:
                 fade_out_ms = int(fade_out.get("duration", 0.5) * 1000)
 
             if fade_in_ms > 0 or fade_out_ms > 0:
+                if preroll_ms > 0:
+                    # Keep subtitle visible during pre-roll: disable fade-in
+                    fade_in_ms = 0
                 tags.append(f"\\fad({fade_in_ms},{fade_out_ms})")
 
             # Slide effect
             slide = effects.get("slide", {})
             if slide.get("enabled"):
-                slide_tags = self._build_slide_tags(block, slide, resolved_position)
+                slide_tags = self._build_slide_tags(
+                    block, slide, resolved_position, preroll_ms=preroll_ms
+                )
                 if slide_tags:
                     tags.extend(slide_tags)
 
@@ -468,7 +588,7 @@ class SubtitleGenerator:
         return ""
 
     def _build_slide_tags(
-        self, block: LyricBlock, slide_config: Dict, position
+        self, block: LyricBlock, slide_config: Dict, position, preroll_ms: int = 0
     ) -> List[str]:
         """Build ASS tags for slide effect.
 
@@ -509,8 +629,8 @@ class SubtitleGenerator:
 
         # Use \move for slide animation
         # Format: \move(x1,y1,x2,y2,start_ms,end_ms)
-        start_ms = 0
-        end_ms = int(duration * 1000)
+        start_ms = max(0, int(preroll_ms))
+        end_ms = start_ms + int(duration * 1000)
 
         tags.append(
             f"\\move({int(start_x)},{int(start_y)},{int(end_x)},{int(end_y)},{start_ms},{end_ms})"
@@ -726,7 +846,8 @@ class SubtitleGenerator:
                 f"{len(words)} words but {len(word_timings)} timings. "
                 f"Using plain text without karaoke effect"
             )
-            return block.text.replace("\n", "\\N")
+            fallback_text = block.text.upper() if self.uppercase else block.text
+            return fallback_text.replace("\n", "\\N")
 
         # Construir texto con tags de karaoke fill progresivo
         # Formato: {\\kf<duration>}word
@@ -772,8 +893,13 @@ class SubtitleGenerator:
 
         for i, (word, timing) in enumerate(zip(words, word_timings)):
             # Calcular tiempo relativo desde el inicio del bloque
-            rel_start = timing.start_time - block.start_time
-            rel_end = timing.end_time - block.start_time
+            # In pre-roll mode, the dialogue starts earlier, so relative times
+            # must include that pre-roll to keep karaoke timing aligned to the
+            # original absolute times.
+            _, _, preroll_seconds = self._get_effective_dialogue_times(block)
+            dialogue_start = block.start_time - preroll_seconds
+            rel_start = timing.start_time - dialogue_start
+            rel_end = timing.end_time - dialogue_start
             word_duration = timing.end_time - timing.start_time
 
             # Convertir a centisegundos
@@ -803,7 +929,8 @@ class SubtitleGenerator:
                 accumulated_cs += wait_cs
 
             # Agregar tag de fill progresivo para esta palabra
-            result_parts.append(f"{{\\kf{duration_cs}}}{word}")
+            word_out = word.upper() if self.uppercase else word
+            result_parts.append(f"{{\\kf{duration_cs}}}{word_out}")
 
             # Actualizar tiempo acumulado: agregar la duración del fill
             accumulated_cs += duration_cs

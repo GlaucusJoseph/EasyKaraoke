@@ -30,33 +30,26 @@ class ManualSyncInfoDialog(QDialog):
         title_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         layout.addWidget(title_label)
 
-        # Explanation text
-        explanation_text = self.tr("""
-        <p>You are about to start the manual synchronization process of lyrics with audio.</p>
-
-        <p><b>How does it work?</b></p>
-        <ul>
-            <li>You will listen to the audio while viewing each lyrics text block.</li>
-            <li>You must mark the <b>start</b> and <b>end</b> of each block by pressing the <b>SPACE</b> key.</li>
-            <li>The first SPACE marks the start of the block.</li>
-            <li>The second SPACE marks the end of the block and advances to the next one.</li>
-        </ul>
-
-        <p><b>Available controls:</b></p>
-        <ul>
-            <li><b>SPACE:</b> Mark start/end of block</li>
-            <li><b>Back:</b> Undo last action</li>
-            <li><b>Restart:</b> Restart current block</li>
-            <li><b>Speed:</b> Adjust playback speed</li>
-        </ul>
-
-        <p><b>Tip:</b> You can pause the audio at any time to take your time.</p>
-        """)
-
+        # Explanation text - source must match exactly the string in .ts for translation to work
+        explanation_text = self.tr(
+            "You are about to start the manual synchronization process of lyrics with audio.\n\n"
+            "How does it work?\n\n"
+            "You will listen to the audio while viewing each lyrics text block.\n"
+            "You must mark the start and end of each block by pressing the SPACE key.\n"
+            "The first SPACE marks the start of the block.\n"
+            "The second SPACE marks the end of the block and advances to the next one.\n\n"
+            "Available controls:\n\n"
+            "SPACE: Mark start/end of block\n"
+            "Back: Undo last action\n"
+            "Restart: Restart current block\n"
+            "Speed: Adjust playback speed\n\n"
+            "Tip: You can pause the audio at any time to take your time."
+        )
         info_label = QLabel(explanation_text)
         info_label.setWordWrap(True)
-        info_label.setTextFormat(Qt.TextFormat.RichText)
+        info_label.setTextFormat(Qt.TextFormat.PlainText)
         info_label.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
+        self._info_label = info_label
         layout.addWidget(info_label)
 
         # Button box with OK and Cancel
@@ -84,35 +77,28 @@ class ManualSyncInfoDialog(QDialog):
     def _retranslate_ui(self):
         """Retranslate UI elements when language changes."""
         self.setWindowTitle(self.tr("Manual Synchronization"))
-        # Update title label
+        # Update title label (first QLabel is the title)
         title_label = self.findChild(QLabel)
         if title_label:
             title_label.setText(f"<h2>{self.tr('Manual Lyrics Synchronization')}</h2>")
-        # Update explanation text
-        info_label = self.findChildren(QLabel)
-        if len(info_label) > 1:
-            explanation_text = self.tr("""
-        <p>You are about to start the manual synchronization process of lyrics with audio.</p>
-
-        <p><b>How does it work?</b></p>
-        <ul>
-            <li>You will listen to the audio while viewing each lyrics text block.</li>
-            <li>You must mark the <b>start</b> and <b>end</b> of each block by pressing the <b>SPACE</b> key.</li>
-            <li>The first SPACE marks the start of the block.</li>
-            <li>The second SPACE marks the end of the block and advances to the next one.</li>
-        </ul>
-
-        <p><b>Available controls:</b></p>
-        <ul>
-            <li><b>SPACE:</b> Mark start/end of block</li>
-            <li><b>Back:</b> Undo last action</li>
-            <li><b>Restart:</b> Restart current block</li>
-            <li><b>Speed:</b> Adjust playback speed</li>
-        </ul>
-
-        <p><b>Tip:</b> You can pause the audio at any time to take your time.</p>
-        """)
-            info_label[1].setText(explanation_text)
+        # Update explanation text - same source as .ts
+        if hasattr(self, "_info_label") and self._info_label:
+            self._info_label.setText(
+                self.tr(
+                    "You are about to start the manual synchronization process of lyrics with audio.\n\n"
+                    "How does it work?\n\n"
+                    "You will listen to the audio while viewing each lyrics text block.\n"
+                    "You must mark the start and end of each block by pressing the SPACE key.\n"
+                    "The first SPACE marks the start of the block.\n"
+                    "The second SPACE marks the end of the block and advances to the next one.\n\n"
+                    "Available controls:\n\n"
+                    "SPACE: Mark start/end of block\n"
+                    "Back: Undo last action\n"
+                    "Restart: Restart current block\n"
+                    "Speed: Adjust playback speed\n\n"
+                    "Tip: You can pause the audio at any time to take your time."
+                )
+            )
         # Update buttons
         button_box = self.findChild(QDialogButtonBox)
         if button_box:

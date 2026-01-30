@@ -27,8 +27,11 @@ from src.ui.components import (
     TimelineWidget,
     VideoPreview,
 )
+from src.ui.components.progress_manager import ProgressManager
 from src.ui.dialogs import ManualSyncDialog
+from src.ui.dialogs.bulk_apply_styles_dialog import BulkApplyStylesDialog
 from src.ui.dialogs.export_video_dialog import ExportVideoDialog
+from src.ui.dialogs.subtitle_settings_dialog import SubtitleSettingsDialog
 from src.utils.translator import TranslationManager
 
 logger = logging.getLogger(__name__)
@@ -93,14 +96,25 @@ class PreviewGenerationWorker(QThread):
 
             if self._cancelled:
                 self.preview_finished.emit(False, "Generación cancelada")
-                # Try to clean up partial file
-                try:
-                    preview_file = self.project_dir / "preview.mp4"
-                    if preview_file.exists():
-                        preview_file.unlink()
-                        logger.info("Partial preview file deleted")
-                except Exception as e:
-                    logger.warning(f"Could not delete partial preview file: {e}")
+                # Try to clean up partial file (with retry logic)
+                preview_file = self.project_dir / "preview.mp4"
+                if preview_file.exists():
+                    import time
+                    max_retries = 5
+                    for retry in range(max_retries):
+                        try:
+                            preview_file.unlink()
+                            logger.info("Partial preview file deleted")
+                            break
+                        except PermissionError:
+                            if retry < max_retries - 1:
+                                time.sleep(0.5)  # Wait 500ms before retry
+                                logger.debug(f"Retrying to delete preview file (attempt {retry + 1}/{max_retries})")
+                            else:
+                                logger.warning(f"Could not delete partial preview file after {max_retries} attempts: file may be in use")
+                        except Exception as e:
+                            logger.warning(f"Could not delete partial preview file: {e}")
+                            break
             else:
                 self.preview_finished.emit(True, "Preview generado exitosamente!")
                 logger.info("Preview generation completed successfully")
@@ -128,6 +142,7 @@ class MainWindow(QMainWindow):
         self.translation_manager = translation_manager
         self._preview_worker: Optional[PreviewGenerationWorker] = None
         self._preview_progress_dialog: Optional[QProgressDialog] = None
+        self._preview_progress_manager: Optional[ProgressManager] = None
         self._setup_ui()
         self._connect_signals()
         self._update_project_state()
@@ -145,10 +160,27 @@ class MainWindow(QMainWindow):
         self.control_panel.generate_preview_requested.connect(
             self._on_generate_preview_requested
         )
+        # Connect ControlPanel calibrate_positions_requested signal
+        self.control_panel.calibrate_positions_requested.connect(
+            self._on_calibrate_positions_requested
+        )
+        # Connect ControlPanel subtitle_settings_requested signal
+        self.control_panel.subtitle_settings_requested.connect(
+            self._on_subtitle_settings_requested
+        )
+        # Connect ControlPanel bulk_apply_styles_requested signal
+        self.control_panel.bulk_apply_styles_requested.connect(
+            self._on_bulk_apply_styles_requested
+        )
         # Connect ControlPanel file_loaded signal to TimelineWidget
         # Note: preview.load_file is NOT connected - we only load the generated preview video
         # The preview is loaded automatically when project_dir is set
-        self.control_panel.file_loaded.connect(self.timeline_widget.load_waveform)
+        # Timeline now loads audio independently using load_audio_file()
+        # VERIFICADO: Timeline carga el archivo original directamente, no depende del preview
+        # - Funciona incluso si preview.mp4 no existe
+        # - Funciona cuando el preview está en estado "sin preview"
+        # - No hay conexiones de señales entre preview y timeline
+        self.control_panel.file_loaded.connect(self.timeline_widget.load_audio_file)
         # Connect LyricsEditor blocks_parsed signal to TimelineWidget, ControlPanel, and StylePanel
         # Note: preview.update_blocks is no longer used - subtitles are in the preview video
         self.lyrics_editor.blocks_parsed.connect(self.timeline_widget.update_blocks)
@@ -158,11 +190,13 @@ class MainWindow(QMainWindow):
         )
         # Connect ControlPanel manual_sync_requested signal
         self.control_panel.manual_sync_requested.connect(self._on_manual_sync_requested)
-        # Connect VideoPreview signals to TimelineWidget
-        self.preview.duration_changed.connect(self.timeline_widget.set_duration)
-        self.preview.position_changed.connect(self.timeline_widget.set_position)
-        # Connect TimelineWidget seek signal to VideoPreview
-        self.timeline_widget.seek_requested.connect(self.preview.set_position)
+        # NOTE: Timeline and Preview are now completely independent - no connections between them
+        # Timeline loads audio directly via load_audio_file() when file is loaded
+        # Preview only shows the generated preview video with subtitles
+        # VERIFICADO: Las siguientes conexiones fueron ELIMINADAS para lograr independencia:
+        # - self.preview.duration_changed.connect(self.timeline_widget.set_duration) [ELIMINADA]
+        # - self.preview.position_changed.connect(self.timeline_widget.set_position) [ELIMINADA]
+        # - self.timeline_widget.seek_requested.connect(self.preview.set_position) [ELIMINADA]
         # Connect TimelineWidget block_selected signal to StylePanel
         self.timeline_widget.block_selected.connect(self.style_panel.set_selected_block)
         # Connect StylePanel style_changed signal to save styles
@@ -263,6 +297,28 @@ class MainWindow(QMainWindow):
         self.timeline_widget.set_project_state(has_project)
         self.style_panel.set_project_state(has_project)
 
+    def on_project_saved(self):
+        """Handle project saved without reloading media/preview unnecessarily.
+
+        This is called by MenuBar when the user saves the project (Ctrl+S).
+        It updates the window title and menu state but avoids reloading
+        audio files, waveform data, or the preview video.
+        """
+        has_project = self.project_manager.is_project_open
+
+        # Update save status in title
+        if has_project:
+            if self.project_manager.has_unsaved_changes():
+                self._update_save_status(self.tr("Cambios sin guardar"))
+            else:
+                self._update_save_status(self.tr("Guardado"))
+        else:
+            self._update_save_status("")
+
+        # Update menu bar state (enable/disable save/export)
+        if hasattr(self, "menu_bar") and hasattr(self.menu_bar, "_update_menu_state"):
+            self.menu_bar._update_menu_state()
+
     def _update_save_status(self, status: str):
         """Update save status indicator in window title."""
         has_project = self.project_manager.is_project_open
@@ -335,6 +391,10 @@ class MainWindow(QMainWindow):
             blocks_model.set_global_color(project_data["global_color"])
 
         # Open manual sync dialog
+        # VERIFIED: ManualSyncDialog has its own independent QMediaPlayer
+        # - No conflicts with main window's timeline widget media player
+        # - Dialog and main timeline operate completely independently
+        # - Each component manages its own audio playback
         dialog = ManualSyncDialog(self, blocks_model, audio_file)
         dialog.sync_completed.connect(self._on_sync_completed)
         dialog.exec()
@@ -409,11 +469,134 @@ class MainWindow(QMainWindow):
             project_dir = self.project_manager.get_project_path()
             if project_dir:
                 try:
-                    subtitle_generator = SubtitleGenerator(blocks_model, project_dir)
+                    settings = self._get_subtitle_settings()
+                    subtitle_generator = SubtitleGenerator(
+                        blocks_model,
+                        project_dir,
+                        timing_offset_seconds=settings["timing_offset_seconds"],
+                        uppercase=settings["uppercase_subtitles"],
+                    )
                     subtitle_generator.generate_ass_file()
                     logger.info("ASS file updated after style change")
                 except Exception as e:
                     logger.warning(f"Could not generate ASS file: {e}")
+
+    def _get_subtitle_settings(self) -> dict:
+        """Get subtitle settings from project data with safe defaults."""
+        data = self.project_manager.get_project_data() or {}
+        cfg = data.get("subtitle_settings", {}) or {}
+        advance = bool(cfg.get("advance_subtitles", False))
+        uppercase = bool(cfg.get("uppercase_subtitles", False))
+        offset = -1.5 if advance else 0.0
+        return {
+            "advance_subtitles": advance,
+            "uppercase_subtitles": uppercase,
+            "timing_offset_seconds": offset,
+        }
+
+    def _on_subtitle_settings_requested(self):
+        """Open subtitle settings dialog and persist changes."""
+        current = self._get_subtitle_settings()
+        dialog = SubtitleSettingsDialog(
+            parent=self,
+            advance_subtitles=current["advance_subtitles"],
+            uppercase_subtitles=current["uppercase_subtitles"],
+        )
+        if dialog.exec() != dialog.DialogCode.Accepted:
+            return
+
+        new_cfg = dialog.get_settings()
+        update = {
+            "subtitle_settings": {
+                "advance_subtitles": bool(new_cfg.get("advance_subtitles", False)),
+                "uppercase_subtitles": bool(new_cfg.get("uppercase_subtitles", False)),
+            }
+        }
+        self.project_manager.update_project_data(update)
+
+        # Regenerate ASS if we have a model loaded (affects preview/export)
+        blocks_model = self.timeline_widget._blocks_model
+        project_dir = self.project_manager.get_project_path()
+        if blocks_model and project_dir:
+            try:
+                settings = self._get_subtitle_settings()
+                subtitle_generator = SubtitleGenerator(
+                    blocks_model,
+                    project_dir,
+                    timing_offset_seconds=settings["timing_offset_seconds"],
+                    uppercase=settings["uppercase_subtitles"],
+                )
+                subtitle_generator.generate_ass_file(force=True)
+            except Exception as e:
+                logger.warning(f"Could not regenerate ASS after settings change: {e}")
+
+    def _on_bulk_apply_styles_requested(self):
+        """Open bulk apply styles dialog and persist changes."""
+        blocks_model = self.timeline_widget._blocks_model
+        if not blocks_model:
+            QMessageBox.warning(
+                self,
+                self.tr("Error"),
+                self.tr("No hay bloques disponibles."),
+            )
+            return
+
+        dialog = BulkApplyStylesDialog(parent=self, lyrics_model=blocks_model)
+        dialog.styles_applied.connect(lambda: self._on_style_changed(-1))
+        dialog.exec()
+
+    def _on_calibrate_positions_requested(self):
+        """Calibrate subtitle positions for all blocks (Bottom/Center alternation)."""
+        blocks_model = self.timeline_widget._blocks_model
+        if not blocks_model:
+            QMessageBox.warning(
+                self,
+                self.tr("Sin bloques"),
+                self.tr("No hay bloques disponibles para calibrar."),
+            )
+            return
+
+        blocks = blocks_model.get_blocks()
+        if not blocks:
+            QMessageBox.warning(
+                self,
+                self.tr("Sin bloques"),
+                self.tr("No hay bloques disponibles para calibrar."),
+            )
+            return
+
+        presets = [
+            {"x": 50, "y": 85},  # Bottom
+            {"x": 50, "y": 50},  # Center
+        ]
+
+        for idx, block in enumerate(blocks):
+            block.style_mode = "individual"
+            if not isinstance(getattr(block, "styles", None), dict):
+                block.styles = {}
+            block.styles["position"] = presets[idx % 2].copy()
+
+        # Persist changes (blocks + group/global styles)
+        self._on_style_changed(-1)
+
+        # Refresh StylePanel if a block is selected
+        try:
+            selected_id = getattr(self.timeline_widget, "_selected_block_id", None)
+            if selected_id and hasattr(blocks_model, "get_block"):
+                self.style_panel.set_selected_block(blocks_model.get_block(selected_id))
+        except Exception:
+            pass
+
+        QMessageBox.information(
+            self,
+            self.tr("Calibración completada"),
+            self.tr(
+                "Se calibraron las posiciones de todos los bloques:\n"
+                "- Estilo: Individual\n"
+                "- Posición alternada: Bottom / Center\n\n"
+                "Solo se modificó la posición; los timings no cambiaron."
+            ),
+        )
 
     def _generate_preview(self, blocks_model: LyricsModel):
         """Generate preview video with subtitles.
@@ -443,12 +626,34 @@ class MainWindow(QMainWindow):
         if self._preview_worker and self._preview_worker.isRunning():
             logger.info("Cancelling existing preview generation")
             self._preview_worker.cancel()
-            self._preview_worker.wait()
+            # Wait for worker to finish (with timeout)
+            if not self._preview_worker.wait(5000):  # Wait up to 5 seconds
+                logger.warning("Preview worker did not finish within timeout")
+            # Clean up dialog if still exists
+            if self._preview_progress_dialog:
+                try:
+                    self._preview_progress_dialog.close()
+                except Exception:
+                    pass
+                self._preview_progress_dialog = None
+            # Clean up progress manager
+            if self._preview_progress_manager:
+                try:
+                    self._preview_progress_manager.stop()
+                except Exception:
+                    pass
+                self._preview_progress_manager = None
 
         try:
             # Generate ASS file first
             logger.info("Generating ASS subtitle file...")
-            subtitle_generator = SubtitleGenerator(blocks_model, project_dir)
+            settings = self._get_subtitle_settings()
+            subtitle_generator = SubtitleGenerator(
+                blocks_model,
+                project_dir,
+                timing_offset_seconds=settings["timing_offset_seconds"],
+                uppercase=settings["uppercase_subtitles"],
+            )
             if not subtitle_generator.generate_ass_file():
                 logger.error("Failed to generate ASS file")
                 QMessageBox.warning(
@@ -469,6 +674,57 @@ class MainWindow(QMainWindow):
             )
             self._preview_progress_dialog.setAutoClose(False)
             self._preview_progress_dialog.setAutoReset(False)
+            
+            # Add CSS for pulse effect
+            self._preview_progress_dialog.setStyleSheet("""
+                QProgressBar {
+                    border: 2px solid grey;
+                    border-radius: 5px;
+                    text-align: center;
+                }
+                QProgressBar::chunk {
+                    background-color: qlineargradient(x1:0, y1:0, x2:1, y2:0,
+                        stop:0 #4CAF50, stop:0.5 #45a049, stop:1 #4CAF50);
+                    border-radius: 3px;
+                }
+                QProgressBar[stalled="true"]::chunk {
+                    background-color: qlineargradient(x1:0, y1:0, x2:1, y2:0,
+                        stop:0 #2196F3, stop:0.5 #1976D2, stop:1 #2196F3);
+                }
+            """)
+
+            # Estimate duration for progress manager
+            estimated_duration = None
+            if media_file_path:
+                try:
+                    from moviepy.editor import VideoFileClip, AudioFileClip
+                    import os
+                    if os.path.exists(media_file_path):
+                        try:
+                            clip = VideoFileClip(media_file_path)
+                            duration = clip.duration
+                            clip.close()
+                        except:
+                            try:
+                                clip = AudioFileClip(media_file_path)
+                                duration = clip.duration
+                                clip.close()
+                            except:
+                                duration = None
+                        if duration:
+                            # Estimate: ~20 seconds per minute for preview (faster than export)
+                            estimated_duration = duration * 0.33  # ~20 seconds per minute
+                except ImportError:
+                    pass
+                except Exception as e:
+                    logger.debug(f"Could not estimate duration: {e}")
+
+            # Create progress manager
+            self._preview_progress_manager = ProgressManager(
+                progress_callback=self._on_preview_progress,
+                estimated_duration=estimated_duration,
+            )
+            self._preview_progress_manager.start()
 
             # Create and start worker thread
             self._preview_worker = PreviewGenerationWorker(
@@ -478,8 +734,10 @@ class MainWindow(QMainWindow):
                 ass_file_path=str(ass_file_path),
             )
 
-            # Connect signals
-            self._preview_worker.progress_updated.connect(self._on_preview_progress)
+            # Connect signals - worker -> progress manager -> UI
+            self._preview_worker.progress_updated.connect(
+                self._preview_progress_manager.update_progress
+            )
             self._preview_worker.preview_finished.connect(self._on_preview_finished)
 
             # Connect cancel button
@@ -503,7 +761,8 @@ class MainWindow(QMainWindow):
         dialog = self._preview_progress_dialog
         if dialog is not None:
             try:
-                dialog.setValue(int(progress * 100))
+                progress_value = int(progress * 100)
+                dialog.setValue(progress_value)
                 dialog.setLabelText(status)
             except (AttributeError, RuntimeError):
                 # El diálogo fue cerrado o destruido, ignorar
@@ -511,6 +770,11 @@ class MainWindow(QMainWindow):
 
     def _on_preview_finished(self, success: bool, message: str):
         """Handle preview generation completion."""
+        # Stop progress manager
+        if self._preview_progress_manager:
+            self._preview_progress_manager.finish(success, message)
+            self._preview_progress_manager = None
+        
         # Guardar referencia local para evitar condición de carrera
         dialog = self._preview_progress_dialog
         if dialog is not None:

@@ -7,7 +7,7 @@ import re
 from pathlib import Path
 from typing import TYPE_CHECKING, Optional
 
-from PyQt6.QtCore import QPointF, QRectF, Qt, QThread, QTimer, QUrl, pyqtSignal
+from PyQt6.QtCore import QEvent, QPointF, QRectF, Qt, QThread, QTimer, QUrl, pyqtSignal
 from PyQt6.QtGui import QBrush, QColor, QFont, QPainter, QPainterPath, QPen
 from PyQt6.QtMultimedia import QAudioOutput, QMediaPlayer
 from PyQt6.QtMultimediaWidgets import QGraphicsVideoItem
@@ -53,6 +53,8 @@ class SubtitleGraphicsItem(QGraphicsTextItem):
         self._base_font_family = "Arial"
         self._base_font_size = 48
         self._text_color = QColor(255, 255, 255)  # Default white text
+        self._stroke_color = QColor(0, 0, 0)
+        self._stroke_width = 2
         self._position = "Centro"  # Default position
         self._highlight_color = QColor(255, 255, 0)  # Default yellow highlight
         self._highlight_progress = 0.0  # 0.0 to 1.0, how much text is highlighted
@@ -72,7 +74,7 @@ class SubtitleGraphicsItem(QGraphicsTextItem):
         # The stroke is 2px, so we need enough margin to prevent clipping
         doc = self.document()
         if doc:
-            doc.setDocumentMargin(6)  # Enough margin for 2px stroke + buffer
+            doc.setDocumentMargin(6)  # Default; updated in apply_block_styles
 
     def apply_block_styles(self, block_styles: dict):
         """
@@ -83,6 +85,11 @@ class SubtitleGraphicsItem(QGraphicsTextItem):
         """
         # Get style values with defaults
         self._text_color = QColor(block_styles.get("text_color", "#FFFFFF"))
+        self._stroke_color = QColor(block_styles.get("stroke_color", "#000000"))
+        try:
+            self._stroke_width = max(0, int(block_styles.get("stroke_width", 2)))
+        except (ValueError, TypeError):
+            self._stroke_width = 2
         self._base_font_family = block_styles.get("font_family", "Arial")
         self._base_font_size = block_styles.get("font_size", 48)
         self._position = block_styles.get("position", 50)  # Default to 50% (center)
@@ -99,6 +106,11 @@ class SubtitleGraphicsItem(QGraphicsTextItem):
         # Keep weight consistent (bold by default for karaoke readability)
         font.setWeight(QFont.Weight.Bold)
         self.setFont(font)
+
+        # Update document margin to accommodate configured stroke width (plus buffer)
+        doc = self.document()
+        if doc:
+            doc.setDocumentMargin(max(2, (self._stroke_width * 2) + 4))
 
     def get_position(self) -> str:
         """Get the desired position for the subtitle."""
@@ -117,7 +129,7 @@ class SubtitleGraphicsItem(QGraphicsTextItem):
 
         # Add extra padding for the stroke (2px) plus a buffer
         # This ensures the stroke is never clipped even at edges
-        stroke_padding = 6  # 2px stroke + 4px buffer for safety
+        stroke_padding = max(6, (self._stroke_width * 2) + 4)
 
         return rect.adjusted(
             -stroke_padding, -stroke_padding, stroke_padding, stroke_padding
@@ -248,11 +260,11 @@ class SubtitleGraphicsItem(QGraphicsTextItem):
                 path.addText(margin, y, font, line)
             y += line_height
 
-        # Draw outline (stroke) - 2px black stroke to match video generator
+        # Draw outline (stroke)
         painter.setPen(
             QPen(
-                QColor(0, 0, 0),
-                2,
+                self._stroke_color,
+                max(0, int(self._stroke_width)),
                 Qt.PenStyle.SolidLine,
                 Qt.PenCapStyle.RoundCap,
                 Qt.PenJoinStyle.RoundJoin,
@@ -326,11 +338,11 @@ class SubtitleGraphicsItem(QGraphicsTextItem):
                 path = QPainterPath()
                 path.addText(x, y, font, word)
 
-                # Draw outline (stroke) - 2px black stroke
+                # Draw outline (stroke)
                 painter.setPen(
                     QPen(
-                        QColor(0, 0, 0),
-                        2,
+                        self._stroke_color,
+                        max(0, int(self._stroke_width)),
                         Qt.PenStyle.SolidLine,
                         Qt.PenCapStyle.RoundCap,
                         Qt.PenJoinStyle.RoundJoin,
@@ -1138,7 +1150,7 @@ class VideoPreview(QWidget):
         buttons_layout.setContentsMargins(5, 5, 5, 5)
 
         # Single play/pause toggle button
-        self.play_button = QPushButton("▶ Play")
+        self.play_button = QPushButton("▶ " + self.tr("Play"))
         self.play_button.setCheckable(False)  # Not checkable, we'll change text/icon
         self.play_button.clicked.connect(self._on_play_pause_clicked)
         self.play_button.setEnabled(False)
@@ -1147,14 +1159,14 @@ class VideoPreview(QWidget):
         # Keep pause_button reference for backward compatibility, but don't create it
         self.pause_button = None
 
-        self.stop_button = QPushButton("⏹ Stop")
+        self.stop_button = QPushButton("⏹ " + self.tr("Stop"))
         self.stop_button.clicked.connect(self.stop)
         self.stop_button.setEnabled(False)
         buttons_layout.addWidget(self.stop_button)
 
         # Playback speed control (replaces subtitle toggle button)
         self.speed_decrease_button = QPushButton("◀")
-        self.speed_decrease_button.setToolTip("Disminuir velocidad de reproducción")
+        self.speed_decrease_button.setToolTip(self.tr("Decrease playback speed"))
         self.speed_decrease_button.clicked.connect(self._decrease_speed)
         self.speed_decrease_button.setEnabled(False)
         buttons_layout.addWidget(self.speed_decrease_button)
@@ -1165,11 +1177,11 @@ class VideoPreview(QWidget):
             "background-color: rgba(0, 0, 0, 0.3); "
             "color: white; padding: 5px; font-weight: bold; min-width: 50px;"
         )
-        self.speed_label.setToolTip("Velocidad de reproducción actual")
+        self.speed_label.setToolTip(self.tr("Current playback speed"))
         buttons_layout.addWidget(self.speed_label)
 
         self.speed_increase_button = QPushButton("▶")
-        self.speed_increase_button.setToolTip("Aumentar velocidad de reproducción")
+        self.speed_increase_button.setToolTip(self.tr("Increase playback speed"))
         self.speed_increase_button.clicked.connect(self._increase_speed)
         self.speed_increase_button.setEnabled(False)
         buttons_layout.addWidget(self.speed_increase_button)
@@ -1295,7 +1307,7 @@ class VideoPreview(QWidget):
     def _on_media_error(self, error, error_string):
         """Handle media player errors."""
         print(f"Media player error: {error_string}")
-        self._show_placeholder(f"Error al cargar archivo:\n{error_string}")
+        self._show_placeholder(self.tr("Error loading file:") + "\n" + error_string)
 
     def _clear_widgets(self):
         """Clear all preview widgets."""
@@ -1307,14 +1319,14 @@ class VideoPreview(QWidget):
             except (TypeError, RuntimeError):
                 # Signals may already be disconnected, ignore errors
                 pass
-            
+
             if self._waveform_loader.isRunning():
                 self._waveform_loader.quit()
                 if not self._waveform_loader.wait(1000):  # Wait up to 1 second
                     # Thread didn't finish in time, terminate it
                     self._waveform_loader.terminate()
                     self._waveform_loader.wait(500)  # Wait a bit more after termination
-            
+
             self._waveform_loader.deleteLater()
             self._waveform_loader = None
 
@@ -1384,7 +1396,7 @@ class VideoPreview(QWidget):
             except (TypeError, RuntimeError):
                 # Signals may already be disconnected, ignore errors
                 pass
-            
+
             # Stop playback and clear source
             try:
                 self.media_player.stop()
@@ -1392,28 +1404,26 @@ class VideoPreview(QWidget):
             except (RuntimeError, AttributeError):
                 # Media player may already be destroyed, ignore errors
                 pass
-            
+
             self.media_player = None
 
         if self.audio_output:
             self.audio_output = None
 
-        # Stop timer - disconnect signal first
+        # Stop timer (no desconectamos la señal para que siga funcionando
+        # cuando se creen de nuevo los controles de reproducción)
         if self.time_timer:
-            try:
-                self.time_timer.timeout.disconnect()
-            except (TypeError, RuntimeError):
-                # Signal may already be disconnected, ignore errors
-                pass
             self.time_timer.stop()
 
         # Clear waveform data
         self.waveform_data = None
 
-    def _show_placeholder(self, message: str = "Video Preview"):
+    def _show_placeholder(self, message: str = None):
         """Show placeholder message."""
         self._clear_widgets()
         layout = self.layout()
+        if message is None:
+            message = self.tr("Video Preview")
 
         self.placeholder_label = QLabel(message)
         self.placeholder_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -1472,9 +1482,33 @@ class VideoPreview(QWidget):
             return
 
         if show_play:
-            self.play_button.setText("▶ Play")
+            self.play_button.setText("▶ " + self.tr("Play"))
         else:
-            self.play_button.setText("⏸ Pause")
+            self.play_button.setText("⏸ " + self.tr("Pause"))
+
+    def changeEvent(self, event: QEvent):
+        """Handle language change events."""
+        if event.type() == QEvent.Type.LanguageChange:
+            self._retranslate_ui()
+        super().changeEvent(event)
+
+    def _retranslate_ui(self):
+        """Retranslate UI elements when language changes."""
+        if self.play_button:
+            is_playing = (
+                self.media_player
+                and self.media_player.playbackState()
+                == QMediaPlayer.PlaybackState.PlayingState
+            )
+            self._set_play_button_state(not is_playing)
+        if self.stop_button:
+            self.stop_button.setText("⏹ " + self.tr("Stop"))
+        if self.speed_decrease_button:
+            self.speed_decrease_button.setToolTip(self.tr("Decrease playback speed"))
+        if self.speed_increase_button:
+            self.speed_increase_button.setToolTip(self.tr("Increase playback speed"))
+        if self.speed_label:
+            self.speed_label.setToolTip(self.tr("Current playback speed"))
 
     def play(self):
         """Start playback."""
@@ -1617,10 +1651,11 @@ class VideoPreview(QWidget):
         """Handle widget close event - ensure proper cleanup to prevent segfaults."""
         # Clean up all resources before closing
         self._clear_widgets()
-        
+
         # Process any pending events to ensure cleanup completes
         from PyQt6.QtWidgets import QApplication
+
         QApplication.processEvents()
-        
+
         # Accept the close event
         event.accept()

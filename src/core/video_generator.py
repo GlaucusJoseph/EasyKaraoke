@@ -73,6 +73,15 @@ class VideoGenerator:
     DEFAULT_FPS = 30
     DEFAULT_BACKGROUND_COLOR = (0, 0, 0)  # Black
 
+    # Preview video settings (optimized for speed over quality)
+    PREVIEW_VIDEO_SIZE = (854, 480)  # SD 16:9, much faster than 720p
+    PREVIEW_FPS = 24  # Slightly lower FPS is enough for preview
+    PREVIEW_VIDEO_BITRATE = "1000k"  # Lower bitrate for faster encoding
+    PREVIEW_AUDIO_BITRATE = "96k"  # Lower audio bitrate
+    PREVIEW_ENCODING_PRESET = (
+        "superfast"  # Faster than veryfast, still reasonably compatible
+    )
+
     # Position mappings (position name -> (x, y) or function)
     POSITION_MAP = {
         "Centro": "center",
@@ -212,7 +221,7 @@ class VideoGenerator:
         media_file_path: str,
         output_path: str,
         video_size: Optional[tuple[int, int]] = None,
-        fps: int = DEFAULT_FPS,
+        fps: Optional[int] = None,
         video_bitrate: Optional[str] = None,
         encoding_preset: Optional[str] = None,
         progress_callback: Optional[Callable[[float, str], None]] = None,
@@ -228,8 +237,8 @@ class VideoGenerator:
             output_path: Path where the output video will be saved
             video_size: Optional video size (width, height). If None, uses original size
                        or default size for audio files
-            fps: Frames per second for the output video
-            video_bitrate: Optional video bitrate (e.g., "5000k"). If None, uses defaults
+            fps: Optional frames per second for the output video. If None, uses original FPS
+            video_bitrate: Optional video bitrate (e.g., "5000k"). If None, uses original or estimates
             encoding_preset: Optional encoding preset (e.g., "medium", "slow"). If None, uses defaults
             progress_callback: Optional callback function(progress: float, status: str)
                              where progress is 0.0 to 1.0
@@ -269,26 +278,55 @@ class VideoGenerator:
             # Determine if it's audio or video
             is_video = self._is_video_file(media_file_path)
 
-            # Load media file first to get original size if needed
+            # Load media file first to get original size, FPS, and bitrate if needed
+            original_fps = None
+            original_bitrate = None
             if is_video:
                 base_clip = VideoFileClip(media_file_path)
                 duration = base_clip.duration
                 original_size = base_clip.size
+                original_fps = base_clip.fps if hasattr(base_clip, "fps") else None
+                # Try to get original bitrate from video metadata
+                # Note: MoviePy doesn't directly expose bitrate, so we'll estimate if needed
+                try:
+                    # Estimate bitrate from file size and duration
+                    file_size_bytes = Path(media_file_path).stat().st_size
+                    duration_seconds = duration
+                    if duration_seconds > 0:
+                        # Rough estimate: assume 80% video, 20% audio
+                        estimated_total_bitrate = (file_size_bytes * 8) / (
+                            duration_seconds * 1000
+                        )  # kbps
+                        # Estimate video bitrate (subtract ~192k for audio)
+                        original_bitrate = max(
+                            1000, int(estimated_total_bitrate * 0.8 - 192)
+                        )
+                        original_bitrate = f"{original_bitrate}k"
+                except Exception:
+                    pass
             else:
                 audio_clip = AudioFileClip(media_file_path)
                 duration = audio_clip.duration
                 original_size = None
 
-            # Determine video size based on preview mode
+            # Determine video size and fps based on preview mode
             if is_preview:
-                # For preview, use lower resolution (720p)
-                size = (1280, 720)
+                # For preview, use lower resolution and FPS for speed
+                size = self.PREVIEW_VIDEO_SIZE
+                output_fps = self.PREVIEW_FPS
             else:
                 # Normal mode: use provided size or original/default
                 if is_video:
                     size = video_size or original_size
+                    # Use provided fps, or original fps, or default
+                    output_fps = (
+                        fps
+                        if fps is not None
+                        else (original_fps if original_fps else self.DEFAULT_FPS)
+                    )
                 else:
                     size = video_size or self.DEFAULT_VIDEO_SIZE
+                    output_fps = fps if fps is not None else self.DEFAULT_FPS
 
             # Apply size adjustments
             if is_video:
@@ -430,27 +468,49 @@ class VideoGenerator:
             output_file = Path(output_path)
             output_file.parent.mkdir(parents=True, exist_ok=True)
 
+            # Get video duration for progress estimation
+            video_duration = (
+                final_clip.duration if hasattr(final_clip, "duration") else None
+            )
+
             # Configure codec and quality based on preview mode
             codec = "libx264"
             audio_codec = "aac"
 
             if is_preview:
                 # Lower quality settings for preview
-                bitrate = "2000k"  # Lower bitrate for faster encoding
-                audio_bitrate = "128k"  # Lower audio bitrate
-                preset = (
-                    "veryfast"  # Fast preset with better compatibility than ultrafast
-                )
+                bitrate = self.PREVIEW_VIDEO_BITRATE
+                audio_bitrate = self.PREVIEW_AUDIO_BITRATE
+                preset = self.PREVIEW_ENCODING_PRESET
                 logger.info(
-                    "Using preview settings: 720p, 2000k bitrate, veryfast preset"
+                    f"Using preview settings: size={size}, fps={output_fps}, "
+                    f"bitrate={bitrate}, audio_bitrate={audio_bitrate}, "
+                    f"preset={preset}"
                 )
             else:
-                # Normal quality settings (use provided values or defaults)
-                bitrate = video_bitrate if video_bitrate else "5000k"
+                # Normal quality settings (use provided values, original, or defaults)
+                if video_bitrate:
+                    bitrate = video_bitrate
+                elif original_bitrate:
+                    bitrate = original_bitrate
+                    logger.info(f"Using original video bitrate: {bitrate}")
+                else:
+                    # Estimate bitrate based on resolution
+                    if size:
+                        width, height = size
+                        pixels = width * height
+                        # Rough estimate: ~0.1 bits per pixel per frame at 30fps
+                        estimated_bitrate = int((pixels * 0.1 * output_fps) / 1000)
+                        bitrate = f"{max(2000, min(8000, estimated_bitrate))}k"
+                        logger.info(f"Estimated bitrate based on resolution: {bitrate}")
+                    else:
+                        bitrate = "5000k"
+
                 audio_bitrate = "192k"
                 preset = encoding_preset if encoding_preset else "medium"
                 logger.info(
-                    f"Using export settings: bitrate={bitrate}, preset={preset}"
+                    f"Using export settings: size={size}, fps={output_fps}, "
+                    f"bitrate={bitrate}, preset={preset}"
                 )
 
             # If using FFmpeg subtitles, save to temporary file first
@@ -485,18 +545,73 @@ class VideoGenerator:
                     ]
                 )
 
-            final_clip.write_videofile(
-                temp_output_path,
-                fps=fps,
-                codec=codec,
-                audio_codec=audio_codec,
-                bitrate=bitrate,
-                audio_bitrate=audio_bitrate,
-                preset=preset,
-                threads=4,
-                logger=None,  # Suppress MoviePy progress bar
-                ffmpeg_params=ffmpeg_params if ffmpeg_params else None,
+            # Monitor write_videofile progress in a separate thread
+            # MoviePy doesn't provide progress callbacks, so we estimate based on file size
+            import os
+            import threading
+
+            initial_size = 0
+            if os.path.exists(temp_output_path):
+                initial_size = os.path.getsize(temp_output_path)
+
+            progress_monitor_active = threading.Event()
+            progress_monitor_active.set()
+
+            def monitor_write_progress():
+                """Monitor file size to estimate write progress."""
+                last_progress_report = time.time()
+                while progress_monitor_active.is_set():
+                    try:
+                        if os.path.exists(temp_output_path):
+                            current_size = os.path.getsize(temp_output_path)
+                            if video_duration and current_size > initial_size:
+                                # Very rough estimate: assume linear file growth
+                                # This is not accurate but gives visual feedback
+                                size_progress = min(
+                                    0.95,
+                                    (current_size - initial_size)
+                                    / max(1, current_size),
+                                )
+                                # Map to progress range 0.85-0.95 (for write_videofile)
+                                estimated_progress = 0.85 + (size_progress * 0.1)
+
+                                current_time = time.time()
+                                if (
+                                    current_time - last_progress_report > 0.5
+                                ):  # Report every 0.5s
+                                    self._report_progress(
+                                        progress_callback,
+                                        estimated_progress,
+                                        f"Exportando video... ({int(size_progress * 100)}%)",
+                                    )
+                                    last_progress_report = current_time
+                    except Exception:
+                        pass
+                    time.sleep(0.2)  # Check every 200ms
+
+            # Start progress monitor thread
+            monitor_thread = threading.Thread(
+                target=monitor_write_progress, daemon=True
             )
+            monitor_thread.start()
+
+            try:
+                final_clip.write_videofile(
+                    temp_output_path,
+                    fps=output_fps,
+                    codec=codec,
+                    audio_codec=audio_codec,
+                    bitrate=bitrate,
+                    audio_bitrate=audio_bitrate,
+                    preset=preset,
+                    threads=4,
+                    logger=None,  # Suppress MoviePy progress bar
+                    ffmpeg_params=ffmpeg_params if ffmpeg_params else None,
+                )
+            finally:
+                # Stop progress monitor
+                progress_monitor_active.clear()
+                monitor_thread.join(timeout=1.0)
 
             # Clean up
             final_clip.close()
@@ -690,10 +805,12 @@ class VideoGenerator:
         cmd = [
             ffmpeg_path,
             "-loglevel",
-            "error",  # Only show errors, suppress warnings
+            "error",  # Only show errors (not warnings), suppress info and debug
             "-hide_banner",  # Hide FFmpeg banner
             "-err_detect",
             "ignore_err",  # Ignore minor errors when reading input (tolerates minor encoding issues)
+            "-fflags",
+            "+genpts+igndts",  # Generate PTS and ignore DTS to handle problematic streams
             "-i",
             video_abs,
             "-vf",
@@ -708,12 +825,14 @@ class VideoGenerator:
             "-2",  # Allow experimental codecs for better AAC compatibility
             "-aac_coder",
             "twoloop",  # Use two-loop AAC encoder for better compatibility
+            "-flags",
+            "+global_header",  # Better compatibility for some players
             "-y",  # Overwrite output file if exists
             "-nostats",  # Disable printing encoding progress/statistics
             output_abs,
         ]
 
-        logger.info(f"Running FFmpeg command: {' '.join(cmd)}")
+        logger.debug(f"Running FFmpeg command: {' '.join(cmd)}")
 
         try:
             # Run FFmpeg with improved error handling
@@ -742,41 +861,13 @@ class VideoGenerator:
                         if not line_stripped:
                             continue
 
-                        # Filter AAC warnings (very common and non-critical)
-                        is_aac_warning = "[aac @" in line_lower and any(
-                            warning in line_lower
-                            for warning in [
-                                "channel element",
-                                "is not allocated",
-                                "sample rate index",
-                                "number of bands",
-                                "exceeds limit",
-                                "reserved bit set",
-                                "prediction is not allowed",
-                                "invalid band type",
-                                "sbr was found",
-                                "input buffer exhausted",
-                                "ms_present",
-                                "pulse tool not allowed",
-                                "clipped noise gain",
-                                "audible artifact",
-                                "bug in the decoder",
-                                "not implemented",
-                                "update your ffmpeg",
-                                "upload a sample",
-                            ]
-                        )
-
-                        # Filter h264 warnings (common and non-critical)
-                        is_h264_warning = "[h264 @" in line_lower and any(
-                            warning in line_lower
-                            for warning in [
-                                "invalid nal unit size",
-                                "missing picture in access unit",
-                                "packet corrupt",
-                                "partial file",
-                            ]
-                        )
+                        # Suppress ALL AAC and H264 decoder messages (they're non-critical)
+                        # These are just warnings about input stream quality, not actual errors
+                        if line_lower.startswith("[aac @") or line_lower.startswith(
+                            "[h264 @"
+                        ):
+                            # Skip all decoder messages - they're just warnings about input stream
+                            continue
 
                         # Filter FFmpeg info messages that are not errors
                         is_info_message = any(
@@ -789,31 +880,35 @@ class VideoGenerator:
                                 "time=",
                                 "bitrate=",
                                 "speed=",
+                                "input #",
+                                "stream #",
+                                "metadata:",
+                                "duration:",
+                                "start:",
                             ]
                         )
 
-                        # Only queue real errors or important messages
-                        # Skip all non-critical warnings and info messages
-                        if (
-                            not is_aac_warning
-                            and not is_h264_warning
-                            and not is_info_message
+                        # Skip info messages (they're not errors)
+                        if is_info_message:
+                            continue
+
+                        # Only queue real errors (not decoder warnings or info messages)
+                        # Check for actual error keywords, but exclude decoder warnings
+                        if any(
+                            error_keyword in line_lower
+                            for error_keyword in [
+                                "error",
+                                "failed",
+                                "cannot",
+                                "unable",
+                                "not found",
+                                "no such",
+                                "permission denied",
+                                "access denied",
+                            ]
                         ):
-                            # Only log actual errors
-                            if any(
-                                error_keyword in line_lower
-                                for error_keyword in [
-                                    "error",
-                                    "failed",
-                                    "cannot",
-                                    "unable",
-                                    "invalid",
-                                    "not found",
-                                    "no such",
-                                    "permission denied",
-                                    "access denied",
-                                ]
-                            ):
+                            # Double-check it's not a decoder warning masquerading as an error
+                            if not ("[aac @" in line_lower or "[h264 @" in line_lower):
                                 stderr_queue.put(line)
                 except Exception as e:
                     logger.warning(f"Error reading stderr: {e}")
@@ -827,6 +922,19 @@ class VideoGenerator:
             # Monitor progress (FFmpeg outputs progress to stderr)
             # Read from queue with timeout to avoid infinite blocking
             last_progress_time = 0
+            last_progress_value = 0.5  # Start at 50% (beginning of FFmpeg step)
+            video_duration = None
+
+            # Try to get video duration for better progress estimation
+            try:
+                from moviepy.editor import VideoFileClip
+
+                clip = VideoFileClip(video_path)
+                video_duration = clip.duration
+                clip.close()
+            except Exception:
+                pass
+
             while True:
                 try:
                     output = stderr_queue.get(timeout=0.5)
@@ -834,14 +942,49 @@ class VideoGenerator:
                         break
                     if output:
                         line = output.strip()
+                        # Only add to stderr_lines if it's a real error (already filtered)
                         stderr_lines.append(line)
-                        # Log only real errors
-                        logger.error(f"FFmpeg error: {line}")
-                        # Report progress periodically
+
+                        # Try to parse FFmpeg progress from stderr
+                        # FFmpeg outputs: time=00:00:12.34 or frame=1234
+                        progress_updated = False
+                        if video_duration:
+                            # Try to extract time from line
+                            import re
+
+                            time_match = re.search(r"time=(\d+):(\d+):(\d+\.\d+)", line)
+                            if time_match:
+                                hours = int(time_match.group(1))
+                                minutes = int(time_match.group(2))
+                                seconds = float(time_match.group(3))
+                                elapsed_time = hours * 3600 + minutes * 60 + seconds
+                                if video_duration > 0:
+                                    progress_ratio = min(
+                                        0.95, elapsed_time / video_duration
+                                    )
+                                    # Map to progress range 0.5-0.95 (for FFmpeg subtitle insertion)
+                                    estimated_progress = 0.5 + (progress_ratio * 0.45)
+                                    last_progress_value = estimated_progress
+                                    progress_updated = True
+
+                        # Log only real errors at debug level (these are already filtered)
+                        # The messages that reach here are actual errors, not decoder warnings
+                        logger.debug(f"FFmpeg error message: {line}")
+
+                        # Report progress
                         current_time = time.time()
-                        if current_time - last_progress_time > 1.0:  # Update every 1s
+                        if progress_updated or (
+                            current_time - last_progress_time > 1.0
+                        ):
+                            if not progress_updated:
+                                # Increment progress slowly if no time info available
+                                last_progress_value = min(
+                                    0.95, last_progress_value + 0.01
+                                )
                             self._report_progress(
-                                progress_callback, 0.5, "Procesando subtítulos..."
+                                progress_callback,
+                                last_progress_value,
+                                "Procesando subtítulos...",
                             )
                             last_progress_time = current_time
                 except queue.Empty:
@@ -852,8 +995,12 @@ class VideoGenerator:
                     # Report progress even if no output (FFmpeg is working)
                     current_time = time.time()
                     if current_time - last_progress_time > 1.0:
+                        # Slowly increment progress to show activity
+                        last_progress_value = min(0.95, last_progress_value + 0.005)
                         self._report_progress(
-                            progress_callback, 0.5, "Procesando subtítulos..."
+                            progress_callback,
+                            last_progress_value,
+                            "Procesando subtítulos...",
                         )
                         last_progress_time = current_time
 
@@ -917,6 +1064,7 @@ class VideoGenerator:
                             "not implemented",
                             "update your ffmpeg",
                             "upload a sample",
+                            "number of scalefactor bands",
                         ]
                     )
 
@@ -945,6 +1093,15 @@ class VideoGenerator:
                         ]
                     )
 
+                    # Suppress ALL AAC and H264 decoder messages (they're non-critical)
+                    # These are just warnings about input stream quality, not actual errors
+                    is_decoder_message = (
+                        line_lower.startswith("[aac @")
+                        or line_lower.startswith("[h264 @")
+                        or is_aac_warning
+                        or is_h264_warning
+                    )
+
                     # Keep only real errors (contain error keywords and not filtered)
                     is_real_error = any(
                         keyword in line_lower
@@ -959,7 +1116,12 @@ class VideoGenerator:
                             "permission denied",
                             "access denied",
                         ]
-                    ) and not (is_aac_warning or is_h264_warning or is_info_message)
+                    ) and not (
+                        is_aac_warning
+                        or is_h264_warning
+                        or is_info_message
+                        or is_decoder_message
+                    )
 
                     if is_real_error:
                         critical_errors.append(line)
@@ -1051,10 +1213,15 @@ class VideoGenerator:
         # Extract and validate style properties
         text = block.text
         text_color = self._validate_color(styles.get("text_color", "#FFFFFF"))
+        stroke_color = self._validate_color(styles.get("stroke_color", "#000000"))
         font_family = styles.get("font_family", "Arial")
         font_size = self._validate_font_size(styles.get("font_size", 48))
         position_name = styles.get("position", "Abajo")
         effects = styles.get("effects", {})
+        try:
+            stroke_width = max(0, int(styles.get("stroke_width", 2)))
+        except (ValueError, TypeError):
+            stroke_width = 2
 
         # Validate effects configuration
         effects = self._validate_effects(effects)
@@ -1062,6 +1229,8 @@ class VideoGenerator:
         # Convert hex color to RGB tuple if needed
         if isinstance(text_color, str) and text_color.startswith("#"):
             text_color = self._hex_to_rgb(text_color)
+        if isinstance(stroke_color, str) and stroke_color.startswith("#"):
+            stroke_color = self._hex_to_rgb(stroke_color)
 
         # Resolve font name to font file path
         font_path = self._resolve_font_path(font_family)
@@ -1077,14 +1246,16 @@ class VideoGenerator:
             # Try to create text clip with available parameters
             try:
                 # MoviePy 2.x simplified API
-                text_clip = TextClip(
-                    text=text,
-                    font=font_path,
-                    font_size=font_size,
-                    color=text_color,
-                    stroke_color="black",
-                    stroke_width=2,
-                )
+                kwargs = {
+                    "text": text,
+                    "font": font_path,
+                    "font_size": font_size,
+                    "color": text_color,
+                }
+                if stroke_width > 0:
+                    kwargs["stroke_color"] = stroke_color
+                    kwargs["stroke_width"] = stroke_width
+                text_clip = TextClip(**kwargs)
                 logger.debug("  TextClip created with basic parameters")
             except TypeError as e:
                 # If that fails, try with even more basic parameters

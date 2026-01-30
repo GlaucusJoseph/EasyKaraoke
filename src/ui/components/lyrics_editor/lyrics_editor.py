@@ -2,13 +2,15 @@
 
 from typing import Optional
 
-from PyQt6.QtCore import pyqtSignal
+from PyQt6.QtCore import QEvent, pyqtSignal
+from PyQt6.QtGui import QColor, QSyntaxHighlighter, QTextCharFormat
 from PyQt6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QMessageBox,
     QPlainTextEdit,
     QPushButton,
+    QToolTip,
     QVBoxLayout,
     QWidget,
 )
@@ -16,6 +18,26 @@ from PyQt6.QtWidgets import (
 from src.core.parser import parse_lyrics_to_model, parse_lyrics_with_preserved_timings
 from src.core.project_manager import ProjectManager
 from src.models import LyricsModel
+
+
+class LineLengthHighlighter(QSyntaxHighlighter):
+    """Highlighter to underline text when a line exceeds a maximum length."""
+
+    def __init__(self, document, max_length: int = 35):
+        super().__init__(document)
+        self.max_length = max_length
+        self._format = QTextCharFormat()
+        self._format.setUnderlineColor(QColor("red"))
+        # Wave underline is typically used to indicate a warning
+        self._format.setUnderlineStyle(QTextCharFormat.UnderlineStyle.WaveUnderline)
+
+    def highlightBlock(self, text: str):
+        """Underline the overflow part of a line when it exceeds max_length."""
+        length = len(text)
+        if length > self.max_length:
+            overflow_start = self.max_length
+            overflow_length = length - self.max_length
+            self.setFormat(overflow_start, overflow_length, self._format)
 
 
 class LyricsEditor(QWidget):
@@ -35,6 +57,8 @@ class LyricsEditor(QWidget):
             None  # For preserving timings
         )
         self._saved_text: str = ""  # Track saved text to detect unsaved changes
+        # Máxima longitud recomendada por línea antes de avisar
+        self._max_line_length: int = 35
         self._setup_ui()
         self._connect_signals()
 
@@ -46,20 +70,21 @@ class LyricsEditor(QWidget):
 
         # Title label with unsaved changes indicator
         title_layout = QHBoxLayout()
-        title_label = QLabel("Editor de Letras")
-        title_label.setProperty("heading", True)
-        title_label.setStyleSheet("padding: 5px;")
-        title_layout.addWidget(title_label)
+        self.title_label = QLabel(self.tr("Lyrics Editor"))
+        self.title_label.setProperty("heading", True)
+        self.title_label.setStyleSheet("padding: 5px;")
+        title_layout.addWidget(self.title_label)
 
         # Unsaved changes indicator (next to title, always takes space)
         self.unsaved_label = QLabel("")  # Empty by default
         from src.utils.theme import get_color
+
         self.unsaved_label.setStyleSheet(
             f"color: {get_color('alert_warning')}; font-style: italic; padding: 5px;"
         )
         # Set minimum width to prevent layout shifts when text appears/disappears
         # Calculate width based on expected text "Cambios sin guardar"
-        self.unsaved_label.setText("Cambios sin guardar")  # Temporary to measure
+        self.unsaved_label.setText(self.tr("Unsaved Changes"))  # Temporary to measure
         self.unsaved_label.adjustSize()
         min_width = self.unsaved_label.width()
         self.unsaved_label.setText("")  # Clear for now
@@ -71,31 +96,37 @@ class LyricsEditor(QWidget):
         # Text editor (plain text only, no formatting)
         self.text_edit = QPlainTextEdit()
         self.text_edit.setPlaceholderText(
-            "Escribe las letras aquí...\n\n"
-            "Solo se acepta texto plano (sin formato).\n"
-            "Haz clic en 'Guardar letra' para procesar las letras."
+            self.tr("Write the lyrics here...")
+            + "\n\n"
+            + self.tr("Plain text only. Click 'Save Lyrics' to process.")
         )
         self.text_edit.setReadOnly(True)  # Disabled until project is open
         self.text_edit.setToolTip(
-            "Editor de letras (solo texto plano)\n\n"
-            "Separa los bloques con líneas en blanco\n"
-            "Usa [Grupo] antes de un bloque para agruparlo\n"
-            "Ejemplo:\n"
-            "[Coro]\n"
-            "Este es el coro de la canción"
+            self.tr(
+                "Lyrics editor (plain text). Separate blocks with blank lines. Use [Group] before a block. Lines over %1 characters may not fit on screen."
+            ).replace("%1", str(self._max_line_length))
         )
+
+        # Highlighter para marcar en rojo las partes de líneas demasiado largas
+        self._line_length_highlighter = LineLengthHighlighter(
+            self.text_edit.document(), max_length=self._max_line_length
+        )
+
+        # Event filter para mostrar tooltip contextual al pasar el ratón
+        self.text_edit.viewport().installEventFilter(self)
+
         layout.addWidget(self.text_edit)
 
         # Save button and discard button
         button_layout = QHBoxLayout()
 
-        self.save_button = QPushButton("Guardar letra")
+        self.save_button = QPushButton(self.tr("Save Lyrics"))
         self.save_button.setEnabled(False)  # Disabled until project is open
         self.save_button.clicked.connect(self._on_save_clicked)
         button_layout.addWidget(self.save_button)
 
         # Discard changes button
-        self.discard_button = QPushButton("Descartar cambios")
+        self.discard_button = QPushButton(self.tr("Discard Changes"))
         self.discard_button.setEnabled(False)  # Disabled until project is open
         self.discard_button.clicked.connect(self._on_discard_clicked)
         self.discard_button.setVisible(
@@ -105,6 +136,58 @@ class LyricsEditor(QWidget):
 
         button_layout.addStretch()  # Push items to the left
         layout.addLayout(button_layout)
+
+    def changeEvent(self, event: QEvent):
+        """Handle language change events."""
+        if event.type() == QEvent.Type.LanguageChange:
+            self._retranslate_ui()
+        super().changeEvent(event)
+
+    def _retranslate_ui(self):
+        """Retranslate UI elements when language changes."""
+        if hasattr(self, "title_label"):
+            self.title_label.setText(self.tr("Lyrics Editor"))
+        if hasattr(self, "save_button"):
+            self.save_button.setText(self.tr("Save Lyrics"))
+        if hasattr(self, "discard_button"):
+            self.discard_button.setText(self.tr("Discard Changes"))
+        if hasattr(self, "text_edit"):
+            self.text_edit.setPlaceholderText(
+                self.tr("Write the lyrics here...")
+                + "\n\n"
+                + self.tr("Plain text only. Click 'Save Lyrics' to process.")
+            )
+            self.text_edit.setToolTip(
+                self.tr(
+                    "Lyrics editor (plain text). Separate blocks with blank lines. Use [Group] before a block. Lines over %1 characters may not fit on screen."
+                ).replace("%1", str(self._max_line_length))
+            )
+        current = getattr(self, "unsaved_label", None)
+        if current and current.text():
+            self.unsaved_label.setText(self.tr("Unsaved Changes"))
+
+    def eventFilter(self, obj, event):
+        """Show a tooltip when hovering over text that exceeds the recommended length."""
+        if obj is self.text_edit.viewport() and event.type() == QEvent.Type.ToolTip:
+            # Posición local dentro del editor
+            help_event = event
+            cursor = self.text_edit.cursorForPosition(help_event.pos())
+            block = cursor.block()
+            text = block.text()
+
+            if len(text) > self._max_line_length:
+                QToolTip.showText(
+                    help_event.globalPos(),
+                    self.tr(
+                        "This line has more than %1 characters. Text may not fit on video."
+                    ).replace("%1", str(self._max_line_length)),
+                    self.text_edit,
+                )
+            else:
+                QToolTip.hideText()
+            return True
+
+        return super().eventFilter(obj, event)
 
     def _connect_signals(self):
         """Connect signals for text change notifications."""
@@ -128,7 +211,7 @@ class LyricsEditor(QWidget):
         has_unsaved_changes = current_text != self._saved_text
         # Update text instead of visibility to prevent layout shifts
         if has_unsaved_changes:
-            self.unsaved_label.setText("Cambios sin guardar")
+            self.unsaved_label.setText(self.tr("Unsaved Changes"))
         else:
             self.unsaved_label.setText("")  # Empty but still takes space
         self.discard_button.setVisible(has_unsaved_changes)
@@ -140,36 +223,56 @@ class LyricsEditor(QWidget):
         if not text:
             QMessageBox.warning(
                 self,
-                "Sin contenido",
-                "No hay texto para guardar. Por favor, escribe las letras primero.",
+                self.tr("No content"),
+                self.tr("No text to save. Please write the lyrics first."),
             )
             return
 
-        # Parse text to count blocks that will be generated
-        new_blocks_model = parse_lyrics_to_model(text)
-        new_blocks_count = new_blocks_model.count()
-
-        # Check if there are previous blocks with timings that will be lost
-        previous_synced_count = 0
+        # Calcular cuántos bloques sincronizados se verán afectados realmente
+        # (es decir, dejarán de tener timings de bloque después de aplicar la lógica
+        # de preservación en parse_lyrics_with_preserved_timings), y cuántos
+        # se mantendrán iguales.
+        updated_synced_blocks = 0
+        total_synced_before = 0
+        total_synced_after = 0
         if self._previous_blocks_model:
+            # Modelo hipotético después del guardado, con preservación de tiempos
+            from src.core.parser import parse_lyrics_with_preserved_timings
+
             previous_blocks = self._previous_blocks_model.get_blocks()
-            # Count blocks that are positioned (have valid timings)
-            previous_synced_count = sum(
-                1 for block in previous_blocks if block.is_positioned()
+            # Total de bloques que HOY están sincronizados (tienen timings de bloque)
+            total_synced_before = sum(1 for b in previous_blocks if b.is_positioned())
+
+            simulated_model = parse_lyrics_with_preserved_timings(
+                text, self._previous_blocks_model
             )
 
-        # Build confirmation message
-        message_parts = [
-            f"Se van a generar {new_blocks_count} bloque(s) de texto.",
-        ]
-
-        if previous_synced_count > 0:
-            message_parts.append(
-                f"\n⚠️ ADVERTENCIA: {previous_synced_count} bloque(s) de texto "
-                f"sincronizado(s) dejarán de estar configurados."
+            # Total de bloques que seguirán sincronizados después de aplicar la lógica
+            total_synced_after = sum(
+                1 for b in simulated_model.get_blocks() if b.is_positioned()
             )
 
-        message = "\n".join(message_parts)
+            # Bloques sincronizados que pierden sus tiempos de bloque
+            updated_synced_blocks = max(total_synced_before - total_synced_after, 0)
+
+        # Build confirmation message: solo hablar de bloques sincronizados afectados / preservados
+        if self._previous_blocks_model and total_synced_before > 0:
+            preserved_blocks = max(total_synced_after, 0)
+            line1 = (
+                f"⚠️ {updated_synced_blocks} bloque(s) sincronizado(s) "
+                f"necesitarán ser resincronizados."
+            )
+            line2 = (
+                f"✅ {preserved_blocks} bloque(s) sincronizado(s) "
+                f"mantendrán sus tiempos actuales."
+            )
+            message = f"{line1}\n{line2}"
+        else:
+            # No había bloques sincronizados antes (primer guardado)
+            message = (
+                "Se generarán los bloques de la letra.\n"
+                "Aún no hay bloques sincronizados que puedan verse afectados."
+            )
         message += "\n\n¿Deseas continuar?"
 
         # Show confirmation dialog
@@ -281,7 +384,7 @@ class LyricsEditor(QWidget):
             self.save_button.setEnabled(False)
             self.discard_button.setEnabled(False)
             self.text_edit.clear()
-            self.text_edit.setPlaceholderText("Abre un proyecto para comenzar")
+            self.text_edit.setPlaceholderText(self.tr("Open a project to begin"))
             self._saved_text = ""
             self.unsaved_label.setText("")  # Clear text
             self.discard_button.setVisible(False)
