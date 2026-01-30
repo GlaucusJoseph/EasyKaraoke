@@ -20,17 +20,25 @@ This directory contains scripts and configuration files for packaging and distri
 
 ## 🚀 Quick Start
 
-### Build for Current Platform
+### Build instalable (recomendado)
+
+Generamos **siempre un archivo instalable**, no solo el ejecutable suelto:
 
 ```bash
-# Simple build
-python build.py
+# Desde la raíz del proyecto (Windows: Git Bash; Linux: bash)
+chmod +x build_installable.sh   # solo la primera vez en Linux
+./build_installable.sh
+```
 
-# Build with clean (recommended)
+- **Windows** → `dist/EasyKaraoke_Setup_1.0.0.exe`
+- **Linux** → `dist/easykaraoke_1.0.0_amd64.deb`
+
+### Build manual (avanzado)
+
+```bash
 python build.py --clean
-
-# Build with installer (Windows only)
-python build.py --clean --installer
+# Windows: python build.py --clean --installer
+# Linux:   ./build_tools/create_deb.sh
 ```
 
 ## 📦 Build Process
@@ -41,7 +49,7 @@ Before building, ensure you have:
 - [ ] All dependencies installed
 - [ ] Translations compiled (`.ts` → `.qm`)
 - [ ] Icons created (see Icons section below)
-- [ ] FFmpeg binaries downloaded (optional)
+- [ ] FFmpeg binaries (optional): `python build_tools/download_ffmpeg.py` — una vez; queda en `ffmpeg/` y todos los builds lo incluyen para el usuario final
 
 ### 2. Building the Executable
 

@@ -64,24 +64,21 @@ sudo apt-get install -f  # Si hay dependencias faltantes
 
 ## 🔨 Compilar y Empaquetar
 
-### Build Rápido
+**Objetivo:** Generar siempre un **archivo instalable** (no solo el .exe para abrir el programa).
+
+### Build instalable (recomendado)
 ```bash
-python build_tools/pre_build_check.py  # Verificar dependencias
-python build_tools/download_ffmpeg.py  # Descargar FFmpeg (opcional)
-python build.py --clean                # Compilar
-python build.py --clean --installer    # Con instalador (Windows)
+python build_tools/pre_build_check.py  # Verificar dependencias (opcional)
+python build_tools/download_ffmpeg.py  # Una vez: FFmpeg va en el instalable
+chmod +x build_installable.sh          # Solo la primera vez en Linux
+./build_installable.sh
 ```
 
-**Output:** `dist/EasyKaraoke/` (portable) y `dist/EasyKaraoke_Setup_X.X.X.exe`
+**Resultado:**
+- **Windows** → `dist/EasyKaraoke_Setup_X.X.X.exe` (instalador)
+- **Linux** → `dist/easykaraoke_X.X.X_amd64.deb`
 
-### Linux Package (.deb)
-```bash
-python build.py --clean
-chmod +x build_tools/create_deb.sh
-./build_tools/create_deb.sh
-```
-
-**Output:** `dist/easykaraoke_X.X.X_amd64.deb`
+Si ejecutas `download_ffmpeg.py` una vez, FFmpeg queda en `ffmpeg/` y todos los builds lo incluirán; el usuario final lo tendrá instalado con el programa.
 
 ### Personalización
 - **Versión:** Actualizar en `build.py`, `build_tools/installer_windows.iss`, `build_tools/create_deb.sh`
@@ -109,7 +106,13 @@ chmod +x build_tools/create_deb.sh
 
 ## 📝 Licencia
 
-MIT License - Código abierto
+MIT License — código abierto. Cualquiera puede usar, modificar y distribuir el software, también con fines comerciales. Ver [LICENSE](LICENSE).
+
+## 💝 Donaciones
+
+Si el proyecto te resulta útil y quieres apoyarlo, las donaciones son bienvenidas. (Enlace o método a definir.)
+
+Para consultas sobre licencia comercial o adquisición del proyecto en el futuro: contactar al autor.
 
 ## 🤝 Contribuciones
 
