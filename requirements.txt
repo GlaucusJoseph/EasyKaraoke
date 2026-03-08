@@ -14,6 +14,10 @@ numpy
 scipy
 # vosk  # Opcional: Solo si necesitas alineación palabra por palabra más precisa
 
+# Auto-sync (Whisper): transcripción y sincronización automática de letras con audio
+openai-whisper
+torch
+
 # Visualización
 PyQtGraph
 

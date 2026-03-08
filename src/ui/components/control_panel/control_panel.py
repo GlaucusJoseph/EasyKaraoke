@@ -187,6 +187,9 @@ class ControlPanel(QWidget):
     # Signal emitted when manual synchronization is requested
     manual_sync_requested = pyqtSignal()
 
+    # Signal emitted when auto-sync (Whisper) is requested
+    auto_sync_requested = pyqtSignal()
+
     # Signal emitted when export video is requested
     export_video_requested = pyqtSignal()
 
@@ -245,11 +248,12 @@ class ControlPanel(QWidget):
 
         # Buttons order:
         # 1) Sincronización manual
-        # 2) Configuración
-        # 3) Aplicar estilos (masivo)
-        # 4) Calibrar posiciones
-        # 5) Generar Preview
-        # 6) Exportar video
+        # 2) Auto-sync (Whisper)
+        # 3) Configuración
+        # 4) Aplicar estilos (masivo)
+        # 5) Calibrar posiciones
+        # 6) Generar Preview
+        # 7) Exportar video
 
         # Manual sync button (initially hidden)
         self.manual_sync_button = QPushButton(self.tr("Manual Sync"))
@@ -263,6 +267,19 @@ class ControlPanel(QWidget):
             )
         )
         layout.addWidget(self.manual_sync_button)
+
+        # Auto-sync button (Whisper, initially hidden)
+        self.auto_sync_button = QPushButton(self.tr("Auto-sync"))
+        self.auto_sync_button.clicked.connect(self._on_auto_sync_clicked)
+        self.auto_sync_button.setVisible(False)
+        self.auto_sync_button.setToolTip(
+            self.tr(
+                "Automatically synchronize lyrics with audio using Whisper.\n"
+                "Requires blocks with text and a loaded audio/video file.\n"
+                "You can refine the result with Manual Sync."
+            )
+        )
+        layout.addWidget(self.auto_sync_button)
 
         # Settings button (subtitle configuration)
         self.subtitle_settings_button = QPushButton(self.tr("Settings"))
@@ -676,6 +693,8 @@ class ControlPanel(QWidget):
         has_project = self.project_manager and self.project_manager.is_project_open
         should_show = has_project and self._has_audio and self._has_blocks
         self.manual_sync_button.setVisible(should_show)
+        if hasattr(self, "auto_sync_button"):
+            self.auto_sync_button.setVisible(should_show)
 
         # Generate preview / calibrate / export video buttons have same requirements
         self.generate_preview_button.setVisible(should_show)
@@ -710,6 +729,15 @@ class ControlPanel(QWidget):
                     "Manually synchronize lyrics with audio\n"
                     "Press SPACE or click while listening to the audio\n"
                     "to mark the start of each lyrics block"
+                )
+            )
+        if hasattr(self, "auto_sync_button"):
+            self.auto_sync_button.setText(self.tr("Auto-sync"))
+            self.auto_sync_button.setToolTip(
+                self.tr(
+                    "Automatically synchronize lyrics with audio using Whisper.\n"
+                    "Requires blocks with text and a loaded audio/video file.\n"
+                    "You can refine the result with Manual Sync."
                 )
             )
         if hasattr(self, "generate_preview_button"):
@@ -781,6 +809,10 @@ class ControlPanel(QWidget):
         if result == dialog.DialogCode.Accepted:
             # User clicked "Comenzar" - emit signal to start manual sync
             self.manual_sync_requested.emit()
+
+    def _on_auto_sync_clicked(self):
+        """Handle auto-sync button click; emit signal for main window to run Whisper."""
+        self.auto_sync_requested.emit()
 
     def _on_generate_preview_clicked(self):
         """Handle generate preview button click."""

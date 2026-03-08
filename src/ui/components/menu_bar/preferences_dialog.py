@@ -14,9 +14,33 @@ from PyQt6.QtWidgets import (
 from src.core.project_manager import ProjectManager
 from src.utils.config import (
     get_language,
+    get_whisper_audio_language,
+    get_whisper_model,
     save_language,
+    save_whisper_audio_language,
+    save_whisper_model,
 )
 from src.utils.translator import TranslationManager
+
+# Whisper: (display label, language code). None/empty = auto-detect.
+WHISPER_LANGUAGE_OPTIONS = [
+    ("Auto", None),
+    ("Español", "es"),
+    ("English", "en"),
+    ("Français", "fr"),
+    ("Deutsch", "de"),
+    ("Italiano", "it"),
+    ("Português", "pt"),
+    ("日本語", "ja"),
+    ("中文", "zh"),
+    ("한국어", "ko"),
+    ("Русский", "ru"),
+    ("Nederlands", "nl"),
+    ("Polski", "pl"),
+    ("Türkçe", "tr"),
+    ("العربية", "ar"),
+    ("Hindi", "hi"),
+]
 
 
 class PreferencesDialog(QDialog):
@@ -64,6 +88,40 @@ class PreferencesDialog(QDialog):
         )
         form_layout.addRow(self.tr("Idioma:"), self.language_combo)
 
+        # Auto-sync (Whisper) section
+        whisper_label = QLabel(self.tr("Auto-sync (Whisper)"))
+        whisper_label.setProperty("subheading", True)
+        whisper_label.setAlignment(Qt.AlignmentFlag.AlignLeft)
+        form_layout.addRow(whisper_label)
+
+        self.whisper_audio_language_combo = QComboBox()
+        for label, code in WHISPER_LANGUAGE_OPTIONS:
+            self.whisper_audio_language_combo.addItem(
+                label, code
+            )  # code is None for "Auto"
+        self.whisper_audio_language_combo.setToolTip(
+            self.tr(
+                "Idioma del audio para la transcripción con Whisper. "
+                "'Auto' deja que Whisper lo detecte."
+            )
+        )
+        form_layout.addRow(
+            self.tr("Idioma del audio:"), self.whisper_audio_language_combo
+        )
+
+        self.whisper_model_combo = QComboBox()
+        self.whisper_model_combo.addItem("base", "base")
+        self.whisper_model_combo.addItem("small", "small")
+        self.whisper_model_combo.addItem("medium", "medium")
+        self.whisper_model_combo.setToolTip(
+            self.tr(
+                "Modelo Whisper: base (rápido), small, medium (más preciso, más lento)."
+            )
+        )
+        form_layout.addRow(
+            self.tr("Modelo Whisper:"), self.whisper_model_combo
+        )
+
         # Add form to main layout
         layout.addWidget(form_widget)
 
@@ -90,8 +148,30 @@ class PreferencesDialog(QDialog):
             # Default to first item (Español)
             self.language_combo.setCurrentIndex(0)
 
+        # Whisper audio language (None = auto)
+        whisper_lang = get_whisper_audio_language()
+        idx = self.whisper_audio_language_combo.findData(whisper_lang)
+        if idx >= 0:
+            self.whisper_audio_language_combo.setCurrentIndex(idx)
+        else:
+            self.whisper_audio_language_combo.setCurrentIndex(0)  # Auto
+
+        # Whisper model
+        whisper_model = get_whisper_model()
+        idx = self.whisper_model_combo.findData(whisper_model)
+        if idx >= 0:
+            self.whisper_model_combo.setCurrentIndex(idx)
+        else:
+            self.whisper_model_combo.setCurrentIndex(0)  # base
+
     def _save_and_accept(self):
         """Save settings and accept the dialog."""
+        # Save Whisper preferences (before language, in case we add more later)
+        save_whisper_audio_language(
+            self.whisper_audio_language_combo.currentData()
+        )
+        save_whisper_model(self.whisper_model_combo.currentData())
+
         # Save language setting
         selected_language = self.language_combo.currentData()
         language_changed = False

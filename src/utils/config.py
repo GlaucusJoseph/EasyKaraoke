@@ -117,3 +117,34 @@ def save_auto_generate_preview(enabled: bool) -> None:
     config = load_config()
     config["auto_generate_preview"] = enabled
     save_config(config)
+
+
+# --- Auto-sync (Whisper) preferences ---
+
+WHISPER_MODELS = ("base", "small", "medium")
+
+
+def get_whisper_audio_language() -> Optional[str]:
+    """Get Whisper audio language code; None or 'auto' means auto-detect."""
+    config = load_config()
+    return config.get("whisper_audio_language")
+
+
+def save_whisper_audio_language(language_code: Optional[str]) -> None:
+    """Save Whisper audio language (None or 'auto' for auto-detect)."""
+    config = load_config()
+    config["whisper_audio_language"] = language_code
+    save_config(config)
+
+
+def get_whisper_model() -> str:
+    """Get Whisper model name; default 'base' for speed."""
+    config = load_config()
+    return config.get("whisper_model", "base")
+
+
+def save_whisper_model(model_name: str) -> None:
+    """Save Whisper model name (base, small, medium)."""
+    config = load_config()
+    config["whisper_model"] = model_name
+    save_config(config)

@@ -26,7 +26,11 @@
 
 #### Paso 1: Instalar y probar Whisper de forma aislada
 
-- Instalar `openai-whisper` y `torch`.
+- **Instalación** (en entorno virtual recomendado):
+  ```bash
+  pip install openai-whisper
+  ```
+  Con eso se instala también **PyTorch (`torch`)**, que es la dependencia necesaria: Whisper es una red neuronal y usa PyTorch para ejecutar el modelo. Sin `torch`, Whisper no puede cargar ni correr. No hace falta `pip install torch` por separado salvo que quieras una versión concreta de PyTorch (p. ej. con soporte GPU/CUDA).
 - Escribir un script suelto que transcriba un audio de prueba (canción con solo vocales) usando:
 
 ```python
@@ -104,6 +108,8 @@ block.word_timings = [
 - Añadir `openai-whisper` y `torch` a `requirements.txt` (o un `requirements-autosync.txt` opcional).
 - Documentar la descarga de modelos Whisper (se descargan automáticamente la primera vez).
 - En PyInstaller: evaluar si incluir modelos en el build o dejar que se descarguen en runtime. Documentar.
+
+**Implementado:** `requirements.txt` incluye openai-whisper y torch; existe `requirements-autosync.txt` opcional. README documenta la descarga automática de modelos. PyInstaller: `easykaraoke.spec` tiene hiddenimports de whisper/torch; los modelos no se empaquetan y se descargan en runtime (ver README sección "Auto-sync (Whisper) y PyInstaller").
 
 #### Paso 8: Tests
 

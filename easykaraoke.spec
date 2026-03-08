@@ -48,6 +48,8 @@ if ffmpeg_dir.exists():
             datas.append((src, dest))
 
 # Hidden imports that PyInstaller might miss
+# Note: Whisper models (base/small/medium) are NOT bundled; they download at
+# first Auto-sync use to keep the installer size down. See README "Auto-sync y PyInstaller".
 hiddenimports = [
     'PyQt6',
     'PyQt6.QtCore',
@@ -68,6 +70,9 @@ hiddenimports = [
     'numpy',
     'pydub',
     'PyQtGraph',
+    # Auto-sync (Whisper)
+    'whisper',
+    'torch',
 ]
 
 a = Analysis(

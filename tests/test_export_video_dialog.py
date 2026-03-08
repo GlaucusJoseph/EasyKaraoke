@@ -89,17 +89,23 @@ class TestExportVideoDialog(unittest.TestCase):
         self.assertIn("720p (1280x720)", presets)
         self.assertEqual(presets["1080p (1920x1080)"], (1920, 1080))
 
-    def test_fps_range(self):
-        """Test FPS spinbox range."""
+    def test_fps_presets(self):
+        """Test FPS combo has presets and default is valid."""
         dialog = ExportVideoDialog(
             lyrics_model=self.lyrics_model,
             project_manager=self.project_manager,
         )
 
-        # Check FPS range
-        self.assertGreaterEqual(dialog.fps_spinbox.value(), 24)
-        self.assertLessEqual(dialog.fps_spinbox.value(), 60)
-        self.assertEqual(dialog.fps_spinbox.value(), 30)  # Default
+        # FPS is a ComboBox with presets, not a spinbox
+        self.assertGreater(dialog.fps_combo.count(), 0)
+        presets = ExportVideoDialog.FPS_PRESETS
+        self.assertIn("30 fps (NTSC/Web)", presets)
+        self.assertEqual(presets["30 fps (NTSC/Web)"], 30)
+        self.assertIn("24 fps (Cine)", presets)
+        self.assertIn("60 fps (HD/Web)", presets)
+        # Default should be one of the preset keys
+        current = dialog.fps_combo.currentText()
+        self.assertIn(current, presets)
 
     def test_validation_no_output_path(self):
         """Test validation when no output path is provided."""

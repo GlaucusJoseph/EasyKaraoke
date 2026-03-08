@@ -9,6 +9,7 @@ Software de escritorio para crear videos de karaoke con sincronización manual, 
 - 🎬 Generación de videos karaoke con subtítulos ASS
 - 🎚️ Reproducción en múltiples velocidades
 - 🖱️ Sincronización manual de timings con timeline interactiva
+- 🤖 **Auto-sync (Whisper)**: sincronización automática de letras con el audio por transcripción
 - 🎨 Efectos de texto (fade, slide, highlight, colores, posiciones)
 - 👁️ Preview en tiempo real antes de exportar
 
@@ -17,6 +18,7 @@ Software de escritorio para crear videos de karaoke con sincronización manual, 
 ### Requisitos
 - Python 3.12+
 - FFmpeg (opcional, se descarga automáticamente)
+- **Auto-sync:** `openai-whisper` y `torch` (incluidos en `requirements.txt`). Los modelos Whisper (base, small, medium) se **descargan automáticamente la primera vez** que usas el botón Auto-sync.
 
 ### Instalación desde Código
 ```bash
@@ -84,6 +86,10 @@ Si ejecutas `download_ffmpeg.py` una vez, FFmpeg queda en `ffmpeg/` y todos los 
 - **Versión:** Actualizar en `build.py`, `build_tools/installer_windows.iss`, `build_tools/create_deb.sh`
 - **Configuración:** Editar `easykaraoke.spec` (imports, archivos, compresión)
 
+### Auto-sync (Whisper) y PyInstaller
+- **Librerías:** `whisper` y `torch` se incluyen en el build vía `hiddenimports` en `easykaraoke.spec`.
+- **Modelos Whisper (base, small, medium):** No se empaquetan en el instalable. Se **descargan en runtime** la primera vez que el usuario usa Auto-sync (se guardan en la carpeta de caché de Whisper, p. ej. `~/.cache/whisper/`). Así el instalable sigue siendo razonablemente pequeño. Si en el futuro se quisiera incluir un modelo en el build (p. ej. `base`), habría que añadirlo a `datas` y ajustar la ruta de carga en el código.
+
 ### Troubleshooting Build
 - **"Module not found":** Agregar a `hiddenimports` en `easykaraoke.spec`
 - **Ejecutable grande:** Agregar módulos no usados a `excludes` en `easykaraoke.spec`
@@ -99,6 +105,7 @@ Si ejecutas `download_ffmpeg.py` una vez, FFmpeg queda en `ffmpeg/` y todos los 
 - **Librosa**: Análisis de audio y waveforms
 - **PyQtGraph**: Visualización de waveforms
 - **NumPy/SciPy**: Cálculos matemáticos
+- **OpenAI Whisper + PyTorch**: Auto-sync (transcripción y alineación de letras con el audio)
 
 ## 📖 Documentación
 
