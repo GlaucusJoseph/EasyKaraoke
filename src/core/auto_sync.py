@@ -1,18 +1,20 @@
 """Auto-sync lyrics to audio using Whisper transcription.
 
-Transcribes audio with word-level timestamps and (in later steps) assigns
-them to LyricsModel blocks.
+Transcribes audio with word-level timestamps guided by the provided lyrics,
+then assigns word timings to LyricsModel blocks. The lyrics are always the
+source of truth for word text and count; Whisper provides the timestamps.
 """
 
+import re
 from difflib import SequenceMatcher
 from typing import List, Optional
 
 from src.models import LyricBlock, LyricsModel, WordTiming
 
 # Max Whisper words to skip when looking for a match for the current block word.
-_MAX_SKIP_WHISPER_WORDS = 3
+_MAX_SKIP_WHISPER_WORDS = 6
 # Min similarity (0–1) to accept a Whisper word for a block word.
-_MIN_WORD_SIMILARITY = 0.5
+_MIN_WORD_SIMILARITY = 0.4
 
 
 def _extract_word_timestamps(whisper_result: dict) -> List[dict]:
@@ -39,20 +41,88 @@ def _extract_word_timestamps(whisper_result: dict) -> List[dict]:
 
 
 def _normalize_for_match(word: str) -> str:
-    """Normalize word for similarity comparison (lowercase, strip)."""
-    return (word or "").strip().lower()
+    """Normalize word for similarity comparison: lowercase, strip punctuation."""
+    return re.sub(r"[^\w]", "", (word or "").lower())
+
+
+def _interpolate_word_timings(
+    lyrics_words: List[str],
+    block_start: float,
+    block_end: float,
+) -> List[WordTiming]:
+    """Distribute word timings proportionally across block duration.
+
+    Used as fallback when Whisper's word count doesn't match the lyrics.
+    The block start/end times come from the Whisper matching, so the overall
+    block position is correct; only the per-word split is estimated.
+    """
+    if not lyrics_words or block_end <= block_start:
+        return []
+    n = len(lyrics_words)
+    duration = block_end - block_start
+    word_duration = duration / n
+    return [
+        WordTiming(
+            word=lyrics_words[i],
+            start_time=block_start + i * word_duration,
+            end_time=block_start + (i + 1) * word_duration,
+        )
+        for i in range(n)
+    ]
+
+
+def _repair_word_timings(
+    word_timings: List[WordTiming],
+    block_start: float,
+    block_end: float,
+) -> List[WordTiming]:
+    """Fix common timing issues from Whisper output.
+
+    1. Clamp each word's start/end to the block range.
+    2. Resolve overlaps between consecutive words by splitting at midpoint.
+    3. Ensure every word has at least 20ms duration.
+    """
+    if not word_timings:
+        return word_timings
+
+    MIN_DURATION = 0.02  # 20ms minimum per word
+
+    repaired = []
+    for wt in word_timings:
+        start = max(wt.start_time, block_start)
+        end = min(wt.end_time, block_end)
+        if end - start < MIN_DURATION:
+            end = min(start + MIN_DURATION, block_end)
+        repaired.append(WordTiming(word=wt.word, start_time=start, end_time=end))
+
+    # Fix overlaps between consecutive words
+    for i in range(len(repaired) - 1):
+        cur = repaired[i]
+        nxt = repaired[i + 1]
+        if nxt.start_time < cur.end_time:
+            mid = (cur.start_time + nxt.end_time) / 2.0
+            repaired[i] = WordTiming(
+                word=cur.word, start_time=cur.start_time, end_time=mid
+            )
+            repaired[i + 1] = WordTiming(
+                word=nxt.word, start_time=mid, end_time=nxt.end_time
+            )
+
+    return repaired
 
 
 def _assign_blocks_phase1(
     blocks: List[LyricBlock],
     word_timestamps: List[dict],
 ) -> List[List[dict]]:
-    """Match Whisper words to blocks by order; set block start_time/end_time.
+    """Match Whisper words to lyric blocks by sequential order.
 
-    Returns, per block, the list of assigned word dicts (for Paso 4 word_timings).
+    Sets block.start_time / block.end_time from the matched Whisper words.
+    Returns, per block, the list of matched Whisper word dicts so phase 2
+    can build word-level timings.
     """
     result: List[List[dict]] = []
-    wi = 0  # index into word_timestamps
+    wi = 0  # current position in the Whisper word list
 
     for block in blocks:
         block_words = block.get_words()
@@ -60,8 +130,6 @@ def _assign_blocks_phase1(
 
         for expected in block_words:
             matched: Optional[dict] = None
-            # Consume up to _MAX_SKIP_WHISPER_WORDS + 1 Whisper words; take first
-            # that meets similarity, or skip.
             for _ in range(_MAX_SKIP_WHISPER_WORDS + 1):
                 if wi >= len(word_timestamps):
                     break
@@ -76,14 +144,14 @@ def _assign_blocks_phase1(
                     matched = candidate
                     wi += 1
                     break
-                wi += 1  # skip this Whisper word, try next
+                wi += 1
             if matched is not None:
                 assigned.append(matched)
 
         if assigned:
             block.start_time = assigned[0]["start"]
             block.end_time = assigned[-1]["end"]
-        # If no words assigned, leave block times unchanged (unpositioned).
+
         result.append(assigned)
 
     return result
@@ -93,25 +161,40 @@ def _apply_word_timings_phase2(
     blocks: List[LyricBlock],
     assigned_per_block: List[List[dict]],
 ) -> None:
-    """Set block.word_timings from assigned words; validate.
+    """Set block.word_timings for every positioned block.
 
-    If the number of assigned words matches block.get_words(), build
-    WordTiming list. Otherwise leave word_timings empty for manual sync.
-    After setting, runs block.validate_word_timings(); if invalid, clears
-    word_timings for that block.
+    Strategy (lyrics are always the source of truth for word text):
+    - Perfect Whisper match (count matches): use Whisper timestamps directly,
+      repair overlaps/clamping issues.
+    - Partial Whisper match (some words matched, block is positioned): distribute
+      the lyrics words proportionally across the block's start/end time.
+    - Block not positioned (no Whisper words at all): leave word_timings empty.
     """
     for block, assigned in zip(blocks, assigned_per_block):
-        block_words = block.get_words()
-        if len(assigned) != len(block_words):
+        lyrics_words = block.get_words()
+
+        if not lyrics_words or not block.is_positioned():
             block.word_timings = []
             continue
-        block.word_timings = [
-            WordTiming(word=w["word"], start_time=w["start"], end_time=w["end"])
-            for w in assigned
-        ]
-        valid, _ = block.validate_word_timings()
-        if not valid:
-            block.word_timings = []
+
+        if len(assigned) == len(lyrics_words):
+            # Perfect match: use Whisper timestamps, keyed to lyrics words
+            raw_timings = [
+                WordTiming(
+                    word=lyrics_words[i],
+                    start_time=assigned[i]["start"],
+                    end_time=assigned[i]["end"],
+                )
+                for i in range(len(lyrics_words))
+            ]
+            block.word_timings = _repair_word_timings(
+                raw_timings, block.start_time, block.end_time
+            )
+        else:
+            # Partial or zero match — block timing is set, distribute proportionally
+            block.word_timings = _interpolate_word_timings(
+                lyrics_words, block.start_time, block.end_time
+            )
 
 
 def sync_lyrics_to_audio(
@@ -120,23 +203,38 @@ def sync_lyrics_to_audio(
     language: Optional[str] = None,
     model_name: str = "base",
 ) -> None:
-    """Transcribe audio with Whisper and assign timings to lyrics blocks.
+    """Transcribe audio with Whisper guided by the provided lyrics.
 
-    Loads the model, transcribes with word_timestamps, extracts word list,
-    assigns words to blocks (Paso 3: block start/end) and sets word_timings
-    per block (Paso 4). Validates with block.validate_word_timings().
+    Passes the full lyrics text as ``initial_prompt`` to Whisper so it biases
+    its transcription towards the exact words the user supplied.  Word-level
+    timestamps are then aligned to the lyric blocks:
+
+    * Phase 1 – assign Whisper words to blocks, set block start/end times.
+    * Phase 2 – build per-word ``WordTiming`` entries for every positioned block,
+      using proportional interpolation as a fallback when Whisper's word count
+      doesn't match the lyrics.
     """
     import whisper
+
+    blocks = lyrics_model.get_blocks()
+
+    # Build initial_prompt from all lyrics so Whisper biases towards the
+    # exact words the user provided.  Whisper silently truncates if too long.
+    initial_prompt = " ".join(
+        word for block in blocks for word in block.get_words()
+    )
 
     model = whisper.load_model(model_name)
     transcribe_kwargs: dict = {"word_timestamps": True}
     if language is not None:
         transcribe_kwargs["language"] = language
+    if initial_prompt:
+        transcribe_kwargs["initial_prompt"] = initial_prompt
 
     result = model.transcribe(audio_path, **transcribe_kwargs)
     word_timestamps = _extract_word_timestamps(result)
-    blocks = lyrics_model.get_blocks()
-    # Paso 3: assign Whisper words to blocks; set block start_time / end_time.
+
+    # Phase 1: match Whisper words → blocks, set block start/end times.
     assigned_per_block = _assign_blocks_phase1(blocks, word_timestamps)
-    # Paso 4: set block.word_timings from assigned words; validate.
+    # Phase 2: build word_timings for every positioned block.
     _apply_word_timings_phase2(blocks, assigned_per_block)

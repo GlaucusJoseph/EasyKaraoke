@@ -542,8 +542,14 @@ class MainWindow(QMainWindow):
             )
             return
 
+        using_vocals = bool(self.control_panel.get_vocals_file_path())
+        sync_label = (
+            self.tr("Sincronizando con Whisper (usando archivo de vocales)...")
+            if using_vocals
+            else self.tr("Sincronizando con Whisper (usando archivo principal)...")
+        )
         self._auto_sync_progress_dialog = QProgressDialog(
-            self.tr("Sincronizando con Whisper..."),
+            sync_label,
             None,  # No cancel button (Whisper has no incremental cancel)
             0,
             0,
@@ -559,12 +565,16 @@ class MainWindow(QMainWindow):
             flags & ~Qt.WindowType.WindowCloseButtonHint
         )
 
+        # Prefer vocals-only file for better Whisper accuracy; fall back to main file
+        vocals_file = self.control_panel.get_vocals_file_path()
+        sync_audio = vocals_file if vocals_file else audio_file
+
         whisper_lang = get_whisper_audio_language()
         if whisper_lang in (None, "auto", ""):
             whisper_lang = None
         self._auto_sync_worker = AutoSyncWorker(
             lyrics_model=blocks_model,
-            audio_path=audio_file,
+            audio_path=sync_audio,
             language=whisper_lang,
             model_name=get_whisper_model() or "base",
         )

@@ -14,6 +14,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+from src.ui.components.control_panel.manage_files_dialog import ManageFilesDialog
 from src.ui.dialogs.manual_sync_info_dialog import ManualSyncInfoDialog
 from src.utils.theme import get_color
 
@@ -210,6 +211,10 @@ class ControlPanel(QWidget):
         super().__init__(parent)
         self.project_manager = project_manager
         self.current_file_path: Optional[str] = None
+        self.vocals_file_path: Optional[str] = None
+        self.music_file_path: Optional[str] = None
+        # Display info for the main file (rebuilt whenever any file changes)
+        self._main_file_info: str = ""
         self._has_audio = False
         self._has_blocks = False
         self._file_loader_thread: Optional[FileLoaderThread] = None
@@ -220,13 +225,15 @@ class ControlPanel(QWidget):
         layout = QVBoxLayout()
         self.setLayout(layout)
 
-        # Load file button
-        self.load_button = QPushButton(self.tr("Load File"))
-        self.load_button.clicked.connect(self._load_file)
+        # Manage files button
+        self.load_button = QPushButton(self.tr("Manage Files"))
+        self.load_button.clicked.connect(self._open_manage_files)
         self.load_button.setToolTip(
             self.tr(
-                "Load an audio file (MP3, WAV, M4A) or video file (MP4, AVI, MKV)\n"
-                "to start creating your karaoke"
+                "Manage project media files:\n"
+                "• Main file (video/audio) — used for preview and export\n"
+                "• Vocals only — used for Auto-sync with Whisper\n"
+                "• Music only — reserved for future use"
             )
         )
         layout.addWidget(self.load_button)
@@ -353,54 +360,103 @@ class ControlPanel(QWidget):
         # Add stretch to push content to top
         layout.addStretch()
 
-    def _load_file(self):
-        """Open file dialog to select audio/video file."""
-        # File filters for audio and video formats
-        filters = (
-            "Media Files (*.mp3 *.wav *.m4a *.mp4 *.avi *.mkv);;"
-            "Audio Files (*.mp3 *.wav *.m4a);;"
-            "Video Files (*.mp4 *.avi *.mkv);;"
-            "All Files (*.*)"
+    def _open_manage_files(self):
+        """Open the Manage Files dialog and handle any changes."""
+        dialog = ManageFilesDialog(
+            self,
+            main_file=self.current_file_path,
+            vocals_file=self.vocals_file_path,
+            music_file=self.music_file_path,
         )
-
-        file_path, _ = QFileDialog.getOpenFileName(
-            self, self.tr("Select Audio/Video File"), "", filters
-        )
-
-        if not file_path:
-            return  # User cancelled
-
-        # Validate file before processing
-        validation_error = self._validate_file(file_path)
-        if validation_error:
-            QMessageBox.warning(
-                self,
-                self.tr("Validation Error"),
-                self.tr("Cannot load file:") + "\n\n" + validation_error,
-            )
+        if dialog.exec() != ManageFilesDialog.DialogCode.Accepted:
             return
 
-        # Cancel any ongoing file loading
+        new_main = dialog.get_main_file()
+        new_vocals = dialog.get_vocals_file()
+        new_music = dialog.get_music_file()
+
+        # Handle vocals / music changes (simple path storage, no heavy load needed)
+        extra_changed = False
+        if new_vocals != self.vocals_file_path:
+            self.vocals_file_path = new_vocals
+            extra_changed = True
+        if new_music != self.music_file_path:
+            self.music_file_path = new_music
+            extra_changed = True
+        if extra_changed:
+            self._save_extra_files_to_project()
+            self._refresh_info_label()
+
+        # Handle main file change (needs FileLoaderThread for duration/size)
+        main_changed = new_main != self.current_file_path
+        if main_changed and new_main:
+            validation_error = self._validate_file(new_main)
+            if validation_error:
+                QMessageBox.warning(
+                    self,
+                    self.tr("Validation Error"),
+                    self.tr("Cannot load file:") + "\n\n" + validation_error,
+                )
+                return
+            self._start_loading_file(new_main)
+
+    def _start_loading_file(self, file_path: str):
+        """Cancel any running loader and start FileLoaderThread for file_path."""
         if self._file_loader_thread and self._file_loader_thread.isRunning():
             self._file_loader_thread.cancel()
-            self._file_loader_thread.wait(1000)  # Wait up to 1 second
+            self._file_loader_thread.wait(1000)
 
-        # Show progress bar
         self.progress_bar.setVisible(True)
-        self.progress_bar.setRange(0, 0)  # Indeterminate
+        self.progress_bar.setRange(0, 0)
         self.info_label.setText(self.tr("Loading file..."))
-        self.info_label.setStyleSheet(
-            f"color: {get_color('alert_info')}; padding: 10px;"
-        )
+        self.info_label.setStyleSheet(f"color: {get_color('alert_info')}; padding: 10px;")
         self.load_button.setEnabled(False)
 
-        # Create and start file loader thread
         self._file_loader_thread = FileLoaderThread(file_path)
         self._file_loader_thread.file_processed.connect(self._on_file_loaded)
         self._file_loader_thread.loading_failed.connect(self._on_file_load_failed)
         self._file_loader_thread.progress_updated.connect(self._on_loading_progress)
         self._file_loader_thread.finished.connect(self._on_loader_finished)
         self._file_loader_thread.start()
+
+    def _save_extra_files_to_project(self):
+        """Persist vocals_file and music_file paths in project data."""
+        if not self.project_manager or not self.project_manager.is_project_open:
+            return
+        project_path = self.project_manager.get_project_path()
+        update = {}
+        for key, path in [
+            ("vocals_file", self.vocals_file_path),
+            ("music_file", self.music_file_path),
+        ]:
+            if path:
+                if project_path:
+                    try:
+                        update[key] = str(Path(path).relative_to(project_path))
+                    except ValueError:
+                        update[key] = path
+                else:
+                    update[key] = path
+            else:
+                update[key] = None
+        self.project_manager.update_project_data(update)
+
+    def _refresh_info_label(self):
+        """Rebuild the file info label from stored main file info + extra files."""
+        lines = []
+        if self._main_file_info:
+            lines.append(self._main_file_info)
+        if self.vocals_file_path:
+            name = Path(self.vocals_file_path).name
+            lines.append(f"<b>{self.tr('Vocales:')}</b> {name}")
+        if self.music_file_path:
+            name = Path(self.music_file_path).name
+            lines.append(f"<b>{self.tr('Música:')}</b> {name}")
+        if lines:
+            self.info_label.setText("<br>".join(lines))
+            self.info_label.setStyleSheet(
+                f"color: {get_color('text_primary')}; padding: 10px;"
+            )
 
     def _validate_file(self, file_path: str) -> Optional[str]:
         """
@@ -482,16 +538,13 @@ class ControlPanel(QWidget):
         # Format duration
         duration_str = self._format_duration(duration) if duration else "N/A"
 
-        # Update info label
-        info_text = (
+        # Store main file display info and rebuild label (includes vocals/music)
+        self._main_file_info = (
             f"<b>{self.tr('File:')}</b> {file_name}<br>"
             f"<b>{self.tr('Duration:')}</b> {duration_str}<br>"
             f"<b>{self.tr('Size:')}</b> {size_str}"
         )
-        self.info_label.setText(info_text)
-        self.info_label.setStyleSheet(
-            f"color: {get_color('text_primary')}; padding: 10px;"
-        )
+        self._refresh_info_label()
 
         # Update project data if project manager is available
         # Only update if the media_file path has actually changed
@@ -611,6 +664,9 @@ class ControlPanel(QWidget):
             self.info_label.setStyleSheet("color: gray; padding: 10px;")
             self.progress_bar.setVisible(False)
             self.current_file_path = None
+            self.vocals_file_path = None
+            self.music_file_path = None
+            self._main_file_info = ""
             self._has_audio = False
             self._has_blocks = False
             self._update_manual_sync_button_visibility()
@@ -619,7 +675,7 @@ class ControlPanel(QWidget):
             self._load_file_from_project()
 
     def _load_file_from_project(self):
-        """Load media file from project data if it exists."""
+        """Load media file (and extra files) from project data if they exist."""
         if not self.project_manager or not self.project_manager.is_project_open:
             return
 
@@ -627,53 +683,52 @@ class ControlPanel(QWidget):
         if not project_data:
             return
 
+        project_path = self.project_manager.get_project_path()
+
+        # Restore extra file paths (vocals, music) — no heavy load needed
+        for attr, key in [("vocals_file_path", "vocals_file"), ("music_file_path", "music_file")]:
+            stored = project_data.get(key)
+            resolved = None
+            if stored:
+                if project_path:
+                    candidate = project_path / stored
+                    if candidate.exists():
+                        resolved = str(candidate)
+                if not resolved and Path(stored).exists():
+                    resolved = stored
+            setattr(self, attr, resolved)
+
+        # Load main file
         media_file = project_data.get("media_file")
         if not media_file:
-            return  # No media file in project
+            return
 
-        # Resolve file path (could be relative or absolute)
-        project_path = self.project_manager.get_project_path()
         file_path = None
-
         if project_path:
-            # Try relative path first
-            relative_path = project_path / media_file
-            if relative_path.exists():
-                file_path = str(relative_path)
+            candidate = project_path / media_file
+            if candidate.exists():
+                file_path = str(candidate)
+        if not file_path and Path(media_file).exists():
+            file_path = media_file
 
-        # Try absolute path if relative didn't work
-        if not file_path:
-            absolute_path = Path(media_file)
-            if absolute_path.exists():
-                file_path = str(absolute_path)
-
-        # Load file if found
         if file_path:
-            # Cancel any ongoing file loading
-            if self._file_loader_thread and self._file_loader_thread.isRunning():
-                self._file_loader_thread.cancel()
-                self._file_loader_thread.wait(1000)
-
-            # Show progress bar
-            self.progress_bar.setVisible(True)
-            self.progress_bar.setRange(0, 0)  # Indeterminate
             self.info_label.setText(self.tr("Loading project file..."))
             self.info_label.setStyleSheet(
                 f"color: {get_color('alert_info')}; padding: 10px;"
             )
-            self.load_button.setEnabled(False)
-
-            # Create and start file loader thread
-            self._file_loader_thread = FileLoaderThread(file_path)
-            self._file_loader_thread.file_processed.connect(self._on_file_loaded)
-            self._file_loader_thread.loading_failed.connect(self._on_file_load_failed)
-            self._file_loader_thread.progress_updated.connect(self._on_loading_progress)
-            self._file_loader_thread.finished.connect(self._on_loader_finished)
-            self._file_loader_thread.start()
+            self._start_loading_file(file_path)
 
     def get_current_file_path(self) -> Optional[str]:
-        """Get the path of the currently loaded file."""
+        """Get the path of the main (video/audio) file."""
         return self.current_file_path
+
+    def get_vocals_file_path(self) -> Optional[str]:
+        """Get the path of the vocals-only file, if set."""
+        return self.vocals_file_path
+
+    def get_music_file_path(self) -> Optional[str]:
+        """Get the path of the music-only file, if set."""
+        return self.music_file_path
 
     def set_has_blocks(self, has_blocks: bool):
         """Update whether blocks have been parsed.
@@ -715,11 +770,13 @@ class ControlPanel(QWidget):
     def _retranslate_ui(self):
         """Retranslate UI elements when language changes."""
         # Update buttons
-        self.load_button.setText(self.tr("Load File"))
+        self.load_button.setText(self.tr("Manage Files"))
         self.load_button.setToolTip(
             self.tr(
-                "Load an audio file (MP3, WAV, M4A) or video file (MP4, AVI, MKV)\n"
-                "to start creating your karaoke"
+                "Manage project media files:\n"
+                "• Main file (video/audio) — used for preview and export\n"
+                "• Vocals only — used for Auto-sync with Whisper\n"
+                "• Music only — reserved for future use"
             )
         )
         if hasattr(self, "manual_sync_button"):

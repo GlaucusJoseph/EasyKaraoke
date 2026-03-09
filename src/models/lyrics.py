@@ -120,52 +120,41 @@ class LyricBlock:
         return words
 
     def validate_word_timings(self) -> tuple[bool, Optional[str]]:
-        """Validate that word timings are within block range and sequential.
+        """Validate that word timings are usable for karaoke rendering.
 
-        Este método valida:
-        1. Que todos los timings estén dentro del rango del bloque
-        2. Que cada palabra tenga un timing válido (start < end)
-        3. Que las palabras sean secuenciales (no se solapen demasiado)
-        4. Que el orden de timings corresponda al orden de las palabras
+        Only rejects timings that would cause rendering errors:
+        - Fewer timings than words in the block
+        - Words completely out of order (negative sequence)
+        - Every word has zero or negative duration
 
-        Reglas de validación:
-        - start_time de palabra >= start_time del bloque
-        - end_time de palabra <= end_time del bloque
-        - start_time < end_time para cada palabra
-        - Palabras consecutivas pueden tener un solapamiento máximo de 0.1s
-        - La siguiente palabra no puede empezar antes que la anterior
+        Whisper naturally produces small overlaps and slight boundary
+        mismatches; those are repaired by auto_sync before this is called
+        and are not considered errors here.
 
         Returns:
             Tuple of (is_valid, error_message)
         """
         if not self.word_timings:
-            # Sin timings es válido (bloque sin sincronización palabra por palabra)
             return True, None
 
-        # Validación 1: Verificar que todos los timings estén dentro del rango del bloque
+        # Count mismatch makes karaoke alignment impossible
+        words = re.findall(r"\S+", self.text)
+        if len(self.word_timings) != len(words):
+            return (
+                False,
+                f"Word count mismatch: {len(words)} words but "
+                f"{len(self.word_timings)} timings",
+            )
+
+        # Every word must have a positive duration
         for wt in self.word_timings:
-            if wt.start_time < self.start_time:
-                return False, f"Word '{wt.word}' starts before block start time"
-            if wt.end_time > self.end_time:
-                return False, f"Word '{wt.word}' ends after block end time"
             if wt.start_time >= wt.end_time:
-                return False, f"Word '{wt.word}' has invalid timing (start >= end)"
+                return False, f"Word '{wt.word}' has zero or negative duration"
 
-        # Validación 2: Verificar que las palabras sean secuenciales
-        # Esto previene que palabras se solapen demasiado o estén en orden incorrecto
+        # Words must be in non-decreasing order by start time
         for i in range(len(self.word_timings) - 1):
-            current = self.word_timings[i]
-            next_word = self.word_timings[i + 1]
-
-            # Verificar que la siguiente palabra no empiece antes que la anterior
-            if next_word.start_time < current.start_time:
-                return False, "Words are not in sequential order"
-
-            # Permitir un pequeño solapamiento (hasta 0.1s) para casos donde
-            # una palabra termina justo cuando empieza la siguiente
-            # Pero no permitir solapamientos mayores a 0.1s
-            if next_word.start_time < current.end_time - 0.1:
-                return False, "Words overlap too much (more than 0.1s)"
+            if self.word_timings[i + 1].start_time < self.word_timings[i].start_time:
+                return False, "Word timings are not in sequential order"
 
         return True, None
 
