@@ -157,6 +157,30 @@ def _assign_blocks_phase1(
     return result
 
 
+def _resolve_block_overlaps(blocks: List[LyricBlock]) -> None:
+    """Trim blocks so no two consecutive positioned blocks overlap in time.
+
+    Processes blocks in lyric order (which is the intended playback order).
+    When block[i] ends after block[i+1] starts, block[i].end_time is clamped
+    to block[i+1].start_time.  If that makes block[i] degenerate (end <= start)
+    it is marked as unpositioned so phase 2 skips it.
+    """
+    positioned_indices = [i for i, b in enumerate(blocks) if b.is_positioned()]
+
+    for j in range(len(positioned_indices) - 1):
+        idx_cur = positioned_indices[j]
+        idx_nxt = positioned_indices[j + 1]
+        cur = blocks[idx_cur]
+        nxt = blocks[idx_nxt]
+
+        if cur.end_time > nxt.start_time:
+            cur.end_time = nxt.start_time
+            # Mark degenerate block as unpositioned so it gets no word timings
+            if cur.end_time <= cur.start_time:
+                cur.start_time = 0.0
+                cur.end_time = 0.0
+
+
 def _apply_word_timings_phase2(
     blocks: List[LyricBlock],
     assigned_per_block: List[List[dict]],
@@ -210,6 +234,8 @@ def sync_lyrics_to_audio(
     timestamps are then aligned to the lyric blocks:
 
     * Phase 1 – assign Whisper words to blocks, set block start/end times.
+    * Phase 3 – resolve overlapping block time ranges so no two consecutive
+      blocks share the same time window.
     * Phase 2 – build per-word ``WordTiming`` entries for every positioned block,
       using proportional interpolation as a fallback when Whisper's word count
       doesn't match the lyrics.
@@ -236,5 +262,7 @@ def sync_lyrics_to_audio(
 
     # Phase 1: match Whisper words → blocks, set block start/end times.
     assigned_per_block = _assign_blocks_phase1(blocks, word_timestamps)
+    # Phase 3: ensure no two consecutive blocks overlap in time.
+    _resolve_block_overlaps(blocks)
     # Phase 2: build word_timings for every positioned block.
     _apply_word_timings_phase2(blocks, assigned_per_block)
