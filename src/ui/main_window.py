@@ -57,7 +57,7 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         self._auto_sync_progress_dialog: Optional[QProgressDialog] = None
         self._setup_ui()
         self._connect_signals()
-        self._update_project_state()
+        self.refresh_project_state()
 
     def _connect_signals(self):
         """Connect project manager signals."""
@@ -128,7 +128,7 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
             project_manager=self.project_manager,
             translation_manager=self.translation_manager,
         )
-        self.menu_bar.project_state_changed.connect(self._update_project_state)
+        self.menu_bar.project_state_changed.connect(self.refresh_project_state)
         self.menu_bar.project_saved.connect(self.on_project_saved)
         self.setMenuBar(self.menu_bar)
 
@@ -169,8 +169,8 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         layout.addWidget(self.timeline_widget, 1, 0, 1, 2)  # span 2 columns
         layout.addWidget(self.style_panel, 1, 2)
 
-    def _update_project_state(self):
-        """Update UI state based on project status."""
+    def refresh_project_state(self):
+        """Public API: refresh UI based on current project open/dirty state."""
         has_project = self.project_manager.is_project_open
 
         # Update window title

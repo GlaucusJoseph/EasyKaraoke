@@ -63,7 +63,7 @@ def main():
                     project_path
                 )
                 if success:
-                    window._update_project_state()
+                    window.refresh_project_state()
                     QMessageBox.information(
                         window,
                         window.tr("Success"),
