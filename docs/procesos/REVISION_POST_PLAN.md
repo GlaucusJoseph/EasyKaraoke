@@ -42,7 +42,7 @@ Misma disciplina que el plan anterior:
 | 2026-08-23 | 12.2 | `[x]` | Cancel encode real: terminate/kill FFmpeg + best-effort MoviePy | `ca1b7b6` | Suite 198/0/1 |
 | 2026-08-23 | 12.3 | `[x]` | Status codes preview/export + tr() UI; EncodeStatus en core | `919e0eb` | Suite 202/0/1 |
 | 2026-08-23 | 13.1 | `[x]` | services.preview orquesta ASS+worker; UI solo señales | `3759785` | Suite 206/0/1 |
-| 2026-08-23 | 13.2 | `[x]` | FileLoader/WaveformLoader → src/workers | (pending) | Suite 206/0/1 |
+| 2026-08-23 | 13.2 | `[x]` | FileLoader/WaveformLoader → src/workers | `86a8ac5` | Suite 206/0/1 |
 | | 12 | | | | |
 | | 13 | | | | |
 | | 14 | | | | |
