@@ -95,13 +95,14 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         # - Funciona cuando el preview está en estado "sin preview"
         # - No hay conexiones de señales entre preview y timeline
         self.control_panel.file_loaded.connect(self.timeline_widget.load_audio_file)
-        # Connect LyricsEditor blocks_parsed signal to TimelineWidget, ControlPanel, and StylePanel
-        # Note: preview.update_blocks is no longer used - subtitles are in the preview video
+        self.control_panel.file_loaded.connect(self._on_media_loaded_for_preview)
+        # Connect LyricsEditor blocks_parsed signal to TimelineWidget, ControlPanel, StylePanel, Preview
         self.lyrics_editor.blocks_parsed.connect(self.timeline_widget.update_blocks)
         self.lyrics_editor.blocks_parsed.connect(self.style_panel.set_blocks_model)
         self.lyrics_editor.blocks_parsed.connect(
             lambda model: self.control_panel.set_has_blocks(model.count() > 0)
         )
+        self.lyrics_editor.blocks_parsed.connect(self._on_blocks_updated_for_preview)
         # Connect ControlPanel manual_sync_requested signal
         self.control_panel.manual_sync_requested.connect(self._on_manual_sync_requested)
         # NOTE: Timeline and Preview are now completely independent - no connections between them
@@ -315,7 +316,7 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
 
         # Update timeline widget, video preview, and style panel
         self.timeline_widget.update_blocks(blocks_model)
-        # preview.update_blocks is no longer used - subtitles are in the preview video
+        self._sync_preview_overlay()
         self.style_panel.set_blocks_model(blocks_model)
 
         # Show success message
@@ -543,6 +544,36 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
                 except Exception as e:
                     logger.warning(f"Could not generate ASS file: {e}")
 
+        self._sync_preview_overlay()
+
+
+    def _on_media_loaded_for_preview(self, file_path: str) -> None:
+        """Load original media into preview for live ASS-style overlay."""
+        if not file_path:
+            return
+        self.preview.load_live_media(file_path)
+        self._apply_overlay_settings_from_project()
+        self._sync_preview_overlay()
+
+    def _on_blocks_updated_for_preview(self, blocks_model) -> None:
+        """Refresh live overlay when lyrics blocks change."""
+        self.preview.update_blocks(blocks_model)
+        self._apply_overlay_settings_from_project()
+
+    def _apply_overlay_settings_from_project(self) -> None:
+        """Push subtitle settings (offset/uppercase) into the live overlay."""
+        settings = self._get_subtitle_settings()
+        self.preview.set_overlay_settings(
+            timing_offset_seconds=settings.get("timing_offset_seconds", 0.0),
+            uppercase_subtitles=settings.get("uppercase_subtitles", False),
+        )
+
+    def _sync_preview_overlay(self) -> None:
+        """Re-bind current timeline model to the live preview overlay."""
+        blocks_model = self.timeline_widget.get_blocks_model()
+        self.preview.update_blocks(blocks_model)
+        self._apply_overlay_settings_from_project()
+
     def _get_subtitle_settings(self) -> dict:
         """Get subtitle settings from project data with safe defaults."""
         return subtitle_settings_from_project(self.project_manager.get_project_data())
@@ -580,6 +611,9 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
                 )
             except Exception as e:
                 logger.warning(f"Could not regenerate ASS after settings change: {e}")
+
+        self._apply_overlay_settings_from_project()
+        self._sync_preview_overlay()
 
     def _on_bulk_apply_styles_requested(self):
         """Open bulk apply styles dialog and persist changes."""

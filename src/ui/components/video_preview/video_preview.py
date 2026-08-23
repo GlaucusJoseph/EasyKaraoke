@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import logging
 from pathlib import Path
-from typing import Optional
+from typing import TYPE_CHECKING, Optional
+
+from src.ui.components.video_preview.subtitle_overlay import SubtitleOverlayItem
 
 from PyQt6.QtCore import QEvent, Qt, QTimer, QUrl, pyqtSignal
 from PyQt6.QtMultimedia import QAudioOutput, QMediaPlayer
@@ -44,6 +46,20 @@ class VideoGraphicsView(QGraphicsView):
         self.video_item: Optional[QGraphicsVideoItem] = None
         # Kept for layout/scaling helpers used by video load paths
         self._video_resolution = (1920, 1080)
+        self.subtitle_item: Optional[SubtitleOverlayItem] = None
+        self.ensure_subtitle_item()
+
+    def ensure_subtitle_item(self) -> SubtitleOverlayItem:
+        """Create the subtitle overlay item once and keep it on top."""
+        if self.subtitle_item is None:
+            self.subtitle_item = SubtitleOverlayItem()
+            self.scene.addItem(self.subtitle_item)
+            self.subtitle_item.setZValue(1000)
+        return self.subtitle_item
+
+    def clear_subtitle(self) -> None:
+        if self.subtitle_item is not None:
+            self.subtitle_item.clear()
 
     def set_video_item(self, video_item: QGraphicsVideoItem):
         """Set video item in scene."""
@@ -71,6 +87,9 @@ class VideoGraphicsView(QGraphicsView):
         for item in self.scene.items():
             if isinstance(item, QGraphicsProxyWidget) and item.widget():
                 item.widget().setGeometry(0, 0, self.width(), self.height())
+
+        if self.subtitle_item is not None and self.subtitle_item.isVisible():
+            self.subtitle_item.set_view_size(self.width(), self.height())
 
 
 
@@ -103,6 +122,15 @@ except ImportError:
 
 from src.ui.components.waveform_loader import LIBROSA_AVAILABLE, WaveformLoaderThread
 from src.utils.time_format import format_time
+
+from src.utils.preview_overlay import (
+    build_overlay_words,
+    find_active_block,
+    sorted_positioned_blocks,
+)
+
+if TYPE_CHECKING:
+    from src.models.lyrics import LyricsModel
 
 
 class VideoPreview(QWidget):
@@ -167,6 +195,14 @@ class VideoPreview(QWidget):
         # Project directory for preview loading
         self._project_dir: Optional[Path] = None
 
+        # Live overlay (model-driven; burned preview.mp4 optional)
+        self._blocks_model: Optional["LyricsModel"] = None
+        self._sorted_blocks = []
+        self._overlay_enabled = True
+        self._live_media_path: Optional[str] = None
+        self._timing_offset_seconds = 0.0
+        self._uppercase_subtitles = False
+
         self._setup_ui()
 
     def _setup_ui(self):
@@ -206,11 +242,13 @@ class VideoPreview(QWidget):
 
         self._project_dir = new_project_dir
 
-        # Try to load preview if project directory is set
-        if self._project_dir:
-            self.load_preview_from_project()
+        # Live overlay: prefer original media; burned preview.mp4 is optional
+        if not self._project_dir:
+            self._live_media_path = None
+            self._show_black_background()
+        elif self._live_media_path and Path(self._live_media_path).exists():
+            self.load_live_media(self._live_media_path)
         else:
-            # No project directory, show black background
             self._show_black_background()
 
     def load_preview_from_project(self):
@@ -245,11 +283,79 @@ class VideoPreview(QWidget):
             QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding
         )
         self.graphics_view.setStyleSheet("background-color: black;")
+        self.graphics_view.ensure_subtitle_item()
         layout.addWidget(self.graphics_view)
 
         # Create playback controls (disabled) for consistency
         self._create_playback_controls(layout)
         self._enable_playback_controls(False)
+
+    def load_live_media(self, file_path: str) -> None:
+        """Load original project media for live subtitle overlay preview."""
+        self._live_media_path = file_path
+        self._overlay_enabled = True
+        self.load_file(file_path)
+        self._refresh_subtitle_overlay()
+
+    def set_overlay_settings(
+        self,
+        *,
+        timing_offset_seconds: float = 0.0,
+        uppercase_subtitles: bool = False,
+    ) -> None:
+        """Apply subtitle settings that affect live overlay timing/text."""
+        self._timing_offset_seconds = float(timing_offset_seconds or 0.0)
+        self._uppercase_subtitles = bool(uppercase_subtitles)
+        self._refresh_subtitle_overlay()
+
+    def update_blocks(self, blocks_model: Optional["LyricsModel"]) -> None:
+        """Bind lyrics model for live overlay and refresh current frame."""
+        self._blocks_model = blocks_model
+        if blocks_model is not None:
+            self._sorted_blocks = sorted_positioned_blocks(blocks_model.get_blocks())
+        else:
+            self._sorted_blocks = []
+        self._refresh_subtitle_overlay()
+
+    def _refresh_subtitle_overlay(self, current_time: Optional[float] = None) -> None:
+        """Paint or hide overlay for the current playback time."""
+        if not self.graphics_view:
+            return
+        overlay = self.graphics_view.ensure_subtitle_item()
+
+        if not self._overlay_enabled or not self._blocks_model:
+            overlay.clear()
+            return
+
+        if current_time is None:
+            if self.media_player:
+                current_time = self.media_player.position() / 1000.0
+            else:
+                current_time = 0.0
+
+        block = find_active_block(
+            self._sorted_blocks,
+            current_time,
+            self._timing_offset_seconds,
+        )
+        if block is None:
+            overlay.clear()
+            return
+
+        styles = self._blocks_model.resolve_block_styles(block)
+        words = build_overlay_words(
+            block,
+            current_time,
+            styles,
+            uppercase=self._uppercase_subtitles,
+            timing_offset_seconds=self._timing_offset_seconds,
+        )
+        overlay.set_content(
+            words,
+            styles,
+            float(self.graphics_view.width()),
+            float(self.graphics_view.height()),
+        )
 
     def load_file(self, file_path: str):
         """Load a media file for preview (typically the generated preview.mp4)."""
@@ -347,6 +453,7 @@ class VideoPreview(QWidget):
 
         # Add video item to graphics view
         self.graphics_view.set_video_item(self.video_item)
+        self.graphics_view.ensure_subtitle_item()
 
         # Create media player
         self.audio_output = QAudioOutput()
@@ -395,6 +502,7 @@ class VideoPreview(QWidget):
 
         # Set video resolution reference (default 1920x1080 for audio-only)
         self.graphics_view.set_video_resolution(*self.video_resolution)
+        self.graphics_view.ensure_subtitle_item()
 
         # Create waveform widget
         if PYQTGRAPH_AVAILABLE:
@@ -647,8 +755,7 @@ class VideoPreview(QWidget):
         """Handle media player position changes."""
         position_seconds = position / 1000.0
         self.position_changed.emit(position_seconds)
-
-        # Subtitles are now embedded in the preview video, no need to update display
+        self._refresh_subtitle_overlay(position_seconds)
 
     def _on_slider_pressed(self):
         """Handle slider press (user starts seeking)."""
@@ -937,7 +1044,7 @@ class VideoPreview(QWidget):
         """Set playback position in seconds."""
         if self.media_player:
             self.media_player.setPosition(int(position * 1000))
-            # Subtitles are now embedded in the preview video, no need to update display
+            self._refresh_subtitle_overlay(position)
 
     def get_current_file_path(self) -> Optional[str]:
         """Get the path of the currently loaded file."""

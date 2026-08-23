@@ -14,7 +14,7 @@ Software de escritorio para crear videos de karaoke con sincronización manual, 
 - 🖱️ Sincronización manual de timings con timeline interactiva
 - 🤖 **Auto-sync (Whisper)**: sincronización automática de letras con el audio por transcripción
 - 🎨 Efectos de texto (fade, slide, highlight, colores, posiciones)
-- 👁️ Preview rápido (un pase FFmpeg: escala + subtítulos ASS) antes de exportar
+- 👁️ Preview en vivo (overlay karaoke en el widget, sin re-encode) + preview MP4 opcional (FFmpeg)
 
 ## 🚀 Desarrollo
 

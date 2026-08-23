@@ -182,9 +182,14 @@ class PreviewGenerationMixin:
                 self._preview_progress_dialog = None
 
         if success:
-            logger.info("Preview generated successfully, reloading in VideoPreview")
-            # Reload preview in VideoPreview
-            self.preview.load_preview_from_project()
+            logger.info(
+                "Preview MP4 generated; keeping live overlay on original media"
+            )
+            # Live overlay remains the interactive preview; burned MP4 is optional artifact
+            media = self.control_panel.get_current_file_path()
+            if media:
+                self.preview.load_live_media(media)
+            self._sync_preview_overlay()
         else:
             QMessageBox.warning(self, self.tr("Error"), message)
 

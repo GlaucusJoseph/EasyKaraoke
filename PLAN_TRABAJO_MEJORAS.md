@@ -82,7 +82,8 @@ Resumen escaneable. El detalle vive en **Resultado al cerrar** de cada fase.
 | 2026-08-23 | 11.C | `[x]` | Export: modos vídeo/ASS/audio + perfiles; fix ass_abs | pending | Suite: 183/5/1 |
 | 2026-08-23 | 11.D | `[-]` | Build macOS cancelado (sin interés Apple) | — | — |
 | 2026-08-23 | 11.E | `[x]` | UI i18n solo es/en; quitar fr/de fantasma | pending | Suite: 185/5/1 |
-| 2026-08-23 | 11 | `[~]` | Features: 11.A–C+E OK; 11.D cancel; cancel preview deuda | pending | Suite: 185/5/1 |
+| 2026-08-23 | 11.F | `[x]` | Overlay live QWidget (model+word_timings); MP4 burn opcional | pending | Suite: 191/5/1; +6 overlay |
+| 2026-08-23 | 11 | `[~]` | Features: 11.A–C+E+F OK; 11.D cancel; cancel preview deuda | pending | Suite: 191/5/1 |
 | 2026-08-23 | 10 | `[x]` | Deps + publish.sh docs + CI (ruff/pytest) | pending | Suite: 170/5/1; CI deselect×5 |
 | 2026-08-23 | 10.3 | `[x]` | GitHub Actions CI + badge; known_failures deselect | pending | Validar en Actions |
 | 2026-08-23 | 10.2 | `[x]` | Docs alineadas a publish.sh | pending | — |
@@ -1157,7 +1158,7 @@ Cada feature es su propia mini-sección con ritual GO/AJUSTAR.
 | 11.C | Export ampliado (ASS / audio / perfiles) | `[x]` | Modos: vídeo / ASS / audio; perfiles Draft/Web/Alta. |
 | 11.D | Build macOS | `[-]` | Cancelado: no hay interés en Apple/Darwin. |
 | 11.E | i18n fr/de o quitar de lista | `[x]` | Solo es/en; fr/de quitados de UI. |
-| 11.F | Preview ASS en QWidget | Baja / costoso | Sigue siendo vídeo quemado. |
+| 11.F | Preview ASS en QWidget | `[x]` | Overlay live model-driven (no libass); MP4 quemado opcional. |
 | 11.G | Limpieza código muerto | Baja | Barrido final; no es feature de producto. |
 
 **Recomendación de arranque:** **11.A** (progreso) — valor diario alto, esfuerzo medio, deuda explícita desde Fase 5. Alternativa de flujo: **11.B**. Higiene rápida: **11.E**.
@@ -1334,6 +1335,45 @@ Deja para después:
 Contexto para la siguiente feature:
 UI i18n = es/en. Backlog: 11.F (ASS overlay) / 11.G (dead code). Suite: 185/5/1.
 ```
+
+## Revisión previa (relleno) — 11.F
+
+```
+Fecha: 2026-08-23
+Feature: 11.F Preview ASS en QWidget
+Decisión: GO (AJUSTAR alcance)
+Notas:
+1. Soft-subs Qt/WMF no pintan \\kf de forma fiable; libass nativo es caro de empaquetar.
+2. Alcance: overlay QPainter/QGraphics desde LyricsModel (fuente de verdad) + media original.
+   Karaoke por word_timings (o effects.highlight); posición/estilos vía resolve_block_styles.
+3. “Generar Preview” sigue creando preview.mp4 (fidelidad ASS/export), pero el preview
+   interactivo es live overlay (sin re-encode).
+4. No es libass byte-identical; aproximar karaoke + stroke + posición.
+5. Criterio: play media original con letras sync; tests helpers; README.
+```
+
+## Resultado al cerrar — 11.F
+
+```
+Fecha / commit: 2026-08-23 (sin commit aún)
+Feature: 11.F
+Hecho:
+- Helpers puros: src/utils/preview_overlay.py (ventana efectiva, bloque activo, karaoke).
+- SubtitleOverlayItem + cableado en VideoPreview (load_live_media / update_blocks).
+- MainWindow: file_loaded → live media; blocks/styles/settings → overlay.
+- Tras “Generar Preview”: se mantiene overlay live (MP4 quemado queda como artefacto).
+- Tests: tests/test_preview_overlay.py (+6).
+- README: preview en vivo documentado.
+Desvíos vs plan:
+- No libass / soft-subs Qt; overlay model-driven (AJUSTAR explícito).
+- Efectos fade/slide ASS no replicados en overlay (solo karaoke + estilo base).
+Validación: bash test.sh → **191 passed / 5 failed / 1 skipped**. Los 5 fail son baseline (auto_sync phase2 / validate_word_timings). Overlay +6 en verde.
+Deja para después:
+- Abort real al Cancel encode; fidelidad visual ASS avanzada (fade/slide/\\kf fill parcial).
+- 11.G dead code.
+Contexto para la siguiente feature:
+Preview diario = media original + overlay. Export/ASS burn intactos. Suite ref: 191/5/1.
+```
 ---
 
 ## Checklist de humo manual (usar tras cada fase que toque UI/media)
@@ -1372,6 +1412,6 @@ Copiar y marcar:
 
 ## Próximo paso inmediato
 
-1. Siguiente feature (11.F / 11.G) — solo cuando lo digas.  
-2. Suite de referencia: **185 passed / 5 failed / 1 skipped**.  
+1. Siguiente feature (**11.G**) — solo cuando lo digas.  
+2. Suite de referencia: **191 passed / 5 failed / 1 skipped** (confirmada).  
 3. Opcional: commit cuando lo pidas.
