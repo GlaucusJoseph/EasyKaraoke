@@ -25,6 +25,7 @@ from PyQt6.QtWidgets import (
 )
 
 from src.models import LyricBlock, LyricsModel
+from src.ui.components.style_panel.style_fields import add_basic_style_fields
 from src.utils.style_utils import (
     normalize_position,
     percentage_to_position_preset_key,
@@ -296,137 +297,44 @@ class StylePanel(QWidget):
         global_styles_layout = QFormLayout()
         self.global_styles_group.setLayout(global_styles_layout)
 
-        global_color_layout = QHBoxLayout()
-        self.global_color_button = QPushButton()
-        self.global_color_button.setFixedSize(60, 30)
-        from src.utils.theme import get_color
-
-        self.global_color_button.setStyleSheet(
-            f"background-color: white; border: 1px solid {get_color('border')};"
-        )
-        self.global_color_button.setToolTip(self.tr("Select text color"))
+        gf = add_basic_style_fields(global_styles_layout, self.tr)
+        self.global_color_button = gf.color_button
+        self.global_color_label = gf.color_label
+        self.global_stroke_color_button = gf.stroke_color_button
+        self.global_stroke_color_label = gf.stroke_color_label
+        self.global_stroke_width_spinbox = gf.stroke_width_spinbox
+        self.global_stroke_width_label = gf.stroke_width_label
+        self.global_font_label = gf.font_name_label
+        self.global_font_button = gf.font_button
+        self.global_font_row_label = gf.font_row_label
+        self.global_font_size_spinbox = gf.font_size_spinbox
+        self.global_size_label = gf.size_label
+        self.global_position_combo = gf.position_combo
+        self.global_position_label = gf.position_label
+        self.global_position_horizontal_label = gf.position_horizontal_label
+        self.global_position_horizontal_spinbox = gf.position_horizontal_spinbox
+        self.global_position_vertical_label = gf.position_vertical_label
+        self.global_position_vertical_spinbox = gf.position_vertical_spinbox
+        self.global_custom_position_widget = gf.custom_position_widget
         self.global_color_button.clicked.connect(self._on_global_color_clicked)
-        global_color_layout.addWidget(self.global_color_button)
-        global_color_layout.addStretch()
-        self.global_color_label = QLabel(self.tr("Color:"))
-        global_styles_layout.addRow(self.global_color_label, global_color_layout)
-
-        # Global stroke/border color
-        global_stroke_color_layout = QHBoxLayout()
-        self.global_stroke_color_button = QPushButton()
-        self.global_stroke_color_button.setFixedSize(60, 30)
-        self.global_stroke_color_button.setStyleSheet(
-            f"background-color: black; border: 1px solid {get_color('border')};"
-        )
-        self.global_stroke_color_button.setToolTip(self.tr("Select border color"))
         self.global_stroke_color_button.clicked.connect(
             self._on_global_stroke_color_clicked
         )
-        global_stroke_color_layout.addWidget(self.global_stroke_color_button)
-        global_stroke_color_layout.addStretch()
-        self.global_stroke_color_label = QLabel(self.tr("Border color:"))
-        global_styles_layout.addRow(
-            self.global_stroke_color_label, global_stroke_color_layout
-        )
-
-        # Global stroke/border width
-        self.global_stroke_width_spinbox = QSpinBox()
-        self.global_stroke_width_spinbox.setMinimum(0)
-        self.global_stroke_width_spinbox.setMaximum(20)
-        self.global_stroke_width_spinbox.setValue(2)
-        self.global_stroke_width_spinbox.setSuffix(" px")
-        self.global_stroke_width_spinbox.setToolTip(self.tr("Border size in pixels"))
         self.global_stroke_width_spinbox.valueChanged.connect(
             self._on_global_stroke_width_changed
         )
-        self.global_stroke_width_label = QLabel(self.tr("Border size:"))
-        global_styles_layout.addRow(
-            self.global_stroke_width_label, self.global_stroke_width_spinbox
-        )
-
-        global_font_layout = QHBoxLayout()
-        self.global_font_label = QLabel(self.tr("Undefined"))
-        self.global_font_button = QPushButton(self.tr("Select Font"))
-        self.global_font_button.setToolTip(self.tr("Select text font"))
         self.global_font_button.clicked.connect(self._on_global_font_clicked)
-        global_font_layout.addWidget(self.global_font_label)
-        global_font_layout.addWidget(self.global_font_button)
-        self.global_font_row_label = QLabel(self.tr("Font:"))
-        global_styles_layout.addRow(self.global_font_row_label, global_font_layout)
-
-        self.global_font_size_spinbox = QSpinBox()
-        self.global_font_size_spinbox.setMinimum(8)
-        self.global_font_size_spinbox.setMaximum(200)
-        self.global_font_size_spinbox.setValue(48)
-        self.global_font_size_spinbox.setSuffix(" pt")
-        self.global_font_size_spinbox.setToolTip(self.tr("Font size in points"))
         self.global_font_size_spinbox.valueChanged.connect(
             self._on_global_font_size_changed
         )
-        self.global_size_label = QLabel(self.tr("Size:"))
-        global_styles_layout.addRow(
-            self.global_size_label, self.global_font_size_spinbox
-        )
-
-        # Global position control
-        global_position_container = QVBoxLayout()
-
-        self.global_position_combo = QComboBox()
-        self.global_position_combo.addItems(
-            [self.tr("Top"), self.tr("Center"), self.tr("Bottom"), self.tr("Custom")]
-        )
-        self.global_position_combo.setToolTip(self.tr("Subtitle position in video"))
         self.global_position_combo.currentTextChanged.connect(
             self._on_global_position_changed
-        )
-        global_position_container.addWidget(self.global_position_combo)
-
-        # Custom position percentage control (initially hidden)
-        global_custom_position_layout = QHBoxLayout()
-
-        # Horizontal position
-        self.global_position_horizontal_label = QLabel(self.tr("Horizontal:"))
-        self.global_position_horizontal_spinbox = QSpinBox()
-        self.global_position_horizontal_spinbox.setMinimum(0)
-        self.global_position_horizontal_spinbox.setMaximum(100)
-        self.global_position_horizontal_spinbox.setValue(50)
-        self.global_position_horizontal_spinbox.setSuffix("%")
-        self.global_position_horizontal_spinbox.setToolTip(
-            self.tr("0% = left, 50% = center, 100% = right")
         )
         self.global_position_horizontal_spinbox.valueChanged.connect(
             self._on_global_position_percentage_changed
         )
-        global_custom_position_layout.addWidget(self.global_position_horizontal_label)
-        global_custom_position_layout.addWidget(self.global_position_horizontal_spinbox)
-
-        # Vertical position
-        self.global_position_vertical_label = QLabel(self.tr("Vertical:"))
-        self.global_position_vertical_spinbox = QSpinBox()
-        self.global_position_vertical_spinbox.setMinimum(0)
-        self.global_position_vertical_spinbox.setMaximum(100)
-        self.global_position_vertical_spinbox.setValue(50)
-        self.global_position_vertical_spinbox.setSuffix("%")
-        self.global_position_vertical_spinbox.setToolTip(
-            self.tr("0% = top, 50% = center, 100% = bottom")
-        )
         self.global_position_vertical_spinbox.valueChanged.connect(
             self._on_global_position_percentage_changed
-        )
-        global_custom_position_layout.addWidget(self.global_position_vertical_label)
-        global_custom_position_layout.addWidget(self.global_position_vertical_spinbox)
-        global_custom_position_layout.addStretch()
-
-        self.global_custom_position_widget = QWidget()
-        self.global_custom_position_widget.setLayout(global_custom_position_layout)
-        self.global_custom_position_widget.setVisible(False)  # Hidden by default
-        global_position_container.addWidget(self.global_custom_position_widget)
-
-        logger.debug("✅ [StylePanel] Global custom_position_widget created")
-
-        self.global_position_label = QLabel(self.tr("Position:"))
-        global_styles_layout.addRow(
-            self.global_position_label, global_position_container
         )
 
         content_layout.addWidget(self.global_styles_group)
@@ -456,131 +364,44 @@ class StylePanel(QWidget):
         group_styles_layout.addRow(self.group_row_label, group_header_layout)
 
         # Group style controls (subset mirrors block controls)
-        group_color_layout = QHBoxLayout()
-        self.group_color_button = QPushButton()
-        self.group_color_button.setFixedSize(60, 30)
-        self.group_color_button.setStyleSheet(
-            f"background-color: white; border: 1px solid {get_color('border')};"
-        )
+        gr = add_basic_style_fields(group_styles_layout, self.tr, include_tooltips=True)
+        self.group_color_button = gr.color_button
+        self.group_color_row_label = gr.color_label
+        self.group_stroke_color_button = gr.stroke_color_button
+        self.group_stroke_color_row_label = gr.stroke_color_label
+        self.group_stroke_width_spinbox = gr.stroke_width_spinbox
+        self.group_stroke_width_row_label = gr.stroke_width_label
+        self.group_font_label = gr.font_name_label
+        self.group_font_button = gr.font_button
+        self.group_font_row_label = gr.font_row_label
+        self.group_font_size_spinbox = gr.font_size_spinbox
+        self.group_size_row_label = gr.size_label
+        self.group_position_combo = gr.position_combo
+        self.group_position_row_label = gr.position_label
+        self.group_position_horizontal_label = gr.position_horizontal_label
+        self.group_position_horizontal_spinbox = gr.position_horizontal_spinbox
+        self.group_position_vertical_label = gr.position_vertical_label
+        self.group_position_vertical_spinbox = gr.position_vertical_spinbox
+        self.group_custom_position_widget = gr.custom_position_widget
         self.group_color_button.clicked.connect(self._on_group_color_clicked)
-        group_color_layout.addWidget(self.group_color_button)
-        group_color_layout.addStretch()
-        self.group_color_row_label = QLabel(self.tr("Color:"))
-        group_styles_layout.addRow(self.group_color_row_label, group_color_layout)
-
-        # Group stroke/border color
-        group_stroke_color_layout = QHBoxLayout()
-        self.group_stroke_color_button = QPushButton()
-        self.group_stroke_color_button.setFixedSize(60, 30)
-        self.group_stroke_color_button.setStyleSheet(
-            f"background-color: black; border: 1px solid {get_color('border')};"
-        )
-        self.group_stroke_color_button.setToolTip(self.tr("Select border color"))
         self.group_stroke_color_button.clicked.connect(
             self._on_group_stroke_color_clicked
         )
-        group_stroke_color_layout.addWidget(self.group_stroke_color_button)
-        group_stroke_color_layout.addStretch()
-        self.group_stroke_color_row_label = QLabel(self.tr("Border color:"))
-        group_styles_layout.addRow(
-            self.group_stroke_color_row_label, group_stroke_color_layout
-        )
-
-        # Group stroke/border width
-        self.group_stroke_width_spinbox = QSpinBox()
-        self.group_stroke_width_spinbox.setMinimum(0)
-        self.group_stroke_width_spinbox.setMaximum(20)
-        self.group_stroke_width_spinbox.setValue(2)
-        self.group_stroke_width_spinbox.setSuffix(" px")
-        self.group_stroke_width_spinbox.setToolTip(self.tr("Border size in pixels"))
         self.group_stroke_width_spinbox.valueChanged.connect(
             self._on_group_stroke_width_changed
         )
-        self.group_stroke_width_row_label = QLabel(self.tr("Border size:"))
-        group_styles_layout.addRow(
-            self.group_stroke_width_row_label, self.group_stroke_width_spinbox
-        )
-
-        group_font_layout = QHBoxLayout()
-        self.group_font_label = QLabel(self.tr("Undefined"))
-        self.group_font_button = QPushButton(self.tr("Select Font"))
         self.group_font_button.clicked.connect(self._on_group_font_clicked)
-        group_font_layout.addWidget(self.group_font_label)
-        group_font_layout.addWidget(self.group_font_button)
-        self.group_font_row_label = QLabel(self.tr("Font:"))
-        group_styles_layout.addRow(self.group_font_row_label, group_font_layout)
-
-        self.group_font_size_spinbox = QSpinBox()
-        self.group_font_size_spinbox.setMinimum(8)
-        self.group_font_size_spinbox.setMaximum(200)
-        self.group_font_size_spinbox.setValue(48)
-        self.group_font_size_spinbox.setSuffix(" pt")
         self.group_font_size_spinbox.valueChanged.connect(
             self._on_group_font_size_changed
-        )
-        self.group_size_row_label = QLabel(self.tr("Size:"))
-        group_styles_layout.addRow(
-            self.group_size_row_label, self.group_font_size_spinbox
-        )
-
-        # Group position control
-        group_position_container = QVBoxLayout()
-
-        self.group_position_combo = QComboBox()
-        self.group_position_combo.addItems(
-            [self.tr("Top"), self.tr("Center"), self.tr("Bottom"), self.tr("Custom")]
         )
         self.group_position_combo.currentTextChanged.connect(
             self._on_group_position_changed
         )
-        group_position_container.addWidget(self.group_position_combo)
-
-        # Custom position percentage control (initially hidden)
-        group_custom_position_layout = QHBoxLayout()
-
-        # Horizontal position
-        self.group_position_horizontal_label = QLabel(self.tr("Horizontal:"))
-        self.group_position_horizontal_spinbox = QSpinBox()
-        self.group_position_horizontal_spinbox.setMinimum(0)
-        self.group_position_horizontal_spinbox.setMaximum(100)
-        self.group_position_horizontal_spinbox.setValue(50)
-        self.group_position_horizontal_spinbox.setSuffix("%")
-        self.group_position_horizontal_spinbox.setToolTip(
-            self.tr("0% = left, 50% = center, 100% = right")
-        )
         self.group_position_horizontal_spinbox.valueChanged.connect(
             self._on_group_position_percentage_changed
         )
-        group_custom_position_layout.addWidget(self.group_position_horizontal_label)
-        group_custom_position_layout.addWidget(self.group_position_horizontal_spinbox)
-
-        # Vertical position
-        self.group_position_vertical_label = QLabel(self.tr("Vertical:"))
-        self.group_position_vertical_spinbox = QSpinBox()
-        self.group_position_vertical_spinbox.setMinimum(0)
-        self.group_position_vertical_spinbox.setMaximum(100)
-        self.group_position_vertical_spinbox.setValue(50)
-        self.group_position_vertical_spinbox.setSuffix("%")
-        self.group_position_vertical_spinbox.setToolTip(
-            self.tr("0% = top, 50% = center, 100% = bottom")
-        )
         self.group_position_vertical_spinbox.valueChanged.connect(
             self._on_group_position_percentage_changed
-        )
-        group_custom_position_layout.addWidget(self.group_position_vertical_label)
-        group_custom_position_layout.addWidget(self.group_position_vertical_spinbox)
-        group_custom_position_layout.addStretch()
-
-        self.group_custom_position_widget = QWidget()
-        self.group_custom_position_widget.setLayout(group_custom_position_layout)
-        self.group_custom_position_widget.setVisible(False)  # Hidden by default
-        group_position_container.addWidget(self.group_custom_position_widget)
-
-        logger.debug("✅ [StylePanel] Group custom_position_widget created")
-
-        self.group_position_row_label = QLabel(self.tr("Position:"))
-        group_styles_layout.addRow(
-            self.group_position_row_label, group_position_container
         )
 
         content_layout.addWidget(self.group_styles_group)
@@ -677,119 +498,38 @@ class StylePanel(QWidget):
         style_controls_layout = QFormLayout()
         self.style_controls_group.setLayout(style_controls_layout)
 
-        # Text color control
-        color_layout = QHBoxLayout()
-        self.color_button = QPushButton()
-        self.color_button.setFixedSize(60, 30)
-        from src.utils.theme import get_color
-
-        self.color_button.setStyleSheet(
-            f"background-color: white; border: 1px solid {get_color('border')};"
-        )
+        # Text / stroke / font / position (shared builder)
+        bf = add_basic_style_fields(style_controls_layout, self.tr, include_tooltips=False)
+        self.color_button = bf.color_button
+        self.color_row_label = bf.color_label
+        self.stroke_color_button = bf.stroke_color_button
+        self.stroke_color_row_label = bf.stroke_color_label
+        self.stroke_width_spinbox = bf.stroke_width_spinbox
+        self.stroke_width_row_label = bf.stroke_width_label
+        self.font_label = bf.font_name_label
+        self.font_button = bf.font_button
+        self.font_row_label = bf.font_row_label
+        self.font_size_spinbox = bf.font_size_spinbox
+        self.size_row_label = bf.size_label
+        self.position_combo = bf.position_combo
+        self.position_row_label = bf.position_label
+        self.position_horizontal_label = bf.position_horizontal_label
+        self.position_horizontal_spinbox = bf.position_horizontal_spinbox
+        self.position_vertical_label = bf.position_vertical_label
+        self.position_vertical_spinbox = bf.position_vertical_spinbox
+        self.custom_position_widget = bf.custom_position_widget
         self.color_button.clicked.connect(self._on_color_button_clicked)
-        color_layout.addWidget(self.color_button)
-        color_layout.addStretch()
-        self.color_row_label = QLabel(self.tr("Color:"))
-        style_controls_layout.addRow(self.color_row_label, color_layout)
-
-        # Stroke/border color control
-        stroke_color_layout = QHBoxLayout()
-        self.stroke_color_button = QPushButton()
-        self.stroke_color_button.setFixedSize(60, 30)
-        self.stroke_color_button.setStyleSheet(
-            f"background-color: black; border: 1px solid {get_color('border')};"
-        )
         self.stroke_color_button.clicked.connect(self._on_stroke_color_button_clicked)
-        stroke_color_layout.addWidget(self.stroke_color_button)
-        stroke_color_layout.addStretch()
-        self.stroke_color_row_label = QLabel(self.tr("Border color:"))
-        style_controls_layout.addRow(self.stroke_color_row_label, stroke_color_layout)
-
-        # Stroke/border width control
-        self.stroke_width_spinbox = QSpinBox()
-        self.stroke_width_spinbox.setMinimum(0)
-        self.stroke_width_spinbox.setMaximum(20)
-        self.stroke_width_spinbox.setValue(2)
-        self.stroke_width_spinbox.setSuffix(" px")
         self.stroke_width_spinbox.valueChanged.connect(self._on_stroke_width_changed)
-        self.stroke_width_row_label = QLabel(self.tr("Border size:"))
-        style_controls_layout.addRow(self.stroke_width_row_label, self.stroke_width_spinbox)
-
-        # Font control
-        font_layout = QHBoxLayout()
-        self.font_label = QLabel(self.tr("Undefined"))
-        self.font_button = QPushButton(self.tr("Select Font"))
         self.font_button.clicked.connect(self._on_font_button_clicked)
-        font_layout.addWidget(self.font_label)
-        font_layout.addWidget(self.font_button)
-        self.font_row_label = QLabel(self.tr("Font:"))
-        style_controls_layout.addRow(self.font_row_label, font_layout)
-
-        # Font size control
-        self.font_size_spinbox = QSpinBox()
-        self.font_size_spinbox.setMinimum(8)
-        self.font_size_spinbox.setMaximum(200)
-        self.font_size_spinbox.setValue(48)
-        self.font_size_spinbox.setSuffix(" pt")
         self.font_size_spinbox.valueChanged.connect(self._on_font_size_changed)
-        self.size_row_label = QLabel(self.tr("Size:"))
-        style_controls_layout.addRow(self.size_row_label, self.font_size_spinbox)
-
-        # Position control
-        position_container = QVBoxLayout()
-
-        self.position_combo = QComboBox()
-        self.position_combo.addItems(
-            [self.tr("Top"), self.tr("Center"), self.tr("Bottom"), self.tr("Custom")]
-        )
         self.position_combo.currentTextChanged.connect(self._on_position_changed)
-        position_container.addWidget(self.position_combo)
-
-        # Custom position percentage control (initially hidden)
-        custom_position_layout = QHBoxLayout()
-
-        # Horizontal position
-        self.position_horizontal_label = QLabel(self.tr("Horizontal:"))
-        self.position_horizontal_spinbox = QSpinBox()
-        self.position_horizontal_spinbox.setMinimum(0)
-        self.position_horizontal_spinbox.setMaximum(100)
-        self.position_horizontal_spinbox.setValue(50)
-        self.position_horizontal_spinbox.setSuffix("%")
-        self.position_horizontal_spinbox.setToolTip(
-            self.tr("0% = left, 50% = center, 100% = right")
-        )
         self.position_horizontal_spinbox.valueChanged.connect(
             self._on_position_percentage_changed
-        )
-        custom_position_layout.addWidget(self.position_horizontal_label)
-        custom_position_layout.addWidget(self.position_horizontal_spinbox)
-
-        # Vertical position
-        self.position_vertical_label = QLabel(self.tr("Vertical:"))
-        self.position_vertical_spinbox = QSpinBox()
-        self.position_vertical_spinbox.setMinimum(0)
-        self.position_vertical_spinbox.setMaximum(100)
-        self.position_vertical_spinbox.setValue(50)
-        self.position_vertical_spinbox.setSuffix("%")
-        self.position_vertical_spinbox.setToolTip(
-            self.tr("0% = top, 50% = center, 100% = bottom")
         )
         self.position_vertical_spinbox.valueChanged.connect(
             self._on_position_percentage_changed
         )
-        custom_position_layout.addWidget(self.position_vertical_label)
-        custom_position_layout.addWidget(self.position_vertical_spinbox)
-        custom_position_layout.addStretch()
-
-        self.custom_position_widget = QWidget()
-        self.custom_position_widget.setLayout(custom_position_layout)
-        self.custom_position_widget.setVisible(False)  # Hidden by default
-        position_container.addWidget(self.custom_position_widget)
-
-        logger.debug("✅ [StylePanel] Individual custom_position_widget created")
-
-        self.position_row_label = QLabel(self.tr("Position:"))
-        style_controls_layout.addRow(self.position_row_label, position_container)
 
         content_layout.addWidget(self.style_controls_group)
 

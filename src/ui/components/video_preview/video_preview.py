@@ -3,18 +3,15 @@
 from __future__ import annotations
 
 import logging
-import re
 from pathlib import Path
-from typing import TYPE_CHECKING, Optional
+from typing import Optional
 
-from PyQt6.QtCore import QEvent, QPointF, QRectF, Qt, QTimer, QUrl, pyqtSignal
-from PyQt6.QtGui import QBrush, QColor, QFont, QPainter, QPainterPath, QPen
+from PyQt6.QtCore import QEvent, Qt, QTimer, QUrl, pyqtSignal
 from PyQt6.QtMultimedia import QAudioOutput, QMediaPlayer
 from PyQt6.QtMultimediaWidgets import QGraphicsVideoItem
 from PyQt6.QtWidgets import (
     QGraphicsProxyWidget,
     QGraphicsScene,
-    QGraphicsTextItem,
     QGraphicsView,
     QHBoxLayout,
     QLabel,
@@ -25,369 +22,27 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-if TYPE_CHECKING:
-    from src.models import LyricsModel
-
-# Configure logging for this module
 logger = logging.getLogger(__name__)
 
 
-class SubtitleGraphicsItem(QGraphicsTextItem):
-    """Custom graphics item for rendering subtitles with background.
-
-    DEPRECATED: This class is no longer used when preview video is generated.
-    Subtitles are now embedded in the preview video file using FFmpeg.
-    This class is kept for backward compatibility but should not be used
-    in new code when using the preview generation system.
-    """
-
-    # Video resolution reference (same as VideoGenerator.DEFAULT_VIDEO_SIZE)
-    VIDEO_REFERENCE_WIDTH = 1920
-    VIDEO_REFERENCE_HEIGHT = 1080
-
-    def __init__(self, parent=None):
-        """Initialize subtitle graphics item."""
-        super().__init__(parent)
-
-        # Set default font and color (will be updated based on block styles)
-        self._base_font_family = "Arial"
-        self._base_font_size = 48
-        self._text_color = QColor(255, 255, 255)  # Default white text
-        self._stroke_color = QColor(0, 0, 0)
-        self._stroke_width = 2
-        self._position = "Centro"  # Default position
-        self._highlight_color = QColor(255, 255, 0)  # Default yellow highlight
-        self._highlight_progress = 0.0  # 0.0 to 1.0, how much text is highlighted
-
-        font = QFont(self._base_font_family, 32, QFont.Weight.Bold)
-        self.setFont(font)
-        self.setDefaultTextColor(self._text_color)
-
-        # High z-value to ensure it's on top
-        self.setZValue(1000)
-
-        # Disable automatic word wrap - only respect explicit line breaks
-        # This matches MoviePy's TextClip behavior
-        self.setTextWidth(-1)
-
-        # Set document margins to accommodate stroke
-        # The stroke is 2px, so we need enough margin to prevent clipping
-        doc = self.document()
-        if doc:
-            doc.setDocumentMargin(6)  # Default; updated in apply_block_styles
-
-    def apply_block_styles(self, block_styles: dict):
-        """
-        Apply styles from a lyric block.
-
-        Args:
-            block_styles: Dictionary containing style information from the block
-        """
-        # Get style values with defaults
-        self._text_color = QColor(block_styles.get("text_color", "#FFFFFF"))
-        self._stroke_color = QColor(block_styles.get("stroke_color", "#000000"))
-        try:
-            self._stroke_width = max(0, int(block_styles.get("stroke_width", 2)))
-        except (ValueError, TypeError):
-            self._stroke_width = 2
-        self._base_font_family = block_styles.get("font_family", "Arial")
-        self._base_font_size = block_styles.get("font_size", 48)
-        self._position = block_styles.get("position", 50)  # Default to 50% (center)
-
-        # Only log on DEBUG - this is called frequently
-        # print(f"🎨 [SubtitleItem] Applying block styles - Position: {self._position}, Font: {self._base_font_family}, Size: {self._base_font_size}")
-
-        # Apply text color
-        self.setDefaultTextColor(self._text_color)
-
-        # Update font with new family and base size (actual size is finalized in update_font_size)
-        font = self.font()
-        font.setFamily(self._base_font_family)
-        # Keep weight consistent (bold by default for karaoke readability)
-        font.setWeight(QFont.Weight.Bold)
-        self.setFont(font)
-
-        # Update document margin to accommodate configured stroke width (plus buffer)
-        doc = self.document()
-        if doc:
-            doc.setDocumentMargin(max(2, (self._stroke_width * 2) + 4))
-
-    def get_position(self) -> str:
-        """Get the desired position for the subtitle."""
-        # Silenced - called very frequently
-        # print(f"📍 [SubtitleItem] get_position() returning: {self._position}")
-        return self._position
-
-    def boundingRect(self):
-        """
-        Return bounding rectangle with extra padding for stroke/outline.
-
-        This prevents text from being clipped at edges due to the 2px stroke.
-        """
-        # Get the original bounding rect from parent
-        rect = super().boundingRect()
-
-        # Add extra padding for the stroke (2px) plus a buffer
-        # This ensures the stroke is never clipped even at edges
-        stroke_padding = max(6, (self._stroke_width * 2) + 4)
-
-        return rect.adjusted(
-            -stroke_padding, -stroke_padding, stroke_padding, stroke_padding
-        )
-
-    def update_font_size(
-        self,
-        view_width: int,
-        view_height: int,
-        video_width: int = None,
-        video_height: int = None,
-    ):
-        """
-        Update font size proportionally to match video output.
-
-        The font size is calculated to match exactly how it will appear in the
-        generated video, regardless of preview window size. This ensures WYSIWYG
-        (What You See Is What You Get).
-
-        Args:
-            view_width: Width of the view in pixels
-            view_height: Height of the view in pixels
-            video_width: Video resolution width (defaults to reference resolution)
-            video_height: Video resolution height (defaults to reference resolution)
-        """
-        if view_width <= 0 or view_height <= 0:
-            # Fallback to base size if dimensions are invalid
-            font = self.font()
-            font.setPointSize(self._base_font_size)
-            self.setFont(font)
-            return
-
-        # Use provided video resolution or fall back to reference resolution
-        ref_width = (
-            video_width
-            if video_width and video_width > 0
-            else self.VIDEO_REFERENCE_WIDTH
-        )
-        ref_height = (
-            video_height
-            if video_height and video_height > 0
-            else self.VIDEO_REFERENCE_HEIGHT
-        )
-
-        # Calculate scale factor based on video reference resolution
-        # This ensures the preview always shows text at the correct relative size
-        # The scale factor represents how much smaller/larger the preview is compared
-        # to the reference video resolution
-        scale_x = float(view_width) / ref_width
-        scale_y = float(view_height) / ref_height
-
-        # Use the smaller scale to maintain aspect ratio and ensure text fits
-        scale = min(scale_x, scale_y)
-
-        # Apply scale to base font size
-        # This makes the preview text size match what will appear in the final video
-        font_size = int(max(8, min(200, round(self._base_font_size * scale))))
-
-        font = self.font()
-        font.setPointSize(font_size)
-        self.setFont(font)
-
-    def set_highlight(self, color: QColor, progress: float):
-        """
-        Set highlight color and progress for text highlighting effect.
-
-        Args:
-            color: Color to use for highlighted text
-            progress: Progress from 0.0 to 1.0 indicating how much text to highlight
-        """
-        self._highlight_color = color
-        self._highlight_progress = max(0.0, min(1.0, progress))
-        self.update()  # Trigger repaint
-
-    def paint(self, painter, option, widget):
-        """Paint subtitle with text outline (matching video generator output)."""
-        if not self.toPlainText():
-            return
-
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        painter.setRenderHint(QPainter.RenderHint.TextAntialiasing)
-
-        # Draw text with optional highlight effect
-        if self._highlight_progress > 0.0:
-            self._paint_text_with_highlight(painter, option, widget)
-        else:
-            # Draw text with outline (stroke) to match video generator
-            self._paint_text_with_outline(painter, option, widget)
-
-    def _paint_text_with_outline(self, painter, option, widget):
-        """
-        Paint text with black outline to match video generator output.
-
-        This matches the stroke_color="black" and stroke_width=2 from MoviePy's TextClip.
-        Only respects explicit line breaks (\n), no automatic word wrapping.
-        """
-        text = self.toPlainText()
-        if not text:
-            return
-
-        # Get document info
-        doc = self.document()
-        if not doc:
-            super().paint(painter, option, widget)
-            return
-
-        # Get font
-        font = self.font()
-        painter.setFont(font)
-
-        # Create text path for outline
-        path = QPainterPath()
-
-        # Get document margin and font metrics
-        margin = doc.documentMargin()
-        fm = painter.fontMetrics()
-        line_height = fm.lineSpacing()
-
-        # Split text by explicit newlines only (no automatic word wrap)
-        lines = text.split("\n")
-
-        # Draw each line with outline
-        y = margin + fm.ascent()
-
-        for line in lines:
-            if line:  # Skip empty lines
-                # Add this line to the path
-                path.addText(margin, y, font, line)
-            y += line_height
-
-        # Draw outline (stroke)
-        painter.setPen(
-            QPen(
-                self._stroke_color,
-                max(0, int(self._stroke_width)),
-                Qt.PenStyle.SolidLine,
-                Qt.PenCapStyle.RoundCap,
-                Qt.PenJoinStyle.RoundJoin,
-            )
-        )
-        painter.setBrush(Qt.BrushStyle.NoBrush)
-        painter.drawPath(path)
-
-        # Draw fill (text color)
-        painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(QBrush(self._text_color))
-        painter.drawPath(path)
-
-    def _paint_text_with_highlight(self, painter, option, widget):
-        """Paint text with progressive highlight effect and outline.
-
-        Only respects explicit line breaks (\n), no automatic word wrapping.
-        """
-        text = self.toPlainText()
-        if not text:
-            return
-
-        # Get font metrics
-        font = self.font()
-        fm = painter.fontMetrics()
-
-        # Get document info
-        doc = self.document()
-        margin = doc.documentMargin() if doc else 0
-        line_height = fm.lineSpacing()
-
-        # Split text by explicit newlines only (no automatic word wrap)
-        lines = text.split("\n")
-
-        # Calculate total character count for highlight progress
-        total_chars = len(text.replace("\n", ""))
-        highlight_chars = int(total_chars * self._highlight_progress)
-
-        # Draw each line word by word with highlight
-        char_count = 0
-        y = margin + fm.ascent()
-
-        for line in lines:
-            if not line:  # Skip empty lines
-                y += line_height
-                continue
-
-            # Split line into words (preserving spaces)
-            words = re.findall(r"\S+|\s+", line)
-
-            x = margin
-            for word in words:
-                word_char_count = len(word)
-
-                # Determine word color based on highlight progress
-                if char_count + word_char_count <= highlight_chars:
-                    # Fully highlighted word
-                    word_color = self._highlight_color
-                elif char_count < highlight_chars:
-                    # Partially highlighted word
-                    # For simplicity, use highlight color if more than half is highlighted
-                    if (highlight_chars - char_count) > (word_char_count / 2):
-                        word_color = self._highlight_color
-                    else:
-                        word_color = self._text_color
-                else:
-                    # Normal color word
-                    word_color = self._text_color
-
-                # Create path for this word
-                path = QPainterPath()
-                path.addText(x, y, font, word)
-
-                # Draw outline (stroke)
-                painter.setPen(
-                    QPen(
-                        self._stroke_color,
-                        max(0, int(self._stroke_width)),
-                        Qt.PenStyle.SolidLine,
-                        Qt.PenCapStyle.RoundCap,
-                        Qt.PenJoinStyle.RoundJoin,
-                    )
-                )
-                painter.setBrush(Qt.BrushStyle.NoBrush)
-                painter.drawPath(path)
-
-                # Draw fill (word color)
-                painter.setPen(Qt.PenStyle.NoPen)
-                painter.setBrush(QBrush(word_color))
-                painter.drawPath(path)
-
-                x += fm.horizontalAdvance(word)
-                char_count += word_char_count
-
-            y += line_height
-
 
 class VideoGraphicsView(QGraphicsView):
-    """Graphics view for video with subtitle overlay."""
+    """Graphics view for video (and optional waveform) playback."""
 
     def __init__(self, parent=None):
         """Initialize graphics view."""
         super().__init__(parent)
 
-        # Create scene
         self.scene = QGraphicsScene(self)
         self.setScene(self.scene)
 
-        # Configure view
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.setFrameStyle(0)
         self.setStyleSheet("background: black;")
 
-        # Video and subtitle items
         self.video_item: Optional[QGraphicsVideoItem] = None
-        self.subtitle_item: Optional[SubtitleGraphicsItem] = None
-        self._subtitle_base_pos: Optional[QPointF] = None
-
-        # Track last subtitle text to avoid redundant logging
-        self._last_subtitle_text = ""
-
-        # Video resolution for scaling reference (default 1920x1080)
+        # Kept for layout/scaling helpers used by video load paths
         self._video_resolution = (1920, 1080)
 
     def set_video_item(self, video_item: QGraphicsVideoItem):
@@ -397,231 +52,26 @@ class VideoGraphicsView(QGraphicsView):
 
         self.video_item = video_item
         self.scene.addItem(video_item)
-        video_item.setZValue(0)  # Video in background
+        video_item.setZValue(0)
 
     def set_video_resolution(self, width: int, height: int):
-        """Set the video resolution for subtitle scaling reference.
-
-        Args:
-            width: Video width in pixels
-            height: Video height in pixels
-        """
+        """Set the video resolution reference (width, height)."""
         if width > 0 and height > 0:
             self._video_resolution = (width, height)
-
-    def create_subtitle_item(self):
-        """Create subtitle graphics item."""
-        if self.subtitle_item:
-            self.scene.removeItem(self.subtitle_item)
-
-        self.subtitle_item = SubtitleGraphicsItem()
-        self.scene.addItem(self.subtitle_item)
-        self.subtitle_item.hide()
-
-    def update_subtitle(self, text: str, block_styles: dict = None):
-        """Update subtitle text, styles, and position.
-
-        DEPRECATED: This method is no longer used when preview video is generated.
-        Subtitles are now embedded in the preview video file.
-        """
-        if not self.subtitle_item:
-            return
-
-        if text:
-            # Only log when the subtitle text changes (not on every effect update)
-            text_changed = text != self._last_subtitle_text
-
-            if text_changed:
-                logger.debug(
-                    "[VideoGraphicsView] Subtitle TEXT CHANGED: %r "
-                    "block_styles=%s",
-                    text[:50],
-                    block_styles is not None,
-                )
-                if block_styles:
-                    logger.debug("Applying block_styles: %s", block_styles)
-
-                self._last_subtitle_text = text
-
-            # Apply block styles if provided
-            if block_styles:
-                self.subtitle_item.apply_block_styles(block_styles)
-
-            # Set text first
-            self.subtitle_item.setPlainText(text)
-
-            # Update font size based on current view dimensions and video resolution
-            video_width, video_height = self._video_resolution
-            self.subtitle_item.update_font_size(
-                self.width(), self.height(), video_width, video_height
-            )
-
-            # Position subtitle based on current styles
-            if text_changed:
-                logger.debug("Calling _position_subtitle()")
-            self._position_subtitle()
-            self.subtitle_item.show()
-        else:
-            if self._last_subtitle_text:
-                self._last_subtitle_text = ""
-            self._subtitle_base_pos = None
-            self.subtitle_item.hide()
-
-    def _position_subtitle(self):
-        """Position subtitle based on block style preferences."""
-        if not self.subtitle_item:
-            return
-
-        # Get subtitle dimensions (includes stroke padding from boundingRect override)
-        subtitle_rect = self.subtitle_item.boundingRect()
-
-        # Get scene dimensions
-        scene_rect = self.sceneRect()
-        if scene_rect.isEmpty():
-            scene_rect = QRectF(0, 0, self.width(), self.height())
-
-        # Get position preference from subtitle
-        position = self.subtitle_item.get_position()
-
-        # Normalize position to dict format with x and y percentages
-        from src.utils.style_utils import normalize_position
-
-        pos = normalize_position(position)
-        x_percent = pos["x"]
-        y_percent = pos["y"]
-
-        # Calculate position from percentage
-        # Percentages represent where the CENTER of the text should be
-        # 0% = left/top edge, 50% = center, 100% = right/bottom edge
-        center_x = scene_rect.width() * x_percent / 100
-        center_y = scene_rect.height() * y_percent / 100
-
-        # Convert from center position to top-left corner (what Qt/MoviePy use)
-        x = center_x - (subtitle_rect.width() / 2)
-        y = center_y - (subtitle_rect.height() / 2)
-
-        # Ensure subtitle fits in scene
-        x = max(0, min(x, scene_rect.width() - subtitle_rect.width()))
-        y = max(0, min(y, scene_rect.height() - subtitle_rect.height()))
-
-        base_pos = QPointF(x, y)
-        self._subtitle_base_pos = base_pos
-        self.subtitle_item.setPos(base_pos)
-
-    def apply_block_effects(
-        self,
-        current_time: float,
-        block_start: float,
-        block_end: float,
-        block_styles: dict,
-    ):
-        """Apply simple visual effects (fade/slide) based on current playback time.
-
-        DEPRECATED: This method is no longer used when preview video is generated.
-        Effects are now applied in the ASS file and rendered by FFmpeg.
-        """
-        if not self.subtitle_item or not self._subtitle_base_pos:
-            return
-
-        effects = (block_styles or {}).get("effects", {}) or {}
-
-        # --- Opacity (fade in/out) ---
-        opacity = 1.0
-
-        fade_in = effects.get("fade_in", {}) or {}
-        if fade_in.get("enabled"):
-            dur = float(fade_in.get("duration", 0.5) or 0.5)
-            if dur > 0:
-                t = (current_time - block_start) / dur
-                opacity *= max(0.0, min(1.0, t))
-
-        fade_out = effects.get("fade_out", {}) or {}
-        if fade_out.get("enabled"):
-            dur = float(fade_out.get("duration", 0.5) or 0.5)
-            if dur > 0:
-                t = (block_end - current_time) / dur
-                opacity *= max(0.0, min(1.0, t))
-
-        self.subtitle_item.setOpacity(opacity)
-
-        # --- Slide-in (entry) ---
-        slide = effects.get("slide", {}) or {}
-        if slide.get("enabled"):
-            direction = slide.get("direction", "Izquierda")
-            dur = float(slide.get("duration", 0.5) or 0.5)
-            progress = 1.0
-            if dur > 0:
-                progress = max(0.0, min(1.0, (current_time - block_start) / dur))
-
-            # Offset amount relative to preview size
-            offset_x = self.width() * 0.25
-            offset_y = self.height() * 0.25
-            dx, dy = 0.0, 0.0
-            if direction == "Izquierda":
-                dx = -offset_x
-            elif direction == "Derecha":
-                dx = offset_x
-            elif direction == "Arriba":
-                dy = -offset_y
-            elif direction == "Abajo":
-                dy = offset_y
-
-            # Ease out
-            eased = 1.0 - (1.0 - progress) * (1.0 - progress)
-            pos = QPointF(
-                self._subtitle_base_pos.x() + dx * (1.0 - eased),
-                self._subtitle_base_pos.y() + dy * (1.0 - eased),
-            )
-            self.subtitle_item.setPos(pos)
-        else:
-            # Ensure position returns to base when slide is disabled
-            self.subtitle_item.setPos(self._subtitle_base_pos)
-
-        # --- Highlight effect ---
-        highlight = effects.get("highlight", {}) or {}
-        if highlight.get("enabled"):
-            # Get highlight color from effect config
-            highlight_color_str = highlight.get("color", "#FFFF00")
-            highlight_color = QColor(highlight_color_str)
-
-            # Calculate progress through the block (0.0 to 1.0)
-            block_duration = block_end - block_start
-            if block_duration > 0:
-                progress = (current_time - block_start) / block_duration
-                progress = max(0.0, min(1.0, progress))
-            else:
-                progress = 1.0
-
-            # Apply highlight
-            self.subtitle_item.set_highlight(highlight_color, progress)
-        else:
-            # Disable highlight
-            self.subtitle_item.set_highlight(QColor(255, 255, 0), 0.0)
 
     def resizeEvent(self, event):
         """Handle resize to update scene and video size."""
         super().resizeEvent(event)
 
-        # Update scene rect to match view
         self.setSceneRect(0, 0, self.width(), self.height())
 
-        # Resize video to fit
         if self.video_item:
             self.video_item.setSize(self.sceneRect().size())
 
-        # Resize all proxy widgets (waveform, etc.)
         for item in self.scene.items():
             if isinstance(item, QGraphicsProxyWidget) and item.widget():
                 item.widget().setGeometry(0, 0, self.width(), self.height())
 
-        # Update subtitle font size and position if visible
-        if self.subtitle_item:
-            if self.subtitle_item.isVisible():
-                video_width, video_height = self._video_resolution
-                self.subtitle_item.update_font_size(
-                    self.width(), self.height(), video_width, video_height
-                )
-                self._position_subtitle()
 
 
 try:
@@ -707,23 +157,12 @@ class VideoPreview(QWidget):
         # Waveform loader thread
         self._waveform_loader: Optional[WaveformLoaderThread] = None
 
-        # Lyrics model for subtitle display (deprecated - subtitles now in video)
-        self.blocks_model = None
-        # Cached sorted blocks for faster lookup (deprecated)
-        self._sorted_blocks: list = []
-
-        # Graphics view for video/subtitle stacking
+        # Graphics view for video / waveform
         self.graphics_view: Optional[VideoGraphicsView] = None
-
-        # Subtitle visibility toggle (deprecated - subtitles now in video)
-        self._subtitles_visible = True  # Default: show subtitles
 
         # Playback speed control
         self._playback_speed = 1.0  # Default speed: 1x (normal)
         self._available_speeds = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0]
-
-        # Track last active block to avoid redundant logging (deprecated)
-        self._last_logged_block_id = None
 
         # Project directory for preview loading
         self._project_dir: Optional[Path] = None
@@ -813,11 +252,7 @@ class VideoPreview(QWidget):
         self._enable_playback_controls(False)
 
     def load_file(self, file_path: str):
-        """Load a media file for preview.
-
-        Note: This method is primarily used to load the generated preview video.
-        Real-time subtitle rendering is disabled - subtitles must be in the video file.
-        """
+        """Load a media file for preview (typically the generated preview.mp4)."""
         if not file_path or not Path(file_path).exists():
             self._show_black_background()
             return
@@ -903,7 +338,7 @@ class VideoPreview(QWidget):
             QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding
         )
 
-        # Set video resolution for subtitle scaling
+        # Set video resolution reference
         self.graphics_view.set_video_resolution(*self.video_resolution)
 
         # Create video item for graphics scene
@@ -912,9 +347,6 @@ class VideoPreview(QWidget):
 
         # Add video item to graphics view
         self.graphics_view.set_video_item(self.video_item)
-
-        # Do NOT create subtitle item - subtitles are always embedded in the video
-        # Real-time subtitle rendering is completely disabled
 
         # Create media player
         self.audio_output = QAudioOutput()
@@ -961,7 +393,7 @@ class VideoPreview(QWidget):
             QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding
         )
 
-        # Set video resolution for subtitle scaling (uses default 1920x1080 for audio)
+        # Set video resolution reference (default 1920x1080 for audio-only)
         self.graphics_view.set_video_resolution(*self.video_resolution)
 
         # Create waveform widget
@@ -977,7 +409,7 @@ class VideoPreview(QWidget):
 
             # Add waveform to scene as proxy widget
             waveform_proxy = self.graphics_view.scene.addWidget(self.waveform_widget)
-            waveform_proxy.setZValue(0)  # Behind subtitles
+            waveform_proxy.setZValue(0)
         else:
             # Fallback: show placeholder if PyQtGraph is not available
             placeholder = QLabel("Waveform no disponible\n(PyQtGraph no instalado)")
@@ -985,9 +417,6 @@ class VideoPreview(QWidget):
             placeholder.setStyleSheet("color: gray; padding: 20px;")
             placeholder_proxy = self.graphics_view.scene.addWidget(placeholder)
             placeholder_proxy.setZValue(0)
-
-        # Do NOT create subtitle item - subtitles are always embedded in the video
-        # Real-time subtitle rendering is completely disabled
 
         # Add graphics view to main layout
         layout.addWidget(self.graphics_view)
@@ -1484,9 +913,6 @@ class VideoPreview(QWidget):
                 self.position_slider.setValue(0)
             if self.time_label:
                 self.time_label.setText("00:00 / " + self._format_time(self.duration))
-            # Hide subtitles when stopped
-            if self.graphics_view:
-                self.graphics_view.update_subtitle("")
 
     def _enable_playback_controls(self, enabled: bool):
         """Enable or disable playback controls."""
@@ -1577,27 +1003,6 @@ class VideoPreview(QWidget):
         self.speed_increase_button.setEnabled(
             current_idx < len(self._available_speeds) - 1
         )
-
-    def update_blocks(self, blocks_model: LyricsModel):
-        """Update the lyrics model for subtitle display.
-
-        DEPRECATED: This method is no longer used. Subtitles are now embedded
-        in the preview video file. This method is kept for backward compatibility
-        but does nothing.
-        """
-        # Subtitles are now embedded in the preview video, no need to update blocks
-        pass
-
-    def _update_subtitle_display(self, current_time: float):
-        """
-        Update subtitle display based on current playback time.
-
-        DEPRECATED: This method is completely disabled. Subtitles are now embedded
-        in the preview video file. This method does nothing and is kept only for
-        backward compatibility.
-        """
-        # Subtitles are now embedded in the preview video, no real-time rendering
-        pass
 
     def closeEvent(self, event):
         """Handle widget close event - ensure proper cleanup to prevent segfaults."""

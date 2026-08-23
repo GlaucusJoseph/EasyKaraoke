@@ -75,6 +75,8 @@ Resumen escaneable. El detalle vive en **Resultado al cerrar** de cada fase.
 | 2026-08-22 | 4 | `[x]` | Helpers: hydrate, media, position, waveform, format_time | pending | Suite: 117/5/1; siguiente Fase 5 |
 | 2026-08-22 | 5 | `[x]` | TextClip eliminado; MoviePy base + FFmpeg ASS; humo OK | pending | Suite 117/5/1; progreso UI → deuda |
 | 2026-08-22 | 6 | `[x]` | Workers → src/workers/ (preview, auto-sync, export) | pending | Suite: 117/5/1 |
+| 2026-08-22 | 7 | `[~]` | 7.1–7.2 OK; faltan 7.3 timeline / 7.4 sync / 7.5 main | pending | Suite: 119/5/1 |
+| 2026-08-22 | 7.2 | `[x]` | `style_fields.py` + StylePanel ×3 modos; handlers intactos | pending | Suite: 119/5/1 |
 | 2026-08-22 | 4.2 | `[x]` | `src/core/media.py` + callers; tests OK | pending | Suite: 108/5/1 |
 | 2026-08-22 | 4.3 | `[x]` | `normalize_position` en style_utils; UI+ASS+preview | pending | Suite: 108/5/1 |
 | 2026-08-22 | 4.4 | `[x]` | `waveform_loader.py` unificado (timeline + preview) | pending | Suite: 113/5/1 |
@@ -120,7 +122,7 @@ Al empezar una fase: mirar la fila anterior + abrir **Resultado al cerrar** de e
 - Path legacy MoviePy TextClip eliminado (Fase 5); subtítulos solo ASS+FFmpeg.
 - Progreso de preview/export engañoso: MoviePy `write_videofile` no tiene callback; el monitor por tamaño de archivo llega pronto a ~95% y se queda ahí minutos (parece colgado). Luego FFmpeg ASS remapea otra escala. Humo CallSign OK funcionalmente. → **Fase 11 backlog**.
 - Duplicación hydrate/posición/duración/waveform/format_time reducida (Fase 4).
-- Código muerto: overlay preview deprecado; `WordSyncDialog` sin uso.
+- Código muerto: overlay preview deprecado y `WordSyncDialog` eliminados (Fase 7.1); word sync vive en `manual_sync_dialog`.
 - Deps: lock con PySide6 + vosk; pines incompletos; sin CI.
 - Tipado/docstrings fuertes en core, débiles en UI.
 - Mensajes en español hardcodeados en core/workers (i18n roto ahí).
@@ -154,7 +156,7 @@ No hace falta llegar al diagrama completo en la primera pasada. Las secciones ab
 | 5 | Video: un solo camino FFmpeg ASS | Limpieza | Alto | Medio |
 | 6 | Extraer workers | Refactor | Alto | Medio |
 | 7 | Partir monolitos UI | Refactor | Alto | Alto |
-| 8 | Core limpio (sin Qt / sin UI strings) | Refactor | Medio | Medio |
+| 8 | Core limpio (sin Qt / sin UI strings) — 8.1…8.3 | Refactor | Medio | Medio |
 | 9 | Tests de red de seguridad | Calidad | Alto | Bajo |
 | 10 | Dependencias, packaging, CI | Infra | Alto | Bajo |
 | 11 | Features pendientes (producto) | Feature | Según prioridad | Variable |
@@ -301,9 +303,9 @@ Completar ritual. Confirmar en código actual:
 ### 1.4 i18n mínimo en workers (opcional en esta fase)
 
 1. Si es barato: mensajes `"Cancelado"`, `"Cargando modelo Whisper..."` vía `tr` o constantes traducibles.
-2. Si no es barato: dejar anotado para Fase 8; no bloquear 1.1–1.3.
+2. Si no es barato: dejar anotado para Fase 8.2; no bloquear 1.1–1.3.
 
-**Estado 1.4:** `[-]` — diferido a **Fase 8**. `AutoSyncWorker` emite strings hardcodeados desde QThread; `tr()` ahí es frágil. Mejor con core limpio de UI strings.
+**Estado 1.4:** `[-]` — diferido a **Fase 8.2**. `AutoSyncWorker` emite strings hardcodeados desde QThread; `tr()` ahí es frágil. Mejor con códigos/constantes + `tr` en UI.
 
 ## Criterio de hecho
 
@@ -324,7 +326,7 @@ Notas (ritual + ajustes al plan):
 4. Impacto: logging only; sin i18n/packaging.
 5. Hecho 1.1: grep sin print DEBUG en subtitle_generator; suite no empeora.
 6. GO para 1.1.
-1.4: POSPONER → Fase 8.
+1.4: POSPONER → Fase 8.2.
 ```
 
 ## Resultado al cerrar
@@ -336,11 +338,11 @@ Hecho:
 - 1.2 Versión semántica: packaging.version; tests test_project_manager_version.py; packaging en requirements.txt.
 - 1.3 Bare except: probes duración MoviePy en main_window + export_video_dialog.
 Desvíos vs plan:
-- 1.4 i18n workers → Fase 8 (no barato / QThread).
+- 1.4 i18n workers → Fase 8.2 (no barato / QThread).
 Validación (tests / humo): bash test.sh → 86 passed / 5 failed / 1 skipped.
 Deja para después:
 - 5 fallos baseline (validate_word_timings + phase2 mismatch) → Fase 9 u opportunista.
-- i18n strings AutoSyncWorker → Fase 8.
+- i18n strings AutoSyncWorker → Fase 8.2.
 Contexto para la siguiente fase:
 Fase 2 (thread-safety) puede arrancar; higiene 1.x cerrada. Suite de referencia = 86/5/1.
 ```
@@ -725,22 +727,24 @@ Fase 7 — partir monolitos UI.
 
 # FASE 7 — Partir monolitos UI
 
-**Estado:** `[ ]`  
+**Estado:** `[~]`  
 **Dependencias:** Fases 3–4–6 recomendadas
 
 ## Objetivo
 
 Archivos &lt; ~600 líneas (ideal &lt; 400). Empezar por el mayor ROI / menor riesgo según revisión.
 
-## Orden sugerido (revalidar en revisión previa)
+## Orden sugerido = subtareas 7.1 … 7.5 (revalidar en revisión previa)
 
-1. **Código muerto primero** (bajo riesgo):
+La Fase 7 **no** es un solo paso: son cinco cortes. Fase 8 empieza cuando cierren (o se desvíen con justificación).
+
+1. **7.1 Código muerto** (bajo riesgo) — `[x]`
    - Overlay deprecado en `video_preview`.
-   - Decidir: cablear o borrar `WordSyncDialog` (hoy no usado; word sync vive en `manual_sync_dialog`).
-2. **`style_panel`**: un formulario reutilizable × modos (global / group / individual).
-3. **`timeline_widget`**: separar drawing, waveform, interacción; eliminar handlers mouse duplicados en el parent.
-4. **`manual_sync_dialog`**: extraer word-sync embebido a módulo propio (o reactivar `WordSyncDialog` unificando).
-5. **`main_window`**: dejar solo layout + wiring; lógica a services.
+   - Cablear o borrar `WordSyncDialog`.
+2. **7.2 `style_panel`** — `[x]` — formulario reutilizable × modos (global / group / individual).
+3. **7.3 `timeline_widget`** — `[ ]` — separar drawing, waveform, interacción; handlers mouse duplicados.
+4. **7.4 `manual_sync_dialog`** — `[ ]` — extraer word-sync embebido (o unificar).
+5. **7.5 `main_window`** — `[ ]` — layout + wiring; lógica a services.
 
 ## Revisión previa (por cada monolito)
 
@@ -760,78 +764,140 @@ No partir los cinco de golpe. Una revisión previa **por archivo**:
 
 ## Criterio de hecho (global de fase)
 
-- [ ] Ningún archivo UI nuevo/tocado supera ~600 LOC sin justificación anotada.
-- [ ] Dead code acordado eliminado o cableado.
+- [~] Ningún archivo UI nuevo/tocado supera ~600 LOC sin justificación anotada. *(7.1 baja LOC; monolitos grandes quedan)*
+- [x] Dead code acordado eliminado o cableado. *(7.1: overlay + WordSyncDialog)*
 - [ ] Flujos: sync manual, estilos, timeline, preview OK.
 
-## Revisión previa (relleno)
+### 7.1 Código muerto
+
+**Estado 7.1:** `[x]` (2026-08-22) — Borrado `WordSyncDialog` (word sync vive en `manual_sync_dialog`). Eliminado `SubtitleGraphicsItem` + APIs de overlay en `video_preview` (~1613 → ~1018 LOC). Preview sigue mostrando ASS quemado en el vídeo. Suite: 117/5/1.
+
+### 7.2 Style panel — campos básicos reutilizables
+
+**Estado 7.2:** `[x]` (2026-08-22) — Extraído `style_fields.add_basic_style_fields` (color/stroke/font/size/position). `StylePanel` cablea 3 modos vía aliases; efectos solo en individual. `style_panel.py` ~2452 → ~2192 LOC. Handlers triplicados **no** unificados (YAGNI). Suite: 119/5/1 (+2 tests `test_style_fields`).
+
+### 7.3 Timeline widget
+
+**Estado 7.3:** `[ ]` — Pendiente. Separar drawing / waveform / interacción.
+
+### 7.4 Manual sync dialog
+
+**Estado 7.4:** `[ ]` — Pendiente. Extraer word-sync embebido.
+
+### 7.5 Main window
+
+**Estado 7.5:** `[ ]` — Pendiente. Solo layout + wiring.
+
+## Revisión previa (relleno) — última cerrada: 7.2
 
 ```
-Fecha:
-Monolito en curso:
-Decisión: GO / AJUSTAR / POSPONER
+Fecha: 2026-08-22
+Monolito en curso: 7.2 style_panel (campos básicos)
+Decisión: GO
 Notas (ritual + ajustes al plan):
+1. Satélite: style_fields.py — filas compartidas global/group/individual.
+2. Fachada StylePanel estable (mismos attrs + señales).
+3. No unificar handlers _on_global/_on_group/_on_* en esta pasada.
+4. Efectos (fade/slide/highlight) quedan en StylePanel.
+5. GO 7.2; siguiente del orden: 7.3 timeline (no saltar a Fase 8).
 ```
 
-## Resultado al cerrar
+## Resultado al cerrar (Fase 7 — parcial; se actualiza por subtarea)
 
 ```
-Fecha / commit:
-Monolito(s) cerrado(s):
+Fecha / commit: 2026-08-22 (sin commit aún)
+Monolito(s) cerrado(s): 7.1 dead code; 7.2 style_fields
 Hecho:
+- WordSyncDialog eliminado; dialogs/__init__ limpio.
+- video_preview sin SubtitleGraphicsItem / update_subtitle / update_blocks stubs.
+- style_fields.py + StylePanel usa add_basic_style_fields ×3; tests/test_style_fields.py.
 Desvíos vs plan:
-Validación (tests / humo):
+- style_panel sigue >600 LOC (handlers/lógica aún monolito; justificado).
+Validación (tests / humo): bash test.sh → 119 passed / 5 failed / 1 skipped.
 Deja para después:
-Contexto para la siguiente fase:
+- 7.3 timeline → 7.4 manual_sync → 7.5 main_window; luego Fase 8.
+Contexto para la siguiente subtarea:
+Revisión previa de timeline_widget (7.3).
 ```
-
 ---
 
 # FASE 8 — Core limpio de UI
 
 **Estado:** `[ ]`  
-**Dependencias:** Fases 4–6 ayudan
+**Dependencias:** Fases 4–6 ayudan; Fase 7 no bloquea (pueden solaparse si hace falta)
 
 ## Objetivo
 
 `ProjectManager` y core sin acoplamiento innecesario a Qt ni strings de usuario en español.
 
-## Revisión previa
+## Orden sugerido = subtareas 8.1 … 8.3 (revalidar en revisión previa)
 
-- ¿`ProjectManager` necesita ser `QObject`? (hoy sin señales reales → probablemente no).
-- ¿Errores como enums/`ErrorCode` + mensaje traduce la UI?
-- ¿Presets de posición `"Abajo"` etc. deben ser claves estables (`bottom`) + label i18n?
+La Fase 8 **no** es un solo paso: son tres cortes. Fase 9 puede ir en paralelo; cerrar 8 antes de asumir core “limpio” en features.
 
-## Instrucciones
+1. **8.1 `ProjectManager` sin Qt** — `[ ]` — quitar `QObject` si la revisión lo confirma; callbacks/señales en UI/service.
+2. **8.2 Códigos de error + `tr` en UI** — `[ ]` — retornos `(ok, error_code)`; mensajes user-facing (open/save + workers diferidos de 1.4) vía UI/`tr`.
+3. **8.3 Claves estables de posición/estilos** — `[ ]` — datos en inglés (`bottom`, …); labels solo en UI; migración + test.
 
-1. Quitar herencia Qt de `ProjectManager` si la revisión lo confirma; emitir cambios vía callback/señal en capa UI/service.
-2. Homogeneizar retornos: `(ok, error_code)` o similar; UI hace `tr()`.
-3. Claves de posición/estilos estables en inglés en datos; labels traducidos solo en UI.
-4. Actualizar proyectos/migraciones si cambian claves (test de migración).
+## Revisión previa (por cada subtarea)
 
-## Criterio de hecho
+No hacer los tres de golpe. Una revisión previa **por corte**:
 
-- [ ] `core/project_manager.py` no importa PyQt (si se decidió así).
-- [ ] Mensajes user-facing de open/save pasan por UI/`tr`.
+- ¿Sigue existiendo el acoplamiento en el código actual?
+- ¿Migración de proyectos afectados? ¿Tests a tocar?
+- ¿Branch / commit dedicado?
+
+## Instrucciones (plantilla por subtarea)
+
+### 8.1 `ProjectManager` sin Qt
+
+1. Confirmar: ¿`ProjectManager` necesita ser `QObject`? (hoy sin señales reales → probablemente no).
+2. Quitar herencia Qt si GO; emitir cambios vía callback/señal en capa UI/service.
+3. Asegurar que callers UI siguen funcionando.
+
+**Estado 8.1:** `[ ]`
+
+### 8.2 Códigos de error + i18n en UI
+
+1. Homogeneizar retornos: `(ok, error_code)` o similar; UI hace `tr()`.
+2. Mensajes user-facing de open/save pasan por UI/`tr`.
+3. Incluir lo diferido de **1.4**: strings de `AutoSyncWorker` (y similares) traducibles sin `tr()` frágil en QThread (constantes / códigos → UI traduce).
+
+**Estado 8.2:** `[ ]`
+
+### 8.3 Claves estables + migración
+
+1. Presets de posición/estilos: claves estables en inglés en datos (`bottom`, …); labels traducidos solo en UI.
+2. Actualizar proyectos/migraciones si cambian claves.
+3. Test de migración: proyecto viejo con `"Abajo"` (etc.) → claves nuevas.
+
+**Estado 8.3:** `[ ]`
+
+## Criterio de hecho (global de fase)
+
+- [ ] `core/project_manager.py` no importa PyQt (si se decidió así). *(8.1)*
+- [ ] Mensajes user-facing de open/save (y workers acordados) pasan por UI/`tr`. *(8.2)*
+- [ ] Claves de posición/estilo estables en datos; migración + test en verde. *(8.3)*
 - [ ] Tests de project manager en verde.
 
-## Revisión previa (relleno)
+## Revisión previa (relleno) — última abierta
 
 ```
 Fecha:
+Subtarea: 8.1 / 8.2 / 8.3
 Decisión: GO / AJUSTAR / POSPONER
 Notas (ritual + ajustes al plan):
 ```
 
-## Resultado al cerrar
+## Resultado al cerrar (Fase 8 — se actualiza por subtarea)
 
 ```
 Fecha / commit:
+Subtarea(s) cerrada(s):
 Hecho:
 Desvíos vs plan:
 Validación (tests / humo):
 Deja para después:
-Contexto para la siguiente fase:
+Contexto para la siguiente subtarea / fase:
 ```
 
 ---
