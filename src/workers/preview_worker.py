@@ -8,7 +8,11 @@ from pathlib import Path
 
 from PyQt6.QtCore import QThread, pyqtSignal
 
-from src.core.video_generator import VideoGenerationError, VideoGenerator
+from src.core.video_generator import (
+    VideoGenerationCancelled,
+    VideoGenerationError,
+    VideoGenerator,
+)
 from src.models import LyricsModel
 
 logger = logging.getLogger(__name__)
@@ -44,10 +48,13 @@ class PreviewGenerationWorker(QThread):
         self.project_dir = project_dir
         self.ass_file_path = ass_file_path
         self._cancelled = False
+        self._video_generator: VideoGenerator | None = None
 
     def cancel(self):
         """Request cancellation of the preview generation."""
         self._cancelled = True
+        if self._video_generator is not None:
+            self._video_generator.request_cancel()
         logger.info("Preview generation cancellation requested")
 
     @property
@@ -64,6 +71,7 @@ class PreviewGenerationWorker(QThread):
             logger.info(f"Starting preview generation: {self.media_file_path}")
 
             video_generator = VideoGenerator(self._lyrics_model)
+            self._video_generator = video_generator
 
             video_generator.generate_video(
                 media_file_path=self.media_file_path,
@@ -108,6 +116,9 @@ class PreviewGenerationWorker(QThread):
                 self.preview_finished.emit(True, "Preview generado exitosamente!")
                 logger.info("Preview generation completed successfully")
 
+        except VideoGenerationCancelled:
+            logger.info("Preview generation cancelled")
+            self.preview_finished.emit(False, "Generación cancelada")
         except VideoGenerationError as e:
             logger.error("Preview generation error: %s", e)
             self.preview_finished.emit(False, f"Error al generar preview: {e}")

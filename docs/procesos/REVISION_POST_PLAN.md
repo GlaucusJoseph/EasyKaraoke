@@ -38,7 +38,8 @@ Misma disciplina que el plan anterior:
 | Fecha | Fase | Estado | Resumen (1 línea) | Commit / PR | Seguimiento |
 |-------|------|--------|-------------------|-------------|-------------|
 | 2026-08-23 | R0 | `[x]` | Revisión post-plan escrita; plan movido a `docs/procesos/` | — | Esperar GO del usuario para 12.x |
-| 2026-08-23 | 12.1 | `[x]` | Tests alineados a contrato Whisper-friendly; ci_known_failures vacío | (ver commit) | Suite 194/0/1 |
+| 2026-08-23 | 12.1 | `[x]` | Tests alineados a contrato Whisper-friendly; ci_known_failures vacío | `5aa5783` | Suite 194/0/1 |
+| 2026-08-23 | 12.2 | `[x]` | Cancel encode real: terminate/kill FFmpeg + best-effort MoviePy | (pending) | Suite 198/0/1 |
 | | 12 | | | | |
 | | 13 | | | | |
 | | 14 | | | | |
@@ -179,7 +180,7 @@ Suite local alineada con el contrato real; Cancel que aborte encode; mensajes de
 
 **Resultado 12.1:** tests alineados al contrato relajado; phase2 espera interpolación; `ci_known_failures.txt` sin nodeids; README/CI step sin “5 baseline”.
 
-### 12.2 Cancel-encode real — `[ ]`
+### 12.2 Cancel-encode real — `[x]`
 
 1. Token/flag de cancel hasta `VideoGenerator._run_ffmpeg_with_progress` → `terminate()`/`kill()`.  
 2. Best-effort interrupt MoviePy si aplica.  
@@ -195,7 +196,7 @@ Suite local alineada con el contrato real; Cancel que aborte encode; mensajes de
 ## Criterio de hecho (fase)
 
 - [x] Sin deselect necesarios en CI por los 5 baseline (o lista vacía documentada). *(12.1)*  
-- [ ] Cancel preview/export mata el proceso de encode (verificado en humo o test).  
+- [x] Cancel preview/export mata el proceso de encode (verificado en humo o test). *(12.2)*  
 - [ ] Mensajes user-facing de esos workers pasan por i18n.
 
 ## Revisión previa / Resultado al cerrar
@@ -219,6 +220,26 @@ Desvíos: ninguno.
 Validación: source venv && bash test.sh → 194 passed / 1 skipped.
 Deja para después: 12.2 cancel-encode; 12.3 status codes.
 Contexto siguiente: suite local alineada; cancel encode sigue cosmético.
+
+Revisión previa 12.2 (2026-08-23):
+1. Problema sigue: sí — cancel solo seteaba flag.
+2. Solución: Event + terminate/kill del Popen; workers llaman request_cancel().
+3. MoviePy: best-effort (check antes/después de write); sin kill mid-write fiable.
+4. Impacto: tests unitarios mock; sin i18n (12.3).
+5. Hecho: cancel mata FFmpeg (test); suite verde.
+6. GO.
+
+Resultado al cerrar 12.2:
+Fecha / commit: 2026-08-23 (hash en bitácora tras commit)
+Hecho:
+- VideoGenerationCancelled; request_cancel / _terminate_ffmpeg_process.
+- _run_ffmpeg_with_progress observa cancel y termina proceso.
+- Preview/export workers propagan cancel al generator.
+- tests/test_video_generator_cancel.py (4).
+Desvíos: MoviePy mid-write no se interrumpe de forma fiable (documentado).
+Validación: source venv && bash test.sh → 198 passed / 1 skipped.
+Deja para después: 12.3 status codes; humo manual Cancel preview/export.
+Contexto siguiente: encode abortable vía FFmpeg; mensajes ES hardcodeados siguen → 12.3.
 ```
 
 ---

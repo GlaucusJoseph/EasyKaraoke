@@ -53,6 +53,12 @@ class VideoGenerationError(Exception):
     pass
 
 
+class VideoGenerationCancelled(VideoGenerationError):
+    """Raised when encode/export was aborted by user cancel."""
+
+    pass
+
+
 class VideoGenerator:
     """Generates karaoke videos with styled subtitles."""
 
@@ -93,6 +99,9 @@ class VideoGenerator:
             )
 
         self.lyrics_model = lyrics_model
+        self._cancel_event = threading.Event()
+        self._ffmpeg_process: Optional[subprocess.Popen] = None
+        self._ffmpeg_lock = threading.Lock()
 
         # Ensure model has default global styles if none are set
         if not self.lyrics_model.global_styles:
@@ -109,6 +118,44 @@ class VideoGenerator:
             f"VideoGenerator initialized with {self.lyrics_model.count()} blocks"
         )
         logger.debug(f"Global styles: {self.lyrics_model.global_styles}")
+
+    def request_cancel(self) -> None:
+        """Signal cancel and terminate any active FFmpeg process (best-effort)."""
+        self._cancel_event.set()
+        self._terminate_ffmpeg_process()
+        logger.info("Video generation cancel requested")
+
+    def is_cancel_requested(self) -> bool:
+        """Return True if cancel was requested."""
+        return self._cancel_event.is_set()
+
+    def _raise_if_cancelled(self) -> None:
+        """Raise VideoGenerationCancelled when cancel was requested."""
+        if self._cancel_event.is_set():
+            raise VideoGenerationCancelled("Video generation cancelled")
+
+    def _terminate_ffmpeg_process(self) -> None:
+        """Terminate/kill the active FFmpeg Popen if still running."""
+        with self._ffmpeg_lock:
+            process = self._ffmpeg_process
+        if process is None or process.poll() is not None:
+            return
+        try:
+            logger.info(
+                "Terminating FFmpeg process pid=%s", getattr(process, "pid", "?")
+            )
+            process.terminate()
+            try:
+                process.wait(timeout=2.0)
+            except subprocess.TimeoutExpired:
+                logger.warning("FFmpeg did not exit after terminate; killing")
+                process.kill()
+                try:
+                    process.wait(timeout=2.0)
+                except subprocess.TimeoutExpired:
+                    logger.warning("FFmpeg still alive after kill")
+        except Exception as e:
+            logger.warning("Error terminating FFmpeg process: %s", e)
 
     def generate_video(
         self,
@@ -369,6 +416,9 @@ class VideoGenerator:
                     ]
                 )
 
+            # Best-effort cancel before long MoviePy encode (no reliable mid-write kill).
+            self._raise_if_cancelled()
+
             # Monitor write_videofile progress in a separate thread.
             # MoviePy has no progress callback; use elapsed time vs a duration-based
             # estimate and approach encode_end asymptotically (never claim ~95% early).
@@ -436,6 +486,9 @@ class VideoGenerator:
             # Clean up
             final_clip.close()
             base_clip.close()
+
+            # If user cancelled during MoviePy write, stop before ASS burn-in.
+            self._raise_if_cancelled()
 
             # Burn ASS subtitles with FFmpeg when requested
             if burn_ass:
@@ -718,6 +771,8 @@ class VideoGenerator:
         ffmpeg_path: str,
     ) -> None:
         """Run FFmpeg with ``-progress pipe:1`` and map out_time into [start, end]."""
+        self._raise_if_cancelled()
+        process: Optional[subprocess.Popen] = None
         try:
             process = subprocess.Popen(
                 cmd,
@@ -726,6 +781,8 @@ class VideoGenerator:
                 universal_newlines=True,
                 bufsize=1,
             )
+            with self._ffmpeg_lock:
+                self._ffmpeg_process = process
 
             stderr_queue: queue.Queue[Optional[str]] = queue.Queue()
             stderr_lines: list[str] = []
@@ -814,6 +871,9 @@ class VideoGenerator:
             estimated_burn_secs = max(5.0, float(video_duration or 60.0) * 0.25)
 
             while True:
+                if self._cancel_event.is_set():
+                    self._terminate_ffmpeg_process()
+                    break
                 progress_updated = False
                 try:
                     item = progress_queue.get(timeout=0.4)
@@ -870,6 +930,7 @@ class VideoGenerator:
                     break
 
             return_code = process.wait()
+            self._raise_if_cancelled()
 
             output_file = Path(output_path)
             if not output_file.is_absolute():
@@ -982,6 +1043,8 @@ class VideoGenerator:
                 output_file.stat().st_size,
             )
 
+        except VideoGenerationCancelled:
+            raise
         except VideoGenerationError:
             raise
         except subprocess.TimeoutExpired:
@@ -993,6 +1056,10 @@ class VideoGenerator:
         except Exception as e:
             logger.exception("Error running FFmpeg")
             raise VideoGenerationError(f"Failed to run FFmpeg: {e}") from e
+        finally:
+            with self._ffmpeg_lock:
+                if self._ffmpeg_process is process:
+                    self._ffmpeg_process = None
 
     def insert_subtitles_with_ffmpeg(
         self,

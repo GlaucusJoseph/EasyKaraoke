@@ -10,7 +10,11 @@ from typing import Any, Optional
 from PyQt6.QtCore import QThread, pyqtSignal
 
 from src.core.subtitle_generator import SubtitleGenerator
-from src.core.video_generator import VideoGenerationError, VideoGenerator
+from src.core.video_generator import (
+    VideoGenerationCancelled,
+    VideoGenerationError,
+    VideoGenerator,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -80,6 +84,7 @@ class VideoExportWorker(QThread):
     def cancel(self):
         """Request cancellation of the export process."""
         self._cancelled = True
+        self.video_generator.request_cancel()
         logger.info("Export cancellation requested")
 
     def run(self):
@@ -123,6 +128,9 @@ class VideoExportWorker(QThread):
                 self.export_finished.emit(True, msg)
                 logger.info("Export completed successfully (%s)", mode)
 
+        except VideoGenerationCancelled:
+            logger.info("Export cancelled")
+            self.export_finished.emit(False, "Exportación cancelada")
         except VideoGenerationError as e:
             logger.error("Export generation error: %s", e)
             self.export_finished.emit(False, f"Error al exportar: {e}")
