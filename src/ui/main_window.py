@@ -455,21 +455,10 @@ class MainWindow(QMainWindow):
             )
             return
 
-        # Create blocks model from project data
-        blocks_model = LyricsModel()
-        blocks_model.from_dict_list(blocks_data)
-        # Load style configuration so preview remains consistent during sync
-        # Merge with defaults to ensure all required fields exist
-        from src.utils.style_utils import DEFAULT_GLOBAL_STYLES, deep_merge
+        # Create blocks model from project data (blocks + styles)
+        from src.core.lyrics_hydrate import lyrics_model_from_project_data
 
-        loaded_global_styles = project_data.get("global_styles", {}) or {}
-        blocks_model.global_styles = deep_merge(
-            DEFAULT_GLOBAL_STYLES, loaded_global_styles
-        )
-        blocks_model.set_groups(project_data.get("groups", {}) or {})
-        # Load global color if present
-        if "global_color" in project_data:
-            blocks_model.set_global_color(project_data["global_color"])
+        blocks_model = lyrics_model_from_project_data(project_data)
 
         # Open manual sync dialog
         # VERIFIED: ManualSyncDialog has its own independent QMediaPlayer
@@ -487,18 +476,10 @@ class MainWindow(QMainWindow):
         self.project_manager.update_project_data({"blocks": blocks_data})
 
         # Ensure the returned model has the project's style configuration loaded
-        # Merge with defaults to ensure all required fields exist
-        from src.utils.style_utils import DEFAULT_GLOBAL_STYLES, deep_merge
+        from src.core.lyrics_hydrate import apply_project_styles_to_lyrics_model
 
         project_data = self.project_manager.get_project_data() or {}
-        loaded_global_styles = project_data.get("global_styles", {}) or {}
-        blocks_model.global_styles = deep_merge(
-            DEFAULT_GLOBAL_STYLES, loaded_global_styles
-        )
-        blocks_model.set_groups(project_data.get("groups", {}) or {})
-        # Load global color if present
-        if "global_color" in project_data:
-            blocks_model.set_global_color(project_data["global_color"])
+        apply_project_styles_to_lyrics_model(blocks_model, project_data)
 
         # Update timeline widget, video preview, and style panel
         self.timeline_widget.update_blocks(blocks_model)
@@ -649,16 +630,10 @@ class MainWindow(QMainWindow):
                 blocks_model.from_dict_list(blocks_data)
                 blocks_data_saved = blocks_model.to_dict_list()
                 self.project_manager.update_project_data({"blocks": blocks_data_saved})
-                from src.utils.style_utils import DEFAULT_GLOBAL_STYLES, deep_merge
+                from src.core.lyrics_hydrate import apply_project_styles_to_lyrics_model
 
                 project_data = self.project_manager.get_project_data() or {}
-                blocks_model.global_styles = deep_merge(
-                    DEFAULT_GLOBAL_STYLES,
-                    project_data.get("global_styles", {}) or {},
-                )
-                blocks_model.set_groups(project_data.get("groups", {}) or {})
-                if "global_color" in project_data:
-                    blocks_model.set_global_color(project_data["global_color"])
+                apply_project_styles_to_lyrics_model(blocks_model, project_data)
                 self.timeline_widget.update_blocks(blocks_model)
                 self.style_panel.set_blocks_model(blocks_model)
             QMessageBox.information(
@@ -943,37 +918,14 @@ class MainWindow(QMainWindow):
             estimated_duration = None
             if media_file_path:
                 try:
-                    import os
+                    from src.core.media import get_media_duration
 
-                    from moviepy.editor import AudioFileClip, VideoFileClip
-
-                    if os.path.exists(media_file_path):
-                        try:
-                            clip = VideoFileClip(media_file_path)
-                            duration = clip.duration
-                            clip.close()
-                        except Exception as e:
-                            logger.debug(
-                                "Video duration probe failed, trying audio: %s", e
-                            )
-                            try:
-                                clip = AudioFileClip(media_file_path)
-                                duration = clip.duration
-                                clip.close()
-                            except Exception as e2:
-                                logger.debug(
-                                    "Audio duration probe failed: %s", e2
-                                )
-                                duration = None
-                        if duration:
-                            # Estimate: ~20 seconds per minute for preview (faster than export)
-                            estimated_duration = (
-                                duration * 0.33
-                            )  # ~20 seconds per minute
-                except ImportError:
-                    pass
+                    duration = get_media_duration(media_file_path)
+                    if duration:
+                        # Estimate: ~20 seconds per minute for preview (faster than export)
+                        estimated_duration = duration * 0.33
                 except Exception as e:
-                    logger.debug(f"Could not estimate duration: {e}")
+                    logger.debug("Could not estimate duration: %s", e)
 
             # Create progress manager
             self._preview_progress_manager = ProgressManager(
@@ -1116,21 +1068,9 @@ class MainWindow(QMainWindow):
             return
 
         # Create blocks model from project data
-        blocks_model = LyricsModel()
-        blocks_data = project_data.get("blocks", [])
-        blocks_model.from_dict_list(blocks_data)
+        from src.core.lyrics_hydrate import lyrics_model_from_project_data
 
-        # Load style configuration - merge with defaults to ensure all required fields exist
-        from src.utils.style_utils import DEFAULT_GLOBAL_STYLES, deep_merge
-
-        loaded_global_styles = project_data.get("global_styles", {}) or {}
-        blocks_model.global_styles = deep_merge(
-            DEFAULT_GLOBAL_STYLES, loaded_global_styles
-        )
-        blocks_model.set_groups(project_data.get("groups", {}) or {})
-        # Load global color if present
-        if "global_color" in project_data:
-            blocks_model.set_global_color(project_data["global_color"])
+        blocks_model = lyrics_model_from_project_data(project_data)
 
         # Show export dialog
         dialog = ExportVideoDialog(

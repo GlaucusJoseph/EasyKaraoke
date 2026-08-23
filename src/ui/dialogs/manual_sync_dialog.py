@@ -21,6 +21,7 @@ from src.models import LyricBlock, LyricsModel, WordTiming
 from src.ui.components.speed_control import SpeedControl
 from src.ui.components.timeline_widget.timeline_widget import TimelineWidget
 from src.utils.theme import get_color
+from src.utils.time_format import format_time_ms
 
 logger = logging.getLogger(__name__)
 
@@ -579,10 +580,7 @@ class ManualSyncDialog(QDialog):
 
     def _format_time(self, seconds: float) -> str:
         """Format time as M:SS.mmm."""
-        minutes = int(seconds // 60)
-        secs = int(seconds % 60)
-        milliseconds = int((seconds % 1) * 1000)
-        return f"{minutes}:{secs:02d}.{milliseconds:03d}"
+        return format_time_ms(seconds)
 
     def _find_first_unsynced_block(self) -> int:
         """Find the index of the first block without timing.

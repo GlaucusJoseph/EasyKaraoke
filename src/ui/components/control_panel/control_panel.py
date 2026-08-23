@@ -17,6 +17,7 @@ from PyQt6.QtWidgets import (
 from src.ui.components.control_panel.manage_files_dialog import ManageFilesDialog
 from src.ui.dialogs.manual_sync_info_dialog import ManualSyncInfoDialog
 from src.utils.theme import get_color
+from src.utils.time_format import format_time
 
 
 class FileLoaderThread(QThread):
@@ -69,15 +70,17 @@ class FileLoaderThread(QThread):
             if self._cancelled:
                 return
 
-            # Get duration using MoviePy
+            # Get duration (MoviePy → AudioFileClip → pydub)
             from PyQt6.QtCore import QCoreApplication
+
+            from src.core.media import get_media_duration
 
             self.progress_updated.emit(
                 QCoreApplication.translate(
                     "ControlPanel", "Analizando duración del archivo..."
                 )
             )
-            duration = self._get_file_duration(self.file_path)
+            duration = get_media_duration(self.file_path)
 
             if self._cancelled:
                 return
@@ -118,34 +121,6 @@ class FileLoaderThread(QThread):
             ) % (str(e), self.file_path)
             self.loading_failed.emit(self.file_path, msg)
 
-    def _get_file_duration(self, file_path: str) -> Optional[float]:
-        """Get file duration in seconds using MoviePy."""
-        if not MOVIEPY_AVAILABLE or VideoFileClip is None:
-            return self._get_audio_duration_pydub(file_path)
-
-        try:
-            clip = VideoFileClip(file_path)
-            duration = clip.duration
-            clip.close()  # Release resources
-            return duration
-        except Exception:
-            # Try alternative method with pydub for audio files
-            return self._get_audio_duration_pydub(file_path)
-
-    def _get_audio_duration_pydub(self, file_path: str) -> Optional[float]:
-        """Get audio file duration using pydub as fallback."""
-        if not PYDUB_AVAILABLE or AudioSegment is None:
-            return None
-
-        try:
-            audio = AudioSegment.from_file(file_path)
-            duration_seconds = (
-                len(audio) / 1000.0
-            )  # pydub returns duration in milliseconds
-            return duration_seconds
-        except Exception:
-            return None
-
     def _format_file_size(self, size_bytes: int) -> str:
         """Format file size in bytes to human-readable format."""
         for unit in ["B", "KB", "MB", "GB"]:
@@ -153,30 +128,6 @@ class FileLoaderThread(QThread):
                 return f"{size_bytes:.1f} {unit}"
             size_bytes /= 1024.0
         return f"{size_bytes:.1f} TB"
-
-
-try:
-    # MoviePy 2.x uses different import path
-    from moviepy import VideoFileClip  # type: ignore
-
-    MOVIEPY_AVAILABLE = True
-except ImportError:
-    # Fallback for older versions
-    try:
-        from moviepy.editor import VideoFileClip  # type: ignore
-
-        MOVIEPY_AVAILABLE = True
-    except ImportError:
-        VideoFileClip = None
-        MOVIEPY_AVAILABLE = False
-
-try:
-    from pydub import AudioSegment  # type: ignore
-
-    PYDUB_AVAILABLE = True
-except ImportError:
-    AudioSegment = None  # type: ignore
-    PYDUB_AVAILABLE = False
 
 
 class ControlPanel(QWidget):
@@ -641,9 +592,7 @@ class ControlPanel(QWidget):
 
     def _format_duration(self, seconds: float) -> str:
         """Format duration in seconds to MM:SS format."""
-        minutes = int(seconds // 60)
-        secs = int(seconds % 60)
-        return f"{minutes:02d}:{secs:02d}"
+        return format_time(seconds)
 
     def _format_file_size(self, size_bytes: int) -> str:
         """Format file size in bytes to human-readable format."""

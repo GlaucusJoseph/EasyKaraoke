@@ -17,6 +17,7 @@ from PyQt6.QtWidgets import (
 )
 
 from src.models import LyricBlock, WordTiming
+from src.utils.time_format import format_time_ms
 
 
 class WordSyncDialog(QDialog):
@@ -281,10 +282,7 @@ class WordSyncDialog(QDialog):
 
     def _format_time(self, seconds: float) -> str:
         """Format time as M:SS.mmm."""
-        minutes = int(seconds // 60)
-        secs = int(seconds % 60)
-        milliseconds = int((seconds % 1) * 1000)
-        return f"{minutes}:{secs:02d}.{milliseconds:03d}"
+        return format_time_ms(seconds)
 
     def _show_current_word(self):
         """Show the current word to synchronize."""

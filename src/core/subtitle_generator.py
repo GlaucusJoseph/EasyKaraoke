@@ -16,9 +16,14 @@ import json
 import logging
 import re
 from pathlib import Path
-from typing import Dict, List, Tuple
+from typing import Dict, List
 
 from src.models.lyrics import LyricBlock, LyricsModel
+from src.utils.style_utils import (
+    normalize_position,
+    position_to_ass_alignment,
+    position_to_pixel_coords,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -338,7 +343,7 @@ class SubtitleGenerator:
         # - Los overrides por-bloque siguen usando \pos y \an cuando la posición
         #   del bloque difiere de la posición base (ver _build_ass_tags).
         position_value = merged_styles.get("position", "Abajo")
-        alignment = self._position_to_alignment(position_value)
+        alignment = position_to_ass_alignment(position_value)
 
         margin_l = 10
         margin_r = 10
@@ -509,8 +514,8 @@ class SubtitleGenerator:
         base_position = base_styles.get("position", "Abajo")
 
         # Normalize positions to dict format for comparison
-        resolved_pos_dict = self._normalize_position_to_dict(resolved_position)
-        base_pos_dict = self._normalize_position_to_dict(base_position)
+        resolved_pos_dict = normalize_position(resolved_position)
+        base_pos_dict = normalize_position(base_position)
 
         # Posicionamiento:
         # - Si la posición está expresada como dict de porcentajes {"x": .., "y": ..},
@@ -541,7 +546,7 @@ class SubtitleGenerator:
                 tags.append(f"\\pos({x_abs},{y_abs})")
 
                 # Alignment acorde al preset (Arriba/Centro/Abajo, etc.)
-                alignment = self._position_to_alignment(resolved_position)
+                alignment = position_to_ass_alignment(resolved_position)
                 tags.append(f"\\an{alignment}")
 
         # Effects (always applied if present, regardless of style mode)
@@ -611,7 +616,7 @@ class SubtitleGenerator:
         slide_distance = 480  # pixels (25% of 1920)
 
         # Get base position from resolved styles
-        base_x, base_y = self._get_position_coords(position)
+        base_x, base_y = position_to_pixel_coords(position)
 
         # Calculate start and end positions based on direction
         start_x, start_y = base_x, base_y
@@ -637,90 +642,6 @@ class SubtitleGenerator:
         )
 
         return tags
-
-    def _normalize_position_to_dict(self, position) -> Dict[str, int]:
-        """Normalize position value to dict format with x and y percentages.
-
-        Args:
-            position: Can be:
-                - dict with "x" and "y" keys (percentages 0-100)
-                - str preset name ("Abajo", "Centro", "Arriba")
-                - int/float (legacy vertical percentage)
-
-        Returns:
-            Dict with "x" and "y" keys (percentages 0-100)
-        """
-        if isinstance(position, dict):
-            return {
-                "x": max(0, min(100, position.get("x", 50))),
-                "y": max(0, min(100, position.get("y", 50))),
-            }
-        elif isinstance(position, (int, float)):
-            # Legacy format: single percentage (vertical only, horizontal centered)
-            return {"x": 50, "y": max(0, min(100, int(position)))}
-        else:
-            # Preset name
-            position_lower = str(position).lower()
-            if "arriba" in position_lower or "top" in position_lower:
-                return {"x": 50, "y": 15}  # Center top
-            elif "abajo" in position_lower or "bottom" in position_lower:
-                return {"x": 50, "y": 85}  # Center bottom
-            else:  # Centro/Center (default)
-                return {"x": 50, "y": 50}  # Center
-
-    def _get_position_coords(self, position: str) -> Tuple[int, int]:
-        """Get approximate screen coordinates for a position preset.
-
-        Args:
-            position: Position name (e.g., "Abajo", "Centro", "Arriba") or dict
-
-        Returns:
-            Tuple of (x, y) coordinates (assuming 1920x1080 screen)
-        """
-        # Default to 1920x1080 resolution
-        width, height = 1920, 1080
-
-        # Normalize to dict format
-        pos_dict = self._normalize_position_to_dict(position)
-
-        # Convert percentages to absolute coordinates
-        x = int(width * pos_dict["x"] / 100)
-        y = int(height * pos_dict["y"] / 100)
-
-        return (x, y)
-
-    def _position_to_alignment(self, position) -> int:
-        """Convert position name to ASS alignment code.
-
-        ASS alignment codes:
-        1 = Bottom left
-        2 = Bottom center
-        3 = Bottom right
-        4 = Middle left
-        5 = Middle center
-        6 = Middle right
-        7 = Top left
-        8 = Top center
-        9 = Top right
-
-        Args:
-            position: Position name (e.g., "Abajo", "Centro", "Arriba") or dict
-
-        Returns:
-            ASS alignment code (default: 5 = Middle center)
-        """
-        # If position is a dict, use center alignment (positioning done via \pos)
-        if isinstance(position, dict):
-            return 5  # Middle center
-
-        position_lower = str(position).lower()
-
-        if "arriba" in position_lower or "top" in position_lower:
-            return 8  # Top center
-        elif "abajo" in position_lower or "bottom" in position_lower:
-            return 2  # Bottom center
-        else:  # Centro/Center
-            return 5  # Middle center
 
     def _seconds_to_ass_time(self, seconds: float) -> str:
         """Convert seconds to ASS time format (HH:MM:SS.CC).

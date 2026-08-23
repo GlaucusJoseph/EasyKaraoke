@@ -23,6 +23,7 @@ from PyQt6.QtWidgets import (
 )
 
 from src.models import LyricsModel
+from src.utils.style_utils import position_preset_to_percentage
 from src.utils.theme import get_color
 
 
@@ -278,23 +279,9 @@ class BulkApplyStylesDialog(QDialog):
     def _on_position_changed(self, text: str):
         self.pos_custom_widget.setVisible(text == self.tr("Custom"))
         if text != self.tr("Custom"):
-            pos = self._preset_to_percentage(text)
+            pos = position_preset_to_percentage(text)
             self.pos_x_spin.setValue(pos["x"])
             self.pos_y_spin.setValue(pos["y"])
-
-    def _preset_to_percentage(self, position: str) -> dict:
-        p = position.lower()
-        # Default center horizontally
-        x = 50
-        if p in ("top", "arriba"):
-            y = 15
-        elif p in ("center", "centro"):
-            y = 50
-        elif p in ("bottom", "abajo"):
-            y = 85
-        else:
-            y = 50
-        return {"x": x, "y": y}
 
     def _apply_to_individuals(self, update_fn, label: str):
         if not self._lyrics_model:
@@ -366,7 +353,7 @@ class BulkApplyStylesDialog(QDialog):
         if self.position_combo.currentText() == self.tr("Custom"):
             pos = {"x": int(self.pos_x_spin.value()), "y": int(self.pos_y_spin.value())}
         else:
-            pos = self._preset_to_percentage(self.position_combo.currentText())
+            pos = position_preset_to_percentage(self.position_combo.currentText())
 
         def upd(block):
             block.styles["position"] = pos

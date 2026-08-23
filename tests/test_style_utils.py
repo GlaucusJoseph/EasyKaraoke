@@ -1,10 +1,15 @@
-"""Unit tests for style_utils (deep_merge and defaults)."""
+"""Unit tests for style_utils (deep_merge, defaults, position helpers)."""
 
 import unittest
 
 from src.utils.style_utils import (
     DEFAULT_GLOBAL_STYLES,
     deep_merge,
+    normalize_position,
+    percentage_to_position_preset_key,
+    position_preset_to_percentage,
+    position_to_ass_alignment,
+    position_to_pixel_coords,
 )
 
 
@@ -75,6 +80,47 @@ class TestDefaultGlobalStyles(unittest.TestCase):
 
     def test_effects_is_dict(self):
         self.assertIsInstance(DEFAULT_GLOBAL_STYLES["effects"], dict)
+
+
+class TestNormalizePosition(unittest.TestCase):
+    def test_dict_clamped(self):
+        self.assertEqual(
+            normalize_position({"x": -10, "y": 150}), {"x": 0, "y": 100}
+        )
+
+    def test_legacy_int(self):
+        self.assertEqual(normalize_position(85), {"x": 50, "y": 85})
+
+    def test_presets_es_en(self):
+        self.assertEqual(normalize_position("Abajo"), {"x": 50, "y": 85})
+        self.assertEqual(normalize_position("Bottom"), {"x": 50, "y": 85})
+        self.assertEqual(normalize_position("Arriba"), {"x": 50, "y": 15})
+        self.assertEqual(normalize_position("Top"), {"x": 50, "y": 15})
+        self.assertEqual(normalize_position("Centro"), {"x": 50, "y": 50})
+
+    def test_none_is_center(self):
+        self.assertEqual(normalize_position(None), {"x": 50, "y": 50})
+
+    def test_preset_helper(self):
+        self.assertEqual(
+            position_preset_to_percentage("abajo"), {"x": 50, "y": 85}
+        )
+
+    def test_percentage_to_key(self):
+        self.assertEqual(percentage_to_position_preset_key(50, 15), "Top")
+        self.assertEqual(percentage_to_position_preset_key(50, 85), "Bottom")
+        self.assertEqual(percentage_to_position_preset_key(50, 50), "Center")
+        self.assertEqual(percentage_to_position_preset_key(10, 50), "Custom")
+
+    def test_pixel_coords(self):
+        self.assertEqual(position_to_pixel_coords("Centro"), (960, 540))
+        self.assertEqual(position_to_pixel_coords({"x": 0, "y": 0}), (0, 0))
+
+    def test_ass_alignment(self):
+        self.assertEqual(position_to_ass_alignment("Arriba"), 8)
+        self.assertEqual(position_to_ass_alignment("Abajo"), 2)
+        self.assertEqual(position_to_ass_alignment("Centro"), 5)
+        self.assertEqual(position_to_ass_alignment({"x": 10, "y": 90}), 5)
 
 
 if __name__ == "__main__":

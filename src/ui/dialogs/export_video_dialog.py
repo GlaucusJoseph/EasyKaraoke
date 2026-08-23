@@ -355,45 +355,29 @@ class ExportVideoDialog(QDialog):
         self.size_combo.setCurrentText("1080p (1920x1080)")
         form_layout.addRow(self.tr("Resolution:"), self.size_combo)
 
+        # Prefer "Original" fps/bitrate when the media has a video track
+        has_video = False
+        if self.media_file_path:
+            try:
+                from src.core.media import media_has_video_track
+
+                has_video = bool(media_has_video_track(self.media_file_path))
+            except Exception:
+                has_video = False
+
         # FPS selection (ComboBox instead of SpinBox)
         self.fps_combo = QComboBox()
         self.fps_combo.addItems(self.FPS_PRESETS.keys())
-        # Try to set "Original" as default if we have a video file
-        default_fps = "30 fps (NTSC/Web)"
-        if self.media_file_path:
-            try:
-                import os
-
-                from moviepy.editor import VideoFileClip
-
-                if os.path.exists(self.media_file_path):
-                    clip = VideoFileClip(self.media_file_path)
-                    if clip.video is not None:  # Has video track
-                        default_fps = "Original"
-                    clip.close()
-            except Exception:
-                pass
+        default_fps = "Original" if has_video else "30 fps (NTSC/Web)"
         self.fps_combo.setCurrentText(default_fps)
         form_layout.addRow(self.tr("Frames per second:"), self.fps_combo)
 
         # Video bitrate selection
         self.bitrate_combo = QComboBox()
         self.bitrate_combo.addItems(self.BITRATE_PRESETS.keys())
-        # Try to set "Original" as default if we have a video file
-        default_bitrate = "Media (5000k) - Recomendado"
-        if self.media_file_path:
-            try:
-                import os
-
-                from moviepy.editor import VideoFileClip
-
-                if os.path.exists(self.media_file_path):
-                    clip = VideoFileClip(self.media_file_path)
-                    if clip.video is not None:  # Has video track
-                        default_bitrate = "Original"
-                    clip.close()
-            except Exception:
-                pass
+        default_bitrate = (
+            "Original" if has_video else "Media (5000k) - Recomendado"
+        )
         self.bitrate_combo.setCurrentText(default_bitrate)
         form_layout.addRow(self.tr("Video quality:"), self.bitrate_combo)
 
@@ -681,35 +665,14 @@ class ExportVideoDialog(QDialog):
             estimated_duration = None
             if self.media_file_path:
                 try:
-                    import os
+                    from src.core.media import get_media_duration
 
-                    from moviepy.editor import AudioFileClip, VideoFileClip
-
-                    if os.path.exists(self.media_file_path):
-                        try:
-                            clip = VideoFileClip(self.media_file_path)
-                            duration = clip.duration
-                            clip.close()
-                        except Exception as e:
-                            logger.debug(
-                                "Video duration probe failed, trying audio: %s", e
-                            )
-                            try:
-                                clip = AudioFileClip(self.media_file_path)
-                                duration = clip.duration
-                                clip.close()
-                            except Exception as e2:
-                                logger.debug(
-                                    "Audio duration probe failed: %s", e2
-                                )
-                                duration = None
-                        if duration:
-                            # Estimate: ~30 seconds per minute of video
-                            estimated_duration = duration * 0.5  # 30 seconds per minute
-                except ImportError:
-                    pass
+                    duration = get_media_duration(self.media_file_path)
+                    if duration:
+                        # Estimate: ~30 seconds per minute of video
+                        estimated_duration = duration * 0.5
                 except Exception as e:
-                    logger.debug(f"Could not estimate duration: {e}")
+                    logger.debug("Could not estimate duration: %s", e)
 
             self.progress_manager = ProgressManager(
                 progress_callback=self._on_progress_updated,

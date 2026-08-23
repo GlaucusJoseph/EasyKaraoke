@@ -25,6 +25,11 @@ from PyQt6.QtWidgets import (
 )
 
 from src.models import LyricBlock, LyricsModel
+from src.utils.style_utils import (
+    normalize_position,
+    percentage_to_position_preset_key,
+    position_preset_to_percentage,
+)
 from src.utils.theme import get_color
 
 logger = logging.getLogger(__name__)
@@ -951,80 +956,16 @@ class StylePanel(QWidget):
         self._update_visibility()
 
     def _position_preset_to_percentage(self, position: str) -> dict:
-        """Convert position preset name to percentage values for x and y.
-
-        Args:
-            position: Position preset name ("Top", "Center", "Bottom", etc.)
-
-        Returns:
-            Dictionary with 'x' and 'y' percentage values (0-100)
-        """
-        position_lower = position.lower()
-
-        # All presets center horizontally by default
-        x = 50
-
-        if position_lower in ("top", "arriba"):
-            y = 15  # 15% from top
-        elif position_lower in ("center", "centro"):
-            y = 50  # 50% centered
-        elif position_lower in ("bottom", "abajo"):
-            y = 85  # 85% from top (near bottom)
-        else:
-            # Default to center if unknown
-            y = 50
-
-        return {"x": x, "y": y}
+        """Convert position preset name to percentage values for x and y."""
+        return position_preset_to_percentage(position)
 
     def _percentage_to_position_preset(self, x: int, y: int) -> str:
-        """Convert percentage values to closest position preset name.
-
-        Args:
-            x: Horizontal percentage value (0-100)
-            y: Vertical percentage value (0-100)
-
-        Returns:
-            Position preset name
-        """
-        # Check if horizontal is centered (40-60%)
-        is_centered_horizontally = 40 <= x <= 60
-
-        # Only map to presets if horizontally centered
-        if is_centered_horizontally:
-            if y <= 25:
-                return self.tr("Top")
-            elif y >= 75:
-                return self.tr("Bottom")
-            elif 40 <= y <= 60:
-                return self.tr("Center")
-
-        # If not matching any preset or not centered horizontally, it's custom
-        return self.tr("Custom")
+        """Convert percentages to closest translated position preset label."""
+        return self.tr(percentage_to_position_preset_key(x, y))
 
     def _normalize_position_value(self, position_value) -> dict:
-        """Normalize position value to the new format (dict with x and y).
-
-        Args:
-            position_value: Can be:
-                - dict with 'x' and 'y' keys (new format)
-                - int/float (legacy format - vertical only, assumes horizontal centered)
-                - str (preset name like "Top", "Center", "Bottom")
-
-        Returns:
-            Dictionary with 'x' and 'y' percentage values (0-100)
-        """
-        if isinstance(position_value, dict):
-            # Already in new format
-            return {
-                "x": int(position_value.get("x", 50)),
-                "y": int(position_value.get("y", 50)),
-            }
-        elif isinstance(position_value, (int, float)):
-            # Legacy format - single percentage value for vertical, horizontal centered
-            return {"x": 50, "y": int(position_value)}
-        else:
-            # Preset name - convert to percentages
-            return self._position_preset_to_percentage(str(position_value))
+        """Normalize position value to dict with x and y percentages."""
+        return normalize_position(position_value)
 
     def _update_visibility(self):
         """Update visibility of widgets based on current state."""

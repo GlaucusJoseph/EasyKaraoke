@@ -72,6 +72,11 @@ Resumen escaneable. El detalle vive en **Resultado al cerrar** de cada fase.
 | 2026-08-22 | 1 | `[x]` | Higiene: logging, version semántica, bare except; 1.4→F8 | pending commit | Suite ref: 86/5/1 |
 | 2026-08-22 | 2 | `[x]` | Thread-safety: clone sync/preview/export; cancel discard; closeEvent | pending commit | Suite ref: 90/5/1 |
 | 2026-08-22 | 3 | `[x]` | API pública timeline + project_saved; sin _privados externos | pending commit | Suite ref: 90/5/1 |
+| 2026-08-22 | 4 | `[x]` | Helpers: hydrate, media, position, waveform, format_time | pending | Suite: 117/5/1; siguiente Fase 5 |
+| 2026-08-22 | 4.2 | `[x]` | `src/core/media.py` + callers; tests OK | pending | Suite: 108/5/1 |
+| 2026-08-22 | 4.3 | `[x]` | `normalize_position` en style_utils; UI+ASS+preview | pending | Suite: 108/5/1 |
+| 2026-08-22 | 4.4 | `[x]` | `waveform_loader.py` unificado (timeline + preview) | pending | Suite: 113/5/1 |
+| 2026-08-22 | 4.5 | `[x]` | `time_format.py` (MM:SS / ms / timeline) | pending | Suite: 117/5/1 |
 | | 1 | | | | |
 | | 2 | | | | |
 | | 3 | | | | |
@@ -499,7 +504,7 @@ Fase 4 (helpers compartidos) puede arrancar; timeline encapsulado. Suite ref: 90
 
 # FASE 4 — Helpers compartidos (eliminar duplicados)
 
-**Estado:** `[ ]`  
+**Estado:** `[x]`  
 **Dependencias:** Fase 3 útil pero no estricta
 
 ## Objetivo
@@ -527,30 +532,61 @@ Completar ritual. Decidir ubicación:
 3. Reemplazar call sites uno a uno.
 4. No “limpiar el mundo”: solo los duplicados listados en la revisión previa.
 
+### 4.1 Hydrate modelo desde proyecto
+
+**Estado 4.1:** `[x]` (2026-08-22) — `lyrics_hydrate.py`; callers OK. Suite: 93 passed / 5 failed / 1 skipped.
+
+### 4.2 `get_media_duration`
+
+**Estado 4.2:** `[x]` (2026-08-22) — `src/core/media.py` (`get_media_duration`, `media_has_video_track`); callers: `main_window`, `export_video_dialog`, `control_panel`. Tests: `tests/test_media.py`. Dejado: `video_preview` / `video_generator` (abrén clip para más que duración). Suite: 108 passed / 5 failed / 1 skipped.
+
+### 4.3 `normalize_position`
+
+**Estado 4.3:** `[x]` (2026-08-22) — `style_utils.normalize_position` (+ preset %, ASS alignment, pixel coords). Callers: `subtitle_generator`, `style_panel`, `bulk_apply_styles_dialog`, `video_preview`. Tests en `tests/test_style_utils.py`. Suite: 108 passed / 5 failed / 1 skipped.
+
+### 4.4 Waveform loader unificado
+
+**Estado 4.4:** `[x]` (2026-08-22) — `src/ui/components/waveform_loader.py` (`WaveformLoaderThread`, `load_waveform_samples`). Callers: `timeline_widget`, `video_preview`. Tests: `tests/test_waveform_loader.py`. Suite: 113 passed / 5 failed / 1 skipped.
+
+### 4.5 `format_time`
+
+**Estado 4.5:** `[x]` (2026-08-22) — `src/utils/time_format.py` (`format_time`, `format_time_ms`, `format_time_timeline`). Callers: video_preview, control_panel, manual/word sync, timeline. ASS (`HH:MM:SS.CC`) queda en `subtitle_generator`. Tests: `tests/test_time_format.py`.
+
 ## Criterio de hecho
 
-- [ ] Hydrate de estilos/modelo: una función, N callers.
-- [ ] Duración media: un helper.
-- [ ] Posición: una normalización usada por UI y ASS.
-- [ ] Tests de los helpers nuevos en verde.
+- [x] Hydrate de estilos/modelo: una función, N callers. *(4.1)*
+- [x] Duración media: un helper. *(4.2)*
+- [x] Posición: una normalización usada por UI y ASS. *(4.3)*
+- [x] Waveform loader: un módulo UI compartido. *(4.4)*
+- [x] `format_time` compartido. *(4.5 — confirmar suite)*
 
 ## Revisión previa (relleno)
 
 ```
-Fecha:
-Decisión: GO / AJUSTAR / POSPONER
-Notas (ritual + ajustes al plan):
+Fecha: 2026-08-22
+Decisión: GO (por subtarea); sin src/services/ aún → core/utils
+Notas:
+1. Duplicados siguen: hydrate (~6), duration MoviePy, position, waveform×2, format_time×N.
+2. Empezar por hydrate (mayor repetición / bajo riesgo).
+3. Waveform unificar es más riesgoso (Qt threads) → después.
+4. GO 4.1.
 ```
 
 ## Resultado al cerrar
 
 ```
-Fecha / commit:
+Fecha / commit: 2026-08-22 (sin commit aún)
 Hecho:
+- 4.1 lyrics_hydrate; 4.2 media; 4.3 normalize_position; 4.4 waveform_loader; 4.5 time_format.
 Desvíos vs plan:
-Validación (tests / humo):
+- Sin src/services/ (core/utils/UI components).
+- video_preview/video_generator no usan get_media_duration (abrén clip por más datos).
+- ASS time format no unificado con UI (formato distinto a propósito).
+Validación (tests / humo): bash test.sh → 117 passed / 5 failed / 1 skipped.
 Deja para después:
+- 5 fallos conocidos (auto_sync phase2 / validate_word_timings).
 Contexto para la siguiente fase:
+Fase 5 — un solo camino de video (FFmpeg ASS); helpers de duración listos.
 ```
 
 ---

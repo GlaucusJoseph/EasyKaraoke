@@ -7,7 +7,7 @@ import re
 from pathlib import Path
 from typing import TYPE_CHECKING, Optional
 
-from PyQt6.QtCore import QEvent, QPointF, QRectF, Qt, QThread, QTimer, QUrl, pyqtSignal
+from PyQt6.QtCore import QEvent, QPointF, QRectF, Qt, QTimer, QUrl, pyqtSignal
 from PyQt6.QtGui import QBrush, QColor, QFont, QPainter, QPainterPath, QPen
 from PyQt6.QtMultimedia import QAudioOutput, QMediaPlayer
 from PyQt6.QtMultimediaWidgets import QGraphicsVideoItem
@@ -484,25 +484,11 @@ class VideoGraphicsView(QGraphicsView):
         position = self.subtitle_item.get_position()
 
         # Normalize position to dict format with x and y percentages
-        if isinstance(position, dict):
-            # New format: dict with 'x' and 'y' keys
-            x_percent = max(0, min(100, position.get("x", 50)))
-            y_percent = max(0, min(100, position.get("y", 50)))
-        elif isinstance(position, (int, float)):
-            # Legacy format: single percentage (vertical only, horizontal centered)
-            x_percent = 50
-            y_percent = max(0, min(100, position))
-        else:
-            # Legacy preset-based positioning (for backward compatibility)
-            position_normalized = str(position).lower()
-            x_percent = 50  # Always centered horizontally for presets
+        from src.utils.style_utils import normalize_position
 
-            if position_normalized in ("arriba", "top"):
-                y_percent = 15
-            elif position_normalized in ("abajo", "bottom"):
-                y_percent = 85
-            else:  # Centro/Center (default)
-                y_percent = 50
+        pos = normalize_position(position)
+        x_percent = pos["x"]
+        y_percent = pos["y"]
 
         # Calculate position from percentage
         # Percentages represent where the CENTER of the text should be
@@ -661,47 +647,12 @@ except ImportError:
         MOVIEPY_AVAILABLE = False
 
 try:
-    import librosa
     import numpy as np
-
-    LIBROSA_AVAILABLE = True
 except ImportError:
-    LIBROSA_AVAILABLE = False
-    np = None
+    np = None  # type: ignore
 
-
-class WaveformLoaderThread(QThread):
-    """Thread for loading waveform data without blocking the UI."""
-
-    # Signals
-    waveform_loaded = pyqtSignal(
-        object, float, object
-    )  # waveform_data, duration, time_axis
-    loading_failed = pyqtSignal(str)  # error_message
-
-    def __init__(self, file_path: str, parent=None):
-        """Initialize the waveform loader thread."""
-        super().__init__(parent)
-        self.file_path = file_path
-
-    def run(self):
-        """Load waveform data in background."""
-        if not LIBROSA_AVAILABLE:
-            self.loading_failed.emit("librosa no está disponible")
-            return
-
-        try:
-            # Load audio file (downsample to reduce processing time)
-            y, sr = librosa.load(self.file_path, sr=22050, mono=True)
-
-            # Calculate duration and time axis
-            duration = len(y) / sr
-            time_axis = np.linspace(0, duration, len(y))
-
-            # Emit the loaded data
-            self.waveform_loaded.emit(y, duration, time_axis)
-        except Exception as e:
-            self.loading_failed.emit(str(e))
+from src.ui.components.waveform_loader import LIBROSA_AVAILABLE, WaveformLoaderThread
+from src.utils.time_format import format_time
 
 
 class VideoPreview(QWidget):
@@ -1087,18 +1038,25 @@ class VideoPreview(QWidget):
         self._waveform_loader.loading_failed.connect(self._on_waveform_failed)
         self._waveform_loader.start()
 
-    def _on_waveform_loaded(self, waveform_data, duration: float, time_axis):
+    def _on_waveform_loaded(self, samples, sample_rate: float):
         """Handle waveform data loaded successfully."""
         if not self.waveform_widget:
             return
 
+        if np is None:
+            self._on_waveform_failed("numpy no está disponible")
+            return
+
+        duration = len(samples) / sample_rate if sample_rate else 0.0
+        time_axis = np.linspace(0, duration, len(samples))
+
         # Store waveform data
-        self.waveform_data = waveform_data
+        self.waveform_data = samples
 
         # Plot waveform
         self.waveform_widget.clear()
         self.waveform_widget.plot(
-            time_axis, waveform_data, pen=pg.mkPen(color="b", width=1)
+            time_axis, samples, pen=pg.mkPen(color="b", width=1)
         )
 
         # Update duration
@@ -1254,11 +1212,7 @@ class VideoPreview(QWidget):
 
     def _format_time(self, seconds: float) -> str:
         """Format time in seconds to MM:SS format."""
-        if seconds < 0:
-            seconds = 0
-        minutes = int(seconds // 60)
-        secs = int(seconds % 60)
-        return f"{minutes:02d}:{secs:02d}"
+        return format_time(seconds)
 
     def _on_position_changed(self, position: int):
         """Handle media player position changes."""

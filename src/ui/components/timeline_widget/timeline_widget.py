@@ -4,7 +4,7 @@ import logging
 from pathlib import Path
 from typing import Optional
 
-from PyQt6.QtCore import QEvent, Qt, QThread, QTimer, QUrl, pyqtSignal
+from PyQt6.QtCore import QEvent, Qt, QTimer, QUrl, pyqtSignal
 from PyQt6.QtGui import QBrush, QColor, QFont, QPainter, QPen
 from PyQt6.QtMultimedia import QAudioOutput, QMediaPlayer
 from PyQt6.QtWidgets import (
@@ -18,48 +18,10 @@ from PyQt6.QtWidgets import (
 
 from src.core.project_manager import ProjectManager
 from src.models import LyricBlock, LyricsModel
+from src.ui.components.waveform_loader import LIBROSA_AVAILABLE, WaveformLoaderThread
+from src.utils.time_format import format_time_timeline
 
 logger = logging.getLogger(__name__)
-
-# Try to import librosa for waveform loading
-try:
-    import librosa
-    import numpy as np
-
-    LIBROSA_AVAILABLE = True
-except ImportError:
-    LIBROSA_AVAILABLE = False
-    np = None
-
-
-class TimelineWaveformLoaderThread(QThread):
-    """Thread for loading waveform data without blocking the UI."""
-
-    # Signals
-    waveform_loaded = pyqtSignal(list)  # waveform_data
-    loading_failed = pyqtSignal(str)  # error_message
-
-    def __init__(self, file_path: str, parent=None):
-        """Initialize the waveform loader thread."""
-        super().__init__(parent)
-        self.file_path = file_path
-
-    def run(self):
-        """Load waveform data in background."""
-        if not LIBROSA_AVAILABLE:
-            self.loading_failed.emit("librosa no está disponible")
-            return
-
-        try:
-            # Load audio file (downsample to reduce processing time)
-            y, sr = librosa.load(self.file_path, sr=22050, mono=True)
-            # Convert to list for easier handling
-            waveform = y.tolist()
-
-            # Emit the loaded data
-            self.waveform_loaded.emit(waveform)
-        except Exception as e:
-            self.loading_failed.emit(str(e))
 
 
 class TimelineDrawingWidget(QWidget):
@@ -188,7 +150,7 @@ class TimelineWidget(QWidget):
         self._updating_scrollbar: bool = False  # Flag to prevent feedback loops
 
         # Waveform loader thread
-        self._waveform_loader: Optional[TimelineWaveformLoaderThread] = None
+        self._waveform_loader: Optional[WaveformLoaderThread] = None
 
         # Media player para reproducción de audio independiente
         self.media_player: Optional[QMediaPlayer] = None
@@ -1091,10 +1053,7 @@ class TimelineWidget(QWidget):
 
     def _format_time(self, seconds: float) -> str:
         """Format time in seconds to MM:SS:MS format."""
-        total_minutes = int(seconds // 60)
-        secs = int(seconds % 60)
-        milliseconds = int((seconds % 1) * 1000)
-        return f"{total_minutes:02d}:{secs:02d}:{milliseconds:03d}"
+        return format_time_timeline(seconds)
 
     def set_duration(self, duration: float):
         """
@@ -1304,7 +1263,7 @@ class TimelineWidget(QWidget):
 
         # Load waveform in background thread (slow operation)
         logger.debug("Loading waveform for timeline in background...")
-        self._waveform_loader = TimelineWaveformLoaderThread(file_path)
+        self._waveform_loader = WaveformLoaderThread(file_path)
         self._waveform_loader.waveform_loaded.connect(self._on_waveform_loaded)
         self._waveform_loader.loading_failed.connect(self._on_waveform_failed)
         self._waveform_loader.start()
@@ -1505,12 +1464,17 @@ class TimelineWidget(QWidget):
         # Reutilizamos el mismo formato que en los marcadores del timeline
         return self._format_time(seconds)
 
-    def _on_waveform_loaded(self, waveform_data: list):
+    def _on_waveform_loaded(self, samples, sample_rate: float):
         """Handle waveform data loaded successfully."""
-        self._waveform_data = waveform_data
+        if hasattr(samples, "tolist"):
+            self._waveform_data = samples.tolist()
+        else:
+            self._waveform_data = list(samples)
         self._waveform_max_amplitude = None  # Invalidate cache to recalculate
         logger.debug(
-            "Waveform loaded for timeline (%d samples)", len(waveform_data)
+            "Waveform loaded for timeline (%d samples @ %.0f Hz)",
+            len(self._waveform_data),
+            sample_rate,
         )
         self.update()
 
