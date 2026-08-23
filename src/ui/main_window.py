@@ -39,7 +39,10 @@ logger = logging.getLogger(__name__)
 
 
 class PreviewGenerationWorker(QThread):
-    """Worker thread for generating preview video in background."""
+    """Worker thread for generating preview video in background.
+
+    Holds a cloned LyricsModel so the UI model is only read on the GUI thread.
+    """
 
     # Signals
     progress_updated = pyqtSignal(float, str)  # progress (0.0-1.0), status message
@@ -55,13 +58,13 @@ class PreviewGenerationWorker(QThread):
         """Initialize preview generation worker.
 
         Args:
-            lyrics_model: LyricsModel instance
+            lyrics_model: LyricsModel instance (cloned immediately; UI model unused after)
             media_file_path: Path to source media file
             project_dir: Project directory where preview will be saved
             ass_file_path: Path to ASS subtitle file
         """
         super().__init__()
-        self.lyrics_model = lyrics_model
+        self._lyrics_model = lyrics_model.clone()
         self.media_file_path = media_file_path
         self.project_dir = project_dir
         self.ass_file_path = ass_file_path
@@ -72,6 +75,10 @@ class PreviewGenerationWorker(QThread):
         self._cancelled = True
         logger.info("Preview generation cancellation requested")
 
+    @property
+    def was_cancelled(self) -> bool:
+        return self._cancelled
+
     def run(self):
         """Run preview generation in background thread."""
         try:
@@ -81,8 +88,8 @@ class PreviewGenerationWorker(QThread):
 
             logger.info(f"Starting preview generation: {self.media_file_path}")
 
-            # Create video generator
-            video_generator = VideoGenerator(self.lyrics_model)
+            # Create video generator on the snapshot only
+            video_generator = VideoGenerator(self._lyrics_model)
 
             # Generate preview video with FFmpeg subtitles
             video_generator.generate_video(
@@ -141,10 +148,15 @@ class PreviewGenerationWorker(QThread):
 
 
 class AutoSyncWorker(QThread):
-    """Worker thread for Whisper auto-sync (sync_lyrics_to_audio)."""
+    """Worker thread for Whisper auto-sync (sync_lyrics_to_audio).
+
+    Works on a cloned LyricsModel so the UI model is never mutated off-thread.
+    On success, emits serialized blocks for the GUI to apply.
+    """
 
     progress_updated = pyqtSignal(str)  # status message
-    sync_finished = pyqtSignal(bool, str)  # success, message
+    # success, message, blocks_data (list[dict] | None)
+    sync_finished = pyqtSignal(bool, str, object)
 
     def __init__(
         self,
@@ -154,41 +166,48 @@ class AutoSyncWorker(QThread):
         model_name: str = "base",
     ):
         super().__init__()
-        self.lyrics_model = lyrics_model
+        # Snapshot on the caller (GUI) thread before start(); never hold UI model.
+        self._lyrics_model = lyrics_model.clone_for_sync()
         self.audio_path = audio_path
         self.language = language
         self.model_name = model_name
         self._cancelled = False
 
     def cancel(self):
-        """Request cancellation (Whisper has no incremental cancel; finish current run)."""
+        """Request discard of result when Whisper finishes (cannot abort mid-run)."""
         self._cancelled = True
+
+    @property
+    def was_cancelled(self) -> bool:
+        """True if cancel/discard was requested (result must not be applied)."""
+        return self._cancelled
 
     def run(self):
         try:
             if self._cancelled:
-                self.sync_finished.emit(False, "Cancelado")
+                self.sync_finished.emit(False, "Cancelado", None)
                 return
             self.progress_updated.emit("Cargando modelo Whisper...")
             from src.core.auto_sync import sync_lyrics_to_audio
 
             if self._cancelled:
-                self.sync_finished.emit(False, "Cancelado")
+                self.sync_finished.emit(False, "Cancelado", None)
                 return
             self.progress_updated.emit("Transcribiendo audio...")
             sync_lyrics_to_audio(
-                self.lyrics_model,
+                self._lyrics_model,
                 self.audio_path,
                 language=self.language,
                 model_name=self.model_name,
             )
             if self._cancelled:
-                self.sync_finished.emit(False, "Cancelado")
+                # Contrato 2.2: cancel tras Whisper → no entregar datos a la UI.
+                self.sync_finished.emit(False, "Cancelado", None)
                 return
-            self.sync_finished.emit(True, "OK")
+            self.sync_finished.emit(True, "OK", self._lyrics_model.to_dict_list())
         except Exception as e:
             logger.exception("Auto-sync failed")
-            self.sync_finished.emit(False, str(e))
+            self.sync_finished.emit(False, str(e), None)
 
 
 class MainWindow(QMainWindow):
@@ -548,9 +567,10 @@ class MainWindow(QMainWindow):
             if using_vocals
             else self.tr("Sincronizando con Whisper (usando archivo principal)...")
         )
+        # Cancel = discard result when Whisper finishes (lib has no mid-run abort).
         self._auto_sync_progress_dialog = QProgressDialog(
             sync_label,
-            None,  # No cancel button (Whisper has no incremental cancel)
+            self.tr("Descartar al terminar"),
             0,
             0,
             self,
@@ -559,7 +579,9 @@ class MainWindow(QMainWindow):
         self._auto_sync_progress_dialog.setMinimumDuration(0)
         self._auto_sync_progress_dialog.setValue(0)
         self._auto_sync_progress_dialog.setRange(0, 0)  # Indeterminate
-        # Prevent closing with X so the thread is not abandoned (would cause "QThread destroyed while running")
+        self._auto_sync_progress_dialog.setAutoClose(False)
+        self._auto_sync_progress_dialog.setAutoReset(False)
+        # Prevent closing with X so the thread is not abandoned
         flags = self._auto_sync_progress_dialog.windowFlags()
         self._auto_sync_progress_dialog.setWindowFlags(
             flags & ~Qt.WindowType.WindowCloseButtonHint
@@ -582,11 +604,33 @@ class MainWindow(QMainWindow):
             self._auto_sync_progress_dialog.setLabelText
         )
         self._auto_sync_worker.sync_finished.connect(self._on_auto_sync_finished)
+        self._auto_sync_progress_dialog.canceled.connect(
+            self._on_auto_sync_cancel_requested
+        )
         self._auto_sync_worker.start()
         self._auto_sync_progress_dialog.show()
 
-    def _on_auto_sync_finished(self, success: bool, message: str):
-        """Handle auto-sync worker completion; persist blocks and refresh UI."""
+    def _on_auto_sync_cancel_requested(self):
+        """User asked to discard the sync result; Whisper may still finish running."""
+        if self._auto_sync_worker:
+            self._auto_sync_worker.cancel()
+        dialog = self._auto_sync_progress_dialog
+        if dialog is not None:
+            dialog.setLabelText(
+                self.tr(
+                    "Descartando resultado… Whisper no se puede interrumpir; "
+                    "cuando termine, no se aplicarán cambios."
+                )
+            )
+            dialog.setCancelButton(None)
+
+    def _on_auto_sync_finished(
+        self, success: bool, message: str, blocks_data: object = None
+    ):
+        """Handle auto-sync worker completion; apply result on the GUI thread."""
+        worker = self._auto_sync_worker
+        discarded = bool(worker and worker.was_cancelled)
+
         dialog = self._auto_sync_progress_dialog
         if dialog is not None:
             try:
@@ -598,11 +642,14 @@ class MainWindow(QMainWindow):
         if self._auto_sync_worker:
             self._auto_sync_worker = None
 
-        if success:
+        # Contrato 2.2: never apply if cancel was requested (even if data slipped through).
+        if success and isinstance(blocks_data, list) and not discarded:
             blocks_model = self.timeline_widget._blocks_model
             if blocks_model:
-                blocks_data = blocks_model.to_dict_list()
-                self.project_manager.update_project_data({"blocks": blocks_data})
+                # Apply synced timings only on the GUI thread (never from QThread).
+                blocks_model.from_dict_list(blocks_data)
+                blocks_data_saved = blocks_model.to_dict_list()
+                self.project_manager.update_project_data({"blocks": blocks_data_saved})
                 from src.utils.style_utils import DEFAULT_GLOBAL_STYLES, deep_merge
 
                 project_data = self.project_manager.get_project_data() or {}
@@ -620,6 +667,16 @@ class MainWindow(QMainWindow):
                 self.tr("Auto-sync"),
                 self.tr(
                     "Sincronización completada. Puedes refinar con sincronización manual."
+                ),
+            )
+        elif discarded or message == "Cancelado":
+            QMessageBox.information(
+                self,
+                self.tr("Auto-sync"),
+                self.tr(
+                    "Sincronización cancelada. No se aplicaron cambios.\n\n"
+                    "Nota: Whisper no permite cancelar a mitad de la transcripción; "
+                    "solo se descarta el resultado al terminar."
                 ),
             )
         else:
@@ -817,9 +874,7 @@ class MainWindow(QMainWindow):
         # Cancel any existing preview generation
         if self._preview_worker and self._preview_worker.isRunning():
             logger.info("Cancelling existing preview generation")
-            self._preview_worker.cancel()
-            # Wait for worker to finish (with timeout)
-            if not self._preview_worker.wait(5000):  # Wait up to 5 seconds
+            if not self._shutdown_preview_worker(timeout_ms=5000):
                 logger.warning("Preview worker did not finish within timeout")
             # Clean up dialog if still exists
             if self._preview_progress_dialog:
@@ -995,9 +1050,32 @@ class MainWindow(QMainWindow):
         else:
             QMessageBox.warning(self, self.tr("Error"), message)
 
-        # Clean up worker
-        if self._preview_worker:
-            self._preview_worker = None
+        self._release_preview_worker()
+
+    def _release_preview_worker(self) -> None:
+        """Drop preview worker reference safely after it has finished."""
+        worker = self._preview_worker
+        if worker is None:
+            return
+        if worker.isRunning():
+            # Should not happen on finished signal; wait briefly then deleteLater.
+            worker.cancel()
+            worker.wait(2000)
+        worker.deleteLater()
+        self._preview_worker = None
+
+    def _shutdown_preview_worker(self, timeout_ms: int = 8000) -> bool:
+        """Cancel + wait for preview worker. Returns False if still running."""
+        worker = self._preview_worker
+        if worker is None:
+            return True
+        if worker.isRunning():
+            worker.cancel()
+            if not worker.wait(timeout_ms):
+                return False
+        worker.deleteLater()
+        self._preview_worker = None
+        return True
 
     def _on_generate_preview_requested(self):
         """Handle generate preview request from control panel."""
@@ -1286,7 +1364,8 @@ class MainWindow(QMainWindow):
 
         If there are unsaved changes, ask the user if they want to save,
         discard changes, or cancel the close operation.
-        Waits for auto-sync worker to finish so the thread is not destroyed while running.
+        Cancels/waits for auto-sync and preview workers so QThreads are not
+        destroyed while running.
         """
         # Wait for auto-sync worker so we don't destroy QThread while it's running
         if self._auto_sync_worker and self._auto_sync_worker.isRunning():
@@ -1300,6 +1379,26 @@ class MainWindow(QMainWindow):
             )
             event.ignore()
             return
+
+        # Cancel + wait preview worker (ordered shutdown)
+        if self._preview_worker and self._preview_worker.isRunning():
+            if self._preview_progress_dialog is not None:
+                try:
+                    self._preview_progress_dialog.close()
+                except (AttributeError, RuntimeError):
+                    pass
+                self._preview_progress_dialog = None
+            if not self._shutdown_preview_worker(timeout_ms=8000):
+                QMessageBox.warning(
+                    self,
+                    self.tr("Preview en curso"),
+                    self.tr(
+                        "La generación de preview no terminó a tiempo. "
+                        "Espere un momento e intente cerrar de nuevo."
+                    ),
+                )
+                event.ignore()
+                return
 
         # Check for unsaved changes
         if self.project_manager.has_unsaved_changes():

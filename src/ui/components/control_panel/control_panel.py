@@ -283,7 +283,9 @@ class ControlPanel(QWidget):
             self.tr(
                 "Automatically synchronize lyrics with audio using Whisper.\n"
                 "Requires blocks with text and a loaded audio/video file.\n"
-                "You can refine the result with Manual Sync."
+                "You can refine the result with Manual Sync.\n"
+                "Cancel discards the result when Whisper finishes "
+                "(cannot interrupt transcription mid-run)."
             )
         )
         layout.addWidget(self.auto_sync_button)
@@ -794,7 +796,9 @@ class ControlPanel(QWidget):
                 self.tr(
                     "Automatically synchronize lyrics with audio using Whisper.\n"
                     "Requires blocks with text and a loaded audio/video file.\n"
-                    "You can refine the result with Manual Sync."
+                    "You can refine the result with Manual Sync.\n"
+                    "Cancel discards the result when Whisper finishes "
+                    "(transcription cannot be interrupted mid-run)."
                 )
             )
         if hasattr(self, "generate_preview_button"):

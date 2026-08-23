@@ -340,6 +340,33 @@ class TestLyricsModel(unittest.TestCase):
         model.set_group_color("Verse", "#FF0000")
         self.assertEqual(model.get_group_color("Verse"), "#FF0000")
 
+    def test_clone_for_sync_isolates_mutations(self):
+        """Worker must mutate a clone; UI model timings stay unchanged."""
+        model = LyricsModel()
+        model.add_block("Hello world", 0.0, 0.0)
+        clone = model.clone_for_sync()
+        self.assertIsNot(clone, model)
+        self.assertIsNot(clone.get_blocks()[0], model.get_blocks()[0])
+
+        clone_block = clone.get_blocks()[0]
+        clone_block.start_time = 1.5
+        clone_block.end_time = 2.5
+
+        ui_block = model.get_blocks()[0]
+        self.assertEqual(ui_block.start_time, 0.0)
+        self.assertEqual(ui_block.end_time, 0.0)
+
+    def test_clone_copies_styles(self):
+        model = LyricsModel()
+        model.add_block("Hi", 0.0, 1.0)
+        model.global_styles = {"font_size": 99, "text_color": "#ABC"}
+        model.set_group_color("Verse", "#FF0000")
+        clone = model.clone()
+        self.assertEqual(clone.global_styles.get("font_size"), 99)
+        self.assertEqual(clone.get_group_color("Verse"), "#FF0000")
+        clone.global_styles["font_size"] = 1
+        self.assertEqual(model.global_styles.get("font_size"), 99)
+
 
 if __name__ == "__main__":
     unittest.main()

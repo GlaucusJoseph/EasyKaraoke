@@ -1,0 +1,78 @@
+"""Auto-sync cancel contract: discarded result must not be applied."""
+
+import unittest
+from unittest.mock import patch
+
+from PyQt6.QtWidgets import QApplication
+
+from src.models import LyricsModel
+from src.ui.main_window import AutoSyncWorker
+
+
+class TestAutoSyncCancelContract(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.app = QApplication.instance()
+        if cls.app is None:
+            cls.app = QApplication([])
+
+    def test_cancel_after_whisper_emits_no_blocks(self):
+        """If cancel is set during/after sync, worker must not emit blocks_data."""
+        model = LyricsModel()
+        model.add_block("Hello world", 0.0, 0.0)
+        worker = AutoSyncWorker(model, audio_path="fake.wav")
+        results = []
+
+        def on_finished(success, message, blocks_data):
+            results.append((success, message, blocks_data))
+
+        worker.sync_finished.connect(on_finished)
+
+        def fake_sync(lyrics_model, audio_path, language=None, model_name="base"):
+            lyrics_model.get_blocks()[0].start_time = 1.5
+            lyrics_model.get_blocks()[0].end_time = 2.5
+            worker.cancel()
+
+        with patch(
+            "src.core.auto_sync.sync_lyrics_to_audio",
+            side_effect=fake_sync,
+        ):
+            worker.run()
+
+        self.assertEqual(len(results), 1)
+        success, message, blocks_data = results[0]
+        self.assertFalse(success)
+        self.assertEqual(message, "Cancelado")
+        self.assertIsNone(blocks_data)
+        self.assertTrue(worker.was_cancelled)
+        # UI model never touched
+        self.assertEqual(model.get_blocks()[0].start_time, 0.0)
+        self.assertEqual(model.get_blocks()[0].end_time, 0.0)
+
+    def test_success_emits_blocks_when_not_cancelled(self):
+        model = LyricsModel()
+        model.add_block("Hello world", 0.0, 0.0)
+        worker = AutoSyncWorker(model, audio_path="fake.wav")
+        results = []
+        worker.sync_finished.connect(lambda *a: results.append(a))
+
+        def fake_sync(lyrics_model, audio_path, language=None, model_name="base"):
+            lyrics_model.get_blocks()[0].start_time = 1.0
+            lyrics_model.get_blocks()[0].end_time = 2.0
+
+        with patch(
+            "src.core.auto_sync.sync_lyrics_to_audio",
+            side_effect=fake_sync,
+        ):
+            worker.run()
+
+        success, message, blocks_data = results[0]
+        self.assertTrue(success)
+        self.assertEqual(message, "OK")
+        self.assertIsInstance(blocks_data, list)
+        self.assertEqual(blocks_data[0]["start_time"], 1.0)
+        self.assertEqual(model.get_blocks()[0].start_time, 0.0)
+
+
+if __name__ == "__main__":
+    unittest.main()

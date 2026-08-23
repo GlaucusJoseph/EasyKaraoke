@@ -275,6 +275,23 @@ class LyricsModel:
             max_id = max(max_id, block.id)
         self._next_id = max_id + 1
 
+    def clone(self) -> "LyricsModel":
+        """Deep-copy blocks and style config for background workers.
+
+        Does not share ``LyricBlock`` instances with the source model.
+        """
+        clone = LyricsModel()
+        clone.from_dict_list(self.to_dict_list())
+        clone.global_styles = deepcopy(self.global_styles)
+        clone.set_groups(self.get_groups_config())
+        clone.set_global_color(self.get_global_color())
+        return clone
+
+    def clone_for_sync(self) -> "LyricsModel":
+        """Snapshot for auto-sync workers (full clone; timings-only was enough,
+        but styles copy is cheap and keeps one path)."""
+        return self.clone()
+
     def set_groups(self, groups: Dict[str, Any]) -> None:
         """Set project group configuration (including group styles and colors)."""
         normalized: Dict[str, Dict[str, Any]] = {}

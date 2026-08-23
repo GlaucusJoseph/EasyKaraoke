@@ -648,7 +648,9 @@ class ExportVideoDialog(QDialog):
             logger.info(f"Global styles: {self.lyrics_model.global_styles}")
             logger.info("=" * 60)
 
-            video_generator = VideoGenerator(self.lyrics_model)
+            # Snapshot so export never touches a live UI model (or shared refs).
+            export_model = self.lyrics_model.clone()
+            video_generator = VideoGenerator(export_model)
 
             # Get project directory for ASS file generation
             project_dir = None
@@ -667,7 +669,7 @@ class ExportVideoDialog(QDialog):
                 fps=fps,
                 video_bitrate=video_bitrate,
                 encoding_preset=encoding_preset,
-                lyrics_model=self.lyrics_model,
+                lyrics_model=export_model,
                 project_dir=project_dir,
                 ass_file_path=ass_file_path,
                 subtitle_timing_offset_seconds=subtitle_timing_offset_seconds,
@@ -903,6 +905,10 @@ class ExportVideoDialog(QDialog):
             logger.error(f"Export failed: {message}")
             self._reset_ui()
 
+        if self.worker is not None:
+            self.worker.deleteLater()
+            self.worker = None
+
     def _reset_ui(self):
         """Reset UI to initial state."""
         # Stop progress manager if active
@@ -935,9 +941,11 @@ class ExportVideoDialog(QDialog):
             )
             if result == QMessageBox.StandardButton.Yes:
                 self.worker.cancel()
-                self.worker.wait(2000)  # Wait up to 2 seconds for thread to finish
-                if self.worker.isRunning():
+                if not self.worker.wait(5000):
                     logger.warning("Worker thread did not finish within timeout")
+                else:
+                    self.worker.deleteLater()
+                    self.worker = None
                 self.reject()
         else:
             self.reject()
@@ -955,7 +963,14 @@ class ExportVideoDialog(QDialog):
             )
             if result == QMessageBox.StandardButton.Yes:
                 self.worker.cancel()
-                self.worker.wait(2000)
+                if not self.worker.wait(5000):
+                    logger.warning("Export worker did not finish; keeping dialog open")
+                    event.ignore()
+                    return
+                self.worker.deleteLater()
+                self.worker = None
                 event.accept()
+            else:
+                event.ignore()
         else:
             event.accept()

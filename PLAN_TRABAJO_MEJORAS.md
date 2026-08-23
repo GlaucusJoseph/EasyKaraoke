@@ -70,6 +70,7 @@ Resumen escaneable. El detalle vive en **Resultado al cerrar** de cada fase.
 |-------|------|--------|-------------------|-------------|-------------|
 | 2026-08-22 | 0 | `[x]` | Baseline: 80 pass / 5 fail / 1 skip; 10 hotspots ≥600 LOC | plan only | 5 fallos conocidos; no empeorar en Fase 1 |
 | 2026-08-22 | 1 | `[x]` | Higiene: logging, version semántica, bare except; 1.4→F8 | pending commit | Suite ref: 86/5/1 |
+| 2026-08-22 | 2 | `[x]` | Thread-safety: clone sync/preview/export; cancel discard; closeEvent | pending commit | Suite ref: 90/5/1 |
 | | 1 | | | | |
 | | 2 | | | | |
 | | 3 | | | | |
@@ -339,7 +340,7 @@ Fase 2 (thread-safety) puede arrancar; higiene 1.x cerrada. Suite de referencia 
 
 # FASE 2 — Thread-safety (auto-sync / preview / export)
 
-**Estado:** `[ ]`  
+**Estado:** `[x]`  
 **Dependencias:** Fase 1 recomendada
 
 ## Objetivo
@@ -363,11 +364,15 @@ Completar ritual. Preguntas extra:
 3. Emitir la copia resultante (o `to_dict`) al hilo GUI.
 4. En el slot de éxito: reemplazar/actualizar el modelo de timeline + style panel **en el hilo GUI**, luego guardar proyecto.
 
+**Estado 2.1:** `[x]` (2026-08-22) — `clone_for_sync` + apply en GUI. Validado: 87 passed / 5 failed / 1 skipped.
+
 ### 2.2 Contrato de cancel
 
 1. Documentar en UI: cancel no interrumpe Whisper a mitad (limitación de la lib).
 2. Si `_cancelled` tras terminar: **no** aplicar el modelo al UI.
 3. Valorar más adelante: proceso hijo / timeout (fuera de alcance mínimo).
+
+**Estado 2.2:** `[x]` (2026-08-22) — Descartar al terminar + no-apply; tests cancel OK. Suite: 89 passed / 5 failed / 1 skipped.
 
 ### 2.3 Preview / export
 
@@ -375,30 +380,44 @@ Completar ritual. Preguntas extra:
 2. En `closeEvent`: `wait`/cancel ordenado también del preview worker.
 3. Evitar `self._preview_worker = None` sin `wait`/`deleteLater` seguro.
 
+**Estado 2.3:** `[x]` (2026-08-22) — `LyricsModel.clone()`; preview/export snapshot; shutdown ordenado. Validado: 90 passed / 5 failed / 1 skipped.
+
 ## Criterio de hecho
 
-- [ ] Auto-sync no muta el modelo de la UI desde el QThread.
-- [ ] Si cancel tras Whisper, no se aplica resultado.
-- [ ] Cerrar ventana con preview en curso no deja QThread huérfano.
-- [ ] Test unitario del contrato “aplicar solo en GUI” si es razonable; si no, checklist manual documentado.
+- [x] Auto-sync no muta el modelo de la UI desde el QThread. *(2.1)*
+- [x] Si cancel tras Whisper, no se aplica resultado. *(2.2)*
+- [x] Cerrar ventana con preview en curso no deja QThread huérfano. *(2.3)*
+- [x] Test unitario del contrato “aplicar solo en GUI” si es razonable; si no, checklist manual documentado. *(clone + cancel)*
 
 ## Revisión previa (relleno)
 
 ```
-Fecha:
-Decisión: GO / AJUSTAR / POSPONER
+Fecha: 2026-08-22
+Decisión: GO (por subtarea); 2.1 → 2.2 → 2.3
 Notas (ritual + ajustes al plan):
+1. Problema sigue: sí — workers mutaban/compartían LyricsModel vivo.
+2. Solución: clone / clone_for_sync; apply solo en GUI; cancel = discard.
+3. Cancel real Whisper (proceso hijo): fuera de alcance.
+4. Preview closeEvent: hecho en 2.3.
+5. GO.
 ```
 
 ## Resultado al cerrar
 
 ```
-Fecha / commit:
+Fecha / commit: 2026-08-22 (sin commit aún)
 Hecho:
+- 2.1 Auto-sync sobre copia; emit blocks_data; apply en GUI.
+- 2.2 Cancel = «Descartar al terminar»; no-apply; tests cancel.
+- 2.3 Preview/export snapshot (`clone`); closeEvent + deleteLater preview/export.
 Desvíos vs plan:
-Validación (tests / humo):
+- Kill Whisper mid-run no implementado (limitación lib; documentado).
+Validación (tests / humo): bash test.sh → 90 passed / 5 failed / 1 skipped.
 Deja para después:
+- 5 fallos baseline (validate_word_timings / phase2) → Fase 9.
+- Extraer workers a package → Fase 6.
 Contexto para la siguiente fase:
+Fase 3 (API pública timeline) puede arrancar; modelo ya no se muta desde QThreads de sync/preview/export. Suite ref: 90/5/1.
 ```
 
 ---
@@ -955,8 +974,8 @@ Copiar y marcar:
 
 ## Próximo paso inmediato
 
-1. Abrir **Fase 2** → ritual de revisión previa (thread-safety auto-sync / preview).  
-2. Si GO: subtarea **2.1** (auto-sync sobre copia).  
-3. Suite de referencia: **86 passed / 5 failed / 1 skipped**.  
-4. En chat: p.ej. «Revisa Fase 2; si GO, solo 2.1».  
-5. Opcional: commit de Fase 0–1 (plan + cambios) cuando lo pidas.
+1. Abrir **Fase 3** → ritual (API pública del timeline; sin `_blocks_model` externo).  
+2. Si GO: inventariar accesos `timeline_widget._*` y diseñar getters mínimos.  
+3. Suite de referencia: **90 passed / 5 failed / 1 skipped**.  
+4. En chat: p.ej. «Revisa Fase 3; si GO, empezamos».  
+5. Opcional: commit de Fases 0–2 cuando lo pidas.
