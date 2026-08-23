@@ -62,7 +62,7 @@ class TestGenerateAssFromProjectSettings(unittest.TestCase):
 class TestEstimatePreviewEncode(unittest.TestCase):
     @patch("src.core.media.get_media_duration", return_value=60.0)
     def test_scales_duration(self, _mock):
-        self.assertAlmostEqual(estimate_preview_encode_seconds("x.mp4"), 19.8)
+        self.assertAlmostEqual(estimate_preview_encode_seconds("x.mp4"), 10.8)
 
     @patch("src.core.media.get_media_duration", return_value=None)
     def test_none_when_no_duration(self, _mock):

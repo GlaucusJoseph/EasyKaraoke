@@ -13,7 +13,7 @@ Software de escritorio para crear videos de karaoke con sincronización manual, 
 - 🖱️ Sincronización manual de timings con timeline interactiva
 - 🤖 **Auto-sync (Whisper)**: sincronización automática de letras con el audio por transcripción
 - 🎨 Efectos de texto (fade, slide, highlight, colores, posiciones)
-- 👁️ Preview en tiempo real antes de exportar
+- 👁️ Preview rápido (un pase FFmpeg: escala + subtítulos ASS) antes de exportar
 
 ## 🚀 Desarrollo
 
@@ -113,8 +113,8 @@ Si ejecutas `download_ffmpeg.py` una vez, FFmpeg queda en `ffmpeg/` y todos los 
 
 - **Python 3.12+**: Lenguaje principal
 - **PyQt6**: Framework de UI
-- **MoviePy**: Video base (cargar/recortar media; sin TextClip)
-- **FFmpeg**: Burn-in de subtítulos ASS (único path de subtítulos)
+- **MoviePy**: Vídeo base del export (cargar/recortar media; sin TextClip)
+- **FFmpeg**: Preview en un pase (escala + ASS) y burn-in ASS del export
 - **Librosa**: Análisis de audio y waveforms
 - **PyQtGraph**: Visualización de waveforms
 - **NumPy/SciPy**: Cálculos matemáticos

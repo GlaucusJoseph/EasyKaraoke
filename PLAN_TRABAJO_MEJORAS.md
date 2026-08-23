@@ -78,7 +78,8 @@ Resumen escaneable. El detalle vive en **Resultado al cerrar** de cada fase.
 | 2026-08-22 | 6 | `[x]` | Workers → src/workers/ (preview, auto-sync, export) | pending | Suite: 117/5/1 |
 | 2026-08-23 | 7 | `[x]` | Monolitos: dead code, style, timeline, word-sync, preview service | pending | Suite: 134/5/1 |
 | 2026-08-23 | 11.A | `[x]` | Progreso fases encode/ASS; % solo en barra | pending | Suite: 173/5/1 |
-| 2026-08-23 | 11 | `[~]` | Features: 11.A OK; cancel preview deuda | pending | Suite: 173/5/1 |
+| 2026-08-23 | 11.B | `[x]` | Fast Preview: un pase FFmpeg (scale+ASS); export intacto | pending | Suite: 178/5/1 |
+| 2026-08-23 | 11 | `[~]` | Features: 11.A+11.B OK; cancel preview deuda | pending | Suite: 178/5/1 |
 | 2026-08-23 | 10 | `[x]` | Deps + publish.sh docs + CI (ruff/pytest) | pending | Suite: 170/5/1; CI deselect×5 |
 | 2026-08-23 | 10.3 | `[x]` | GitHub Actions CI + badge; known_failures deselect | pending | Validar en Actions |
 | 2026-08-23 | 10.2 | `[x]` | Docs alineadas a publish.sh | pending | — |
@@ -1149,7 +1150,7 @@ Cada feature es su propia mini-sección con ritual GO/AJUSTAR.
 | # | Feature | Estado backlog | Notas |
 |---|---------|----------------|-------|
 | 11.A | Progreso realista preview/export | `[x]` | Fases monótonas; % solo en barra. Cancel preview aún no aborta encode (deuda). |
-| 11.B | Fast Preview (menos / sin re-encode) | Prioridad alta | Preview sigue MoviePy write + FFmpeg ASS. |
+| 11.B | Fast Preview (menos / sin re-encode) | `[x]` | Un pase FFmpeg (scale+ASS); export sigue MoviePy+ASS. |
 | 11.C | Export ampliado (ASS / audio / perfiles) | Media | Hoy solo vídeo completo. |
 | 11.D | Build macOS | Media | `publish.sh` no soporta Darwin. |
 | 11.E | i18n fr/de o quitar de lista | Baja / higiene | Solo hay `.ts` es/en; prefs ya es/en; `SUPPORTED_LANGUAGES` aún tiene fr/de. |
@@ -1167,8 +1168,8 @@ Cada feature es su propia mini-sección con ritual GO/AJUSTAR.
 
 ## Criterio de hecho
 
-- [ ] Feature usable y documentada en README si es user-facing.
-- [ ] Sin regresión en export/preview/sync.
+- [x] Feature usable y documentada en README si es user-facing. *(11.B)*
+- [x] Sin regresión en export/preview/sync. *(suite: mismos 5 baseline)*
 
 ## Revisión previa (relleno) — 11.A
 
@@ -1198,6 +1199,44 @@ Deja para después:
 - Abort real de preview/export al Cancel; 11.B Fast Preview.
 Contexto para la siguiente feature:
 Elegir en chat.
+```
+
+## Revisión previa (relleno) — 11.B
+
+```
+Fecha: 2026-08-23
+Feature: 11.B Fast Preview (menos / sin re-encode)
+Decisión: GO (AJUSTAR alcance)
+Notas:
+1. Problema sigue: preview = MoviePy write_videofile (480p) + FFmpeg ASS
+   (segundo encode). Export no se toca.
+2. “Sin re-encode” real = overlay ASS en QWidget (11.F) o mux soft-subs;
+   Qt/WMF no pinta karaoke \kf de forma fiable. Alcance 11.B: un solo
+   encode FFmpeg (scale 854x480 + burn ASS), sin MoviePy en preview.
+3. Audio-only: lavfi color negro + audio + ASS (reemplaza ColorClip).
+4. Extraer _run_ffmpeg_with_progress del burn de export (evitar duplicar
+   el loop). Tests de comando + routing; no encode real en CI.
+5. Criterio: preview usable más rápido; export idéntico; README.
+```
+
+## Resultado al cerrar — 11.B
+
+```
+Fecha / commit: 2026-08-23 (sin commit aún)
+Feature: 11.B
+Hecho:
+- Preview con ASS: un pase FFmpeg (scale 854×480 + burn ASS), sin MoviePy.
+- Audio-only: lavfi color negro + audio + ASS.
+- Export igual (MoviePy + insert_subtitles_with_ffmpeg).
+- Extraído _run_ffmpeg_with_progress; estimate_preview 0.33→0.18.
+- Tests comando/routing; README.
+Desvíos vs plan:
+- No hay “cero encode”: hay que quemar ASS. Overlay real = 11.F.
+Validación: bash test.sh → 178 passed / 5 failed / 1 skipped. +5 tests Fast Preview OK. Los 5 fail son baseline (auto-sync phase2 / validate_word_timings). Humo Preview en app no reportado.
+Deja para después:
+- Abort real al Cancel; 11.F overlay ASS; humo manual Preview si quieres confirmar velocidad.
+Contexto para la siguiente feature:
+Preview con ASS ya no pasa por MoviePy. Export intacto. Suite ref: 178/5/1.
 ```
 ---
 
@@ -1237,6 +1276,6 @@ Copiar y marcar:
 
 ## Próximo paso inmediato
 
-1. Siguiente feature Fase 11 (p. ej. 11.B) o fix **Cancel preview** — solo cuando lo digas.  
-2. Suite de referencia: **173 passed / 5 failed / 1 skipped**.  
+1. Siguiente feature Fase 11 (p. ej. 11.C / 11.E) o humo Preview — solo cuando lo digas.  
+2. Suite de referencia: **178 passed / 5 failed / 1 skipped**.  
 3. Opcional: commit cuando lo pidas.

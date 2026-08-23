@@ -1,7 +1,8 @@
 """Video generation module for EasyKaraoke application.
 
-Builds a base video with MoviePy (VideoFileClip / AudioFileClip / ColorClip),
-then burns ASS subtitles with FFmpeg. Subtitles are never rendered via TextClip.
+Preview: one-pass FFmpeg (scale + ASS burn-in), no MoviePy re-encode.
+Export: MoviePy base video, then FFmpeg ASS burn-in.
+Subtitles are never rendered via TextClip.
 """
 
 from __future__ import annotations
@@ -68,6 +69,9 @@ class VideoGenerator:
     PREVIEW_ENCODING_PRESET = (
         "superfast"  # Faster than veryfast, still reasonably compatible
     )
+    # ASS files are authored against this PlayRes; FFmpeg ass filter must know it
+    # so karaoke positions stay proportional after preview scale-down.
+    ASS_PLAYRES = "1920x1080"
 
     # Monotonic progress phases (0–1). Avoids the old 85–95% encode trap and
     # the ASS burn reset to 0 that made the bar jump backwards.
@@ -119,7 +123,10 @@ class VideoGenerator:
         project_dir: Optional[Path] = None,
         ass_file_path: Optional[str] = None,
     ) -> None:
-        """Generate karaoke video (MoviePy base + optional FFmpeg ASS burn-in).
+        """Generate karaoke video.
+
+        Preview with ASS: one FFmpeg pass (scale + burn-in), no MoviePy encode.
+        Export: MoviePy base video, then optional FFmpeg ASS burn-in.
 
         Args:
             media_file_path: Path to the original audio/video file
@@ -134,8 +141,9 @@ class VideoGenerator:
             is_preview: If True, generate a lower quality preview video
             project_dir: Optional project directory. Required if is_preview=True and
                         output_path is not provided
-            ass_file_path: Optional path to ASS subtitles. When set, burn in via FFmpeg
-                           after writing the base video. When omitted, output has no subtitles.
+            ass_file_path: Optional path to ASS subtitles. Preview: one FFmpeg pass
+                           (scale + burn-in). Export: burn in after MoviePy base video.
+                           When omitted, output has no subtitles.
 
         Raises:
             VideoGenerationError: If video generation fails
@@ -153,6 +161,14 @@ class VideoGenerator:
                         "using provided output_path"
                     )
                 logger.info(f"Generating preview video: {output_path}")
+                if ass_file_path:
+                    self._generate_fast_preview(
+                        media_file_path=media_file_path,
+                        output_path=output_path,
+                        ass_file_path=ass_file_path,
+                        progress_callback=progress_callback,
+                    )
+                    return
 
             self._report_progress(
                 progress_callback, self.PROGRESS_LOAD, "Cargando archivo de media..."
@@ -516,6 +532,468 @@ class VideoGenerator:
                 return False
         return False
 
+    def _ass_vf_filter(self, ass_file_path: str) -> str:
+        """Build FFmpeg ``ass=`` filter using PlayRes 1920x1080.
+
+        Paths use forward slashes; colons are escaped so they are not treated
+        as filter-parameter separators (critical on Windows).
+        """
+        ass_abs = str(Path(ass_file_path).absolute()).replace("\\", "/")
+        ass_escaped = ass_abs.replace(":", "\\:")
+        return f"ass='{ass_escaped}':original_size={self.ASS_PLAYRES}"
+
+    def _build_fast_preview_command(
+        self,
+        ffmpeg_path: str,
+        media_file_path: str,
+        ass_file_path: str,
+        output_path: str,
+        *,
+        is_video: bool,
+        duration: Optional[float],
+    ) -> list[str]:
+        """Build one-pass FFmpeg argv for preview (scale/color + ASS burn-in)."""
+        width, height = self.PREVIEW_VIDEO_SIZE
+        media_abs = str(Path(media_file_path).absolute())
+        output_abs = str(Path(output_path).absolute())
+        ass_filter = self._ass_vf_filter(ass_file_path)
+
+        encode_tail = [
+            "-c:v",
+            "libx264",
+            "-preset",
+            self.PREVIEW_ENCODING_PRESET,
+            "-b:v",
+            self.PREVIEW_VIDEO_BITRATE,
+            "-pix_fmt",
+            "yuv420p",
+            "-r",
+            str(self.PREVIEW_FPS),
+            "-c:a",
+            "aac",
+            "-b:a",
+            self.PREVIEW_AUDIO_BITRATE,
+            "-strict",
+            "-2",
+            "-aac_coder",
+            "twoloop",
+            "-flags",
+            "+global_header",
+            "-threads",
+            "4",
+            "-y",
+            "-progress",
+            "pipe:1",
+            "-nostats",
+            output_abs,
+        ]
+
+        common_head = [
+            ffmpeg_path,
+            "-loglevel",
+            "error",
+            "-hide_banner",
+            "-err_detect",
+            "ignore_err",
+            "-fflags",
+            "+genpts+igndts",
+        ]
+
+        if is_video:
+            vf = f"scale={width}:{height},{ass_filter}"
+            return [
+                *common_head,
+                "-i",
+                media_abs,
+                "-vf",
+                vf,
+                *encode_tail,
+            ]
+
+        if duration is None or duration <= 0:
+            raise VideoGenerationError(
+                "Could not determine audio duration for preview."
+            )
+        color_src = (
+            f"color=c=black:s={width}x{height}:r={self.PREVIEW_FPS}"
+            f":d={duration:.3f}"
+        )
+        return [
+            *common_head,
+            "-f",
+            "lavfi",
+            "-i",
+            color_src,
+            "-i",
+            media_abs,
+            "-vf",
+            ass_filter,
+            "-shortest",
+            *encode_tail,
+        ]
+
+    def _generate_fast_preview(
+        self,
+        media_file_path: str,
+        output_path: str,
+        ass_file_path: str,
+        progress_callback: Optional[Callable[[float, str], None]] = None,
+    ) -> None:
+        """Generate preview.mp4 in one FFmpeg pass (no MoviePy re-encode)."""
+        media_file = Path(media_file_path)
+        if not media_file.exists():
+            raise VideoGenerationError(f"Media file not found: {media_file_path}")
+
+        ass_file = Path(ass_file_path)
+        if not ass_file.exists():
+            raise VideoGenerationError(
+                f"ASS subtitle file not found: {ass_file_path}"
+            )
+
+        if not self._check_ffmpeg_available():
+            raise VideoGenerationError(
+                "FFmpeg is not available. Please install FFmpeg to generate preview.\n"
+                "Download from: https://ffmpeg.org/download.html"
+            )
+
+        ffmpeg_path = self._find_ffmpeg_executable()
+        if not ffmpeg_path:
+            raise VideoGenerationError("Could not find FFmpeg executable")
+
+        Path(output_path).parent.mkdir(parents=True, exist_ok=True)
+
+        self._report_progress(
+            progress_callback, self.PROGRESS_LOAD, "Preparando preview..."
+        )
+
+        from src.core.media import get_media_duration
+
+        duration = get_media_duration(media_file_path)
+        is_video = self._is_video_file(media_file_path)
+        if not is_video and (duration is None or duration <= 0):
+            raise VideoGenerationError(
+                "Could not determine audio duration for preview."
+            )
+
+        cmd = self._build_fast_preview_command(
+            ffmpeg_path,
+            media_file_path,
+            ass_file_path,
+            output_path,
+            is_video=is_video,
+            duration=duration,
+        )
+        logger.info("Fast preview: one-pass FFmpeg (scale/color + ASS), no MoviePy")
+        logger.debug("Running FFmpeg command: %s", " ".join(cmd))
+
+        self._report_progress(
+            progress_callback,
+            self.PROGRESS_ENCODE_START,
+            "Generando preview...",
+        )
+        self._run_ffmpeg_with_progress(
+            cmd,
+            duration=duration,
+            progress_callback=progress_callback,
+            progress_start=self.PROGRESS_ENCODE_START,
+            progress_end=self.PROGRESS_ASS_END,
+            status="Generando preview...",
+            output_path=output_path,
+            ffmpeg_path=ffmpeg_path,
+        )
+        self._report_progress(
+            progress_callback, 1.0, "Video generado exitosamente!"
+        )
+
+    def _run_ffmpeg_with_progress(
+        self,
+        cmd: list[str],
+        *,
+        duration: Optional[float],
+        progress_callback: Optional[Callable[[float, str], None]],
+        progress_start: float,
+        progress_end: float,
+        status: str,
+        output_path: str,
+        ffmpeg_path: str,
+    ) -> None:
+        """Run FFmpeg with ``-progress pipe:1`` and map out_time into [start, end]."""
+        try:
+            process = subprocess.Popen(
+                cmd,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                universal_newlines=True,
+                bufsize=1,
+            )
+
+            stderr_queue: queue.Queue[Optional[str]] = queue.Queue()
+            stderr_lines: list[str] = []
+            progress_queue: queue.Queue[Optional[int]] = queue.Queue()
+
+            def read_stderr():
+                """Read stderr in a separate thread and filter non-critical warnings."""
+                try:
+                    for line in process.stderr:
+                        line_lower = line.lower()
+                        line_stripped = line.strip()
+                        if not line_stripped:
+                            continue
+                        if line_lower.startswith("[aac @") or line_lower.startswith(
+                            "[h264 @"
+                        ):
+                            continue
+                        is_info_message = any(
+                            info in line_lower
+                            for info in [
+                                "frame=",
+                                "fps=",
+                                "q=",
+                                "size=",
+                                "time=",
+                                "bitrate=",
+                                "speed=",
+                                "input #",
+                                "stream #",
+                                "metadata:",
+                                "duration:",
+                                "start:",
+                            ]
+                        )
+                        if is_info_message:
+                            continue
+                        if any(
+                            error_keyword in line_lower
+                            for error_keyword in [
+                                "error",
+                                "failed",
+                                "cannot",
+                                "unable",
+                                "not found",
+                                "no such",
+                                "permission denied",
+                                "access denied",
+                            ]
+                        ):
+                            if not (
+                                "[aac @" in line_lower or "[h264 @" in line_lower
+                            ):
+                                stderr_queue.put(line)
+                except Exception as e:
+                    logger.warning(f"Error reading stderr: {e}")
+                finally:
+                    stderr_queue.put(None)
+
+            def read_stdout_progress():
+                """Parse ``-progress pipe:1`` key=value lines from stdout."""
+                try:
+                    for line in process.stdout:
+                        line = line.strip()
+                        if line.startswith("out_time_ms="):
+                            try:
+                                progress_queue.put(int(line.split("=", 1)[1]))
+                            except ValueError:
+                                pass
+                        elif line == "progress=end":
+                            progress_queue.put(None)
+                except Exception as e:
+                    logger.warning(f"Error reading FFmpeg progress: {e}")
+                finally:
+                    progress_queue.put(None)
+
+            stderr_thread = threading.Thread(target=read_stderr, daemon=True)
+            stderr_thread.start()
+            stdout_thread = threading.Thread(target=read_stdout_progress, daemon=True)
+            stdout_thread.start()
+
+            last_progress_time = 0.0
+            last_progress_value = progress_start
+            video_duration = duration
+
+            burn_started_at = time.time()
+            estimated_burn_secs = max(5.0, float(video_duration or 60.0) * 0.25)
+
+            while True:
+                progress_updated = False
+                try:
+                    item = progress_queue.get(timeout=0.4)
+                    if item is None:
+                        if process.poll() is not None:
+                            break
+                        continue
+                    out_time_ms = item
+                    if video_duration and video_duration > 0:
+                        elapsed_time = out_time_ms / 1_000_000.0
+                        local = min(1.0, elapsed_time / video_duration)
+                        last_progress_value = self._lerp_progress(
+                            local, progress_start, progress_end
+                        )
+                        progress_updated = True
+                except queue.Empty:
+                    if process.poll() is not None:
+                        break
+
+                try:
+                    while True:
+                        err_line = stderr_queue.get_nowait()
+                        if err_line is None:
+                            break
+                        stderr_lines.append(err_line.strip())
+                except queue.Empty:
+                    pass
+
+                current_time = time.time()
+                if progress_updated or (current_time - last_progress_time > 1.0):
+                    if not progress_updated:
+                        elapsed = current_time - burn_started_at
+                        local = min(0.95, 1.0 - math.exp(-elapsed / estimated_burn_secs))
+                        last_progress_value = self._lerp_progress(
+                            local, progress_start, progress_end
+                        )
+                    self._report_progress(
+                        progress_callback,
+                        last_progress_value,
+                        status,
+                    )
+                    last_progress_time = current_time
+
+            stderr_thread.join(timeout=1.0)
+            stdout_thread.join(timeout=1.0)
+            while True:
+                try:
+                    output = stderr_queue.get_nowait()
+                    if output is None:
+                        break
+                    if output:
+                        stderr_lines.append(output.strip())
+                except queue.Empty:
+                    break
+
+            return_code = process.wait()
+
+            output_file = Path(output_path)
+            if not output_file.is_absolute():
+                output_file = output_file.absolute()
+            if not output_file.exists():
+                raise VideoGenerationError(
+                    f"FFmpeg completed but output file was not created: {output_path}\n"
+                    f"Return code: {return_code}"
+                )
+
+            if output_file.stat().st_size == 0:
+                raise VideoGenerationError(
+                    f"FFmpeg completed but output file is empty: {output_path}\n"
+                    f"Return code: {return_code}"
+                )
+
+            if return_code != 0:
+                critical_errors = []
+                for line in stderr_lines:
+                    line_lower = line.lower()
+                    is_aac_warning = "[aac @" in line_lower and any(
+                        warning in line_lower
+                        for warning in [
+                            "channel element",
+                            "is not allocated",
+                            "sample rate index",
+                            "number of bands",
+                            "exceeds limit",
+                            "reserved bit set",
+                            "prediction is not allowed",
+                            "invalid band type",
+                            "sbr was found",
+                            "input buffer exhausted",
+                            "ms_present",
+                            "pulse tool not allowed",
+                            "clipped noise gain",
+                            "audible artifact",
+                            "bug in the decoder",
+                            "not implemented",
+                            "update your ffmpeg",
+                            "upload a sample",
+                            "number of scalefactor bands",
+                        ]
+                    )
+                    is_h264_warning = "[h264 @" in line_lower and any(
+                        warning in line_lower
+                        for warning in [
+                            "invalid nal unit size",
+                            "missing picture in access unit",
+                            "packet corrupt",
+                            "partial file",
+                        ]
+                    )
+                    is_info_message = any(
+                        info in line_lower
+                        for info in [
+                            "frame=",
+                            "fps=",
+                            "q=",
+                            "size=",
+                            "time=",
+                            "bitrate=",
+                            "speed=",
+                        ]
+                    )
+                    is_decoder_message = (
+                        line_lower.startswith("[aac @")
+                        or line_lower.startswith("[h264 @")
+                        or is_aac_warning
+                        or is_h264_warning
+                    )
+                    is_real_error = any(
+                        keyword in line_lower
+                        for keyword in [
+                            "error",
+                            "failed",
+                            "cannot",
+                            "unable",
+                            "invalid",
+                            "not found",
+                            "no such",
+                            "permission denied",
+                            "access denied",
+                        ]
+                    ) and not (
+                        is_aac_warning
+                        or is_h264_warning
+                        or is_info_message
+                        or is_decoder_message
+                    )
+                    if is_real_error:
+                        critical_errors.append(line)
+
+                if not critical_errors:
+                    error_output = (
+                        "FFmpeg process failed. The video file may be corrupted or "
+                        "in an unsupported format. Please check the input video file."
+                    )
+                else:
+                    error_output = "\n".join(critical_errors[-10:])
+
+                raise VideoGenerationError(
+                    f"FFmpeg failed with return code {return_code}.\n{error_output}"
+                )
+
+            self._report_progress(progress_callback, progress_end, status)
+            logger.debug(
+                "FFmpeg finished: %s (%s bytes)",
+                output_path,
+                output_file.stat().st_size,
+            )
+
+        except VideoGenerationError:
+            raise
+        except subprocess.TimeoutExpired:
+            raise VideoGenerationError("FFmpeg process timed out")
+        except FileNotFoundError:
+            raise VideoGenerationError(
+                f"FFmpeg executable not found at: {ffmpeg_path}"
+            )
+        except Exception as e:
+            logger.exception("Error running FFmpeg")
+            raise VideoGenerationError(f"Failed to run FFmpeg: {e}") from e
+
     def insert_subtitles_with_ffmpeg(
         self,
         video_path: str,
@@ -570,11 +1048,44 @@ class VideoGenerator:
             progress_callback, progress_start, "Quemando subtítulos ASS..."
         )
 
-        # Build FFmpeg command
-        # Use absolute paths to avoid issues with spaces in paths
+        # Build FFmpeg command (same flags as before; ASS filter via helper)
         video_abs = str(video_file.absolute())
-        ass_abs = str(ass_file.absolute())
         output_abs = str(output_file.absolute())
+        filter_str = self._ass_vf_filter(str(ass_file))
+
+        cmd = [
+            ffmpeg_path,
+            "-loglevel",
+            "error",
+            "-hide_banner",
+            "-err_detect",
+            "ignore_err",
+            "-fflags",
+            "+genpts+igndts",
+            "-i",
+            video_abs,
+            "-vf",
+            filter_str,
+            "-c:v",
+            "libx264",
+            "-c:a",
+            "aac",
+            "-b:a",
+            "192k",
+            "-strict",
+            "-2",
+            "-aac_coder",
+            "twoloop",
+            "-flags",
+            "+global_header",
+            "-y",
+            "-progress",
+            "pipe:1",
+            "-nostats",
+            output_abs,
+        ]
+
+        logger.debug(f"Running FFmpeg command: {' '.join(cmd)}")
 
         # Always use 1920x1080 as original_size for proportional subtitle positioning
         # The ASS file is generated with PlayResX: 1920, PlayResY: 1080, so we must
@@ -653,322 +1164,29 @@ class VideoGenerator:
 
         logger.debug(f"Running FFmpeg command: {' '.join(cmd)}")
 
+        duration = None
         try:
-            # Run FFmpeg with improved error handling
-            # Use threading to read stderr to avoid blocking
-            process = subprocess.Popen(
-                cmd,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
-                universal_newlines=True,
-                bufsize=1,
-            )
+            clip = VideoFileClip(video_path)
+            duration = clip.duration
+            clip.close()
+        except Exception:
+            pass
 
-            # Use a queue to read stderr in a separate thread to avoid blocking
-            stderr_queue = queue.Queue()
-            stderr_lines = []
-            progress_queue = queue.Queue()
-
-            def read_stderr():
-                """Read stderr in a separate thread and filter non-critical warnings."""
-                try:
-                    for line in process.stderr:
-                        # Filter out non-critical warnings to reduce noise
-                        line_lower = line.lower()
-                        line_stripped = line.strip()
-
-                        # Skip empty lines
-                        if not line_stripped:
-                            continue
-
-                        # Suppress ALL AAC and H264 decoder messages (they're non-critical)
-                        # These are just warnings about input stream quality, not actual errors
-                        if line_lower.startswith("[aac @") or line_lower.startswith(
-                            "[h264 @"
-                        ):
-                            # Skip all decoder messages - they're just warnings about input stream
-                            continue
-
-                        # Filter FFmpeg info messages that are not errors
-                        is_info_message = any(
-                            info in line_lower
-                            for info in [
-                                "frame=",
-                                "fps=",
-                                "q=",
-                                "size=",
-                                "time=",
-                                "bitrate=",
-                                "speed=",
-                                "input #",
-                                "stream #",
-                                "metadata:",
-                                "duration:",
-                                "start:",
-                            ]
-                        )
-
-                        # Skip info messages (they're not errors)
-                        if is_info_message:
-                            continue
-
-                        # Only queue real errors (not decoder warnings or info messages)
-                        # Check for actual error keywords, but exclude decoder warnings
-                        if any(
-                            error_keyword in line_lower
-                            for error_keyword in [
-                                "error",
-                                "failed",
-                                "cannot",
-                                "unable",
-                                "not found",
-                                "no such",
-                                "permission denied",
-                                "access denied",
-                            ]
-                        ):
-                            # Double-check it's not a decoder warning masquerading as an error
-                            if not ("[aac @" in line_lower or "[h264 @" in line_lower):
-                                stderr_queue.put(line)
-                except Exception as e:
-                    logger.warning(f"Error reading stderr: {e}")
-                finally:
-                    stderr_queue.put(None)  # Signal end
-
-            def read_stdout_progress():
-                """Parse ``-progress pipe:1`` key=value lines from stdout."""
-                try:
-                    for line in process.stdout:
-                        line = line.strip()
-                        if line.startswith("out_time_ms="):
-                            try:
-                                progress_queue.put(int(line.split("=", 1)[1]))
-                            except ValueError:
-                                pass
-                        elif line == "progress=end":
-                            progress_queue.put(None)
-                except Exception as e:
-                    logger.warning(f"Error reading FFmpeg progress: {e}")
-                finally:
-                    progress_queue.put(None)
-
-            # Start reading stderr in background thread
-            stderr_thread = threading.Thread(target=read_stderr, daemon=True)
-            stderr_thread.start()
-            stdout_thread = threading.Thread(target=read_stdout_progress, daemon=True)
-            stdout_thread.start()
-
-            # Monitor progress from -progress pipe (out_time_ms)
-            last_progress_time = 0.0
-            last_progress_value = progress_start
-            video_duration = None
-
-            # Try to get video duration for better progress estimation
-            try:
-                clip = VideoFileClip(video_path)
-                video_duration = clip.duration
-                clip.close()
-            except Exception:
-                pass
-
-            burn_started_at = time.time()
-            estimated_burn_secs = max(5.0, float(video_duration or 60.0) * 0.25)
-
-            while True:
-                progress_updated = False
-                try:
-                    item = progress_queue.get(timeout=0.4)
-                    if item is None:
-                        # Drain may send multiple Nones; check process
-                        if process.poll() is not None:
-                            break
-                        # stdout ended but process still running — keep looping
-                        continue
-                    out_time_ms = item
-                    if video_duration and video_duration > 0:
-                        elapsed_time = out_time_ms / 1_000_000.0
-                        local = min(1.0, elapsed_time / video_duration)
-                        last_progress_value = self._lerp_progress(
-                            local, progress_start, progress_end
-                        )
-                        progress_updated = True
-                except queue.Empty:
-                    if process.poll() is not None:
-                        break
-
-                # Also collect any stderr error lines (non-blocking drain)
-                try:
-                    while True:
-                        err_line = stderr_queue.get_nowait()
-                        if err_line is None:
-                            break
-                        stderr_lines.append(err_line.strip())
-                except queue.Empty:
-                    pass
-
-                current_time = time.time()
-                if progress_updated or (current_time - last_progress_time > 1.0):
-                    if not progress_updated:
-                        # Soft creep toward 95% of the ASS band while waiting
-                        elapsed = current_time - burn_started_at
-                        local = min(0.95, 1.0 - math.exp(-elapsed / estimated_burn_secs))
-                        last_progress_value = self._lerp_progress(
-                            local, progress_start, progress_end
-                        )
-                    self._report_progress(
-                        progress_callback,
-                        last_progress_value,
-                        "Quemando subtítulos ASS...",
-                    )
-                    last_progress_time = current_time
-
-            # Wait for IO threads
-            stderr_thread.join(timeout=1.0)
-            stdout_thread.join(timeout=1.0)
-            while True:
-                try:
-                    output = stderr_queue.get_nowait()
-                    if output is None:
-                        break
-                    if output:
-                        stderr_lines.append(output.strip())
-                except queue.Empty:
-                    break
-
-            # Wait for process to complete
-            return_code = process.wait()
-
-            # Verify output file was created and has content
-            output_file = Path(output_abs)
-            if not output_file.exists():
-                raise VideoGenerationError(
-                    f"FFmpeg completed but output file was not created: {output_path}\n"
-                    f"Return code: {return_code}"
-                )
-
-            if output_file.stat().st_size == 0:
-                raise VideoGenerationError(
-                    f"FFmpeg completed but output file is empty: {output_path}\n"
-                    f"Return code: {return_code}"
-                )
-
-            if return_code != 0:
-                # Filter out non-critical warnings from error output
-                # But keep real errors like "Error", "failed", "cannot", etc.
-                critical_errors = []
-                for line in stderr_lines:
-                    line_lower = line.lower()
-
-                    # Skip non-critical AAC warnings
-                    is_aac_warning = "[aac @" in line_lower and any(
-                        warning in line_lower
-                        for warning in [
-                            "channel element",
-                            "is not allocated",
-                            "sample rate index",
-                            "number of bands",
-                            "exceeds limit",
-                            "reserved bit set",
-                            "prediction is not allowed",
-                            "invalid band type",
-                            "sbr was found",
-                            "input buffer exhausted",
-                            "ms_present",
-                            "pulse tool not allowed",
-                            "clipped noise gain",
-                            "audible artifact",
-                            "bug in the decoder",
-                            "not implemented",
-                            "update your ffmpeg",
-                            "upload a sample",
-                            "number of scalefactor bands",
-                        ]
-                    )
-
-                    # Skip non-critical h264 warnings
-                    is_h264_warning = "[h264 @" in line_lower and any(
-                        warning in line_lower
-                        for warning in [
-                            "invalid nal unit size",
-                            "missing picture in access unit",
-                            "packet corrupt",
-                            "partial file",
-                        ]
-                    )
-
-                    # Skip info messages
-                    is_info_message = any(
-                        info in line_lower
-                        for info in [
-                            "frame=",
-                            "fps=",
-                            "q=",
-                            "size=",
-                            "time=",
-                            "bitrate=",
-                            "speed=",
-                        ]
-                    )
-
-                    # Suppress ALL AAC and H264 decoder messages (they're non-critical)
-                    # These are just warnings about input stream quality, not actual errors
-                    is_decoder_message = (
-                        line_lower.startswith("[aac @")
-                        or line_lower.startswith("[h264 @")
-                        or is_aac_warning
-                        or is_h264_warning
-                    )
-
-                    # Keep only real errors (contain error keywords and not filtered)
-                    is_real_error = any(
-                        keyword in line_lower
-                        for keyword in [
-                            "error",
-                            "failed",
-                            "cannot",
-                            "unable",
-                            "invalid",
-                            "not found",
-                            "no such",
-                            "permission denied",
-                            "access denied",
-                        ]
-                    ) and not (
-                        is_aac_warning
-                        or is_h264_warning
-                        or is_info_message
-                        or is_decoder_message
-                    )
-
-                    if is_real_error:
-                        critical_errors.append(line)
-
-                # If we filtered everything but process failed, show generic error
-                if not critical_errors:
-                    error_output = (
-                        "FFmpeg process failed. The video file may be corrupted or "
-                        "in an unsupported format. Please check the input video file."
-                    )
-                else:
-                    error_output = "\n".join(critical_errors[-10:])  # Last 10 lines
-
-                raise VideoGenerationError(
-                    f"FFmpeg failed with return code {return_code}.\n{error_output}"
-                )
-
-            self._report_progress(
-                progress_callback, progress_end, "Subtítulos insertados exitosamente!"
-            )
-            logger.info(f"✓ Subtitles inserted successfully: {output_path}")
-            logger.debug(f"Output file size: {output_file.stat().st_size} bytes")
-
-        except subprocess.TimeoutExpired:
-            raise VideoGenerationError("FFmpeg process timed out")
-        except FileNotFoundError:
-            raise VideoGenerationError(f"FFmpeg executable not found at: {ffmpeg_path}")
-        except Exception as e:
-            logger.exception("Error running FFmpeg")
-            raise VideoGenerationError(f"Failed to insert subtitles: {e}") from e
+        self._run_ffmpeg_with_progress(
+            cmd,
+            duration=duration,
+            progress_callback=progress_callback,
+            progress_start=progress_start,
+            progress_end=progress_end,
+            status="Quemando subtítulos ASS...",
+            output_path=output_abs,
+            ffmpeg_path=ffmpeg_path,
+        )
+        self._report_progress(
+            progress_callback, progress_end, "Subtítulos insertados exitosamente!"
+        )
+        logger.info(f"✓ Subtitles inserted successfully: {output_path}")
+        return
 
     def _is_video_file(self, file_path: str) -> bool:
         """Check if file is a video file based on extension.
