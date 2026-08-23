@@ -16,8 +16,6 @@ class TranslationManager:
     SUPPORTED_LANGUAGES = {
         "es": "Español",
         "en": "English",
-        "fr": "Français",
-        "de": "Deutsch",
     }
 
     def __init__(self, app: QApplication):

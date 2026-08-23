@@ -80,7 +80,9 @@ Resumen escaneable. El detalle vive en **Resultado al cerrar** de cada fase.
 | 2026-08-23 | 11.A | `[x]` | Progreso fases encode/ASS; % solo en barra | pending | Suite: 173/5/1 |
 | 2026-08-23 | 11.B | `[x]` | Fast Preview: un pase FFmpeg (scale+ASS); export intacto | pending | Suite: 178/5/1 |
 | 2026-08-23 | 11.C | `[x]` | Export: modos vídeo/ASS/audio + perfiles; fix ass_abs | pending | Suite: 183/5/1 |
-| 2026-08-23 | 11 | `[~]` | Features: 11.A–C OK; cancel preview deuda | pending | Suite: 183/5/1 |
+| 2026-08-23 | 11.D | `[-]` | Build macOS cancelado (sin interés Apple) | — | — |
+| 2026-08-23 | 11.E | `[x]` | UI i18n solo es/en; quitar fr/de fantasma | pending | Suite: 185/5/1 |
+| 2026-08-23 | 11 | `[~]` | Features: 11.A–C+E OK; 11.D cancel; cancel preview deuda | pending | Suite: 185/5/1 |
 | 2026-08-23 | 10 | `[x]` | Deps + publish.sh docs + CI (ruff/pytest) | pending | Suite: 170/5/1; CI deselect×5 |
 | 2026-08-23 | 10.3 | `[x]` | GitHub Actions CI + badge; known_failures deselect | pending | Validar en Actions |
 | 2026-08-23 | 10.2 | `[x]` | Docs alineadas a publish.sh | pending | — |
@@ -1153,8 +1155,8 @@ Cada feature es su propia mini-sección con ritual GO/AJUSTAR.
 | 11.A | Progreso realista preview/export | `[x]` | Fases monótonas; % solo en barra. Cancel preview aún no aborta encode (deuda). |
 | 11.B | Fast Preview (menos / sin re-encode) | `[x]` | Un pase FFmpeg (scale+ASS); export sigue MoviePy+ASS. |
 | 11.C | Export ampliado (ASS / audio / perfiles) | `[x]` | Modos: vídeo / ASS / audio; perfiles Draft/Web/Alta. |
-| 11.D | Build macOS | Media | `publish.sh` no soporta Darwin. |
-| 11.E | i18n fr/de o quitar de lista | Baja / higiene | Solo hay `.ts` es/en; prefs ya es/en; `SUPPORTED_LANGUAGES` aún tiene fr/de. |
+| 11.D | Build macOS | `[-]` | Cancelado: no hay interés en Apple/Darwin. |
+| 11.E | i18n fr/de o quitar de lista | `[x]` | Solo es/en; fr/de quitados de UI. |
 | 11.F | Preview ASS en QWidget | Baja / costoso | Sigue siendo vídeo quemado. |
 | 11.G | Limpieza código muerto | Baja | Barrido final; no es feature de producto. |
 
@@ -1279,6 +1281,59 @@ Contexto para la siguiente feature:
 Export: vídeo/ASS/audio + perfiles. Burn ASS usa solo _ass_vf_filter.
 Suite ref: 183/5/1.
 ```
+
+## Revisión previa (relleno) — 11.D
+
+```
+Fecha: 2026-08-23
+Feature: 11.D Build macOS
+Decisión: POSPONER / CANCELAR
+Notas: Usuario sin interés en Apple; publish.sh Darwin no se hará.
+```
+
+## Resultado al cerrar — 11.D
+
+```
+Fecha / commit: 2026-08-23
+Feature: 11.D
+Hecho: Cancelado (`[-]`). Sin código.
+Desvíos vs plan: feature fuera del alcance de producto.
+Validación: n/a
+Deja para después: nada (no reabrir salvo petición explícita).
+Contexto: seguir con 11.E.
+```
+
+## Revisión previa (relleno) — 11.E
+
+```
+Fecha: 2026-08-23
+Feature: 11.E i18n fr/de o quitar de lista
+Decisión: GO (quitar de lista; no traducir)
+Notas:
+1. Solo existen easykaraoke_es.ts / en.ts; SUPPORTED_LANGUAGES
+   aún listaba fr/de → UI prometía idiomas inexistentes.
+2. Prefs UI ya es/en; Whisper audio langs (fr/de/…) se dejan
+   (idioma del audio, no de la UI).
+3. Criterio: SUPPORTED = {es,en}; prefs desde ese dict; test.
+```
+
+## Resultado al cerrar — 11.E
+
+```
+Fecha / commit: 2026-08-23 (sin commit aún)
+Feature: 11.E
+Hecho:
+- SUPPORTED_LANGUAGES solo es/en.
+- Prefs idioma desde TranslationManager.SUPPORTED_LANGUAGES.
+- Test test_translator.py.
+Desvíos vs plan: no se añadieron traducciones fr/de.
+Validación: bash test.sh → 185 passed / 5 failed / 1 skipped. test_translator OK.
+  Los 5 fail son baseline.
+Deja para después:
+- Mensajes hardcodeados ES en core/workers.
+Contexto para la siguiente feature:
+UI i18n = es/en. Backlog: 11.F (ASS overlay) / 11.G (dead code). Suite: 185/5/1.
+```
 ---
 
 ## Checklist de humo manual (usar tras cada fase que toque UI/media)
@@ -1317,6 +1372,6 @@ Copiar y marcar:
 
 ## Próximo paso inmediato
 
-1. Siguiente feature Fase 11 (p. ej. 11.D / 11.E) — solo cuando lo digas.  
-2. Suite de referencia: **183 passed / 5 failed / 1 skipped**.  
+1. Siguiente feature (11.F / 11.G) — solo cuando lo digas.  
+2. Suite de referencia: **185 passed / 5 failed / 1 skipped**.  
 3. Opcional: commit cuando lo pidas.

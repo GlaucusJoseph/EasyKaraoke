@@ -79,10 +79,10 @@ class PreferencesDialog(QDialog):
         language_label.setAlignment(Qt.AlignmentFlag.AlignLeft)
         form_layout.addRow(language_label)
 
-        # Language selector
+        # Language selector (UI languages with real .ts/.qm only)
         self.language_combo = QComboBox()
-        self.language_combo.addItem("Español", "es")
-        self.language_combo.addItem("English", "en")
+        for code, label in TranslationManager.SUPPORTED_LANGUAGES.items():
+            self.language_combo.addItem(label, code)
         self.language_combo.setToolTip(
             self.tr("Selecciona el idioma de la interfaz de usuario")
         )
