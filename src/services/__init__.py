@@ -1,5 +1,11 @@
 """Public services package (use-case helpers; no Qt widgets)."""
 
+from src.services.preview import (
+    PreviewJob,
+    build_preview_worker,
+    create_preview_worker,
+    prepare_preview_job,
+)
 from src.services.subtitles import (
     estimate_preview_encode_seconds,
     generate_ass_file,
@@ -8,6 +14,10 @@ from src.services.subtitles import (
 )
 
 __all__ = [
+    "PreviewJob",
+    "build_preview_worker",
+    "create_preview_worker",
+    "prepare_preview_job",
     "estimate_preview_encode_seconds",
     "generate_ass_file",
     "generate_ass_from_project_settings",

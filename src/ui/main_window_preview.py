@@ -7,16 +7,13 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QMessageBox, QProgressDialog
 
 from src.models import LyricsModel
-from src.services.subtitles import (
-    estimate_preview_encode_seconds,
-    generate_ass_from_project_settings,
-)
+from src.services.preview import build_preview_worker
+from src.services.subtitles import estimate_preview_encode_seconds
 from src.ui.components.progress_manager import ProgressManager
 from src.ui.job_status_messages import (
     translate_encode_status,
     translate_preview_finished,
 )
-from src.workers import PreviewGenerationWorker
 
 logger = logging.getLogger(__name__)
 
@@ -69,22 +66,22 @@ class PreviewGenerationMixin:
                 self._preview_progress_manager = None
 
         try:
-            # Generate ASS file first
-            logger.info("Generating ASS subtitle file...")
+            logger.info("Preparing preview job via services.preview...")
             project_data = self.project_manager.get_project_data() or {}
-            ass_path = generate_ass_from_project_settings(
-                blocks_model, project_dir, project_data
+            worker = build_preview_worker(
+                blocks_model,
+                media_file_path,
+                project_dir,
+                project_data,
             )
-            if not ass_path:
-                logger.error("Failed to generate ASS file")
+            if worker is None:
+                logger.error("Failed to prepare preview job (ASS generation)")
                 QMessageBox.warning(
                     self,
                     self.tr("Error"),
                     self.tr("No se pudo generar el archivo de subtítulos ASS."),
                 )
                 return
-
-            ass_file_path = str(ass_path)
 
             # Create progress dialog
             self._preview_progress_dialog = QProgressDialog(
@@ -123,15 +120,8 @@ class PreviewGenerationMixin:
             )
             self._preview_progress_manager.start()
 
-            # Create and start worker thread
-            self._preview_worker = PreviewGenerationWorker(
-                lyrics_model=blocks_model,
-                media_file_path=media_file_path,
-                project_dir=project_dir,
-                ass_file_path=ass_file_path,
-            )
-
-            # Connect signals - worker -> progress manager -> UI
+            # Worker is prepared by the preview service; UI only wires signals.
+            self._preview_worker = worker
             self._preview_worker.progress_updated.connect(
                 self._preview_progress_manager.update_progress
             )

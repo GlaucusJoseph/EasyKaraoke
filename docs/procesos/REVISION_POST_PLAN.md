@@ -41,6 +41,7 @@ Misma disciplina que el plan anterior:
 | 2026-08-23 | 12.1 | `[x]` | Tests alineados a contrato Whisper-friendly; ci_known_failures vacío | `5aa5783` | Suite 194/0/1 |
 | 2026-08-23 | 12.2 | `[x]` | Cancel encode real: terminate/kill FFmpeg + best-effort MoviePy | `ca1b7b6` | Suite 198/0/1 |
 | 2026-08-23 | 12.3 | `[x]` | Status codes preview/export + tr() UI; EncodeStatus en core | `919e0eb` | Suite 202/0/1 |
+| 2026-08-23 | 13.1 | `[x]` | services.preview orquesta ASS+worker; UI solo señales | (pending) | Suite 206/0/1 |
 | | 12 | | | | |
 | | 13 | | | | |
 | | 14 | | | | |
@@ -276,7 +277,7 @@ Contexto siguiente: Fase 12 cerrada en correctness; arrancar 13.1 si GO.
 
 MainWindow más delgado; casos de uso en `services/`; loaders en `workers/`.
 
-### 13.1 Services de casos de uso — `[ ]`
+### 13.1 Services de casos de uso — `[x]`
 
 - `services/preview.py`, `services/export.py`, `services/auto_sync.py` (nombres a validar en ritual).  
 - Workers solo ejecutan jobs; UI llama al service.
@@ -291,14 +292,31 @@ MainWindow más delgado; casos de uso en `services/`; loaders en `workers/`.
 
 ## Criterio de hecho
 
-- [ ] Al menos un flujo (preview o export) orquestado vía service.  
+- [x] Al menos un flujo (preview o export) orquestado vía service. *(13.1 preview)*  
 - [ ] Loaders importables desde `src.workers`.  
 - [ ] Grep: `main.py` sin `._update_project_state`.
 
 ## Revisión previa / Resultado al cerrar
 
 ```
-(Fecha / decisión / notas — rellenar al trabajar)
+Revisión previa 13.1 (2026-08-23):
+1. Problema sigue: sí — preview orquesta ASS+worker en UI.
+2. Solución: services/preview.py (prepare/build); UI mantiene señales Qt.
+3. Alcance: solo preview (cumple criterio); export/auto_sync thin después.
+4. Impacto: test_services_preview; sin i18n.
+5. Hecho: preview vía service; suite verde.
+6. GO.
+
+Resultado al cerrar 13.1:
+Fecha / commit: 2026-08-23 (hash en bitácora)
+Hecho:
+- services/preview.py: PreviewJob, prepare/create/build_preview_worker.
+- MainWindow preview mixin usa build_preview_worker.
+- tests/test_services_preview.py.
+Desvíos: export/auto_sync services no en esta subtarea (criterio = ≥1 flujo).
+Validación: source venv && bash test.sh → 206 passed / 1 skipped.
+Deja para después: 13.2 loaders→workers; 13.3 API pública MainWindow; export service.
+Contexto siguiente: preview ya pasa por services/; loaders UI siguen fuera de workers/.
 ```
 
 ---
