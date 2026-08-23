@@ -9,8 +9,8 @@
 # No se generan los dos a la vez: el .exe solo en Windows, el .deb solo en Linux.
 #
 # Uso:
-#   chmod +x build_installable.sh   # solo la primera vez en Linux
-#   ./build_installable.sh
+#   chmod +x publish.sh   # solo la primera vez en Linux
+#   ./publish.sh
 #
 # Requisitos:
 #   - pip install -r requirements.txt

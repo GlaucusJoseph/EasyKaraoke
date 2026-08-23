@@ -5,14 +5,17 @@ Build script for EasyKaraoke application.
 This script automates the process of building distributable packages
 for Windows and Linux using PyInstaller.
 
+Recommended (instalable): from repo root run ``./publish.sh`` (wraps this script).
+
 Usage:
-    python build.py              # Build for current platform
-    python build.py --clean      # Clean build artifacts before building
-    python build.py --help       # Show help
+    python build.py                   # Build for current platform
+    python build.py --clean           # Clean build artifacts before building
+    python build.py --clean --installer   # Windows: also run Inno Setup
+    python build.py --help            # Show help
 
 Requirements:
     - PyInstaller installed: pip install pyinstaller
-    - All project dependencies installed
+    - All project dependencies installed (see requirements.txt)
 
 Author: EasyKaraoke Team
 License: MIT

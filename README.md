@@ -81,8 +81,8 @@ sudo apt-get install -f  # Si hay dependencias faltantes
 ```bash
 python build_tools/pre_build_check.py  # Verificar dependencias (opcional)
 python build_tools/download_ffmpeg.py  # Una vez: FFmpeg va en el instalable
-chmod +x build_installable.sh          # Solo la primera vez en Linux
-./build_installable.sh
+chmod +x publish.sh                    # Solo la primera vez en Linux
+./publish.sh
 ```
 
 **Resultado:**

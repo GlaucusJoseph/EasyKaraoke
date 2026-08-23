@@ -77,7 +77,8 @@ Resumen escaneable. El detalle vive en **Resultado al cerrar** de cada fase.
 | 2026-08-22 | 5 | `[x]` | TextClip eliminado; MoviePy base + FFmpeg ASS; humo OK | pending | Suite 117/5/1; progreso UI → deuda |
 | 2026-08-22 | 6 | `[x]` | Workers → src/workers/ (preview, auto-sync, export) | pending | Suite: 117/5/1 |
 | 2026-08-23 | 7 | `[x]` | Monolitos: dead code, style, timeline, word-sync, preview service | pending | Suite: 134/5/1 |
-| 2026-08-23 | 10 | `[~]` | 10.1 OK (lock regen); faltan 10.2/10.3 | pending | Suite: 170/5/1 |
+| 2026-08-23 | 10 | `[~]` | 10.1–10.2 OK; falta 10.3 CI | pending | Suite: 170/5/1 |
+| 2026-08-23 | 10.2 | `[x]` | Docs alineadas a publish.sh | pending | — |
 | 2026-08-23 | 10.1 | `[x]` | PyQt6 only; lock con whisper/torch/pyqtgraph | pending | freeze OK |
 | 2026-08-23 | 9 | `[x]` | Parser + roundtrip + golden ASS | pending | Suite: 170/5/1 |
 | 2026-08-23 | 9.3 | `[x]` | Golden ASS snippets (Style + Dialogue + \\kf) | pending | Suite: 170/5/1 |
@@ -1025,7 +1026,7 @@ Install reproducible, un solo binding Qt, CI básica, docs alineadas con scripts
 ## Orden sugerido = subtareas 10.1 … 10.3
 
 1. **10.1 Deps** — `[x]` — PyQt6 only; sin vosk; lock limpio; build checks; docs deps.
-2. **10.2 Scripts y docs** — `[ ]` — README/`publish.sh` vs nombres viejos.
+2. **10.2 Scripts y docs** — `[x]` — README/`publish.sh` vs nombres viejos.
 3. **10.3 CI** — `[ ]` — GitHub Actions: ruff + pytest.
 
 Whisper/torch: **siguen en `requirements.txt`** (producto completo + build); `requirements-autosync.txt` es subconjunto opcional.
@@ -1053,7 +1054,7 @@ Whisper/torch: **siguen en `requirements.txt`** (producto completo + build); `re
 1. README: `publish.sh` vs nombres viejos (`build_installable.sh`).
 2. Comentarios de cabecera de scripts coherentes.
 
-**Estado 10.2:** `[ ]`
+**Estado 10.2:** `[x]` (2026-08-23) — Docs usan `./publish.sh` (ya no `build_installable.sh`): README, `publish.sh` header, `build_tools/README_PACKAGING.md`, `debug_export.py`. `build.py` docstring apunta a publish.sh.
 
 ### 10.3 CI
 
@@ -1067,7 +1068,7 @@ Whisper/torch: **siguen en `requirements.txt`** (producto completo + build); `re
 
 - [x] `pip install` desde el archivo acordado reproduce el entorno. *(10.1)*
 - [x] Lock sin PySide6/vosk muertos (salvo justificación). *(10.1)*
-- [ ] README describe el script de publish real. *(10.2)*
+- [x] README describe el script de publish real. *(10.2)*
 - [ ] CI verde en el repo. *(10.3)*
 
 ## Revisión previa (relleno) — 10.1
@@ -1083,20 +1084,31 @@ Notas:
 4. Lock limpio de muertos; regeneración completa → usuario (pip freeze).
 ```
 
+## Revisión previa (relleno) — 10.2
+
+```
+Fecha: 2026-08-23
+Subtarea: 10.2
+Decisión: GO
+Notas:
+1. Script real = publish.sh; docs citaban build_installable.sh (inexistente).
+2. Alineados README, packaging guide, cabeceras; sin stub de compat.
+3. GO.
+```
+
 ## Resultado al cerrar (Fase 10 — parcial)
 
 ```
 Fecha / commit: 2026-08-23 (sin commit aún)
-Subtarea(s) cerrada(s): 10.1
+Subtarea(s) cerrada(s): 10.1, 10.2
 Hecho:
-- Lock sin PySide6/vosk; con openai-whisper/torch/pyqtgraph (freeze).
-- requirements documentados; build checks; compile_translations PyQt6.
-Desvíos vs plan: ninguno material.
-Validación: pip freeze OK (sin PySide6/vosk).
+- 10.1 deps/lock PyQt6; 10.2 docs → publish.sh
+Desvíos vs plan: ninguno.
+Validación: grep sin build_installable fuera del plan.
 Deja para después:
-- 10.2 scripts/docs; 10.3 CI.
+- 10.3 CI (GitHub Actions).
 Contexto para la siguiente subtarea:
-10.2 publish.sh vs build_installable.sh en README.
+10.3 workflow ruff + pytest; cache pip; sin GPU torch.
 ```
 
 ---
@@ -1196,6 +1208,6 @@ Copiar y marcar:
 
 ## Próximo paso inmediato
 
-1. **10.2** (scripts/docs) — solo cuando lo digas en el chat.  
+1. **10.3** (CI: ruff + pytest) — solo cuando lo digas en el chat.  
 2. Suite de referencia: **170 passed / 5 failed / 1 skipped**.  
 3. Opcional: commit cuando lo pidas.

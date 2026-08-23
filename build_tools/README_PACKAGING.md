@@ -5,7 +5,7 @@ This directory contains scripts and configuration files for packaging and distri
 ## 📋 Prerequisites
 
 ### All Platforms
-- Python 3.8 or higher
+- Python 3.12 or higher
 - All project dependencies installed: `pip install -r requirements.txt`
 - PyInstaller installed: `pip install pyinstaller`
 
@@ -26,8 +26,8 @@ Generamos **siempre un archivo instalable**, no solo el ejecutable suelto:
 
 ```bash
 # Desde la raíz del proyecto (Windows: Git Bash; Linux: bash)
-chmod +x build_installable.sh   # solo la primera vez en Linux
-./build_installable.sh
+chmod +x publish.sh   # solo la primera vez en Linux
+./publish.sh
 ```
 
 - **Windows** → `dist/EasyKaraoke_Setup_1.0.0.exe`

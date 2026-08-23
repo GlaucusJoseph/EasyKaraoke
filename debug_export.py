@@ -6,13 +6,13 @@
 #
 # Comando único para generar el instalable según la plataforma:
 #
-#   ./build_installable.sh
+#   ./publish.sh
 #
 # Resultado:
 #   - En WINDOWS → dist/EasyKaraoke_Setup_1.0.0.exe (instalador Inno Setup)
 #   - En LINUX   → dist/easykaraoke_1.0.0_amd64.deb
 #
-# (En Linux la primera vez: chmod +x build_installable.sh)
+# (En Linux la primera vez: chmod +x publish.sh)
 #
 # FFmpeg: Si ejecutas una vez "python build_tools/download_ffmpeg.py", FFmpeg
 # queda en la carpeta ffmpeg/ del proyecto. A partir de ahí, cada build lo
