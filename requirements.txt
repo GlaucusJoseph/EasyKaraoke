@@ -23,6 +23,7 @@ PyQtGraph
 
 # Utilidades
 watchdog
+packaging
 
 # Desarrollo
 pytest

@@ -1,5 +1,6 @@
 """Menu bar component for the EasyKaraoke application."""
 
+import logging
 from pathlib import Path
 
 from PyQt6.QtCore import QEvent, pyqtSignal
@@ -8,6 +9,8 @@ from PyQt6.QtWidgets import QApplication, QFileDialog, QMenu, QMenuBar, QMessage
 from src.core.project_manager import ProjectManager
 from src.ui.components.menu_bar.preferences_dialog import PreferencesDialog
 from src.utils.translator import TranslationManager
+
+logger = logging.getLogger(__name__)
 
 
 class MenuBar(QMenuBar):
@@ -240,8 +243,7 @@ class MenuBar(QMenuBar):
 
     def _export_video(self):
         """Export karaoke video."""
-        # Debug: Check if method is being called
-        print("DEBUG: _export_video called from menu")
+        logger.debug("_export_video called from menu")
 
         if not self.project_manager.is_project_open:
             QMessageBox.warning(
@@ -255,7 +257,7 @@ class MenuBar(QMenuBar):
 
         # Always emit signal - main window is connected to handle it
         # This is the most reliable way to ensure it works
-        print("DEBUG: Emitting export_video_requested signal")
+        logger.debug("Emitting export_video_requested signal")
         self.export_video_requested.emit()
 
     def _exit_application(self):

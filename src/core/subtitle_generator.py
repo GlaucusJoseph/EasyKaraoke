@@ -869,13 +869,15 @@ class SubtitleGenerator:
         # Este es el tiempo que ha pasado hasta ahora con todos los \kf anteriores
         accumulated_cs = 0
 
-        print(
-            f"[DEBUG] _apply_karaoke_effect (\\kf):\n"
-            f"  Block start time: {block.start_time:.3f}s\n"
-            f"  Block end time: {block.end_time:.3f}s\n"
-            f"  Block duration: {block.end_time - block.start_time:.3f}s\n"
-            f"  Words count: {len(words)}"
-        )
+        if logger.isEnabledFor(logging.DEBUG):
+            logger.debug(
+                "_apply_karaoke_effect (\\kf): "
+                "start=%.3fs end=%.3fs duration=%.3fs words=%d",
+                block.start_time,
+                block.end_time,
+                block.end_time - block.start_time,
+                len(words),
+            )
 
         # Detectar saltos de línea en el texto original para preservarlos
         # Dividir el texto en líneas para mapear palabras a líneas
@@ -913,13 +915,21 @@ class SubtitleGenerator:
             # Si hay un gap negativo (palabras solapadas), usar 0
             wait_cs = max(0, wait_cs)
 
-            print(
-                f"  Word {i + 1} '{word}':\n"
-                f"    abs_start={timing.start_time:.3f}s, abs_end={timing.end_time:.3f}s\n"
-                f"    rel_start={rel_start:.3f}s ({rel_start_cs}cs), rel_end={rel_end:.3f}s\n"
-                f"    duration={word_duration:.3f}s ({duration_cs}cs)\n"
-                f"    accumulated={accumulated_cs}cs, wait={wait_cs}cs"
-            )
+            if logger.isEnabledFor(logging.DEBUG):
+                logger.debug(
+                    "  Word %d '%s': abs=%.3f-%.3f rel=%.3fs (%dcs) "
+                    "dur=%.3fs (%dcs) accumulated=%dcs wait=%dcs",
+                    i + 1,
+                    word,
+                    timing.start_time,
+                    timing.end_time,
+                    rel_start,
+                    rel_start_cs,
+                    word_duration,
+                    duration_cs,
+                    accumulated_cs,
+                    wait_cs,
+                )
 
             # Si hay espera antes de esta palabra, agregar tag de espera
             # Usamos \\k (sin fill, solo espera) para mantener el color anterior
@@ -953,8 +963,12 @@ class SubtitleGenerator:
         result = re.sub(r"\\N\s+", r"\\N", result)
         result = re.sub(r"\s+\\N", r"\\N", result)
 
-        print(f"[DEBUG] Generated karaoke text (first 200 chars): {result[:200]}")
-        print(f"[DEBUG] Full result length: {len(result)} chars")
+        if logger.isEnabledFor(logging.DEBUG):
+            logger.debug(
+                "Generated karaoke text (%d chars): %s",
+                len(result),
+                result[:200],
+            )
 
         return result
 

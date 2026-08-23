@@ -1,5 +1,6 @@
 """Timeline widget component for the EasyKaraoke application."""
 
+import logging
 from pathlib import Path
 from typing import Optional
 
@@ -17,6 +18,8 @@ from PyQt6.QtWidgets import (
 
 from src.core.project_manager import ProjectManager
 from src.models import LyricBlock, LyricsModel
+
+logger = logging.getLogger(__name__)
 
 # Try to import librosa for waveform loading
 try:
@@ -386,7 +389,7 @@ class TimelineWidget(QWidget):
 
     def _on_media_error(self, error, error_string):
         """Handle media player errors."""
-        print(f"Error en media player del timeline: {error_string}")
+        logger.error("Error en media player del timeline: %s", error_string)
         # Deshabilitar controles si hay error
         self._enable_playback_controls(False)
         # Detener reproducción si está reproduciendo
@@ -1300,7 +1303,7 @@ class TimelineWidget(QWidget):
             return
 
         # Load waveform in background thread (slow operation)
-        print("Loading waveform for timeline in background...")
+        logger.debug("Loading waveform for timeline in background...")
         self._waveform_loader = TimelineWaveformLoaderThread(file_path)
         self._waveform_loader.waveform_loaded.connect(self._on_waveform_loaded)
         self._waveform_loader.loading_failed.connect(self._on_waveform_failed)
@@ -1325,7 +1328,7 @@ class TimelineWidget(QWidget):
         """
         # Validar que el media player esté inicializado
         if not self.media_player:
-            print("Error: Media player no está inicializado")
+            logger.error("Media player no está inicializado")
             return
 
         # Primero cargar el waveform para visualización (mantiene funcionalidad existente)
@@ -1341,7 +1344,7 @@ class TimelineWidget(QWidget):
                 # La duración se establecerá automáticamente cuando durationChanged se emita
                 # Los controles se habilitarán en _on_duration_changed() cuando se cargue la duración
             except Exception as e:
-                print(f"Error al cargar archivo en media player: {e}")
+                logger.error("Error al cargar archivo en media player: %s", e)
                 # Si hay error, limpiar el estado
                 self.media_player.setSource(QUrl())
                 self._duration = 0.0
@@ -1506,7 +1509,9 @@ class TimelineWidget(QWidget):
         """Handle waveform data loaded successfully."""
         self._waveform_data = waveform_data
         self._waveform_max_amplitude = None  # Invalidate cache to recalculate
-        print(f"Waveform loaded for timeline ({len(waveform_data)} samples)")
+        logger.debug(
+            "Waveform loaded for timeline (%d samples)", len(waveform_data)
+        )
         self.update()
 
         # Clean up thread
@@ -1516,7 +1521,7 @@ class TimelineWidget(QWidget):
 
     def _on_waveform_failed(self, error_message: str):
         """Handle waveform loading failure."""
-        print(f"Error loading waveform for timeline: {error_message}")
+        logger.error("Error loading waveform for timeline: %s", error_message)
         self._waveform_data = None
         self._waveform_max_amplitude = None  # Invalidate cache
         self.update()

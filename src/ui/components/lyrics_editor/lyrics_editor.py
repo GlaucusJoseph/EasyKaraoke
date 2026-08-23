@@ -1,5 +1,6 @@
 """Lyrics editor component for the EasyKaraoke application."""
 
+import logging
 from typing import Optional
 
 from PyQt6.QtCore import QEvent, pyqtSignal
@@ -18,6 +19,8 @@ from PyQt6.QtWidgets import (
 from src.core.parser import parse_lyrics_to_model, parse_lyrics_with_preserved_timings
 from src.core.project_manager import ProjectManager
 from src.models import LyricsModel
+
+logger = logging.getLogger(__name__)
 
 
 class LineLengthHighlighter(QSyntaxHighlighter):
@@ -454,20 +457,23 @@ class LyricsEditor(QWidget):
         # Note: We don't auto-save anymore, user must click save button
 
     def _print_parsed_blocks(self, blocks_model: LyricsModel):
-        """Print parsed blocks for debugging purposes."""
+        """Log parsed blocks for debugging purposes."""
+        if not logger.isEnabledFor(logging.DEBUG):
+            return
+
         blocks = blocks_model.get_blocks()
-        print(f"\n{'=' * 60}")
-        print(f"Bloques parseados: {blocks_model.count()}")
-        print(f"{'=' * 60}")
+        logger.debug("Bloques parseados: %d", blocks_model.count())
+        if not blocks:
+            logger.debug("  (No hay bloques)")
+            return
 
-        if blocks:
-            for i, block in enumerate(blocks, 1):
-                print(f"\nBloque {i} (ID: {block.id}):")
-                print(f"  Texto: {repr(block.text)}")
-                print(f"  Tiempo: {block.start_time:.2f}s - {block.end_time:.2f}s")
-                if block.group:
-                    print(f"  Grupo: {block.group}")
-        else:
-            print("  (No hay bloques)")
-
-        print(f"{'=' * 60}\n")
+        for i, block in enumerate(blocks, 1):
+            logger.debug(
+                "Bloque %d (ID: %s): text=%r time=%.2f-%.2fs group=%s",
+                i,
+                block.id,
+                block.text,
+                block.start_time,
+                block.end_time,
+                block.group or "-",
+            )

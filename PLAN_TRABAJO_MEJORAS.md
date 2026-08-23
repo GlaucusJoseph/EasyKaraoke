@@ -1,0 +1,962 @@
+# Plan de Trabajo — Mejoras EasyKaraoke
+
+Documento operativo para ir corrigiendo y profesionalizando el proyecto **paso a paso**.
+
+Nace de la revisión de arquitectura (ago 2026): dominio sólido, UI monolítica, deuda en workers/hilos, deps y tests.
+
+**Documentos relacionados**
+
+| Documento | Rol |
+|-----------|-----|
+| **PLAN_TRABAJO_MEJORAS.md** (este) | Checklist ejecutable: qué hacer, en qué orden, cómo validar |
+| [README.md](README.md) | Usuario y setup rápido |
+| [GUIA_DESARROLLO.md](GUIA_DESARROLLO.md) | Contexto histórico de desarrollo (si existe) |
+
+---
+
+## Cómo usar este documento
+
+1. Trabajar **una sección a la vez**, en el orden indicado (salvo que una revisión previa diga lo contrario).
+2. **Antes de codear** cada sección: leer el **Resultado al cerrar** de la fase anterior (y la bitácora) → luego completar la *Revisión previa*.
+3. Al terminar la sección: marcar estado, rellenar **Resultado al cerrar**, una fila en la **Bitácora**, y pasar a la siguiente.
+4. No mezclar features nuevas con limpieza estructural en la misma sesión si se puede evitar.
+
+**Por qué un solo documento (no un diario aparte):** el plan y el contexto de lo ya hecho viven juntos; al abrir la siguiente fase no hay que cruzar archivos ni repetir hallazgos. La bitácora es el índice rápido; el detalle queda en cada fase.
+
+### Ritual obligatorio — Revisión previa (cada sección)
+
+Antes de tocar código, responder en chat / notas:
+
+| # | Pregunta | Respuesta |
+|---|----------|-----------|
+| 1 | ¿El problema de esta sección sigue existiendo en el código actual? | Sí / No / Parcial |
+| 2 | ¿La solución propuesta es la correcta, o hay una más simple? | … |
+| 3 | ¿Qué podemos pulir (alcance, nombres, orden, riesgos)? | … |
+| 4 | ¿Impacta tests / packaging / i18n? | … |
+| 5 | ¿Criterio de “hecho” claro y verificable? | … |
+| 6 | Decisión: **GO** / **AJUSTAR plan** / **POSPONER** | … |
+
+Si la decisión es **AJUSTAR**, editar esta sección del plan *antes* de implementar.
+
+### Ritual obligatorio — Resultado al cerrar (cada sección)
+
+Al marcar la fase `[x]` (o `[-]`), completar el bloque **Resultado al cerrar** de esa fase y una fila en la **Bitácora**. Plantilla:
+
+| Campo | Qué poner |
+|-------|-----------|
+| Fecha / commit | Fecha y hash o PR |
+| Hecho | Qué se implementó (1–5 bullets; archivos clave si ayuda) |
+| Desvíos vs plan | Qué se cambió, pospuso o canceló y por qué |
+| Validación | Tests / humo: resultado concreto |
+| Deja para después | Deuda o follow-ups que **no** se hicieron aquí |
+| Contexto para la siguiente | Una frase: qué debe asumir quien abra la próxima fase |
+
+Regla anti-ruido: no copiar el plan ni el diff entero. Solo lo que alguien en la fase N+1 necesita para no redescubrir o contradecir lo ya decidido.
+
+### Leyenda de estado
+
+- `[ ]` Pendiente  
+- `[~]` En curso  
+- `[x]` Hecho  
+- `[-]` Cancelado / no aplica tras revisión  
+
+---
+
+## Bitácora (índice de resultados)
+
+Resumen escaneable. El detalle vive en **Resultado al cerrar** de cada fase.
+
+| Fecha | Fase | Estado | Resumen (1 línea) | Commit / PR | Seguimiento |
+|-------|------|--------|-------------------|-------------|-------------|
+| 2026-08-22 | 0 | `[x]` | Baseline: 80 pass / 5 fail / 1 skip; 10 hotspots ≥600 LOC | plan only | 5 fallos conocidos; no empeorar en Fase 1 |
+| 2026-08-22 | 1 | `[x]` | Higiene: logging, version semántica, bare except; 1.4→F8 | pending commit | Suite ref: 86/5/1 |
+| | 1 | | | | |
+| | 2 | | | | |
+| | 3 | | | | |
+| | 4 | | | | |
+| | 5 | | | | |
+| | 6 | | | | |
+| | 7 | | | | |
+| | 8 | | | | |
+| | 9 | | | | |
+| | 10 | | | | |
+| | 11 | | | | |
+
+Al empezar una fase: mirar la fila anterior + abrir **Resultado al cerrar** de esa fase. No reescribir aquí párrafos largos.
+
+---
+
+## Diagnóstico resumido (contexto)
+
+### Qué está bien
+
+- Capas macro: `ui/` → `core/` → `models/` (core no importa UI).
+- Dominio: `LyricsModel`, estilos jerárquicos, word timings, serialización.
+- `parser.py` con preservación de timings (`difflib`).
+- Auto-sync: letras = verdad; Whisper aporta tiempos.
+- Pipeline ASS + burn-in FFmpeg (decisión correcta).
+- Señales Qt entre paneles razonables.
+- Tests reales de modelo / auto-sync helpers / config / styles.
+- Empaquetado Windows + Linux.
+
+### Qué está mal / deuda
+
+- UI ~15k LOC vs core ~4k vs tests ~1k.
+- Monolitos: `style_panel`, `timeline_widget`, `manual_sync_dialog`, `video_generator`, `main_window`.
+- `MainWindow` orquestador + workers embebidos; acceso a privados (`_blocks_model`).
+- `LyricsModel` compartido y mutado desde QThreads (auto-sync).
+- Cancel de Whisper cosmético.
+- `print` DEBUG en path karaoke ASS.
+- Comparación de versión de proyecto lexicográfica.
+- Path legacy MoviePy TextClip aún vivo.
+- Duplicación: hydrate estilos, posición, duración media, waveform.
+- Código muerto: overlay preview deprecado; `WordSyncDialog` sin uso.
+- Deps: lock con PySide6 + vosk; pines incompletos; sin CI.
+- Tipado/docstrings fuertes en core, débiles en UI.
+- Mensajes en español hardcodeados en core/workers (i18n roto ahí).
+
+### Arquitectura objetivo (norte)
+
+```
+main.py
+  → factory / wiring (ensambla deps)
+  → MainWindow (delgado: solo layout + señales)
+  → services/  (casos de uso: preview, export, sync, project)
+  → workers/   (QThreads; mutan copias, emiten resultados)
+  → core/      (ASS, FFmpeg, parser, auto_sync puro)
+  → models/    (LyricsModel)
+  → utils/
+```
+
+No hace falta llegar al diagrama completo en la primera pasada. Las secciones abajo acercan el código a ese norte **sin reescritura big-bang**.
+
+---
+
+## Mapa de secciones
+
+| Fase | Sección | Tipo | ROI | Riesgo |
+|------|---------|------|-----|--------|
+| 0 | Baseline y reglas de juego | Proceso | Alto | Bajo |
+| 1 | Bugs rápidos y higiene | Fix | Muy alto | Bajo |
+| 2 | Thread-safety auto-sync / preview | Fix | Muy alto | Medio |
+| 3 | API pública del timeline + encapsulación | Refactor | Alto | Medio |
+| 4 | Helpers compartidos (matar duplicados) | Refactor | Alto | Bajo |
+| 5 | Video: un solo camino FFmpeg ASS | Limpieza | Alto | Medio |
+| 6 | Extraer workers | Refactor | Alto | Medio |
+| 7 | Partir monolitos UI | Refactor | Alto | Alto |
+| 8 | Core limpio (sin Qt / sin UI strings) | Refactor | Medio | Medio |
+| 9 | Tests de red de seguridad | Calidad | Alto | Bajo |
+| 10 | Dependencias, packaging, CI | Infra | Alto | Bajo |
+| 11 | Features pendientes (producto) | Feature | Según prioridad | Variable |
+
+---
+
+# FASE 0 — Baseline y reglas de juego
+
+**Estado:** `[x]`
+
+## Objetivo
+
+Tener una línea base medible antes de cambiar nada: tests que pasan, tamaño de archivos, y reglas mínimas de trabajo.
+
+## Revisión previa
+
+Completar el ritual. Preguntas extra:
+
+- ¿Conviene añadir `pyproject.toml` ya o dejarlo para Fase 10?
+- ¿Usamos `ruff` + `pytest` como gate único por ahora?
+
+## Instrucciones
+
+1. Anotar versión Python y OS de trabajo.
+2. Ejecutar la suite de tests actual y guardar resultado (pasa / falla / cuántos).
+3. Listar archivos `src/` con más de ~600 líneas (hotspots).
+4. Acordar regla: **un PR / commit lógico por sección** (o subtarea), mensajes claros.
+5. Acordar: no añadir features nuevas dentro de secciones de refactor salvo que desbloqueen el refactor.
+
+## Criterio de hecho
+
+- [x] Tests baseline documentados en **Resultado al cerrar** (fecha + resultado).
+- [x] Hotspots listados (ahí o enlazados).
+- [x] Ritual de revisión previa aceptado por quien implementa.
+- [x] Fila en **Bitácora** + bloque **Resultado al cerrar** rellenados.
+
+## Revisión previa (relleno)
+
+```
+Fecha: 2026-08-22
+Decisión: GO
+Notas (ritual + ajustes al plan):
+1. Problema sigue existiendo: sí — no hay baseline documentada ni hotspots fijados.
+2. Solución correcta: medir sin cambiar código (salvo este plan).
+3. Pulir: pyproject.toml → Fase 10; ruff como gate formal → Fase 10 (CI). Ahora: pytest vía test.sh.
+4. Impacto tests/packaging/i18n: ninguno en esta fase (solo medición).
+5. Criterio de hecho: claro (tests + hotspots + reglas + bitácora).
+6. Extra: gate actual = `bash test.sh` (pytest). Tests son unittest descubiertos por pytest.
+Reglas acordadas:
+- Un commit lógico por subtarea (o fase si es chica).
+- No features nuevas dentro de secciones de refactor salvo que desbloqueen el refactor.
+```
+
+## Resultado al cerrar
+
+```
+Fecha / commit: 2026-08-22 (sin commit de código de app; solo plan)
+Entorno: Python 3.13.3 · Windows 10 (MINGW64_NT-10.0-26200) · pytest 9.0.2 · venv
+
+Hecho:
+- Baseline de tests: 86 collected → 80 passed, 5 failed, 1 skipped (~5.44s).
+- Hotspots ≥600 LOC listados (abajo).
+- Reglas de trabajo acordadas (commit por subtarea; no features en refactors).
+- pyproject/ruff formales dejados para Fase 10.
+
+Fallos baseline (no corregidos en Fase 0):
+1. test_auto_sync…phase2_clears_word_timings_when_count_mismatch — espera word_timings vacío si count mismatch; quedó len=3.
+2. test_validate_word_timings_invalid_timing_start_ge_end — mensaje real: "zero or negative duration" vs expectativa "start >= end".
+3. test_validate_word_timings_overlap_too_much — valid=True (debería fallar).
+4. test_validate_word_timings_word_ends_after_block — valid=True.
+5. test_validate_word_timings_word_starts_before_block — valid=True.
+Skip: test_get_config_dir_posix (Windows).
+
+Hotspots src/ (≥600 líneas):
+  2508  style_panel.py
+  2289  timeline_widget.py
+  2228  manual_sync_dialog.py
+  1728  video_generator.py
+  1661  video_preview.py
+  1390  main_window.py
+   967  subtitle_generator.py
+   955  export_video_dialog.py
+   922  control_panel.py
+   635  word_sync_dialog.py
+
+Desvíos vs plan: ninguno material. Suite no está en verde; se documenta como deuda conocida.
+
+Validación (tests / humo): bash test.sh → 5 failed / 80 passed / 1 skipped.
+
+Deja para después:
+- Alinear tests vs implementación de validate_word_timings / phase2 mismatch (Fase 9 o fix puntual si toca dominio en Fase 1–2).
+- pyproject.toml + ruff CI (Fase 10).
+- Partir monolitos (Fase 7); video_preview/control_panel/export también son hotspots además del mapa original.
+
+Contexto para la siguiente fase:
+Fase 1 puede arrancar; asumir suite con 5 rojos conocidos (no bloquear higiene). Tras cada subtarea 1.x, re-correr test.sh y no empeorar el conteo de fallos.
+```
+
+---
+
+# FASE 1 — Bugs rápidos y higiene
+
+**Estado:** `[x]`  
+**Dependencias:** Fase 0
+
+## Objetivo
+
+Corregir fallos claros y ruido de producción **sin** refactor grande.
+
+## Revisión previa
+
+Completar ritual. Confirmar en código actual:
+
+- ¿Siguen los `print` DEBUG en `subtitle_generator._apply_karaoke_effect`?
+- ¿La migración sigue usando `version < CURRENT_VERSION` como string?
+- ¿Hay más `except:` desnudos en probes de duración?
+
+## Instrucciones (subtareas)
+
+### 1.1 Logging en lugar de DEBUG print
+
+1. Sustituir `print("[DEBUG]…")` del path karaoke ASS por `logger.debug(...)`.
+2. Revisar otros `print` de debug en `core/` y UI crítica; mismo criterio.
+3. No dejar logs a nivel INFO ruidosos en el path caliente de generación.
+
+**Estado 1.1:** `[x]` (2026-08-22) — karaoke ASS + prints de debug/error en UI crítica → `logging`. Quedan `print` de hot-reload en `main.py` (intencional CLI). Validado: `bash test.sh` → 80 passed / 5 failed / 1 skipped (igual que Fase 0).
+
+### 1.2 Comparación de versión de proyecto
+
+1. En `project_manager._migrate_project` (y validación si aplica), comparar versiones con semántica real (`packaging.version` o tuplas enteras).
+2. Añadir test: `"1.10" > "1.2"`, migración solo cuando corresponde.
+3. Documentar `CURRENT_VERSION` y política de migración mínima.
+
+**Estado 1.2:** `[x]` (2026-08-22) — `packaging.version` en validate + migrate; tests OK. Suite: 86 passed / 5 failed / 1 skipped.
+
+### 1.3 Bare `except:`
+
+1. Buscar `except:` en `main_window` y `export_video_dialog` (probes MoviePy).
+2. Cambiar a `except Exception:` (o excepciones concretas de moviepy/IO).
+3. Loguear el fallo a `debug` si se hace fallback Video→Audio.
+
+**Estado 1.3:** `[x]` (2026-08-22) — 4 bare `except:` → `except Exception` + `logger.debug`. Validado: 86 passed / 5 failed / 1 skipped.
+
+### 1.4 i18n mínimo en workers (opcional en esta fase)
+
+1. Si es barato: mensajes `"Cancelado"`, `"Cargando modelo Whisper..."` vía `tr` o constantes traducibles.
+2. Si no es barato: dejar anotado para Fase 8; no bloquear 1.1–1.3.
+
+**Estado 1.4:** `[-]` — diferido a **Fase 8**. `AutoSyncWorker` emite strings hardcodeados desde QThread; `tr()` ahí es frágil. Mejor con core limpio de UI strings.
+
+## Criterio de hecho
+
+- [x] No hay `print` DEBUG en generación ASS karaoke. *(1.1)*
+- [x] Test(s) de versión de proyecto pasan. *(1.2)*
+- [x] No quedan `except:` desnudos en probes de duración tocados. *(1.3)*
+- [x] Suite baseline no empeoró (5 fallos conocidos; +6 tests versión en verde).
+
+## Revisión previa (relleno)
+
+```
+Fecha: 2026-08-22
+Decisión: GO (fase); ejecutar por subtarea 1.1 → 1.2 → 1.3; 1.4 opcional
+Notas (ritual + ajustes al plan):
+1. Problemas siguen: sí — prints DEBUG en karaoke; migración string; bare except (confirmar en 1.2/1.3).
+2. Solución 1.1: logger.debug (+ isEnabledFor en path caliente karaoke). Correcta y mínima.
+3. Pulir: no tocar INFO ruidoso de video_generator en esta subtarea; hot-reload prints en main.py se dejan.
+4. Impacto: logging only; sin i18n/packaging.
+5. Hecho 1.1: grep sin print DEBUG en subtitle_generator; suite no empeora.
+6. GO para 1.1.
+1.4: POSPONER → Fase 8.
+```
+
+## Resultado al cerrar
+
+```
+Fecha / commit: 2026-08-22 (sin commit aún; pedir al usuario si quiere)
+Hecho:
+- 1.1 Logging: prints DEBUG→logger (ASS karaoke + UI crítica).
+- 1.2 Versión semántica: packaging.version; tests test_project_manager_version.py; packaging en requirements.txt.
+- 1.3 Bare except: probes duración MoviePy en main_window + export_video_dialog.
+Desvíos vs plan:
+- 1.4 i18n workers → Fase 8 (no barato / QThread).
+Validación (tests / humo): bash test.sh → 86 passed / 5 failed / 1 skipped.
+Deja para después:
+- 5 fallos baseline (validate_word_timings + phase2 mismatch) → Fase 9 u opportunista.
+- i18n strings AutoSyncWorker → Fase 8.
+Contexto para la siguiente fase:
+Fase 2 (thread-safety) puede arrancar; higiene 1.x cerrada. Suite de referencia = 86/5/1.
+```
+
+---
+
+# FASE 2 — Thread-safety (auto-sync / preview / export)
+
+**Estado:** `[ ]`  
+**Dependencias:** Fase 1 recomendada
+
+## Objetivo
+
+Que ningún worker mute el `LyricsModel` vivo de la UI. Cancel y cierre de ventana predecibles.
+
+## Revisión previa
+
+Completar ritual. Preguntas extra:
+
+- ¿Copia profunda del modelo es suficiente (`to_dict`/`from_dict`) o hace falta `copy.deepcopy`?
+- ¿El diálogo modal actual es suficiente UX o queremos cancel real de Whisper (más difícil)?
+- ¿Preview worker debe esperar en `closeEvent` igual que auto-sync?
+
+## Instrucciones
+
+### 2.1 Auto-sync sobre copia
+
+1. En `AutoSyncWorker`: clonar el modelo (o datos) **antes** de `run`.
+2. Ejecutar `sync_lyrics_to_audio` sobre la copia.
+3. Emitir la copia resultante (o `to_dict`) al hilo GUI.
+4. En el slot de éxito: reemplazar/actualizar el modelo de timeline + style panel **en el hilo GUI**, luego guardar proyecto.
+
+### 2.2 Contrato de cancel
+
+1. Documentar en UI: cancel no interrumpe Whisper a mitad (limitación de la lib).
+2. Si `_cancelled` tras terminar: **no** aplicar el modelo al UI.
+3. Valorar más adelante: proceso hijo / timeout (fuera de alcance mínimo).
+
+### 2.3 Preview / export
+
+1. Asegurar que preview y export no escriben el modelo vivo; solo leen (idealmente snapshot).
+2. En `closeEvent`: `wait`/cancel ordenado también del preview worker.
+3. Evitar `self._preview_worker = None` sin `wait`/`deleteLater` seguro.
+
+## Criterio de hecho
+
+- [ ] Auto-sync no muta el modelo de la UI desde el QThread.
+- [ ] Si cancel tras Whisper, no se aplica resultado.
+- [ ] Cerrar ventana con preview en curso no deja QThread huérfano.
+- [ ] Test unitario del contrato “aplicar solo en GUI” si es razonable; si no, checklist manual documentado.
+
+## Revisión previa (relleno)
+
+```
+Fecha:
+Decisión: GO / AJUSTAR / POSPONER
+Notas (ritual + ajustes al plan):
+```
+
+## Resultado al cerrar
+
+```
+Fecha / commit:
+Hecho:
+Desvíos vs plan:
+Validación (tests / humo):
+Deja para después:
+Contexto para la siguiente fase:
+```
+
+---
+
+# FASE 3 — Encapsulación: API pública del timeline
+
+**Estado:** `[ ]`  
+**Dependencias:** Fase 2 recomendada (mismo modelo, menos carreras)
+
+## Objetivo
+
+Prohibir que `MainWindow` (u otros) toquen `_blocks_model` / `_selected_block_id`. Todo vía API pública.
+
+## Revisión previa
+
+Completar ritual. Diseñar la API mínima antes de codear:
+
+Ejemplo orientativo (ajustar en revisión):
+
+```text
+get_blocks_model() -> Optional[LyricsModel]
+set_blocks_model(model)
+get_selected_block_id() -> Optional[int]
+select_block(block_id | LyricBlock)
+```
+
+- ¿Hace falta un `ProjectSession` ya, o basta la API del timeline por ahora?
+- ¿Eliminar `menu_bar._main_window = self` en la misma pasada?
+
+## Instrucciones
+
+1. Inventariar todos los accesos a `timeline_widget._*` desde fuera (grep).
+2. Añadir getters/setters / métodos de navegación en `TimelineWidget`.
+3. Sustituir usos en `main_window` (y otros).
+4. Quitar o encapsular `menu_bar._main_window` (señales / callbacks).
+5. Opcional: comentario o lint local “no acceder a `_` de otros módulos”.
+
+## Criterio de hecho
+
+- [ ] Grep: cero lecturas/escrituras a `timeline_widget._blocks_model` fuera de `timeline_widget`.
+- [ ] Navegación prev/next bloque sigue funcionando.
+- [ ] Selección + style panel siguen sincronizados.
+
+## Revisión previa (relleno)
+
+```
+Fecha:
+Decisión: GO / AJUSTAR / POSPONER
+Notas (ritual + ajustes al plan):
+```
+
+## Resultado al cerrar
+
+```
+Fecha / commit:
+Hecho:
+Desvíos vs plan:
+Validación (tests / humo):
+Deja para después:
+Contexto para la siguiente fase:
+```
+
+---
+
+# FASE 4 — Helpers compartidos (eliminar duplicados)
+
+**Estado:** `[ ]`  
+**Dependencias:** Fase 3 útil pero no estricta
+
+## Objetivo
+
+Una sola implementación de: hidratar modelo desde proyecto, duración de media, normalizar posición, waveform loader, formateo de tiempo.
+
+## Revisión previa
+
+Completar ritual. Decidir ubicación:
+
+| Helper | Candidato |
+|--------|-----------|
+| `hydrate_lyrics_model_from_project_data` | `src/core/` o `src/services/` |
+| `get_media_duration` | `src/core/media.py` (nuevo) |
+| `normalize_position` | `style_utils` o `subtitle_generator` expuesto |
+| Waveform loader thread | un solo módulo UI compartido |
+| `format_time` | `src/utils/time_format.py` |
+
+¿Crear `src/services/` ya o solo `core`/`utils` por ahora?
+
+## Instrucciones
+
+1. Grep los copy-paste conocidos (hydrate estilos ~6 sitios; MoviePy duration probe; position normalize).
+2. Extraer helper + tests unitarios pequeños.
+3. Reemplazar call sites uno a uno.
+4. No “limpiar el mundo”: solo los duplicados listados en la revisión previa.
+
+## Criterio de hecho
+
+- [ ] Hydrate de estilos/modelo: una función, N callers.
+- [ ] Duración media: un helper.
+- [ ] Posición: una normalización usada por UI y ASS.
+- [ ] Tests de los helpers nuevos en verde.
+
+## Revisión previa (relleno)
+
+```
+Fecha:
+Decisión: GO / AJUSTAR / POSPONER
+Notas (ritual + ajustes al plan):
+```
+
+## Resultado al cerrar
+
+```
+Fecha / commit:
+Hecho:
+Desvíos vs plan:
+Validación (tests / humo):
+Deja para después:
+Contexto para la siguiente fase:
+```
+
+---
+
+# FASE 5 — Un solo camino de video (FFmpeg ASS)
+
+**Estado:** `[ ]`  
+**Dependencias:** Fase 1; helpers de duración (Fase 4) ayudan
+
+## Objetivo
+
+Eliminar o aislar el path MoviePy TextClip. FFmpeg + ASS es el único generador soportado.
+
+## Revisión previa
+
+Completar ritual. Preguntas:
+
+- ¿Algún call site pasa aún `use_ffmpeg_subtitles=False`?
+- ¿MoviePy sigue haciendo falta solo para duración / AudioFileClip / preview?
+- ¿Borrar código o mover a `_legacy/` marcado deprecated una release?
+
+## Instrucciones
+
+1. Grep `use_ffmpeg_subtitles` y `TextClip`.
+2. Hacer FFmpeg ASS el default (o único argumento).
+3. Extraer de `video_generator.py` (si la revisión lo aprueba): `ffmpeg_runner`, descubrimiento de binario, probe — o al menos cortar el branch muerto.
+4. Actualizar comentarios/README si hablan de TextClip como path principal.
+5. Smoke manual: preview + export en Windows (y Linux si aplica).
+
+## Criterio de hecho
+
+- [ ] No hay generación de subtítulos vía TextClip en el flujo de la app.
+- [ ] `video_generator` más corto o claramente partido.
+- [ ] Preview y export OK en checklist manual.
+
+## Revisión previa (relleno)
+
+```
+Fecha:
+Decisión: GO / AJUSTAR / POSPONER
+Notas (ritual + ajustes al plan):
+```
+
+## Resultado al cerrar
+
+```
+Fecha / commit:
+Hecho:
+Desvíos vs plan:
+Validación (tests / humo):
+Deja para después:
+Contexto para la siguiente fase:
+```
+
+---
+
+# FASE 6 — Extraer workers
+
+**Estado:** `[ ]`  
+**Dependencias:** Fase 2 (contrato de copia); Fase 5 útil
+
+## Objetivo
+
+Workers fuera de `main_window` / dialogs gordos → `src/workers/` (o `src/ui/workers/`).
+
+## Revisión previa
+
+Completar ritual. Decidir package:
+
+- `src/workers/` (preferible si no importan widgets)
+- Señales: éxito/error/progreso estándar
+- ¿Un `BaseWorker` con cancel flag o no (YAGNI)?
+
+## Instrucciones
+
+1. Mover `PreviewGenerationWorker`, `AutoSyncWorker`.
+2. Mover `VideoExportWorker`, loaders de archivo/waveform si cabe sin drama.
+3. `main_window` solo importa y conecta señales.
+4. Mantener comportamiento idéntico; sin features nuevas.
+
+## Criterio de hecho
+
+- [ ] `main_window.py` ya no define clases `*Worker`.
+- [ ] Auto-sync, preview, export siguen funcionando.
+- [ ] Imports limpios; sin ciclos UI↔workers↔core.
+
+## Revisión previa (relleno)
+
+```
+Fecha:
+Decisión: GO / AJUSTAR / POSPONER
+Notas (ritual + ajustes al plan):
+```
+
+## Resultado al cerrar
+
+```
+Fecha / commit:
+Hecho:
+Desvíos vs plan:
+Validación (tests / humo):
+Deja para después:
+Contexto para la siguiente fase:
+```
+
+---
+
+# FASE 7 — Partir monolitos UI
+
+**Estado:** `[ ]`  
+**Dependencias:** Fases 3–4–6 recomendadas
+
+## Objetivo
+
+Archivos &lt; ~600 líneas (ideal &lt; 400). Empezar por el mayor ROI / menor riesgo según revisión.
+
+## Orden sugerido (revalidar en revisión previa)
+
+1. **Código muerto primero** (bajo riesgo):
+   - Overlay deprecado en `video_preview`.
+   - Decidir: cablear o borrar `WordSyncDialog` (hoy no usado; word sync vive en `manual_sync_dialog`).
+2. **`style_panel`**: un formulario reutilizable × modos (global / group / individual).
+3. **`timeline_widget`**: separar drawing, waveform, interacción; eliminar handlers mouse duplicados en el parent.
+4. **`manual_sync_dialog`**: extraer word-sync embebido a módulo propio (o reactivar `WordSyncDialog` unificando).
+5. **`main_window`**: dejar solo layout + wiring; lógica a services.
+
+## Revisión previa (por cada monolito)
+
+No partir los cinco de golpe. Una revisión previa **por archivo**:
+
+- ¿Límite de líneas objetivo?
+- ¿Tests de humo manuales de esa pantalla?
+- ¿Branch / commit dedicado?
+
+## Instrucciones (plantilla por monolito)
+
+1. Dibujar mapa de responsabilidades del archivo.
+2. Extraer 1 módulo satélite (el más obvio).
+3. Dejar la fachada pública estable (señales/métodos que MainWindow usa).
+4. Probar flujos de esa pantalla.
+5. Repetir.
+
+## Criterio de hecho (global de fase)
+
+- [ ] Ningún archivo UI nuevo/tocado supera ~600 LOC sin justificación anotada.
+- [ ] Dead code acordado eliminado o cableado.
+- [ ] Flujos: sync manual, estilos, timeline, preview OK.
+
+## Revisión previa (relleno)
+
+```
+Fecha:
+Monolito en curso:
+Decisión: GO / AJUSTAR / POSPONER
+Notas (ritual + ajustes al plan):
+```
+
+## Resultado al cerrar
+
+```
+Fecha / commit:
+Monolito(s) cerrado(s):
+Hecho:
+Desvíos vs plan:
+Validación (tests / humo):
+Deja para después:
+Contexto para la siguiente fase:
+```
+
+---
+
+# FASE 8 — Core limpio de UI
+
+**Estado:** `[ ]`  
+**Dependencias:** Fases 4–6 ayudan
+
+## Objetivo
+
+`ProjectManager` y core sin acoplamiento innecesario a Qt ni strings de usuario en español.
+
+## Revisión previa
+
+- ¿`ProjectManager` necesita ser `QObject`? (hoy sin señales reales → probablemente no).
+- ¿Errores como enums/`ErrorCode` + mensaje traduce la UI?
+- ¿Presets de posición `"Abajo"` etc. deben ser claves estables (`bottom`) + label i18n?
+
+## Instrucciones
+
+1. Quitar herencia Qt de `ProjectManager` si la revisión lo confirma; emitir cambios vía callback/señal en capa UI/service.
+2. Homogeneizar retornos: `(ok, error_code)` o similar; UI hace `tr()`.
+3. Claves de posición/estilos estables en inglés en datos; labels traducidos solo en UI.
+4. Actualizar proyectos/migraciones si cambian claves (test de migración).
+
+## Criterio de hecho
+
+- [ ] `core/project_manager.py` no importa PyQt (si se decidió así).
+- [ ] Mensajes user-facing de open/save pasan por UI/`tr`.
+- [ ] Tests de project manager en verde.
+
+## Revisión previa (relleno)
+
+```
+Fecha:
+Decisión: GO / AJUSTAR / POSPONER
+Notas (ritual + ajustes al plan):
+```
+
+## Resultado al cerrar
+
+```
+Fecha / commit:
+Hecho:
+Desvíos vs plan:
+Validación (tests / humo):
+Deja para después:
+Contexto para la siguiente fase:
+```
+
+---
+
+# FASE 9 — Red de seguridad (tests)
+
+**Estado:** `[ ]`  
+**Dependencias:** Ideal tras Fases 1, 4, 5; puede ir en paralelo desde Fase 1
+
+## Objetivo
+
+Cubrir lo que hoy es corazón del producto y está casi sin tests.
+
+## Revisión previa
+
+Priorizar con impacto:
+
+| Área | Tipo de test | Prioridad |
+|------|--------------|-----------|
+| `parser.py` | unit | Alta |
+| `project_manager` roundtrip | unit + tmpdir | Alta |
+| `subtitle_generator` golden ASS (snippets) | unit | Alta |
+| Versión / migración | unit | Alta (Fase 1) |
+| Helpers Fase 4 | unit | Alta |
+| Auto-sync apply-on-GUI contract | unit | Media |
+| `video_generator` con mock ffmpeg | unit | Media |
+| UI (QTest) | integración | Baja al inicio |
+
+¿pytest estricto o seguir unittest? Unificar en revisión.
+
+## Instrucciones
+
+1. Añadir tests de la tabla según prioridad acordada.
+2. Fixtures: proyecto mínimo, letras con word timings, ASS esperado acotado.
+3. No requerir GPU/Whisper real en CI; mockear transcripción si se testea el worker.
+4. Actualizar `test.sh` / docs de cómo correr tests.
+
+## Criterio de hecho
+
+- [ ] Parser + project roundtrip + al menos 1 golden ASS.
+- [ ] `test.sh` (o equivalente) documentado y verde en local.
+- [ ] Ningún test nuevo flaky (sin sleeps de red/UI innecesarios).
+
+## Revisión previa (relleno)
+
+```
+Fecha:
+Decisión: GO / AJUSTAR / POSPONER
+Notas (ritual + ajustes al plan):
+```
+
+## Resultado al cerrar
+
+```
+Fecha / commit:
+Hecho:
+Desvíos vs plan:
+Validación (tests / humo):
+Deja para después:
+Contexto para la siguiente fase:
+```
+
+---
+
+# FASE 10 — Dependencias, packaging, CI
+
+**Estado:** `[ ]`  
+**Dependencias:** Puede empezar en paralelo; cerrar tras estabilizar Fases 1–5
+
+## Objetivo
+
+Install reproducible, un solo binding Qt, CI básica, docs alineadas con scripts.
+
+## Revisión previa
+
+- ¿Fuente de verdad: `requirements.txt` pines + lock regenerado, o `pyproject.toml`?
+- ¿Whisper/torch opcionales (`requirements-autosync.txt`) o siempre instalados?
+- ¿Eliminar PySide6 y vosk del lock?
+- ¿GitHub Actions: solo `ruff` + `pytest` en Ubuntu primero?
+
+## Instrucciones
+
+### 10.1 Deps
+
+1. Una sola familia Qt: **PyQt6** (quitar PySide6 del lock).
+2. Quitar `vosk` si no hay código.
+3. Incluir en lock lo que la app importa: whisper, torch, PyQtGraph (o marcar extras).
+4. Alinear `requirements.txt` / `requirements-autosync.txt` / lock; documentar cuándo usar cada uno.
+5. `build.py` / `pre_build_check.py`: verificar deps reales del build.
+
+### 10.2 Scripts y docs
+
+1. README: `publish.sh` vs nombres viejos (`build_installable.sh`).
+2. Comentarios de cabecera de scripts coherentes.
+
+### 10.3 CI
+
+1. Workflow: install deps → `ruff check` → `pytest`.
+2. Cache de pip; no obligar torch GPU.
+3. Badge opcional en README.
+
+## Criterio de hecho
+
+- [ ] `pip install` desde el archivo acordado reproduce el entorno.
+- [ ] Lock sin PySide6/vosk muertos (salvo justificación).
+- [ ] CI verde en el repo.
+- [ ] README describe el script de publish real.
+
+## Revisión previa (relleno)
+
+```
+Fecha:
+Decisión: GO / AJUSTAR / POSPONER
+Notas (ritual + ajustes al plan):
+```
+
+## Resultado al cerrar
+
+```
+Fecha / commit:
+Hecho:
+Desvíos vs plan:
+Validación (tests / humo):
+Deja para después:
+Contexto para la siguiente fase:
+```
+
+---
+
+# FASE 11 — Features de producto (después de cimientos)
+
+**Estado:** `[ ]`  
+**Dependencias:** Ideal tras Fases 1–6 y 9–10; no bloquear si hay urgencia de negocio (anotar riesgo)
+
+## Objetivo
+
+Features pendientes **sobre** una base más limpia.
+
+## Revisión previa (por feature)
+
+Cada feature es su propia mini-sección con ritual GO/AJUSTAR.
+
+### Backlog orientativo
+
+| Feature | Notas |
+|---------|--------|
+| Fast Preview (vídeo negro / sin re-encode completo) | Validar si aún se necesita tras preview actual |
+| Export ampliado (solo ASS, solo audio, perfiles) | |
+| Build macOS | |
+| i18n fr/de (archivos `.ts` reales) | Quitar de la lista de idiomas si no hay assets |
+| Preview ASS en QWidget sin re-encode | Opcional / costoso |
+| Limpieza final de código muerto | Barrido grep |
+
+## Instrucciones
+
+1. Elegir **una** feature.
+2. Ritual de revisión previa + diseño corto (archivos tocados).
+3. Implementar + test manual + test automático si aplica.
+4. No refactorizar monolitos “de paso” salvo lo imprescindible (mejor Fase 7).
+
+## Criterio de hecho
+
+- [ ] Feature usable y documentada en README si es user-facing.
+- [ ] Sin regresión en export/preview/sync.
+
+## Revisión previa (relleno)
+
+```
+Fecha:
+Feature:
+Decisión: GO / AJUSTAR / POSPONER
+Notas (ritual + ajustes al plan):
+```
+
+## Resultado al cerrar
+
+```
+Fecha / commit:
+Feature:
+Hecho:
+Desvíos vs plan:
+Validación (tests / humo):
+Deja para después:
+Contexto para la siguiente feature / fase:
+```
+---
+
+## Checklist de humo manual (usar tras cada fase que toque UI/media)
+
+Copiar y marcar:
+
+```
+[ ] Abrir proyecto / crear proyecto
+[ ] Cargar media
+[ ] Pegar/editar letras → bloques en timeline
+[ ] Arrastrar/redimensionar bloque
+[ ] Estilos global / grupo / individual
+[ ] Sync manual (línea)
+[ ] Word sync
+[ ] Auto-sync (si hay deps Whisper)
+[ ] Preview
+[ ] Export video
+[ ] Guardar / reabrir proyecto
+[ ] Cambiar idioma UI (es/en)
+[ ] Cerrar app con preview o sync en curso
+```
+
+---
+
+## Principios al implementar
+
+1. **Revisar antes de codear** (ritual de cada sección; leer bitácora + resultado de la fase anterior).
+2. **Un objetivo por sesión** — no mezclar “arreglar hilos” con “partir style_panel”.
+3. **Comportamiento igual, estructura mejor** en fases de refactor.
+4. **Tests o checklist de humo** antes de marcar `[x]`.
+5. **Cerrar por escrito** — bitácora + Resultado al cerrar; sin eso la siguiente fase arranca a ciegas.
+6. **Actualizar este archivo** cuando una revisión cambie el plan (el plan miente = deuda nueva).
+
+---
+
+## Próximo paso inmediato
+
+1. Abrir **Fase 2** → ritual de revisión previa (thread-safety auto-sync / preview).  
+2. Si GO: subtarea **2.1** (auto-sync sobre copia).  
+3. Suite de referencia: **86 passed / 5 failed / 1 skipped**.  
+4. En chat: p.ej. «Revisa Fase 2; si GO, solo 2.1».  
+5. Opcional: commit de Fase 0–1 (plan + cambios) cuando lo pidas.

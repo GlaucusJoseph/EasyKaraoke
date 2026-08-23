@@ -688,12 +688,18 @@ class ExportVideoDialog(QDialog):
                             clip = VideoFileClip(self.media_file_path)
                             duration = clip.duration
                             clip.close()
-                        except:
+                        except Exception as e:
+                            logger.debug(
+                                "Video duration probe failed, trying audio: %s", e
+                            )
                             try:
                                 clip = AudioFileClip(self.media_file_path)
                                 duration = clip.duration
                                 clip.close()
-                            except:
+                            except Exception as e2:
+                                logger.debug(
+                                    "Audio duration probe failed: %s", e2
+                                )
                                 duration = None
                         if duration:
                             # Estimate: ~30 seconds per minute of video

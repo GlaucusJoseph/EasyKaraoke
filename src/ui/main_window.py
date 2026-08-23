@@ -898,12 +898,18 @@ class MainWindow(QMainWindow):
                             clip = VideoFileClip(media_file_path)
                             duration = clip.duration
                             clip.close()
-                        except:
+                        except Exception as e:
+                            logger.debug(
+                                "Video duration probe failed, trying audio: %s", e
+                            )
                             try:
                                 clip = AudioFileClip(media_file_path)
                                 duration = clip.duration
                                 clip.close()
-                            except:
+                            except Exception as e2:
+                                logger.debug(
+                                    "Audio duration probe failed: %s", e2
+                                )
                                 duration = None
                         if duration:
                             # Estimate: ~20 seconds per minute for preview (faster than export)

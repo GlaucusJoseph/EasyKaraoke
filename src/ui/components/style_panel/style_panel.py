@@ -1,5 +1,6 @@
 """Style panel component for the EasyKaraoke application."""
 
+import logging
 from typing import Any, Dict, Optional
 
 from PyQt6.QtCore import QEvent, Qt, pyqtSignal
@@ -25,6 +26,8 @@ from PyQt6.QtWidgets import (
 
 from src.models import LyricBlock, LyricsModel
 from src.utils.theme import get_color
+
+logger = logging.getLogger(__name__)
 
 
 class StylePanel(QWidget):
@@ -414,7 +417,7 @@ class StylePanel(QWidget):
         self.global_custom_position_widget.setVisible(False)  # Hidden by default
         global_position_container.addWidget(self.global_custom_position_widget)
 
-        print("✅ [StylePanel] Global custom_position_widget created")
+        logger.debug("✅ [StylePanel] Global custom_position_widget created")
 
         self.global_position_label = QLabel(self.tr("Position:"))
         global_styles_layout.addRow(
@@ -568,7 +571,7 @@ class StylePanel(QWidget):
         self.group_custom_position_widget.setVisible(False)  # Hidden by default
         group_position_container.addWidget(self.group_custom_position_widget)
 
-        print("✅ [StylePanel] Group custom_position_widget created")
+        logger.debug("✅ [StylePanel] Group custom_position_widget created")
 
         self.group_position_row_label = QLabel(self.tr("Position:"))
         group_styles_layout.addRow(
@@ -778,7 +781,7 @@ class StylePanel(QWidget):
         self.custom_position_widget.setVisible(False)  # Hidden by default
         position_container.addWidget(self.custom_position_widget)
 
-        print("✅ [StylePanel] Individual custom_position_widget created")
+        logger.debug("✅ [StylePanel] Individual custom_position_widget created")
 
         self.position_row_label = QLabel(self.tr("Position:"))
         style_controls_layout.addRow(self.position_row_label, position_container)
@@ -1178,7 +1181,7 @@ class StylePanel(QWidget):
         # Load position (can be dict with x/y, percentage, or preset name)
         position_value = styles.get("position", {"x": 50, "y": 50})
 
-        print(
+        logger.debug(
             f"📥 [_load_block_styles] Loading position: {position_value} (type: {type(position_value).__name__})"
         )
 
@@ -1197,7 +1200,7 @@ class StylePanel(QWidget):
 
         # Try to match to a preset, otherwise use "Custom"
         preset = self._percentage_to_position_preset(x_percent, y_percent)
-        print(f"   Position ({x_percent}%, {y_percent}%) maps to preset: '{preset}'")
+        logger.debug(f"   Position ({x_percent}%, {y_percent}%) maps to preset: '{preset}'")
         index = self.position_combo.findText(preset)
         if index >= 0:
             self.position_combo.setCurrentIndex(index)
@@ -1205,7 +1208,7 @@ class StylePanel(QWidget):
         # Show custom widget if it's "Custom"
         is_custom = preset == self.tr("Custom")
         self.custom_position_widget.setVisible(is_custom)
-        print(f"   Setting custom_position_widget visible: {is_custom}")
+        logger.debug(f"   Setting custom_position_widget visible: {is_custom}")
 
         self.position_combo.blockSignals(False)
         self.position_horizontal_spinbox.blockSignals(False)
@@ -1527,18 +1530,18 @@ class StylePanel(QWidget):
 
         # Show/hide custom percentage widget
         is_custom = position == self.tr("Custom")
-        print(
+        logger.debug(
             f"🔧 [StylePanel] Position changed to: '{position}', is_custom={is_custom}"
         )
         self.custom_position_widget.setVisible(is_custom)
-        print(
+        logger.debug(
             f"   custom_position_widget visible: {self.custom_position_widget.isVisible()}"
         )
 
         # Convert preset to percentages or use custom
         if not is_custom:
             pos_dict = self._position_preset_to_percentage(position)
-            print(
+            logger.debug(
                 f"   Preset '{position}' converted to x={pos_dict['x']}%, y={pos_dict['y']}%"
             )
             self.position_horizontal_spinbox.blockSignals(True)
@@ -1553,7 +1556,7 @@ class StylePanel(QWidget):
             # Use current spinbox values
             x = self.position_horizontal_spinbox.value()
             y = self.position_vertical_spinbox.value()
-            print(f"   Using custom percentages: x={x}%, y={y}%")
+            logger.debug(f"   Using custom percentages: x={x}%, y={y}%")
             self._current_block.styles["position"] = {"x": x, "y": y}
 
         # Update preview
@@ -1891,7 +1894,7 @@ class StylePanel(QWidget):
             "position", {"x": 50, "y": 85}
         )  # Default bottom center
 
-        print(
+        logger.debug(
             f"📥 [_load_global_styles] Loading position: {position_value} (type: {type(position_value).__name__})"
         )
 
@@ -1910,7 +1913,7 @@ class StylePanel(QWidget):
 
         # Try to match to a preset, otherwise use "Custom"
         preset = self._percentage_to_position_preset(x_percent, y_percent)
-        print(f"   Position ({x_percent}%, {y_percent}%) maps to preset: '{preset}'")
+        logger.debug(f"   Position ({x_percent}%, {y_percent}%) maps to preset: '{preset}'")
         index = self.global_position_combo.findText(preset)
         if index >= 0:
             self.global_position_combo.setCurrentIndex(index)
@@ -1918,7 +1921,7 @@ class StylePanel(QWidget):
         # Show custom widget if it's "Custom"
         is_custom = preset == self.tr("Custom")
         self.global_custom_position_widget.setVisible(is_custom)
-        print(f"   Setting global_custom_position_widget visible: {is_custom}")
+        logger.debug(f"   Setting global_custom_position_widget visible: {is_custom}")
 
         self.global_position_combo.blockSignals(False)
         self.global_position_horizontal_spinbox.blockSignals(False)
@@ -2019,18 +2022,18 @@ class StylePanel(QWidget):
 
         # Show/hide custom percentage widget
         is_custom = position == self.tr("Custom")
-        print(
+        logger.debug(
             f"🌍 [StylePanel-Global] Position changed to: '{position}', is_custom={is_custom}"
         )
         self.global_custom_position_widget.setVisible(is_custom)
-        print(
+        logger.debug(
             f"   global_custom_position_widget visible: {self.global_custom_position_widget.isVisible()}"
         )
 
         # Convert preset to percentages or use custom
         if not is_custom:
             pos_dict = self._position_preset_to_percentage(position)
-            print(
+            logger.debug(
                 f"   Preset '{position}' converted to x={pos_dict['x']}%, y={pos_dict['y']}%"
             )
             self.global_position_horizontal_spinbox.blockSignals(True)
@@ -2045,7 +2048,7 @@ class StylePanel(QWidget):
             # Use current spinbox values
             x = self.global_position_horizontal_spinbox.value()
             y = self.global_position_vertical_spinbox.value()
-            print(f"   Using custom percentages: x={x}%, y={y}%")
+            logger.debug(f"   Using custom percentages: x={x}%, y={y}%")
             styles["position"] = {"x": x, "y": y}
 
         self.style_changed.emit(-1)
@@ -2258,7 +2261,7 @@ class StylePanel(QWidget):
         # Load position (can be dict with x/y, percentage, or preset name)
         position_value = styles.get("position", {"x": 50, "y": 50})  # Default center
 
-        print(
+        logger.debug(
             f"📥 [_load_group_styles] Loading position: {position_value} (type: {type(position_value).__name__})"
         )
 
@@ -2277,7 +2280,7 @@ class StylePanel(QWidget):
 
         # Try to match to a preset, otherwise use "Custom"
         preset = self._percentage_to_position_preset(x_percent, y_percent)
-        print(f"   Position ({x_percent}%, {y_percent}%) maps to preset: '{preset}'")
+        logger.debug(f"   Position ({x_percent}%, {y_percent}%) maps to preset: '{preset}'")
         index = self.group_position_combo.findText(preset)
         if index >= 0:
             self.group_position_combo.setCurrentIndex(index)
@@ -2285,7 +2288,7 @@ class StylePanel(QWidget):
         # Show custom widget if it's "Custom"
         is_custom = preset == self.tr("Custom")
         self.group_custom_position_widget.setVisible(is_custom)
-        print(f"   Setting group_custom_position_widget visible: {is_custom}")
+        logger.debug(f"   Setting group_custom_position_widget visible: {is_custom}")
 
         self.group_position_combo.blockSignals(False)
         self.group_position_horizontal_spinbox.blockSignals(False)
@@ -2385,18 +2388,18 @@ class StylePanel(QWidget):
 
         # Show/hide custom percentage widget
         is_custom = position == self.tr("Custom")
-        print(
+        logger.debug(
             f"👥 [StylePanel-Group] Position changed to: '{position}', is_custom={is_custom}"
         )
         self.group_custom_position_widget.setVisible(is_custom)
-        print(
+        logger.debug(
             f"   group_custom_position_widget visible: {self.group_custom_position_widget.isVisible()}"
         )
 
         # Convert preset to percentages or use custom
         if not is_custom:
             pos_dict = self._position_preset_to_percentage(position)
-            print(
+            logger.debug(
                 f"   Preset '{position}' converted to x={pos_dict['x']}%, y={pos_dict['y']}%"
             )
             self.group_position_horizontal_spinbox.blockSignals(True)
@@ -2411,7 +2414,7 @@ class StylePanel(QWidget):
             # Use current spinbox values
             x = self.group_position_horizontal_spinbox.value()
             y = self.group_position_vertical_spinbox.value()
-            print(f"   Using custom percentages: x={x}%, y={y}%")
+            logger.debug(f"   Using custom percentages: x={x}%, y={y}%")
             styles["position"] = {"x": x, "y": y}
 
         self.style_changed.emit(-1)

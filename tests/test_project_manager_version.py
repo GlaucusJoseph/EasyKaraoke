@@ -1,0 +1,89 @@
+"""Tests for semantic project version comparison and migration."""
+
+import unittest
+from unittest.mock import patch
+
+from packaging.version import Version
+
+from src.core.project_manager import ProjectManager, parse_project_version
+
+
+class TestProjectVersionSemantics(unittest.TestCase):
+    """Lexicographic string compare is wrong; packaging Version is correct."""
+
+    def test_one_ten_greater_than_one_two(self):
+        self.assertGreater(Version("1.10"), Version("1.2"))
+        self.assertGreater(parse_project_version("1.10"), parse_project_version("1.2"))
+        # Document the bug we fixed: string compare lies
+        self.assertTrue("1.10" < "1.2")
+
+    def test_version_needs_migration(self):
+        self.assertTrue(ProjectManager.version_needs_migration("1.2", "1.10"))
+        self.assertFalse(ProjectManager.version_needs_migration("1.10", "1.10"))
+        self.assertFalse(ProjectManager.version_needs_migration("1.11", "1.10"))
+        self.assertTrue(ProjectManager.version_needs_migration("0.9", "1.0"))
+
+
+class TestMigrateProjectVersion(unittest.TestCase):
+    def setUp(self):
+        self.pm = ProjectManager()
+
+    def test_migrate_when_semantically_older(self):
+        """1.2 must migrate when CURRENT is 1.10 (string compare would skip)."""
+        data = {
+            "version": "1.2",
+            "name": "Demo",
+            "created": "2020-01-01T00:00:00",
+            "blocks": [{"id": 1, "text": "Hi"}],
+            "lyrics_text": "Hi",
+        }
+        with patch.object(ProjectManager, "CURRENT_VERSION", "1.10"):
+            result = self.pm._migrate_project(data)
+
+        self.assertEqual(result["version"], "1.10")
+        self.assertEqual(result["name"], "Demo")
+        self.assertEqual(result["lyrics_text"], "Hi")
+        self.assertEqual(len(result["blocks"]), 1)
+        self.assertEqual(result["blocks"][0]["id"], 1)
+        self.assertEqual(result["blocks"][0]["text"], "Hi")
+        # _ensure_style_fields infers style_mode when missing
+        self.assertEqual(result["blocks"][0]["style_mode"], "global")
+
+    def test_no_template_rebuild_when_version_current(self):
+        """Same semantic version: do not rebuild from default template."""
+        data = {
+            "version": "1.10",
+            "name": "Demo",
+            "created": "2020-01-01T00:00:00",
+            "modified": "2020-01-02T00:00:00",
+            "blocks": [{"id": 1, "text": "Hi", "style_mode": "global"}],
+            "lyrics_text": "Hi",
+            "media_file": "song.mp3",
+            "global_styles": {"font_size": 40},
+            "groups": {},
+            "settings": {"x": 1},
+        }
+        with patch.object(ProjectManager, "CURRENT_VERSION", "1.10"):
+            result = self.pm._migrate_project(data)
+
+        self.assertEqual(result["version"], "1.10")
+        self.assertEqual(result["media_file"], "song.mp3")
+        self.assertEqual(result["settings"], {"x": 1})
+        self.assertEqual(result["global_styles"]["font_size"], 40)
+
+    def test_validate_rejects_below_min_supported(self):
+        err = self.pm._validate_project(
+            {"version": "0.5", "name": "Old"}
+        )
+        self.assertIsNotNone(err)
+        self.assertIn("demasiado antigua", err)
+
+    def test_validate_accepts_current_min(self):
+        err = self.pm._validate_project(
+            {"version": ProjectManager.CURRENT_VERSION, "name": "Ok"}
+        )
+        self.assertIsNone(err)
+
+
+if __name__ == "__main__":
+    unittest.main()

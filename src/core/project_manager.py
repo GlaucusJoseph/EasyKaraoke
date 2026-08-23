@@ -1,11 +1,13 @@
 """Project management for EasyKaraoke application."""
 
 import json
+import logging
 import os
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, Optional
 
+from packaging.version import InvalidVersion, Version
 from PyQt6.QtCore import QObject
 
 from src.utils.config import (
@@ -13,12 +15,24 @@ from src.utils.config import (
 )
 from src.utils.style_utils import DEFAULT_GLOBAL_STYLES
 
+logger = logging.getLogger(__name__)
+
+
+def parse_project_version(version: str) -> Version:
+    """Parse a project.json version string (PEP 440 / packaging semantics).
+
+    Examples: ``Version("1.10") > Version("1.2")`` is True (unlike string compare).
+    """
+    return Version(version)
+
 
 class ProjectManager(QObject):
     """Manages project state and operations."""
 
     PROJECT_FILE = "project.json"
+    # Format written on save / new projects. Bump when the on-disk schema changes.
     CURRENT_VERSION = "1.0"
+    # Refuse to open projects below this (even if a migrator exists). Keep ≤ CURRENT.
     MIN_SUPPORTED_VERSION = "1.0"
 
     def __init__(self):
@@ -28,6 +42,11 @@ class ProjectManager(QObject):
         self.is_project_open = False
         self._has_unsaved_changes = False
         self._project_data: Optional[Dict[str, Any]] = None
+
+    @staticmethod
+    def version_needs_migration(version: str, current: str) -> bool:
+        """True if ``version`` is strictly older than ``current`` (semantic)."""
+        return parse_project_version(version) < parse_project_version(current)
 
     def create_new_project(self, project_dir: Path) -> bool:
         """
@@ -411,33 +430,25 @@ class ProjectManager(QObject):
                 "El proyecto puede estar corrupto o ser de una versión muy antigua."
             )
 
-        # Check version compatibility
+        # Check version compatibility (semantic, not lexicographic)
         version = project_data.get("version", "0.0")
         if not isinstance(version, str):
             return f"La versión del proyecto tiene un formato inválido: {version}"
 
         try:
-            # Simple version comparison (assumes semantic versioning)
-            version_parts = [int(x) for x in version.split(".")]
-            min_parts = [int(x) for x in self.MIN_SUPPORTED_VERSION.split(".")]
-
-            # Check if version is too old
-            if version_parts[0] < min_parts[0]:
-                return (
-                    f"La versión del proyecto ({version}) es demasiado antigua.\n"
-                    f"Versión mínima soportada: {self.MIN_SUPPORTED_VERSION}\n\n"
-                    "El proyecto necesita ser migrado o actualizado."
-                )
-            if version_parts[0] == min_parts[0] and version_parts[1] < min_parts[1]:
-                return (
-                    f"La versión del proyecto ({version}) es demasiado antigua.\n"
-                    f"Versión mínima soportada: {self.MIN_SUPPORTED_VERSION}\n\n"
-                    "El proyecto necesita ser migrado o actualizado."
-                )
-        except (ValueError, IndexError) as e:
+            project_ver = parse_project_version(version)
+            min_ver = parse_project_version(self.MIN_SUPPORTED_VERSION)
+        except InvalidVersion as e:
             return (
                 f"La versión del proyecto tiene un formato inválido: {version}\n"
                 f"Error: {str(e)}"
+            )
+
+        if project_ver < min_ver:
+            return (
+                f"La versión del proyecto ({version}) es demasiado antigua.\n"
+                f"Versión mínima soportada: {self.MIN_SUPPORTED_VERSION}\n\n"
+                "El proyecto necesita ser migrado o actualizado."
             )
 
         # Check for required structure (basic validation)
@@ -466,12 +477,34 @@ class ProjectManager(QObject):
         return None  # Project is valid
 
     def _migrate_project(self, project_data: Dict[str, Any]) -> Dict[str, Any]:
-        """Migrate project to current version if necessary."""
-        version = project_data.get("version", "0.0")
+        """Migrate project to current version if necessary.
 
-        # Migrate from older versions
-        if version == "0.0" or version < self.CURRENT_VERSION:
-            # Migration from version 0.0 or pre-1.0 to 1.0
+        Migration runs only when the project version is semantically older than
+        ``CURRENT_VERSION`` (e.g. ``1.2`` < ``1.10``). Lexicographic string
+        compare must not be used (``"1.10" < "1.2"`` is True as strings).
+        """
+        version = project_data.get("version", "0.0")
+        if not isinstance(version, str):
+            version = "0.0"
+
+        try:
+            needs_migration = self.version_needs_migration(
+                version, self.CURRENT_VERSION
+            )
+        except InvalidVersion:
+            logger.warning(
+                "Unparseable project version %r; attempting structural migration",
+                version,
+            )
+            needs_migration = True
+
+        if needs_migration:
+            logger.info(
+                "Migrating project from version %s to %s",
+                version,
+                self.CURRENT_VERSION,
+            )
+            # Migration from older schema to CURRENT_VERSION template + preserved fields
             migrated_data = self._create_default_project_data(
                 project_data.get("name", "Unnamed Project"),
                 project_data.get("created", datetime.now().isoformat()),

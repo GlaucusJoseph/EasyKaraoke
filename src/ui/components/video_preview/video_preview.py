@@ -432,13 +432,14 @@ class VideoGraphicsView(QGraphicsView):
             text_changed = text != self._last_subtitle_text
 
             if text_changed:
-                print("\n" + "=" * 60)
-                print("🔄 [VideoGraphicsView] Subtitle TEXT CHANGED")
-                print(f"   New text: '{text[:50]}...'")
-                print(f"   block_styles provided: {block_styles is not None}")
-
+                logger.debug(
+                    "[VideoGraphicsView] Subtitle TEXT CHANGED: %r "
+                    "block_styles=%s",
+                    text[:50],
+                    block_styles is not None,
+                )
                 if block_styles:
-                    print(f"   Applying block_styles: {block_styles}")
+                    logger.debug("Applying block_styles: %s", block_styles)
 
                 self._last_subtitle_text = text
 
@@ -457,12 +458,9 @@ class VideoGraphicsView(QGraphicsView):
 
             # Position subtitle based on current styles
             if text_changed:
-                print("   📍 Calling _position_subtitle()")
+                logger.debug("Calling _position_subtitle()")
             self._position_subtitle()
             self.subtitle_item.show()
-
-            if text_changed:
-                print("=" * 60 + "\n")
         else:
             if self._last_subtitle_text:
                 self._last_subtitle_text = ""
@@ -1120,7 +1118,7 @@ class VideoPreview(QWidget):
 
     def _on_waveform_failed(self, error_message: str):
         """Handle waveform loading failure."""
-        print(f"Error loading waveform: {error_message}")
+        logger.error("Error loading waveform: %s", error_message)
 
         if self.waveform_widget:
             # Show error message
@@ -1306,7 +1304,7 @@ class VideoPreview(QWidget):
 
     def _on_media_error(self, error, error_string):
         """Handle media player errors."""
-        print(f"Media player error: {error_string}")
+        logger.error("Media player error: %s", error_string)
         self._show_placeholder(self.tr("Error loading file:") + "\n" + error_string)
 
     def _clear_widgets(self):

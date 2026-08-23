@@ -1,5 +1,6 @@
 """Manual synchronization dialog for EasyKaraoke."""
 
+import logging
 from typing import Optional
 
 from PyQt6.QtCore import QEvent, Qt, QTimer, QUrl, pyqtSignal
@@ -20,6 +21,8 @@ from src.models import LyricBlock, LyricsModel, WordTiming
 from src.ui.components.speed_control import SpeedControl
 from src.ui.components.timeline_widget.timeline_widget import TimelineWidget
 from src.utils.theme import get_color
+
+logger = logging.getLogger(__name__)
 
 
 class ManualSyncDialog(QDialog):
@@ -1187,7 +1190,7 @@ class ManualSyncDialog(QDialog):
             # Flash the block text to indicate marking
             self._flash_block_text()
 
-        print(f"Start marked at {position_sec}")
+        logger.debug("Start marked at %s", position_sec)
 
     def _mark_end(self):
         """Mark end time."""
@@ -1311,8 +1314,10 @@ class ManualSyncDialog(QDialog):
             QTimer.singleShot(2000, lambda: self._update_button_states())
 
             time_str = self._format_time(self.current_end_time)
-            print(
-                f"End marked at {time_str}, rewound to {self._format_time(rewind_time)}"
+            logger.debug(
+                "End marked at %s, rewound to %s",
+                time_str,
+                self._format_time(rewind_time),
             )
 
     def _save_and_next(self):
