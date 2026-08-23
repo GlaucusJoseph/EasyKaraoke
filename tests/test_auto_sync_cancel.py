@@ -7,6 +7,7 @@ from PyQt6.QtWidgets import QApplication
 
 from src.models import LyricsModel
 from src.workers import AutoSyncWorker
+from src.workers.auto_sync_status import AutoSyncStatus
 
 
 class TestAutoSyncCancelContract(unittest.TestCase):
@@ -42,7 +43,7 @@ class TestAutoSyncCancelContract(unittest.TestCase):
         self.assertEqual(len(results), 1)
         success, message, blocks_data = results[0]
         self.assertFalse(success)
-        self.assertEqual(message, "Cancelado")
+        self.assertEqual(message, AutoSyncStatus.CANCELLED)
         self.assertIsNone(blocks_data)
         self.assertTrue(worker.was_cancelled)
         # UI model never touched
@@ -68,7 +69,7 @@ class TestAutoSyncCancelContract(unittest.TestCase):
 
         success, message, blocks_data = results[0]
         self.assertTrue(success)
-        self.assertEqual(message, "OK")
+        self.assertEqual(message, AutoSyncStatus.OK)
         self.assertIsInstance(blocks_data, list)
         self.assertEqual(blocks_data[0]["start_time"], 1.0)
         self.assertEqual(model.get_blocks()[0].start_time, 0.0)

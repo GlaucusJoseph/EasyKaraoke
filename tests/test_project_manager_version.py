@@ -5,6 +5,7 @@ from unittest.mock import patch
 
 from packaging.version import Version
 
+from src.core.project_errors import ProjectErrorCode
 from src.core.project_manager import ProjectManager, parse_project_version
 
 
@@ -76,7 +77,8 @@ class TestMigrateProjectVersion(unittest.TestCase):
             {"version": "0.5", "name": "Old"}
         )
         self.assertIsNotNone(err)
-        self.assertIn("demasiado antigua", err)
+        self.assertEqual(err.code, ProjectErrorCode.VERSION_TOO_OLD)
+        self.assertEqual(err.params["version"], "0.5")
 
     def test_validate_accepts_current_min(self):
         err = self.pm._validate_project(

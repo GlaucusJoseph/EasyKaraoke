@@ -8,6 +8,7 @@ from PyQt6.QtWidgets import QApplication, QFileDialog, QMenu, QMenuBar, QMessage
 
 from src.core.project_manager import ProjectManager
 from src.ui.components.menu_bar.preferences_dialog import PreferencesDialog
+from src.ui.project_error_messages import format_project_error
 from src.utils.translator import TranslationManager
 
 logger = logging.getLogger(__name__)
@@ -106,12 +107,13 @@ class MenuBar(QMenuBar):
             if reply == QMessageBox.StandardButton.Cancel:
                 return
             elif reply == QMessageBox.StandardButton.Save:
-                success, error_message = self.project_manager.save_project()
+                success, error = self.project_manager.save_project()
                 if not success:
                     QMessageBox.warning(
                         self,
                         "Error",
-                        f"Failed to save project. Cannot create new project.\n\n{error_message or 'Unknown error'}",
+                        f"Failed to save project. Cannot create new project.\n\n"
+                        f"{format_project_error(self.tr, error)}",
                     )
                     return
 
@@ -158,12 +160,13 @@ class MenuBar(QMenuBar):
             if reply == QMessageBox.StandardButton.Cancel:
                 return
             elif reply == QMessageBox.StandardButton.Save:
-                success, error_message = self.project_manager.save_project()
+                success, error = self.project_manager.save_project()
                 if not success:
                     QMessageBox.warning(
                         self,
                         "Error",
-                        f"Failed to save project. Cannot open another project.\n\n{error_message or 'Unknown error'}",
+                        f"Failed to save project. Cannot open another project.\n\n"
+                        f"{format_project_error(self.tr, error)}",
                     )
                     return
 
@@ -174,7 +177,7 @@ class MenuBar(QMenuBar):
 
         project_path = Path(project_dir)
 
-        success, error_message = self.project_manager.open_project(project_path)
+        success, error = self.project_manager.open_project(project_path)
         if success:
             QMessageBox.information(
                 self,
@@ -187,7 +190,8 @@ class MenuBar(QMenuBar):
             QMessageBox.critical(
                 self,
                 "Cannot Open Project",
-                f"Failed to open project from:\n{project_path}\n\n{error_message or 'Unknown error'}",
+                f"Failed to open project from:\n{project_path}\n\n"
+                f"{format_project_error(self.tr, error)}",
             )
 
     def _save_project(self):
@@ -202,7 +206,7 @@ class MenuBar(QMenuBar):
             )
             return
 
-        success, error_message = self.project_manager.save_project()
+        success, error = self.project_manager.save_project()
         if success:
             # Update menu state after successful save
             self._update_menu_state()
@@ -211,7 +215,8 @@ class MenuBar(QMenuBar):
             QMessageBox.critical(
                 self,
                 self.tr("Save Error"),
-                f"{self.tr('Failed to save the project.')}\n\n{error_message or self.tr('Unknown error')}",
+                f"{self.tr('Failed to save the project.')}\n\n"
+                f"{format_project_error(self.tr, error)}",
             )
 
     def _update_menu_state(self):
@@ -269,12 +274,13 @@ class MenuBar(QMenuBar):
             if reply == QMessageBox.StandardButton.Cancel:
                 return
             elif reply == QMessageBox.StandardButton.Save:
-                success, error_message = self.project_manager.save_project()
+                success, error = self.project_manager.save_project()
                 if not success:
                     QMessageBox.warning(
                         self,
                         "Error",
-                        f"Failed to save project. Cannot exit.\n\n{error_message or 'Unknown error'}",
+                        f"Failed to save project. Cannot exit.\n\n"
+                        f"{format_project_error(self.tr, error)}",
                     )
                     return
 

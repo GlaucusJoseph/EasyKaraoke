@@ -28,6 +28,8 @@ from src.ui.components import (
     VideoPreview,
 )
 from src.ui.components.progress_manager import ProgressManager
+from src.ui.project_error_messages import format_project_error
+from src.workers.auto_sync_status import AutoSyncStatus
 from src.ui.dialogs import ManualSyncDialog
 from src.ui.dialogs.bulk_apply_styles_dialog import BulkApplyStylesDialog
 from src.ui.dialogs.export_video_dialog import ExportVideoDialog
@@ -410,15 +412,24 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
             language=whisper_lang,
             model_name=get_whisper_model() or "base",
         )
-        self._auto_sync_worker.progress_updated.connect(
-            self._auto_sync_progress_dialog.setLabelText
-        )
+        self._auto_sync_worker.progress_updated.connect(self._on_auto_sync_progress)
         self._auto_sync_worker.sync_finished.connect(self._on_auto_sync_finished)
         self._auto_sync_progress_dialog.canceled.connect(
             self._on_auto_sync_cancel_requested
         )
         self._auto_sync_worker.start()
         self._auto_sync_progress_dialog.show()
+
+    def _on_auto_sync_progress(self, status_code: str):
+        """Translate AutoSyncWorker status codes into progress dialog text."""
+        dialog = self._auto_sync_progress_dialog
+        if dialog is None:
+            return
+        labels = {
+            AutoSyncStatus.LOADING_WHISPER: self.tr("Loading Whisper model..."),
+            AutoSyncStatus.TRANSCRIBING: self.tr("Transcribing audio..."),
+        }
+        dialog.setLabelText(labels.get(status_code, status_code))
 
     def _on_auto_sync_cancel_requested(self):
         """User asked to discard the sync result; Whisper may still finish running."""
@@ -473,7 +484,7 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
                     "Sincronización completada. Puedes refinar con sincronización manual."
                 ),
             )
-        elif discarded or message == "Cancelado":
+        elif discarded or message == AutoSyncStatus.CANCELLED:
             QMessageBox.information(
                 self,
                 self.tr("Auto-sync"),
@@ -484,10 +495,12 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
                 ),
             )
         else:
+            failed_detail = AutoSyncStatus.parse_failed(message)
+            detail = failed_detail if failed_detail is not None else message
             QMessageBox.warning(
                 self,
                 self.tr("Auto-sync"),
-                self.tr("Error al sincronizar: ") + message,
+                self.tr("Error al sincronizar: ") + detail,
             )
 
     def _on_style_changed(self, block_id: int):
@@ -697,12 +710,13 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         # Ctrl+S: Save project
         if ctrl_pressed and key == Qt.Key.Key_S:
             if self.project_manager.is_project_open:
-                success, error_message = self.project_manager.save_project()
+                success, error = self.project_manager.save_project()
                 if not success:
                     QMessageBox.warning(
                         self,
                         self.tr("Error al Guardar"),
-                        f"{self.tr('No se pudo guardar el proyecto.')}\n\n{error_message or self.tr('Unknown error')}",
+                        f"{self.tr('No se pudo guardar el proyecto.')}\n\n"
+                        f"{format_project_error(self.tr, error)}",
                     )
             event.accept()
             return
@@ -865,12 +879,13 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
                 return
             elif reply == QMessageBox.StandardButton.Save:
                 # Save and close
-                success, error_message = self.project_manager.save_project()
+                success, error = self.project_manager.save_project()
                 if not success:
                     QMessageBox.warning(
                         self,
                         self.tr("Error"),
-                        f"{self.tr('Failed to save project. Cannot exit.')}\n\n{error_message or self.tr('Unknown error')}",
+                        f"{self.tr('Failed to save project. Cannot exit.')}\n\n"
+                        f"{format_project_error(self.tr, error)}",
                     )
                     event.ignore()
                     return

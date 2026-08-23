@@ -76,7 +76,8 @@ Resumen escaneable. El detalle vive en **Resultado al cerrar** de cada fase.
 | 2026-08-22 | 5 | `[x]` | TextClip eliminado; MoviePy base + FFmpeg ASS; humo OK | pending | Suite 117/5/1; progreso UI → deuda |
 | 2026-08-22 | 6 | `[x]` | Workers → src/workers/ (preview, auto-sync, export) | pending | Suite: 117/5/1 |
 | 2026-08-23 | 7 | `[x]` | Monolitos: dead code, style, timeline, word-sync, preview service | pending | Suite: 134/5/1 |
-| 2026-08-23 | 8 | `[~]` | 8.1 OK; faltan 8.2 i18n / 8.3 claves | pending | Suite: 136/5/1 |
+| 2026-08-23 | 8 | `[~]` | 8.1–8.2 OK; falta 8.3 claves | pending | Suite: 139/5/1 |
+| 2026-08-23 | 8.2 | `[x]` | ProjectError + format_project_error; AutoSyncStatus | pending | Suite: 139/5/1 |
 | 2026-08-23 | 8.1 | `[x]` | ProjectManager sin QObject; core libre de PyQt | pending | Suite: 136/5/1 |
 | 2026-08-23 | 7.5 | `[x]` | `src/services/subtitles.py` + `PreviewGenerationMixin` | pending | Suite: 134/5/1 |
 | 2026-08-22 | 7.4 | `[x]` | `manual_sync_word.py` helpers + WordSyncMixin | pending | Suite: 127/5/1 |
@@ -839,7 +840,7 @@ Fase 8.1 — ProjectManager sin Qt.
 La Fase 8 **no** es un solo paso: son tres cortes. Fase 9 puede ir en paralelo; cerrar 8 antes de asumir core “limpio” en features.
 
 1. **8.1 `ProjectManager` sin Qt** — `[x]` — clase Python pura; sin `QObject`.
-2. **8.2 Códigos de error + `tr` en UI** — `[ ]` — retornos `(ok, error_code)`; mensajes user-facing (open/save + workers diferidos de 1.4) vía UI/`tr`.
+2. **8.2 Códigos de error + `tr` en UI** — `[x]` — `ProjectError` + `format_project_error`; AutoSync status codes.
 3. **8.3 Claves estables de posición/estilos** — `[ ]` — datos en inglés (`bottom`, …); labels solo en UI; migración + test.
 
 ## Revisión previa (por cada subtarea)
@@ -866,7 +867,7 @@ No hacer los tres de golpe. Una revisión previa **por corte**:
 2. Mensajes user-facing de open/save pasan por UI/`tr`.
 3. Incluir lo diferido de **1.4**: strings de `AutoSyncWorker` (y similares) traducibles sin `tr()` frágil en QThread (constantes / códigos → UI traduce).
 
-**Estado 8.2:** `[ ]`
+**Estado 8.2:** `[x]` (2026-08-23) — `ProjectError`/`ProjectErrorCode` en core; open/save/validate sin strings ES. UI: `format_project_error(tr, err)`. AutoSyncWorker emite `AutoSyncStatus` (UI traduce progress/finish). Export worker strings ES → deja para después. Tests: NoQt+version, cancel, `test_project_error_messages` (3).
 
 ### 8.3 Claves estables + migración
 
@@ -879,38 +880,38 @@ No hacer los tres de golpe. Una revisión previa **por corte**:
 ## Criterio de hecho (global de fase)
 
 - [x] `core/project_manager.py` no importa PyQt (si se decidió así). *(8.1)*
-- [ ] Mensajes user-facing de open/save (y workers acordados) pasan por UI/`tr`. *(8.2)*
+- [x] Mensajes user-facing de open/save (y AutoSyncWorker) pasan por UI/`tr`. *(8.2)*
 - [ ] Claves de posición/estilo estables en datos; migración + test en verde. *(8.3)*
-- [ ] Tests de project manager en verde.
+- [x] Tests de project manager en verde. *(8.1–8.2)*
 
-## Revisión previa (relleno) — última cerrada: 8.1
+## Revisión previa (relleno) — última cerrada: 8.2
 
 ```
 Fecha: 2026-08-23
-Subtarea: 8.1
+Subtarea: 8.2
 Decisión: GO
 Notas (ritual + ajustes al plan):
-1. Problema sigue: sí — ProjectManager(QObject) sin señales/slots/parent.
-2. Solución: clase Python pura; no hace falta capa de callbacks (no emitía nada).
-3. Callers UI solo usan métodos; sin isinstance(QObject).
-4. Strings ES open/save quedan para 8.2 (fuera de alcance 8.1).
-5. GO.
+1. open/save devolvían strings ES; AutoSyncWorker emitía ES en QThread.
+2. ProjectError + format_project_error; AutoSyncStatus codes.
+3. VideoExportWorker strings ES no tocados (fuera de 1.4; follow-up).
+4. GO.
 ```
 
 ## Resultado al cerrar (Fase 8 — parcial; se actualiza por subtarea)
 
 ```
 Fecha / commit: 2026-08-23 (sin commit aún)
-Subtarea(s) cerrada(s): 8.1
+Subtarea(s) cerrada(s): 8.1, 8.2
 Hecho:
-- ProjectManager sin Qt; tests NoQt.
+- ProjectManager sin Qt.
+- ProjectError + UI tr; AutoSync status codes.
 Desvíos vs plan:
-- Ninguno material (no se añadieron callbacks: no había señales que reemplazar).
-Validación (tests / humo): bash test.sh → 136 passed / 5 failed / 1 skipped.
+- Export worker i18n no incluido (solo AutoSync de 1.4).
+Validación (tests / humo): bash test.sh → 139 passed / 5 failed / 1 skipped.
 Deja para después:
-- 8.2 error codes + tr; 8.3 claves estables.
+- 8.3 claves estables; i18n VideoExportWorker opcional.
 Contexto para la siguiente subtarea:
-Revisión previa 8.2 (mensajes open/save + AutoSyncWorker 1.4).
+Revisión previa 8.3 (presets posición → bottom/…).
 ```
 
 ---
@@ -1134,8 +1135,8 @@ Copiar y marcar:
 
 ## Próximo paso inmediato
 
-1. Abrir **8.2** → ritual (códigos de error + `tr` en UI; AutoSyncWorker 1.4).  
+1. Abrir **8.3** → ritual (claves estables de posición/estilos + migración).  
 2. Si GO: una subtarea a la vez.  
-3. Suite de referencia: **136 passed / 5 failed / 1 skipped**.  
-4. En chat: p.ej. «Revisa 8.2; si GO, empezamos».  
-5. Opcional: commit de Fases 0–8.1 cuando lo pidas.
+3. Suite de referencia: **139 passed / 5 failed / 1 skipped**.  
+4. En chat: p.ej. «Revisa 8.3; si GO, empezamos».  
+5. Opcional: commit de Fases 0–8.2 cuando lo pidas.

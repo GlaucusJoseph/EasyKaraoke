@@ -8,6 +8,7 @@ from typing import Optional
 from PyQt6.QtCore import QThread, pyqtSignal
 
 from src.models import LyricsModel
+from src.workers.auto_sync_status import AutoSyncStatus
 
 logger = logging.getLogger(__name__)
 
@@ -17,10 +18,13 @@ class AutoSyncWorker(QThread):
 
     Works on a cloned LyricsModel so the UI model is never mutated off-thread.
     On success, emits serialized blocks for the GUI to apply.
+
+    Progress / finish messages are stable status codes (see AutoSyncStatus),
+    not localized strings — the UI translates them.
     """
 
-    progress_updated = pyqtSignal(str)  # status message
-    # success, message, blocks_data (list[dict] | None)
+    progress_updated = pyqtSignal(str)  # AutoSyncStatus progress code
+    # success, status_code (or failed:detail), blocks_data (list[dict] | None)
     sync_finished = pyqtSignal(bool, str, object)
 
     def __init__(
@@ -50,15 +54,15 @@ class AutoSyncWorker(QThread):
     def run(self):
         try:
             if self._cancelled:
-                self.sync_finished.emit(False, "Cancelado", None)
+                self.sync_finished.emit(False, AutoSyncStatus.CANCELLED, None)
                 return
-            self.progress_updated.emit("Cargando modelo Whisper...")
+            self.progress_updated.emit(AutoSyncStatus.LOADING_WHISPER)
             from src.core.auto_sync import sync_lyrics_to_audio
 
             if self._cancelled:
-                self.sync_finished.emit(False, "Cancelado", None)
+                self.sync_finished.emit(False, AutoSyncStatus.CANCELLED, None)
                 return
-            self.progress_updated.emit("Transcribiendo audio...")
+            self.progress_updated.emit(AutoSyncStatus.TRANSCRIBING)
             sync_lyrics_to_audio(
                 self._lyrics_model,
                 self.audio_path,
@@ -67,9 +71,11 @@ class AutoSyncWorker(QThread):
             )
             if self._cancelled:
                 # Contrato 2.2: cancel tras Whisper → no entregar datos a la UI.
-                self.sync_finished.emit(False, "Cancelado", None)
+                self.sync_finished.emit(False, AutoSyncStatus.CANCELLED, None)
                 return
-            self.sync_finished.emit(True, "OK", self._lyrics_model.to_dict_list())
+            self.sync_finished.emit(
+                True, AutoSyncStatus.OK, self._lyrics_model.to_dict_list()
+            )
         except Exception as e:
             logger.exception("Auto-sync failed")
-            self.sync_finished.emit(False, str(e), None)
+            self.sync_finished.emit(False, AutoSyncStatus.failed_message(e), None)

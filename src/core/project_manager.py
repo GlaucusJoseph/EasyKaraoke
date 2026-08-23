@@ -9,6 +9,7 @@ from typing import Any, Dict, Optional
 
 from packaging.version import InvalidVersion, Version
 
+from src.core.project_errors import ProjectError, ProjectErrorCode
 from src.utils.config import (
     save_last_project,
 )
@@ -85,7 +86,7 @@ class ProjectManager:
         except (IOError, OSError):
             return False
 
-    def open_project(self, project_dir: Path) -> tuple[bool, Optional[str]]:
+    def open_project(self, project_dir: Path) -> tuple[bool, Optional[ProjectError]]:
         """
         Open an existing project.
 
@@ -93,116 +94,86 @@ class ProjectManager:
             project_dir: Path to the project directory.
 
         Returns:
-            Tuple of (success: bool, error_message: Optional[str])
-            If success is False, error_message contains a user-friendly error description.
+            Tuple of (success, error). On failure, ``error`` is a ProjectError
+            for the UI to translate; on success, error is None.
         """
         try:
-            # Validate project directory
             if not project_dir.exists():
-                return False, f"El directorio del proyecto no existe:\n{project_dir}"
+                return False, ProjectError(
+                    ProjectErrorCode.DIR_NOT_FOUND, {"path": str(project_dir)}
+                )
 
             if not project_dir.is_dir():
-                return (
-                    False,
-                    f"La ruta especificada no es un directorio:\n{project_dir}",
+                return False, ProjectError(
+                    ProjectErrorCode.NOT_A_DIRECTORY, {"path": str(project_dir)}
                 )
 
             project_file = project_dir / self.PROJECT_FILE
 
             if not project_file.exists():
-                return (
-                    False,
-                    f"No se encontró el archivo de proyecto:\n{project_file}\n\n"
-                    "Asegúrate de que el directorio contenga un archivo project.json válido.",
+                return False, ProjectError(
+                    ProjectErrorCode.PROJECT_FILE_MISSING, {"path": str(project_file)}
                 )
 
-            # Check if file is readable
             try:
                 with open(project_file, "r", encoding="utf-8") as f:
-                    # Try to read first few bytes to check if file is readable
                     f.read(1)
                     f.seek(0)
             except PermissionError:
-                return (
-                    False,
-                    f"No tienes permisos para leer el archivo de proyecto:\n{project_file}",
+                return False, ProjectError(
+                    ProjectErrorCode.READ_PERMISSION, {"path": str(project_file)}
                 )
             except Exception as e:
-                return (
-                    False,
-                    f"Error al acceder al archivo de proyecto:\n{str(e)}",
+                return False, ProjectError(
+                    ProjectErrorCode.FILE_ACCESS,
+                    {"path": str(project_file), "detail": str(e)},
                 )
 
-            # Load and validate project
             try:
                 with open(project_file, "r", encoding="utf-8") as f:
                     project_data = json.load(f)
             except json.JSONDecodeError as e:
-                return (
-                    False,
-                    f"El archivo de proyecto está corrupto o tiene formato inválido:\n\n"
-                    f"Error: {str(e)}\n\n"
-                    f"Archivo: {project_file}\n\n"
-                    "El archivo puede haber sido modificado manualmente o dañado. "
-                    "Intenta restaurar desde una copia de seguridad.",
+                return False, ProjectError(
+                    ProjectErrorCode.JSON_CORRUPT,
+                    {"path": str(project_file), "detail": str(e)},
                 )
 
-            # Validate project structure and version
             validation_error = self._validate_project(project_data)
             if validation_error:
                 return False, validation_error
 
-            # Migrate if necessary
             try:
                 project_data = self._migrate_project(project_data)
             except Exception as e:
-                return (
-                    False,
-                    f"Error al migrar el proyecto a la versión actual:\n\n{str(e)}\n\n"
-                    "El proyecto puede ser incompatible con esta versión de la aplicación.",
+                return False, ProjectError(
+                    ProjectErrorCode.MIGRATE_FAILED, {"detail": str(e)}
                 )
 
-            # Validate migrated project
             validation_error = self._validate_project(project_data)
             if validation_error:
-                return (
-                    False,
-                    f"Error después de la migración:\n{validation_error}",
-                )
+                return False, validation_error
 
-            # Set as current project
             self.current_project_path = project_dir
             self.is_project_open = True
             self._project_data = project_data
-            # Don't mark as changed yet - we'll check if normalization actually changed anything
 
-            # Save the project automatically after migration/normalization
-            # This ensures the project file is in sync with the current format
-            # We do this silently to avoid prompting the user
-            success, error_message = self.save_project(silent=True)
+            success, error = self.save_project(silent=True)
             if not success:
-                # Log warning but don't fail to open
-                import logging
+                logger.warning("Failed to save normalized project: %s", error)
 
-                logger = logging.getLogger(__name__)
-                logger.warning(f"Failed to save normalized project: {error_message}")
-
-            # After saving, mark as no unsaved changes
             self._has_unsaved_changes = False
-
-            # Save as last project
             save_last_project(str(project_dir))
-
             return True, None
 
         except Exception as e:
-            return (
-                False,
-                f"Error inesperado al abrir el proyecto:\n\n{str(e)}\n\n"
-                f"Directorio: {project_dir}",
+            return False, ProjectError(
+                ProjectErrorCode.OPEN_UNEXPECTED,
+                {"detail": str(e), "path": str(project_dir)},
             )
 
-    def save_project(self, silent: bool = False) -> tuple[bool, Optional[str]]:
+    def save_project(
+        self, silent: bool = False
+    ) -> tuple[bool, Optional[ProjectError]]:
         """
         Save the current project.
 
@@ -210,72 +181,63 @@ class ProjectManager:
             silent: If True, don't update modified timestamp (for autosave).
 
         Returns:
-            Tuple of (success: bool, error_message: Optional[str])
-            If success is False, error_message contains a user-friendly error description.
+            Tuple of (success, error). On failure, ``error`` is a ProjectError
+            for the UI to translate; on success, error is None.
         """
         if not self.is_project_open or self.current_project_path is None:
-            return False, "No hay un proyecto abierto para guardar."
+            return False, ProjectError(ProjectErrorCode.NO_PROJECT_OPEN)
 
         if self._project_data is None:
-            return False, "Los datos del proyecto no están disponibles."
+            return False, ProjectError(ProjectErrorCode.NO_PROJECT_DATA)
 
         try:
-            # Validate project directory exists
             if not self.current_project_path.exists():
-                return (
-                    False,
-                    f"El directorio del proyecto ya no existe:\n{self.current_project_path}\n\n"
-                    "El proyecto puede haber sido movido o eliminado.",
+                return False, ProjectError(
+                    ProjectErrorCode.DIR_GONE,
+                    {"path": str(self.current_project_path)},
                 )
 
             project_file = self.current_project_path / self.PROJECT_FILE
 
-            # Check if directory is writable
             if not os.access(self.current_project_path, os.W_OK):
-                return (
-                    False,
-                    f"No tienes permisos para escribir en el directorio del proyecto:\n{self.current_project_path}",
+                return False, ProjectError(
+                    ProjectErrorCode.WRITE_PERMISSION_DIR,
+                    {"path": str(self.current_project_path)},
                 )
 
-            # Validate project data before saving
             validation_error = self._validate_project(self._project_data)
             if validation_error:
-                return (
-                    False,
-                    f"Los datos del proyecto no son válidos y no se pueden guardar:\n\n{validation_error}",
-                )
+                return False, validation_error
 
-            # Update modified timestamp if not silent
             if not silent:
                 self._project_data["modified"] = datetime.now().isoformat()
 
-            # Ensure version is current
             self._project_data["version"] = self.CURRENT_VERSION
 
-            # Save project data
             try:
                 with open(project_file, "w", encoding="utf-8") as f:
                     json.dump(self._project_data, f, indent=2, ensure_ascii=False)
             except PermissionError:
-                return (
-                    False,
-                    f"No tienes permisos para escribir el archivo de proyecto:\n{project_file}",
+                return False, ProjectError(
+                    ProjectErrorCode.WRITE_PERMISSION_FILE,
+                    {"path": str(project_file)},
                 )
             except OSError as e:
-                return (
-                    False,
-                    f"Error del sistema al guardar el proyecto:\n{str(e)}\n\n"
-                    f"Archivo: {project_file}",
+                return False, ProjectError(
+                    ProjectErrorCode.SAVE_OS_ERROR,
+                    {"detail": str(e), "path": str(project_file)},
                 )
 
             self._has_unsaved_changes = False
             return True, None
 
         except Exception as e:
-            return (
-                False,
-                f"Error inesperado al guardar el proyecto:\n\n{str(e)}\n\n"
-                f"Directorio: {self.current_project_path}",
+            return False, ProjectError(
+                ProjectErrorCode.SAVE_UNEXPECTED,
+                {
+                    "detail": str(e),
+                    "path": str(self.current_project_path),
+                },
             )
 
     def save_project_as(self, new_project_dir: Path) -> bool:
@@ -407,72 +369,63 @@ class ProjectManager:
             "settings": {},  # Application settings
         }
 
-    def _validate_project(self, project_data: Dict[str, Any]) -> Optional[str]:
+    def _validate_project(
+        self, project_data: Dict[str, Any]
+    ) -> Optional[ProjectError]:
         """
         Validate project structure and integrity.
 
-        Args:
-            project_data: The project data dictionary to validate
-
         Returns:
-            Error message if validation fails, None if valid
+            ProjectError if validation fails, None if valid.
         """
-        # Check if project_data is a dictionary
         if not isinstance(project_data, dict):
-            return "El archivo de proyecto no contiene datos válidos (no es un objeto JSON)."
+            return ProjectError(ProjectErrorCode.NOT_A_DICT)
 
-        # Check required fields
         if "version" not in project_data:
-            return (
-                "El archivo de proyecto no contiene información de versión.\n"
-                "El proyecto puede estar corrupto o ser de una versión muy antigua."
-            )
+            return ProjectError(ProjectErrorCode.MISSING_VERSION)
 
-        # Check version compatibility (semantic, not lexicographic)
         version = project_data.get("version", "0.0")
         if not isinstance(version, str):
-            return f"La versión del proyecto tiene un formato inválido: {version}"
+            return ProjectError(
+                ProjectErrorCode.INVALID_VERSION, {"version": str(version)}
+            )
 
         try:
             project_ver = parse_project_version(version)
             min_ver = parse_project_version(self.MIN_SUPPORTED_VERSION)
         except InvalidVersion as e:
-            return (
-                f"La versión del proyecto tiene un formato inválido: {version}\n"
-                f"Error: {str(e)}"
+            return ProjectError(
+                ProjectErrorCode.INVALID_VERSION,
+                {"version": str(version), "detail": str(e)},
             )
 
         if project_ver < min_ver:
-            return (
-                f"La versión del proyecto ({version}) es demasiado antigua.\n"
-                f"Versión mínima soportada: {self.MIN_SUPPORTED_VERSION}\n\n"
-                "El proyecto necesita ser migrado o actualizado."
+            return ProjectError(
+                ProjectErrorCode.VERSION_TOO_OLD,
+                {
+                    "version": version,
+                    "min_version": self.MIN_SUPPORTED_VERSION,
+                },
             )
 
-        # Check for required structure (basic validation)
         if "name" not in project_data:
-            return "El archivo de proyecto no contiene un nombre de proyecto."
+            return ProjectError(ProjectErrorCode.MISSING_NAME)
 
         if not isinstance(project_data.get("name"), str):
-            return "El nombre del proyecto tiene un formato inválido."
+            return ProjectError(ProjectErrorCode.INVALID_NAME)
 
-        # Validate optional but important fields
         if "blocks" in project_data and not isinstance(project_data["blocks"], list):
-            return (
-                "Los bloques de letra tienen un formato inválido (debe ser una lista)."
-            )
+            return ProjectError(ProjectErrorCode.INVALID_BLOCKS)
 
         if "groups" in project_data and not isinstance(project_data["groups"], dict):
-            return "Los grupos tienen un formato inválido (debe ser un objeto)."
+            return ProjectError(ProjectErrorCode.INVALID_GROUPS)
 
         if "global_styles" in project_data and not isinstance(
             project_data["global_styles"], dict
         ):
-            return (
-                "Los estilos globales tienen un formato inválido (debe ser un objeto)."
-            )
+            return ProjectError(ProjectErrorCode.INVALID_GLOBAL_STYLES)
 
-        return None  # Project is valid
+        return None
 
     def _migrate_project(self, project_data: Dict[str, Any]) -> Dict[str, Any]:
         """Migrate project to current version if necessary.

@@ -11,6 +11,7 @@ from PyQt6.QtWidgets import QApplication, QMessageBox
 from resources.styles import get_main_stylesheet
 from src.core.project_manager import ProjectManager
 from src.ui.main_window import MainWindow
+from src.ui.project_error_messages import format_project_error
 from src.utils.config import get_last_project
 from src.utils.translator import TranslationManager
 
@@ -58,7 +59,7 @@ def main():
             )
 
             if reply == QMessageBox.StandardButton.Yes:
-                success, error_message = window.project_manager.open_project(
+                success, error = window.project_manager.open_project(
                     project_path
                 )
                 if success:
@@ -72,7 +73,8 @@ def main():
                     QMessageBox.warning(
                         window,
                         window.tr("Error"),
-                        f"{window.tr('Failed to open the last project.')}\n\n{error_message or window.tr('Unknown error')}",
+                        f"{window.tr('Failed to open the last project.')}\n\n"
+                        f"{format_project_error(window.tr, error)}",
                     )
 
     sys.exit(app.exec())
