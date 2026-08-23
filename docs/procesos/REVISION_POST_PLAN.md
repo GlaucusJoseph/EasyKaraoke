@@ -44,7 +44,7 @@ Misma disciplina que el plan anterior:
 | 2026-08-23 | 13.1 | `[x]` | services.preview orquesta ASS+worker; UI solo señales | `3759785` | Suite 206/0/1 |
 | 2026-08-23 | 13.2 | `[x]` | FileLoader/WaveformLoader → src/workers | `86a8ac5` | Suite 206/0/1 |
 | 2026-08-23 | 13.3 | `[x]` | MainWindow.refresh_project_state(); main.py sin privado | `51dc5d1` | Suite 206/0/1 |
-| 2026-08-23 | 14.1 | `[x]` | Timeline: un solo path mouse (drawing widget) | (pending) | Suite 206/0/1 |
+| 2026-08-23 | 14.1 | `[x]` | Timeline: un solo path mouse (drawing widget) | `3b788a4` | Suite 206/0/1 |
 | | 12 | | | | |
 | | 13 | | | | |
 | | 14 | | | | |
