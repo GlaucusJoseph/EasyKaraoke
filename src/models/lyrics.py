@@ -491,31 +491,3 @@ class LyricsModel:
             b = random.randint(50, 255)
             return f"#{r:02X}{g:02X}{b:02X}"
 
-    def get_style_hierarchy_info(self, block: LyricBlock) -> Dict[str, Any]:
-        """
-        Get detailed information about style hierarchy for a block.
-
-        Useful for debugging and understanding which styles are being applied.
-
-        Args:
-            block: The LyricBlock to analyze
-
-        Returns:
-            Dictionary with style hierarchy information including:
-            - mode: The style mode of the block
-            - has_group: Whether the block belongs to a group
-            - group_name: Name of the group (if any)
-            - global_styles: The global styles
-            - group_styles: The group styles (if applicable)
-            - individual_styles: The block's individual styles
-            - resolved_styles: The final resolved styles
-        """
-        return {
-            "mode": block.style_mode,
-            "has_group": block.group is not None,
-            "group_name": block.group,
-            "global_styles": self.global_styles or {},
-            "group_styles": self.get_group_styles(block.group) if block.group else {},
-            "individual_styles": block.styles or {},
-            "resolved_styles": self.resolve_block_styles(block),
-        }

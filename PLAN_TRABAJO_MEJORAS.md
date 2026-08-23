@@ -83,7 +83,8 @@ Resumen escaneable. El detalle vive en **Resultado al cerrar** de cada fase.
 | 2026-08-23 | 11.D | `[-]` | Build macOS cancelado (sin interés Apple) | — | — |
 | 2026-08-23 | 11.E | `[x]` | UI i18n solo es/en; quitar fr/de fantasma | pending | Suite: 185/5/1 |
 | 2026-08-23 | 11.F | `[x]` | Overlay live QWidget (model+word_timings); MP4 burn opcional | pending | Suite: 191/5/1; +6 overlay |
-| 2026-08-23 | 11 | `[~]` | Features: 11.A–C+E+F OK; 11.D cancel; cancel preview deuda | pending | Suite: 191/5/1 |
+| 2026-08-23 | 11.G | `[x]` | Dead code: preview burn API, stubs sync, ruff F401/F841, theme/lang/config unused | pending | Suite: 189/5/1 |
+| 2026-08-23 | 11 | `[x]` | Features 11.A–C+E–G OK; 11.D cancel; cancel-encode deuda | pending | Suite: pedir test.sh |
 | 2026-08-23 | 10 | `[x]` | Deps + publish.sh docs + CI (ruff/pytest) | pending | Suite: 170/5/1; CI deselect×5 |
 | 2026-08-23 | 10.3 | `[x]` | GitHub Actions CI + badge; known_failures deselect | pending | Validar en Actions |
 | 2026-08-23 | 10.2 | `[x]` | Docs alineadas a publish.sh | pending | — |
@@ -1138,7 +1139,7 @@ Fase 11 — features de producto (una a la vez, con OK explícito).
 
 # FASE 11 — Features de producto (después de cimientos)
 
-**Estado:** `[~]`  
+**Estado:** `[x]`  
 **Dependencias:** Ideal tras Fases 1–6 y 9–10; no bloquear si hay urgencia de negocio (anotar riesgo)
 
 ## Objetivo
@@ -1159,7 +1160,7 @@ Cada feature es su propia mini-sección con ritual GO/AJUSTAR.
 | 11.D | Build macOS | `[-]` | Cancelado: no hay interés en Apple/Darwin. |
 | 11.E | i18n fr/de o quitar de lista | `[x]` | Solo es/en; fr/de quitados de UI. |
 | 11.F | Preview ASS en QWidget | `[x]` | Overlay live model-driven (no libass); MP4 quemado opcional. |
-| 11.G | Limpieza código muerto | Baja | Barrido final; no es feature de producto. |
+| 11.G | Limpieza código muerto | `[x]` | Barrido seguro: APIs preview quemado, stubs sync, F401/F841, helpers sin callers. |
 
 **Recomendación de arranque:** **11.A** (progreso) — valor diario alto, esfuerzo medio, deuda explícita desde Fase 5. Alternativa de flujo: **11.B**. Higiene rápida: **11.E**.
 
@@ -1376,6 +1377,43 @@ Preview diario = media original + overlay. Export/ASS burn intactos. Suite ref: 
 ```
 ---
 
+
+## Revisión previa (relleno) — 11.G
+
+```
+Fecha: 2026-08-23
+Feature: 11.G Limpieza código muerto
+Decisión: GO (solo alto-confianza)
+Notas:
+1. Post-11.F: load_preview_from_project / preview_needs_regeneration / clear_subtitle sin callers.
+2. Stubs status en manual_sync; wrappers style_panel sin uso; F401/F841 ruff.
+3. Helpers sin callers: LIGHT_THEME/get_theme/set_theme, get_current_language,
+   get_translation_path, get_style_hierarchy_info, auto_generate_preview (solo tests).
+4. NO tocar Generate Preview / export / overlay live / timeline mouse dup.
+5. Criterio: ruff F401/F841 limpio; suite no empeora baseline.
+```
+
+## Resultado al cerrar — 11.G
+
+```
+Fecha / commit: 2026-08-23 (sin commit aún)
+Feature: 11.G
+Hecho:
+- video_preview: eliminados load_preview_from_project, preview_needs_regeneration, clear_subtitle
+- style_panel: wrappers posición + imports muertos (QSpinBox, percentage_to_position_preset_key)
+- control_panel: QFileDialog unused; subtitle_overlay/main_window_preview: Optional unused
+- subtitle_generator: local rel_end unused
+- preferences_dialog + manual_sync_dialog: stubs/status F841
+- lyrics: get_style_hierarchy_info
+- theme: LIGHT_THEME + get_theme/set_theme (+ ThemeManager.set_theme)
+- translator: get_current_language + get_translation_path
+- config + tests: auto_generate_preview API sin UI
+Desvíos: no se tocó duplicación mouse timeline ni Generate Preview
+Validación: bash test.sh → **189 passed / 5 failed / 1 skipped**. Los 5 fail son baseline. −2 tests por quitar API auto_generate_preview sin UI. Ruff F401/F841 limpio.
+Deja: abort Cancel encode; opcional barrido comentarios "Status message removed"
+Contexto: Fase 11 producto cerrada salvo deuda cancel-encode. Siguiente: commit o deuda puntual.
+```
+
 ## Checklist de humo manual (usar tras cada fase que toque UI/media)
 
 Copiar y marcar:
@@ -1412,6 +1450,6 @@ Copiar y marcar:
 
 ## Próximo paso inmediato
 
-1. Siguiente feature (**11.G**) — solo cuando lo digas.  
-2. Suite de referencia: **191 passed / 5 failed / 1 skipped** (confirmada).  
+1. Fase 11 cerrada (salvo deuda cancel-encode).  
+2. Suite de referencia: **189 passed / 5 failed / 1 skipped** (confirmada tras 11.G).  
 3. Opcional: commit cuando lo pidas.

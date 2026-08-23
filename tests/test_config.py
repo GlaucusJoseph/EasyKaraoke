@@ -86,13 +86,6 @@ class TestConfigWithTempDir(unittest.TestCase):
         config.save_language("es")
         self.assertEqual(config.get_language(), "es")
 
-    def test_get_auto_generate_preview_default_true(self):
-        config.save_config({})
-        self.assertTrue(config.get_auto_generate_preview())
-
-    def test_save_and_get_auto_generate_preview(self):
-        config.save_auto_generate_preview(False)
-        self.assertFalse(config.get_auto_generate_preview())
 
     def test_whisper_model_default_base(self):
         config.save_config({})

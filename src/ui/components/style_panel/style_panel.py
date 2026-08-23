@@ -19,7 +19,6 @@ from PyQt6.QtWidgets import (
     QLineEdit,
     QPushButton,
     QScrollArea,
-    QSpinBox,
     QVBoxLayout,
     QWidget,
 )
@@ -32,7 +31,6 @@ from src.utils.style_utils import (
     POSITION_TR_SOURCES,
     canonicalize_position,
     normalize_position,
-    percentage_to_position_preset_key,
     percentage_to_stable_position_key,
     position_preset_to_percentage,
 )
@@ -692,14 +690,6 @@ class StylePanel(QWidget):
         # Initially hide block info (no block selected)
         self._update_mode_buttons_style()
         self._update_visibility()
-
-    def _position_preset_to_percentage(self, position: str) -> dict:
-        """Convert position preset name to percentage values for x and y."""
-        return position_preset_to_percentage(position)
-
-    def _percentage_to_position_preset(self, x: int, y: int) -> str:
-        """Convert percentages to closest translated position preset label."""
-        return self.tr(percentage_to_position_preset_key(x, y))
 
     def _set_combo_position_key(self, combo, key: str) -> None:
         """Select combo item by stable key (``top``/``center``/``bottom``/``custom``)."""

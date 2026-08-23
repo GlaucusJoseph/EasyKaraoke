@@ -5,7 +5,6 @@ from typing import Optional
 
 from PyQt6.QtCore import QEvent, Qt, QThread, pyqtSignal
 from PyQt6.QtWidgets import (
-    QFileDialog,
     QLabel,
     QMessageBox,
     QProgressBar,

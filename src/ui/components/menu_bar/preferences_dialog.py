@@ -174,11 +174,7 @@ class PreferencesDialog(QDialog):
 
         # Save language setting
         selected_language = self.language_combo.currentData()
-        language_changed = False
         if selected_language:
-            current_language = get_language()
-            if current_language != selected_language:
-                language_changed = True
             save_language(selected_language)
             # Update translation if manager is available
             if self.translation_manager:
@@ -214,7 +210,6 @@ class PreferencesDialog(QDialog):
         self.setWindowTitle(self.tr("Preferences"))
         # Update all labels and texts
         # Language section
-        language_label = None
         for i in range(self.layout().count()):
             widget = self.layout().itemAt(i).widget()
             if isinstance(widget, QWidget):
@@ -230,7 +225,6 @@ class PreferencesDialog(QDialog):
             if isinstance(form_layout, QFormLayout):
                 for i in range(form_layout.rowCount()):
                     label = form_layout.itemAt(i, QFormLayout.ItemRole.LabelRole)
-                    field = form_layout.itemAt(i, QFormLayout.ItemRole.FieldRole)
                     if label and label.widget():
                         label_text = label.widget().text()
                         if label_text in ["Idioma:", "Language:"]:

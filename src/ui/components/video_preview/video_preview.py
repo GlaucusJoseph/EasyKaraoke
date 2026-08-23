@@ -57,10 +57,6 @@ class VideoGraphicsView(QGraphicsView):
             self.subtitle_item.setZValue(1000)
         return self.subtitle_item
 
-    def clear_subtitle(self) -> None:
-        if self.subtitle_item is not None:
-            self.subtitle_item.clear()
-
     def set_video_item(self, video_item: QGraphicsVideoItem):
         """Set video item in scene."""
         if self.video_item:
@@ -140,8 +136,6 @@ class VideoPreview(QWidget):
     position_changed = pyqtSignal(float)  # Emits position in seconds
     # Signal emitted when duration is available
     duration_changed = pyqtSignal(float)  # Emits duration in seconds
-    # Signal emitted when preview needs to be regenerated
-    preview_needs_regeneration = pyqtSignal()
 
     def __init__(self, parent=None):
         """Initialize the video preview widget."""
@@ -250,22 +244,6 @@ class VideoPreview(QWidget):
             self.load_live_media(self._live_media_path)
         else:
             self._show_black_background()
-
-    def load_preview_from_project(self):
-        """Load preview video from project directory if available."""
-        if not self._project_dir:
-            return
-
-        preview_path = self._project_dir / "preview.mp4"
-        if preview_path.exists():
-            logger.info(f"Loading preview video from: {preview_path}")
-            self.load_file(str(preview_path))
-        else:
-            logger.info("Preview video not found, showing black background")
-            # Show black background instead of placeholder message
-            self._show_black_background()
-            # Emit signal to indicate preview needs regeneration
-            self.preview_needs_regeneration.emit()
 
     def _show_black_background(self):
         """Show black background when no preview is available."""

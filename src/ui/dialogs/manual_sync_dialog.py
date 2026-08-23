@@ -381,11 +381,6 @@ class ManualSyncDialog(WordSyncMixin, QDialog):
 
         word_layout.addLayout(word_action_layout)
 
-        # Status message removed to save space
-        self.status_label = (
-            None  # Keep reference to avoid errors, but don't create widget
-        )
-
         # Keyboard shortcuts help - larger for better visibility
         self.shortcuts_label = QLabel(
             "<b>"
@@ -512,15 +507,6 @@ class ManualSyncDialog(WordSyncMixin, QDialog):
         """Handle duration change."""
         duration_sec = duration_ms / 1000.0
         self.timeline_widget.set_duration(duration_sec)
-
-    def _update_initial_status(self):
-        """Update status to initial message based on current block state."""
-        if not self.blocks or self.current_block_index >= len(self.blocks):
-            return
-
-        block = self.blocks[self.current_block_index]
-
-        # Status message removed to save space
 
     def _update_position(self):
         """Update current position."""
@@ -1288,7 +1274,6 @@ class ManualSyncDialog(WordSyncMixin, QDialog):
 
         # Save timing to current block
         block = self.blocks[self.current_block_index]
-        was_already_synced = block.is_positioned()
 
         block.start_time = self.current_start_time
         block.end_time = self.current_end_time
@@ -1297,10 +1282,7 @@ class ManualSyncDialog(WordSyncMixin, QDialog):
         self.timeline_widget.update_blocks(self.blocks_model)
         self.timeline_widget.update()
 
-        # Show save confirmation
-        saved_index = self.current_block_index + 1
-        total = len(self.blocks)
-        action = "actualizado" if was_already_synced else "guardado"
+        # Status confirmation UI removed
 
         # Show word sync button after saving block
         if block.is_positioned():
@@ -1329,29 +1311,6 @@ class ManualSyncDialog(WordSyncMixin, QDialog):
 
             # Show next block
             self._show_current_block()
-
-            # Show progress message after a brief delay to allow _show_current_block to set initial state
-            new_synced_count = sum(1 for b in self.blocks if b.is_positioned())
-
-            # Custom message based on sync state
-            if new_synced_count == total:
-                status_msg = f"✓ Bloque {saved_index}/{total} {action} - Todos los bloques sincronizados"
-            else:
-                status_msg = f"✓ Bloque {saved_index}/{total} {action} - Ahora: Bloque {saved_index + 1}/{total}"
-
-            # Status message removed
-
-            # After 2 seconds, update to the appropriate message for the next block
-            QTimer.singleShot(2000, self._update_status_after_save)
-
-    def _update_status_after_save(self):
-        """Update status message after saving a block."""
-        if not self.blocks or self.current_block_index >= len(self.blocks):
-            return
-
-        block = self.blocks[self.current_block_index]
-
-        # Status message removed to save space
 
     def _go_back(self):
         """Go back to previous action."""

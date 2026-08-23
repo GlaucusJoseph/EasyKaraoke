@@ -117,24 +117,8 @@ class TranslationManager:
         """
         return self.load_translation(language_code)
 
-    def get_current_language(self) -> Optional[str]:
-        """Get the current language code."""
-        return self.current_language
 
     def get_available_languages(self) -> dict:
         """Get dictionary of available languages."""
         return self.SUPPORTED_LANGUAGES.copy()
 
-    @staticmethod
-    def get_translation_path(language_code: str) -> Path:
-        """Get the path to a translation file.
-
-        Args:
-            language_code: Language code (e.g., 'es', 'en')
-
-        Returns:
-            Path to the translation file (.qm)
-        """
-        project_root = Path(__file__).parent.parent.parent
-        translations_dir = project_root / "resources" / "translations"
-        return translations_dir / f"easykaraoke_{language_code}.qm"

@@ -822,7 +822,6 @@ class SubtitleGenerator:
             _, _, preroll_seconds = self._get_effective_dialogue_times(block)
             dialogue_start = block.start_time - preroll_seconds
             rel_start = timing.start_time - dialogue_start
-            rel_end = timing.end_time - dialogue_start
             word_duration = timing.end_time - timing.start_time
 
             # Convertir a centisegundos
