@@ -1,0 +1,460 @@
+"""Timeline drawing surface and paint helpers.
+
+``TimelineDrawingWidget`` forwards paint/mouse to ``TimelineWidget``.
+``TimelinePaintMixin`` owns waveform / markers / blocks rendering.
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+from PyQt6.QtCore import Qt
+from PyQt6.QtGui import QBrush, QColor, QFont, QPainter, QPen
+from PyQt6.QtWidgets import QWidget
+
+if TYPE_CHECKING:
+    from src.models import LyricBlock
+
+
+def calculate_block_rows(
+    blocks: list[LyricBlock],
+) -> dict[int, list[LyricBlock]]:
+    """Assign blocks to rows so positioned blocks do not overlap in time.
+
+    Returns a dict mapping row index → blocks in that row.
+    """
+    if not blocks:
+        return {}
+
+    rows: dict[int, list[LyricBlock]] = {}
+
+    for block in blocks:
+        assigned = False
+        row_index = 0
+
+        while not assigned:
+            if row_index not in rows:
+                rows[row_index] = []
+
+            overlaps = False
+            for existing_block in rows[row_index]:
+                if block.is_positioned() and existing_block.is_positioned():
+                    if not (
+                        block.end_time <= existing_block.start_time
+                        or block.start_time >= existing_block.end_time
+                    ):
+                        overlaps = True
+                        break
+
+            if not overlaps:
+                rows[row_index].append(block)
+                assigned = True
+            else:
+                row_index += 1
+
+    return rows
+
+
+class TimelineDrawingWidget(QWidget):
+    """Internal widget that paints the timeline (waveform, blocks, etc.)."""
+
+    def __init__(self, timeline_widget, parent=None):
+        """Initialize the timeline drawing widget.
+
+        Args:
+            timeline_widget: Parent ``TimelineWidget`` that owns paint/interaction logic
+            parent: Parent widget
+        """
+        super().__init__(parent)
+        self.timeline_widget = timeline_widget
+        self.setStyleSheet("background-color: #2b2b2b;")
+        # Mouse tracking disabled (no tooltip to save resources)
+        self.setMouseTracking(False)
+
+    def paintEvent(self, event):
+        """Paint the timeline drawing area."""
+        self.timeline_widget._paint_timeline_area(self, event)
+
+    def mousePressEvent(self, event):
+        """Forward mouse press events to timeline widget."""
+        self.timeline_widget._handle_drawing_widget_mouse_press(event)
+
+    def mouseMoveEvent(self, event):
+        """Forward mouse move events to timeline widget."""
+        self.timeline_widget._handle_drawing_widget_mouse_move(event)
+
+    def mouseReleaseEvent(self, event):
+        """Forward mouse release events to timeline widget."""
+        self.timeline_widget._handle_drawing_widget_mouse_release(event)
+
+    def wheelEvent(self, event):
+        """Forward wheel events to timeline widget."""
+        self.timeline_widget._handle_drawing_widget_wheel(event)
+
+
+class TimelinePaintMixin:
+    """Paint/draw helpers mixed into ``TimelineWidget``.
+
+    Expects the host to provide geometry helpers (``_get_timeline_area``,
+    ``_get_view_params``, ``_time_to_x``, ``_format_time``, …) and state attrs.
+    """
+
+    def _paint_timeline_area(self, drawing_widget, event):
+        """Paint the timeline drawing area (called from TimelineDrawingWidget)."""
+        painter = QPainter(drawing_widget)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+
+        width = drawing_widget.width()
+        height = drawing_widget.height()
+
+        timeline_y = self._top_margin
+        timeline_height = self._timeline_height
+        timeline_x, timeline_width = self._get_timeline_area()
+
+        bg_color = self.palette().color(self.palette().ColorRole.Window)
+        painter.fillRect(0, 0, width, height, bg_color)
+
+        if self._duration <= 0:
+            painter.setPen(QPen(Qt.GlobalColor.gray, 1))
+            painter.drawText(
+                timeline_x,
+                timeline_y + timeline_height // 2,
+                "Carga un archivo de audio/video para ver el timeline",
+            )
+            return
+
+        if self._waveform_data and self._duration > 0:
+            self._draw_waveform(painter, timeline_x, timeline_width, height)
+
+        if self._duration > 0 and timeline_width > 0:
+            elapsed_x = self._time_to_x(
+                self._current_position, timeline_x, timeline_width
+            )
+            elapsed_x = max(timeline_x, min(elapsed_x, timeline_x + timeline_width))
+            past_rect_color = QColor(0, 0, 0, 100)
+            painter.fillRect(
+                timeline_x, 0, elapsed_x - timeline_x, height, past_rect_color
+            )
+
+        painter.setPen(QPen(Qt.GlobalColor.white, 2))
+        axis_y = height // 2
+        painter.drawLine(timeline_x, axis_y, timeline_x + timeline_width, axis_y)
+
+        self._draw_time_markers(
+            painter, timeline_x, timeline_y, timeline_width, timeline_height, height
+        )
+
+        if self._duration > 0:
+            self._draw_position_indicator(
+                painter, timeline_x, 0, timeline_width, height
+            )
+
+        if self._blocks_model is not None:
+            blocks_start_y = timeline_y + timeline_height + self._block_spacing
+            self._draw_blocks(painter, timeline_x, blocks_start_y, timeline_width)
+
+        self._update_scrollbar()
+
+    def _draw_time_markers(
+        self,
+        painter: QPainter,
+        x: int,
+        y: int,
+        width: int,
+        height: int,
+        widget_height: int,
+    ):
+        """Draw time markers on the timeline."""
+        if self._duration <= 0:
+            return
+
+        view_start, visible_duration, pixels_per_second = self._get_view_params(width)
+        seconds_per_marker = self._time_marker_spacing / pixels_per_second
+
+        if seconds_per_marker <= 30:
+            interval = 30
+        elif seconds_per_marker <= 60:
+            interval = 60
+        elif seconds_per_marker <= 120:
+            interval = 120
+        elif seconds_per_marker <= 300:
+            interval = 300
+        else:
+            interval = 600
+
+        painter.setPen(QPen(Qt.GlobalColor.lightGray, 1))
+        font = QFont()
+        font.setPointSize(8)
+        painter.setFont(font)
+
+        axis_y = widget_height // 2
+
+        start_time = max(0.0, view_start)
+        end_time = min(self._duration, view_start + visible_duration)
+
+        last_drawn_time = None
+        time = start_time
+        while time <= end_time:
+            x_pos = self._time_to_x(time, x, width)
+
+            marker_height = 10 if int(time) % 60 == 0 else 5
+            painter.drawLine(
+                x_pos, axis_y - marker_height // 2, x_pos, axis_y + marker_height // 2
+            )
+
+            if int(time) % 60 == 0 or interval < 60:
+                time_str = self._format_time(time)
+                text_rect = painter.fontMetrics().boundingRect(time_str)
+                text_y = axis_y + marker_height // 2 + text_rect.height() + 5
+                text_y = min(text_y, widget_height - 5)
+                text_x = x_pos - text_rect.width() // 2
+                if text_x < x:
+                    text_x = x
+                elif text_x + text_rect.width() > x + width:
+                    text_x = x + width - text_rect.width()
+                painter.drawText(text_x, text_y, time_str)
+
+            last_drawn_time = time
+            time += interval
+
+        final_time = self._duration
+        if view_start <= final_time <= view_start + visible_duration:
+            end_x = self._time_to_x(final_time, x, width)
+            if end_x > x + width:
+                end_x = x + width
+
+            if last_drawn_time is None or abs(final_time - last_drawn_time) > 1e-3:
+                marker_height = 10 if int(final_time) % 60 == 0 else 5
+                painter.drawLine(
+                    end_x,
+                    axis_y - marker_height // 2,
+                    end_x,
+                    axis_y + marker_height // 2,
+                )
+
+                time_str = self._format_time(final_time)
+                text_rect = painter.fontMetrics().boundingRect(time_str)
+                text_y = axis_y + marker_height // 2 + text_rect.height() + 5
+                text_y = min(text_y, widget_height - 5)
+                text_x = end_x - text_rect.width() // 2
+                if text_x < x:
+                    text_x = x
+                elif text_x + text_rect.width() > x + width:
+                    text_x = x + width - text_rect.width()
+                painter.drawText(text_x, text_y, time_str)
+
+    def _draw_waveform(self, painter: QPainter, x: int, width: int, height: int):
+        """Draw audio waveform in the background of the timeline."""
+        if not self._waveform_data or self._duration <= 0:
+            return
+
+        view_start, visible_duration, pixels_per_second = self._get_view_params(width)
+        axis_y = height // 2
+
+        num_samples = len(self._waveform_data)
+
+        if width > 0 and self._zoom_factor > 0:
+            step = max(1, int(num_samples / (width * self._zoom_factor)))
+        else:
+            step = 1
+
+        waveform_color = QColor(100, 150, 200, 120)
+        painter.setPen(QPen(waveform_color, 1))
+
+        if (
+            not hasattr(self, "_waveform_max_amplitude")
+            or self._waveform_max_amplitude is None
+        ):
+            self._waveform_max_amplitude = (
+                max(abs(sample) for sample in self._waveform_data)
+                if self._waveform_data
+                else 1.0
+            )
+            if self._waveform_max_amplitude == 0:
+                self._waveform_max_amplitude = 1.0
+
+        max_amplitude = self._waveform_max_amplitude
+
+        start_sample = int((view_start / self._duration) * num_samples)
+        end_sample = int(
+            ((view_start + visible_duration) / self._duration) * num_samples
+        )
+        start_sample = max(0, min(start_sample, num_samples))
+        end_sample = max(0, min(end_sample, num_samples))
+
+        aligned_start = (start_sample // step) * step
+
+        for i in range(aligned_start, end_sample, step):
+            time_pos = (i / num_samples) * self._duration
+            x_pos = self._time_to_x(time_pos, x, width)
+
+            if x_pos < x or x_pos > x + width:
+                continue
+
+            amplitude = abs(self._waveform_data[i]) / max_amplitude
+            wave_height = int(amplitude * (height // 2 - 10))
+
+            if wave_height > 0:
+                painter.drawLine(
+                    x_pos, axis_y - wave_height, x_pos, axis_y + wave_height
+                )
+
+    def _draw_position_indicator(
+        self, painter: QPainter, x: int, y: int, width: int, height: int
+    ):
+        """Draw current playback position indicator."""
+        if self._duration <= 0:
+            return
+
+        x_pos = self._time_to_x(self._current_position, x, width)
+
+        line_width = 3 if self._dragging_position else 2
+        white_color = QColor(255, 255, 255, 178)
+        painter.setPen(QPen(white_color, line_width))
+        painter.drawLine(x_pos, 0, x_pos, self.height())
+
+    def _draw_blocks(self, painter: QPainter, x: int, start_y: int, width: int):
+        """Draw lyric blocks positioned on timeline based on their timing."""
+        if not self._blocks_model or self._duration <= 0:
+            return
+
+        blocks = self._blocks_model.get_blocks()
+        if not blocks:
+            return
+
+        painter.save()
+        painter.setClipRect(x, 0, width, self.height())
+
+        view_start, visible_duration, pixels_per_second = self._get_view_params(width)
+
+        block_rows = self._calculate_block_rows(blocks)
+
+        for row_index, row_blocks in block_rows.items():
+            row_y = start_y + row_index * (self._block_row_height + self._block_spacing)
+
+            for block in row_blocks:
+                if not self._is_word_sync_mode:
+                    is_word_block = (
+                        len(block.text.split()) == 1
+                        and "\n" not in block.text
+                        and block.is_positioned()
+                        and (block.end_time - block.start_time) < 2.0
+                    )
+                    if is_word_block and not self._show_word_blocks:
+                        continue
+                if block.is_positioned():
+                    if (
+                        block.end_time < view_start
+                        or block.start_time > view_start + visible_duration
+                    ):
+                        continue
+
+                    block_start_x = self._time_to_x(block.start_time, x, width)
+                    block_end_x = self._time_to_x(block.end_time, x, width)
+
+                    block_start_x = max(x, block_start_x)
+                    block_end_x = min(x + width, block_end_x)
+
+                    block_width = max(20, block_end_x - block_start_x)
+                else:
+                    block_start_x = x
+                    block_width = max(20, int(2.0 * pixels_per_second))
+
+                color_hex = self._blocks_model.get_block_color(block)
+                color = QColor(color_hex)
+
+                is_selected = block.id == self._selected_block_id
+                is_dragging = block.id == self._dragging_block_id
+                is_active = block.id == self._active_block_id
+
+                if is_dragging:
+                    block_color = color.lighter(130)
+                    border_color = QColor(255, 255, 0)
+                    border_width = 2
+                elif is_active:
+                    block_color = QColor(0, 255, 0, 180)
+                    border_color = QColor(0, 255, 0)
+                    border_width = 3
+                elif is_selected:
+                    block_color = color.lighter(130)
+                    border_color = QColor(255, 255, 0)
+                    border_width = 2
+                else:
+                    block_color = color.darker(120)
+                    border_color = color
+                    border_width = 1
+
+                painter.setBrush(QBrush(block_color))
+                painter.setPen(QPen(border_color, border_width))
+                painter.drawRoundedRect(
+                    block_start_x, row_y, block_width, self._block_row_height, 5, 5
+                )
+
+                painter.setPen(QPen(Qt.GlobalColor.white, 1))
+                font = QFont()
+                font.setPointSize(9)
+                font.setBold(is_selected or is_dragging or is_active)
+                painter.setFont(font)
+
+                text = block.text
+                if "\n" in text:
+                    text = text.split("\n")[0] + "..."
+
+                text_y = row_y + self._block_row_height // 2 + 5
+                text_x = block_start_x + 10
+
+                text_rect_width = block_width - 20
+                metrics = painter.fontMetrics()
+                elided_text = metrics.elidedText(
+                    text, Qt.TextElideMode.ElideRight, text_rect_width
+                )
+                painter.drawText(text_x, text_y, elided_text)
+
+                if block.is_positioned():
+                    time_font = QFont()
+                    time_font.setPointSize(7)
+                    painter.setFont(time_font)
+                    painter.setPen(QPen(QColor(255, 255, 200), 1))
+
+                    start_time_str = self._format_time(block.start_time)
+                    painter.drawText(block_start_x + 5, row_y + 12, start_time_str)
+
+                    end_time_str = self._format_time(block.end_time)
+                    end_time_width = metrics.boundingRect(end_time_str).width()
+                    painter.drawText(
+                        block_start_x + block_width - end_time_width - 5,
+                        row_y + 12,
+                        end_time_str,
+                    )
+
+                id_font = QFont()
+                id_font.setPointSize(7)
+                painter.setFont(id_font)
+                painter.setPen(QPen(QColor(200, 255, 255), 1))
+                id_text = f"#{block.id}"
+                id_rect = metrics.boundingRect(id_text)
+                painter.drawText(
+                    block_start_x + block_width - id_rect.width() - 5,
+                    row_y + id_rect.height() + 5,
+                    id_text,
+                )
+
+                if is_dragging:
+                    painter.setPen(QPen(Qt.GlobalColor.yellow, 2, Qt.PenStyle.DashLine))
+                    painter.drawRect(
+                        block_start_x, row_y, block_width, self._block_row_height
+                    )
+
+                if is_active:
+                    painter.setPen(QPen(QColor(0, 255, 0), 3, Qt.PenStyle.SolidLine))
+                    painter.drawRect(
+                        block_start_x, row_y, block_width, self._block_row_height
+                    )
+
+        painter.restore()
+
+    def _calculate_block_rows(
+        self, blocks: list[LyricBlock]
+    ) -> dict[int, list[LyricBlock]]:
+        """Calculate which row each block should be in to avoid overlaps."""
+        return calculate_block_rows(blocks)

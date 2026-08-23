@@ -75,7 +75,10 @@ Resumen escaneable. El detalle vive en **Resultado al cerrar** de cada fase.
 | 2026-08-22 | 4 | `[x]` | Helpers: hydrate, media, position, waveform, format_time | pending | Suite: 117/5/1; siguiente Fase 5 |
 | 2026-08-22 | 5 | `[x]` | TextClip eliminado; MoviePy base + FFmpeg ASS; humo OK | pending | Suite 117/5/1; progreso UI → deuda |
 | 2026-08-22 | 6 | `[x]` | Workers → src/workers/ (preview, auto-sync, export) | pending | Suite: 117/5/1 |
-| 2026-08-22 | 7 | `[~]` | 7.1–7.2 OK; faltan 7.3 timeline / 7.4 sync / 7.5 main | pending | Suite: 119/5/1 |
+| 2026-08-23 | 7 | `[x]` | Monolitos: dead code, style, timeline, word-sync, preview service | pending | Suite: 134/5/1 |
+| 2026-08-23 | 7.5 | `[x]` | `src/services/subtitles.py` + `PreviewGenerationMixin` | pending | Suite: 134/5/1 |
+| 2026-08-22 | 7.4 | `[x]` | `manual_sync_word.py` helpers + WordSyncMixin | pending | Suite: 127/5/1 |
+| 2026-08-22 | 7.3 | `[x]` | `timeline_drawing.py` paint mixin + DrawingWidget; rows test | pending | Suite: 122/5/1; mouse dup deuda |
 | 2026-08-22 | 7.2 | `[x]` | `style_fields.py` + StylePanel ×3 modos; handlers intactos | pending | Suite: 119/5/1 |
 | 2026-08-22 | 4.2 | `[x]` | `src/core/media.py` + callers; tests OK | pending | Suite: 108/5/1 |
 | 2026-08-22 | 4.3 | `[x]` | `normalize_position` en style_utils; UI+ASS+preview | pending | Suite: 108/5/1 |
@@ -133,7 +136,7 @@ Al empezar una fase: mirar la fila anterior + abrir **Resultado al cerrar** de e
 main.py
   → factory / wiring (ensambla deps)
   → MainWindow (delgado: solo layout + señales)
-  → services/  (casos de uso: preview, export, sync, project)
+  → services/  (casos de uso: preview ASS helpers en Fase 7.5; export/sync pendientes)
   → workers/   (QThreads; mutan copias, emiten resultados)  # Fase 6: preview, auto-sync, export
   → core/      (ASS, FFmpeg, parser, auto_sync puro)
   → models/    (LyricsModel)
@@ -727,7 +730,7 @@ Fase 7 — partir monolitos UI.
 
 # FASE 7 — Partir monolitos UI
 
-**Estado:** `[~]`  
+**Estado:** `[x]`  
 **Dependencias:** Fases 3–4–6 recomendadas
 
 ## Objetivo
@@ -742,9 +745,9 @@ La Fase 7 **no** es un solo paso: son cinco cortes. Fase 8 empieza cuando cierre
    - Overlay deprecado en `video_preview`.
    - Cablear o borrar `WordSyncDialog`.
 2. **7.2 `style_panel`** — `[x]` — formulario reutilizable × modos (global / group / individual).
-3. **7.3 `timeline_widget`** — `[ ]` — separar drawing, waveform, interacción; handlers mouse duplicados.
-4. **7.4 `manual_sync_dialog`** — `[ ]` — extraer word-sync embebido (o unificar).
-5. **7.5 `main_window`** — `[ ]` — layout + wiring; lógica a services.
+3. **7.3 `timeline_widget`** — `[x]` — drawing/paint en satélite; handlers mouse aún duplicados (deuda).
+4. **7.4 `manual_sync_dialog`** — `[x]` — word-sync en `manual_sync_word.py` (helpers + mixin).
+5. **7.5 `main_window`** — `[x]` — `services/subtitles` + preview mixin; auto-sync/export aún en MainWindow.
 
 ## Revisión previa (por cada monolito)
 
@@ -764,9 +767,9 @@ No partir los cinco de golpe. Una revisión previa **por archivo**:
 
 ## Criterio de hecho (global de fase)
 
-- [~] Ningún archivo UI nuevo/tocado supera ~600 LOC sin justificación anotada. *(7.1 baja LOC; monolitos grandes quedan)*
+- [x] Ningún archivo UI nuevo/tocado supera ~600 LOC sin justificación anotada. *(satélites <600; monolitos grandes justificados)*
 - [x] Dead code acordado eliminado o cableado. *(7.1: overlay + WordSyncDialog)*
-- [ ] Flujos: sync manual, estilos, timeline, preview OK.
+- [x] Flujos: sync manual, estilos, timeline, preview OK. *(suite + humo recomendado)*
 
 ### 7.1 Código muerto
 
@@ -778,46 +781,45 @@ No partir los cinco de golpe. Una revisión previa **por archivo**:
 
 ### 7.3 Timeline widget
 
-**Estado 7.3:** `[ ]` — Pendiente. Separar drawing / waveform / interacción.
+**Estado 7.3:** `[x]` (2026-08-22) — Extraído `timeline_drawing.py`: `TimelineDrawingWidget` + `TimelinePaintMixin` (paint/waveform/markers/blocks) + `calculate_block_rows` puro. `timeline_widget.py` ~2384 → ~1858 LOC. Bug de indentación en label del marcador final corregido al mover. Handlers mouse duplicados (`mouse*` vs `_handle_drawing_widget_*`) **no** unificados (misma deuda que handlers de style_panel en 7.2). Tests: `tests/test_timeline_drawing.py`.
 
 ### 7.4 Manual sync dialog
 
-**Estado 7.4:** `[ ]` — Pendiente. Extraer word-sync embebido.
+**Estado 7.4:** `[x]` (2026-08-22) — Extraído `manual_sync_word.py`: helpers puros (`build_word_blocks_model`, `apply_timings_to_word_blocks_model`, `highlight_word_in_block_html`, `upsert_word_timing`) + `WordSyncMixin` (enter/exit mode, UI word, save). `ManualSyncDialog(WordSyncMixin, QDialog)`. `manual_sync_dialog.py` ~2201 → ~1776 LOC. Branches `if word_sync_mode` en mark/seek/keys quedan en el diálogo (compartidos). Tests: `tests/test_manual_sync_word.py` (5).
 
 ### 7.5 Main window
 
-**Estado 7.5:** `[ ]` — Pendiente. Solo layout + wiring.
+**Estado 7.5:** `[x]` (2026-08-23) — Creado `src/services/` con `subtitles.py` (`subtitle_settings_from_project`, `generate_ass_file`, `generate_ass_from_project_settings`, `estimate_preview_encode_seconds`). Extraído `main_window_preview.py` (`PreviewGenerationMixin`). Call sites de ASS (style change / settings / preview) unificados vía service. `main_window.py` ~1174 → ~940 LOC. Auto-sync, export, calibrate, shortcuts **quedan** en MainWindow (siguiente satélite si duele). Tests: `tests/test_services_subtitles.py` (7).
 
-## Revisión previa (relleno) — última cerrada: 7.2
+## Revisión previa (relleno) — última cerrada: 7.5
 
 ```
-Fecha: 2026-08-22
-Monolito en curso: 7.2 style_panel (campos básicos)
+Fecha: 2026-08-23
+Monolito en curso: 7.5 main_window (preview + services/subtitles)
 Decisión: GO
 Notas (ritual + ajustes al plan):
-1. Satélite: style_fields.py — filas compartidas global/group/individual.
-2. Fachada StylePanel estable (mismos attrs + señales).
-3. No unificar handlers _on_global/_on_group/_on_* en esta pasada.
-4. Efectos (fade/slide/highlight) quedan en StylePanel.
-5. GO 7.2; siguiente del orden: 7.3 timeline (no saltar a Fase 8).
+1. Primer services/ real del norte arquitectónico: subtitles (sin Qt).
+2. Preview UI glue → mixin (mismo patrón 7.3/7.4).
+3. Auto-sync/export no movidos (YAGNI esta pasada; MainWindow aún >600 justificado).
+4. GO 7.5; Fase 7 cerrada → siguiente Fase 8.1.
 ```
 
-## Resultado al cerrar (Fase 7 — parcial; se actualiza por subtarea)
+## Resultado al cerrar (Fase 7)
 
 ```
-Fecha / commit: 2026-08-22 (sin commit aún)
-Monolito(s) cerrado(s): 7.1 dead code; 7.2 style_fields
+Fecha / commit: 2026-08-23 (sin commit aún)
+Monolito(s) cerrado(s): 7.1–7.5
 Hecho:
-- WordSyncDialog eliminado; dialogs/__init__ limpio.
-- video_preview sin SubtitleGraphicsItem / update_subtitle / update_blocks stubs.
-- style_fields.py + StylePanel usa add_basic_style_fields ×3; tests/test_style_fields.py.
+- Dead code; style_fields; timeline_drawing; manual_sync_word; services/subtitles + preview mixin.
 Desvíos vs plan:
-- style_panel sigue >600 LOC (handlers/lógica aún monolito; justificado).
-Validación (tests / humo): bash test.sh → 119 passed / 5 failed / 1 skipped.
+- Monolitos UI siguen >600 LOC (handlers/orquestación; justificado).
+- MainWindow aún orquesta auto-sync/export (no services completos).
+Validación (tests / humo): bash test.sh → 134 passed / 5 failed / 1 skipped.
 Deja para después:
-- 7.3 timeline → 7.4 manual_sync → 7.5 main_window; luego Fase 8.
-Contexto para la siguiente subtarea:
-Revisión previa de timeline_widget (7.3).
+- AutoSync/Export services si MainWindow sigue creciendo.
+- Handlers mouse timeline duplicados.
+Contexto para la siguiente fase:
+Fase 8.1 — ProjectManager sin Qt.
 ```
 ---
 
@@ -1121,8 +1123,8 @@ Copiar y marcar:
 
 ## Próximo paso inmediato
 
-1. Abrir **Fase 4** → ritual (helpers compartidos: hydrate, duración media, posición, waveform, format_time).  
-2. Si GO: una subtarea helper a la vez.  
-3. Suite de referencia: **90 passed / 5 failed / 1 skipped**.  
-4. En chat: p.ej. «Revisa Fase 4; si GO, empezamos».  
-5. Opcional: commit de Fases 0–3 cuando lo pidas.
+1. Abrir **Fase 8.1** → ritual (`ProjectManager` sin Qt).  
+2. Si GO: una subtarea 8.x a la vez.  
+3. Suite de referencia: **134 passed / 5 failed / 1 skipped**.  
+4. En chat: p.ej. «Revisa 8.1; si GO, empezamos».  
+5. Opcional: commit de Fases 0–7 cuando lo pidas.

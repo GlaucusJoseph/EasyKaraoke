@@ -1,7 +1,6 @@
 """Main window for the EasyKaraoke application."""
 
 import logging
-from pathlib import Path
 from typing import Optional
 
 from PyQt6.QtCore import QEvent, Qt
@@ -16,8 +15,10 @@ from PyQt6.QtWidgets import (
 )
 
 from src.core.project_manager import ProjectManager
-from src.core.subtitle_generator import SubtitleGenerator
-from src.models import LyricsModel
+from src.services.subtitles import (
+    generate_ass_from_project_settings,
+    subtitle_settings_from_project,
+)
 from src.ui.components import (
     ControlPanel,
     LyricsEditor,
@@ -31,6 +32,7 @@ from src.ui.dialogs import ManualSyncDialog
 from src.ui.dialogs.bulk_apply_styles_dialog import BulkApplyStylesDialog
 from src.ui.dialogs.export_video_dialog import ExportVideoDialog
 from src.ui.dialogs.subtitle_settings_dialog import SubtitleSettingsDialog
+from src.ui.main_window_preview import PreviewGenerationMixin
 from src.utils.config import get_whisper_audio_language, get_whisper_model
 from src.utils.translator import TranslationManager
 from src.workers import AutoSyncWorker, PreviewGenerationWorker
@@ -38,7 +40,7 @@ from src.workers import AutoSyncWorker, PreviewGenerationWorker
 logger = logging.getLogger(__name__)
 
 
-class MainWindow(QMainWindow):
+class MainWindow(PreviewGenerationMixin, QMainWindow):
     """Main application window."""
 
     def __init__(self, translation_manager: TranslationManager = None):
@@ -516,34 +518,21 @@ class MainWindow(QMainWindow):
             self.project_manager.is_project_open
             and self.control_panel.get_current_file_path()
         ):
-            # Generate ASS file only (no preview video)
             project_dir = self.project_manager.get_project_path()
             if project_dir:
                 try:
-                    settings = self._get_subtitle_settings()
-                    subtitle_generator = SubtitleGenerator(
+                    generate_ass_from_project_settings(
                         blocks_model,
                         project_dir,
-                        timing_offset_seconds=settings["timing_offset_seconds"],
-                        uppercase=settings["uppercase_subtitles"],
+                        self.project_manager.get_project_data(),
                     )
-                    subtitle_generator.generate_ass_file()
                     logger.info("ASS file updated after style change")
                 except Exception as e:
                     logger.warning(f"Could not generate ASS file: {e}")
 
     def _get_subtitle_settings(self) -> dict:
         """Get subtitle settings from project data with safe defaults."""
-        data = self.project_manager.get_project_data() or {}
-        cfg = data.get("subtitle_settings", {}) or {}
-        advance = bool(cfg.get("advance_subtitles", False))
-        uppercase = bool(cfg.get("uppercase_subtitles", False))
-        offset = -1.5 if advance else 0.0
-        return {
-            "advance_subtitles": advance,
-            "uppercase_subtitles": uppercase,
-            "timing_offset_seconds": offset,
-        }
+        return subtitle_settings_from_project(self.project_manager.get_project_data())
 
     def _on_subtitle_settings_requested(self):
         """Open subtitle settings dialog and persist changes."""
@@ -570,14 +559,12 @@ class MainWindow(QMainWindow):
         project_dir = self.project_manager.get_project_path()
         if blocks_model and project_dir:
             try:
-                settings = self._get_subtitle_settings()
-                subtitle_generator = SubtitleGenerator(
+                generate_ass_from_project_settings(
                     blocks_model,
                     project_dir,
-                    timing_offset_seconds=settings["timing_offset_seconds"],
-                    uppercase=settings["uppercase_subtitles"],
+                    self.project_manager.get_project_data(),
+                    force=True,
                 )
-                subtitle_generator.generate_ass_file(force=True)
             except Exception as e:
                 logger.warning(f"Could not regenerate ASS after settings change: {e}")
 
@@ -648,227 +635,6 @@ class MainWindow(QMainWindow):
                 "Solo se modificó la posición; los timings no cambiaron."
             ),
         )
-
-    def _generate_preview(self, blocks_model: LyricsModel):
-        """Generate preview video with subtitles.
-
-        Args:
-            blocks_model: LyricsModel instance with blocks and styles
-        """
-        if not self.project_manager.is_project_open:
-            return
-
-        project_dir = self.project_manager.get_project_path()
-        if not project_dir:
-            return
-
-        media_file_path = self.control_panel.get_current_file_path()
-        if not media_file_path:
-            logger.warning("No media file loaded, cannot generate preview")
-            return
-
-        # Check if there are positioned blocks
-        positioned_blocks = blocks_model.get_positioned_blocks()
-        if not positioned_blocks:
-            logger.info("No positioned blocks, skipping preview generation")
-            return
-
-        # Cancel any existing preview generation
-        if self._preview_worker and self._preview_worker.isRunning():
-            logger.info("Cancelling existing preview generation")
-            if not self._shutdown_preview_worker(timeout_ms=5000):
-                logger.warning("Preview worker did not finish within timeout")
-            # Clean up dialog if still exists
-            if self._preview_progress_dialog:
-                try:
-                    self._preview_progress_dialog.close()
-                except Exception:
-                    pass
-                self._preview_progress_dialog = None
-            # Clean up progress manager
-            if self._preview_progress_manager:
-                try:
-                    self._preview_progress_manager.stop()
-                except Exception:
-                    pass
-                self._preview_progress_manager = None
-
-        try:
-            # Generate ASS file first
-            logger.info("Generating ASS subtitle file...")
-            settings = self._get_subtitle_settings()
-            subtitle_generator = SubtitleGenerator(
-                blocks_model,
-                project_dir,
-                timing_offset_seconds=settings["timing_offset_seconds"],
-                uppercase=settings["uppercase_subtitles"],
-            )
-            if not subtitle_generator.generate_ass_file():
-                logger.error("Failed to generate ASS file")
-                QMessageBox.warning(
-                    self,
-                    self.tr("Error"),
-                    self.tr("No se pudo generar el archivo de subtítulos ASS."),
-                )
-                return
-
-            ass_file_path = subtitle_generator.get_ass_file_path()
-
-            # Create progress dialog
-            self._preview_progress_dialog = QProgressDialog(
-                self.tr("Generando preview..."), self.tr("Cancelar"), 0, 100, self
-            )
-            self._preview_progress_dialog.setWindowModality(
-                Qt.WindowModality.WindowModal
-            )
-            self._preview_progress_dialog.setAutoClose(False)
-            self._preview_progress_dialog.setAutoReset(False)
-
-            # Add CSS for pulse effect
-            self._preview_progress_dialog.setStyleSheet("""
-                QProgressBar {
-                    border: 2px solid grey;
-                    border-radius: 5px;
-                    text-align: center;
-                }
-                QProgressBar::chunk {
-                    background-color: qlineargradient(x1:0, y1:0, x2:1, y2:0,
-                        stop:0 #4CAF50, stop:0.5 #45a049, stop:1 #4CAF50);
-                    border-radius: 3px;
-                }
-                QProgressBar[stalled="true"]::chunk {
-                    background-color: qlineargradient(x1:0, y1:0, x2:1, y2:0,
-                        stop:0 #2196F3, stop:0.5 #1976D2, stop:1 #2196F3);
-                }
-            """)
-
-            # Estimate duration for progress manager
-            estimated_duration = None
-            if media_file_path:
-                try:
-                    from src.core.media import get_media_duration
-
-                    duration = get_media_duration(media_file_path)
-                    if duration:
-                        # Estimate: ~20 seconds per minute for preview (faster than export)
-                        estimated_duration = duration * 0.33
-                except Exception as e:
-                    logger.debug("Could not estimate duration: %s", e)
-
-            # Create progress manager
-            self._preview_progress_manager = ProgressManager(
-                progress_callback=self._on_preview_progress,
-                estimated_duration=estimated_duration,
-            )
-            self._preview_progress_manager.start()
-
-            # Create and start worker thread
-            self._preview_worker = PreviewGenerationWorker(
-                lyrics_model=blocks_model,
-                media_file_path=media_file_path,
-                project_dir=project_dir,
-                ass_file_path=str(ass_file_path),
-            )
-
-            # Connect signals - worker -> progress manager -> UI
-            self._preview_worker.progress_updated.connect(
-                self._preview_progress_manager.update_progress
-            )
-            self._preview_worker.preview_finished.connect(self._on_preview_finished)
-
-            # Connect cancel button
-            self._preview_progress_dialog.canceled.connect(self._preview_worker.cancel)
-
-            # Start generation
-            self._preview_worker.start()
-            self._preview_progress_dialog.show()
-
-        except Exception as e:
-            logger.exception("Error starting preview generation")
-            QMessageBox.critical(
-                self,
-                self.tr("Error"),
-                self.tr(f"Error al iniciar la generación de preview: {e}"),
-            )
-
-    def _on_preview_progress(self, progress: float, status: str):
-        """Handle preview generation progress updates."""
-        # Guardar referencia local para evitar condición de carrera
-        dialog = self._preview_progress_dialog
-        if dialog is not None:
-            try:
-                progress_value = int(progress * 100)
-                dialog.setValue(progress_value)
-                dialog.setLabelText(status)
-            except (AttributeError, RuntimeError):
-                # El diálogo fue cerrado o destruido, ignorar
-                pass
-
-    def _on_preview_finished(self, success: bool, message: str):
-        """Handle preview generation completion."""
-        # Stop progress manager
-        if self._preview_progress_manager:
-            self._preview_progress_manager.finish(success, message)
-            self._preview_progress_manager = None
-
-        # Guardar referencia local para evitar condición de carrera
-        dialog = self._preview_progress_dialog
-        if dialog is not None:
-            try:
-                dialog.close()
-            except (AttributeError, RuntimeError):
-                # El diálogo ya fue cerrado o destruido, ignorar
-                pass
-            finally:
-                self._preview_progress_dialog = None
-
-        if success:
-            logger.info("Preview generated successfully, reloading in VideoPreview")
-            # Reload preview in VideoPreview
-            self.preview.load_preview_from_project()
-        else:
-            QMessageBox.warning(self, self.tr("Error"), message)
-
-        self._release_preview_worker()
-
-    def _release_preview_worker(self) -> None:
-        """Drop preview worker reference safely after it has finished."""
-        worker = self._preview_worker
-        if worker is None:
-            return
-        if worker.isRunning():
-            # Should not happen on finished signal; wait briefly then deleteLater.
-            worker.cancel()
-            worker.wait(2000)
-        worker.deleteLater()
-        self._preview_worker = None
-
-    def _shutdown_preview_worker(self, timeout_ms: int = 8000) -> bool:
-        """Cancel + wait for preview worker. Returns False if still running."""
-        worker = self._preview_worker
-        if worker is None:
-            return True
-        if worker.isRunning():
-            worker.cancel()
-            if not worker.wait(timeout_ms):
-                return False
-        worker.deleteLater()
-        self._preview_worker = None
-        return True
-
-    def _on_generate_preview_requested(self):
-        """Handle generate preview request from control panel."""
-        # Get blocks model from timeline widget
-        blocks_model = self.timeline_widget.get_blocks_model()
-        if not blocks_model:
-            QMessageBox.warning(
-                self,
-                self.tr("Error"),
-                self.tr("No hay bloques de letra disponibles para generar preview."),
-            )
-            return
-
-        self._generate_preview(blocks_model)
 
     def _on_export_video_requested(self):
         """Handle export video request from menu."""
