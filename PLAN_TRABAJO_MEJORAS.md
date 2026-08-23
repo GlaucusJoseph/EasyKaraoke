@@ -77,8 +77,8 @@ Resumen escaneable. El detalle vive en **Resultado al cerrar** de cada fase.
 | 2026-08-22 | 5 | `[x]` | TextClip eliminado; MoviePy base + FFmpeg ASS; humo OK | pending | Suite 117/5/1; progreso UI → deuda |
 | 2026-08-22 | 6 | `[x]` | Workers → src/workers/ (preview, auto-sync, export) | pending | Suite: 117/5/1 |
 | 2026-08-23 | 7 | `[x]` | Monolitos: dead code, style, timeline, word-sync, preview service | pending | Suite: 134/5/1 |
-| 2026-08-23 | 9 | `[x]` | Parser + roundtrip + golden ASS | pending | Suite: 166/5/1 + ASS |
-| 2026-08-23 | 9.3 | `[x]` | Golden ASS snippets (Style + Dialogue + \\kf) | pending | Suite: pending test.sh |
+| 2026-08-23 | 9 | `[x]` | Parser + roundtrip + golden ASS | pending | Suite: 170/5/1 |
+| 2026-08-23 | 9.3 | `[x]` | Golden ASS snippets (Style + Dialogue + \\kf) | pending | Suite: 170/5/1 |
 | 2026-08-23 | 9.2 | `[x]` | Roundtrip create→save→open (tmpdir) | pending | Suite: 166/5/1 |
 | 2026-08-23 | 9.1 | `[x]` | `test_parser.py` bloques + preserve timings | pending | Suite: 162/5/1 |
 | 2026-08-23 | 8 | `[x]` | Core limpio: sin Qt, errores tipados, posición `bottom` | pending | Suite: 147/5/1 |
@@ -1002,7 +1002,7 @@ Hecho:
 - test_subtitle_generator.py (golden snippets)
 Desvíos vs plan:
 - Fase partida en 9.1–9.3; unittest; ffmpeg mock / QTest diferidos.
-Validación (tests / humo): 9.2 → 166/5/1; 9.3 pending bash test.sh
+Validación (tests / humo): bash test.sh → 170 passed / 5 failed / 1 skipped.
 Deja para después:
 - video_generator mock ffmpeg; auto-sync GUI contract; QTest UI.
 Contexto para la siguiente fase:
@@ -1171,7 +1171,6 @@ Copiar y marcar:
 
 ## Próximo paso inmediato
 
-1. Validar 9.3 / Fase 9 con `bash test.sh`.  
-2. Suite de referencia tras 9.2: **166 passed / 5 failed / 1 skipped** (+ golden ASS).  
-3. Siguiente: **Fase 10** (deps / packaging / CI) cuando lo pidas.  
-4. Opcional: commit cuando lo pidas.
+1. **Fase 10** (deps / packaging / CI) — solo cuando lo digas en el chat.  
+2. Suite de referencia: **170 passed / 5 failed / 1 skipped**.  
+3. Opcional: commit de Fases 0–9 cuando lo pidas.
