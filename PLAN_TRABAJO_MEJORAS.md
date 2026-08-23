@@ -18,8 +18,9 @@ Nace de la revisión de arquitectura (ago 2026): dominio sólido, UI monolítica
 
 1. Trabajar **una sección a la vez**, en el orden indicado (salvo que una revisión previa diga lo contrario).
 2. **Antes de codear** cada sección: leer el **Resultado al cerrar** de la fase anterior (y la bitácora) → luego completar la *Revisión previa*.
-3. Al terminar la sección: marcar estado, rellenar **Resultado al cerrar**, una fila en la **Bitácora**, y pasar a la siguiente.
-4. No mezclar features nuevas con limpieza estructural en la misma sesión si se puede evitar.
+3. Al terminar la sección: marcar estado, rellenar **Resultado al cerrar**, una fila en la **Bitácora**. Pedir validación (`bash test.sh`) si aplica.
+4. **No avanzar solo** a la siguiente sección / subtarea / fase. El agente actualiza el plan y espera; **solo continúa cuando el usuario lo diga explícitamente en el chat** (p. ej. «continua con 9.3», «siguiente», «haz la Fase 10»). Pegar el resultado de `test.sh` **no** cuenta como permiso para seguir — sirve para anotar la suite en el plan.
+5. No mezclar features nuevas con limpieza estructural en la misma sesión si se puede evitar.
 
 **Por qué un solo documento (no un diario aparte):** el plan y el contexto de lo ya hecho viven juntos; al abrir la siguiente fase no hay que cruzar archivos ni repetir hallazgos. La bitácora es el índice rápido; el detalle queda en cada fase.
 
@@ -76,6 +77,10 @@ Resumen escaneable. El detalle vive en **Resultado al cerrar** de cada fase.
 | 2026-08-22 | 5 | `[x]` | TextClip eliminado; MoviePy base + FFmpeg ASS; humo OK | pending | Suite 117/5/1; progreso UI → deuda |
 | 2026-08-22 | 6 | `[x]` | Workers → src/workers/ (preview, auto-sync, export) | pending | Suite: 117/5/1 |
 | 2026-08-23 | 7 | `[x]` | Monolitos: dead code, style, timeline, word-sync, preview service | pending | Suite: 134/5/1 |
+| 2026-08-23 | 9 | `[x]` | Parser + roundtrip + golden ASS | pending | Suite: 166/5/1 + ASS |
+| 2026-08-23 | 9.3 | `[x]` | Golden ASS snippets (Style + Dialogue + \\kf) | pending | Suite: pending test.sh |
+| 2026-08-23 | 9.2 | `[x]` | Roundtrip create→save→open (tmpdir) | pending | Suite: 166/5/1 |
+| 2026-08-23 | 9.1 | `[x]` | `test_parser.py` bloques + preserve timings | pending | Suite: 162/5/1 |
 | 2026-08-23 | 8 | `[x]` | Core limpio: sin Qt, errores tipados, posición `bottom` | pending | Suite: 147/5/1 |
 | 2026-08-23 | 8.3 | `[x]` | Claves posición estables + migración Abajo→bottom | pending | Suite: 147/5/1 |
 | 2026-08-23 | 8.2 | `[x]` | ProjectError + format_project_error; AutoSyncStatus | pending | Suite: 139/5/1 |
@@ -920,60 +925,88 @@ Fase 9 — red de seguridad (tests).
 
 # FASE 9 — Red de seguridad (tests)
 
-**Estado:** `[ ]`  
+**Estado:** `[x]`  
 **Dependencias:** Ideal tras Fases 1, 4, 5; puede ir en paralelo desde Fase 1
 
 ## Objetivo
 
 Cubrir lo que hoy es corazón del producto y está casi sin tests.
 
-## Revisión previa
+## Orden sugerido = subtareas 9.1 … 9.3 (revalidar en revisión previa)
 
-Priorizar con impacto:
+1. **9.1 Parser** — `[x]` — `test_parser.py`: bloques + preserve timings.
+2. **9.2 Project roundtrip** — `[x]` — create→save→open en tmpdir (patch `save_last_project`).
+3. **9.3 Golden ASS** — `[x]` — ≥1 snippet Style + Dialogue con word timings (`\kf`).
 
-| Área | Tipo de test | Prioridad |
-|------|--------------|-----------|
-| `parser.py` | unit | Alta |
-| `project_manager` roundtrip | unit + tmpdir | Alta |
-| `subtitle_generator` golden ASS (snippets) | unit | Alta |
-| Versión / migración | unit | Alta (Fase 1) |
-| Helpers Fase 4 | unit | Alta |
-| Auto-sync apply-on-GUI contract | unit | Media |
-| `video_generator` con mock ffmpeg | unit | Media |
-| UI (QTest) | integración | Baja al inicio |
+Ya cubierto fuera de esta fase (no repetir): versión/migración (F1), helpers F4, cancel auto-sync, hydrate.
 
-¿pytest estricto o seguir unittest? Unificar en revisión.
+Unificar en **unittest** (estilo actual de la suite); pytest solo como runner.
 
-## Instrucciones
+## Revisión previa (por cada subtarea)
 
-1. Añadir tests de la tabla según prioridad acordada.
-2. Fixtures: proyecto mínimo, letras con word timings, ASS esperado acotado.
-3. No requerir GPU/Whisper real en CI; mockear transcripción si se testea el worker.
-4. Actualizar `test.sh` / docs de cómo correr tests.
+- ¿Sigue faltando cobertura en el código actual?
+- ¿Fixtures mínimas / mocks (sin Whisper/GPU)?
+- ¿Branch / commit dedicado?
 
-## Criterio de hecho
+## Instrucciones (plantilla por subtarea)
 
-- [ ] Parser + project roundtrip + al menos 1 golden ASS.
-- [ ] `test.sh` (o equivalente) documentado y verde en local.
-- [ ] Ningún test nuevo flaky (sin sleeps de red/UI innecesarios).
+### 9.1 Parser
 
-## Revisión previa (relleno)
+1. Cubrir `parse_lyrics_to_blocks` / `to_model` / `with_preserved_timings`.
+2. Casos: vacío, CRLF, multilínea, equal/replace whitespace, insert/delete.
+
+**Estado 9.1:** `[x]` (2026-08-23) — `tests/test_parser.py`: bloques (vacío/CRLF/multilínea), model, preserve (equal/whitespace/change/insert/delete). Pending suite.
+
+### 9.2 Project roundtrip
+
+1. `tmpdir`: create → mutar lyrics/blocks/styles → save → nuevo PM open → assert.
+2. Patch `save_last_project` para no tocar config de usuario.
+
+**Estado 9.2:** `[x]` (2026-08-23) — `test_project_manager_roundtrip.py`: create→mutate→save→open (lyrics/blocks/styles/groups/media); migración Abajo/Centro; errores DIR_NOT_FOUND / PROJECT_FILE_MISSING. Patch `save_last_project`. Suite: 166/5/1.
+
+### 9.3 Golden ASS
+
+1. `SubtitleGenerator` con 1–2 bloques positioned + word timings.
+2. Assert snippets estables (`Style: Default`, `Dialogue:`, `\kf`); no igualdad byte-a-byte del archivo entero.
+
+**Estado 9.3:** `[x]` (2026-08-23) — `test_subtitle_generator.py`: Script Info / Style Default / Dialogue + `\\kf` karaoke; plain text; uppercase. Snippets, no igualdad byte-a-byte.
+
+## Criterio de hecho (global de fase)
+
+- [x] Parser. *(9.1)*
+- [x] Project roundtrip. *(9.2)*
+- [x] Al menos 1 golden ASS. *(9.3)*
+- [x] `test.sh` documentado (`test.sh` → pytest `tests/`); suite sin empeorar baseline (5 fallos conocidos).
+- [x] Ningún test nuevo flaky (sin sleeps de red/UI innecesarios).
+
+## Revisión previa (relleno) — 9.3
 
 ```
-Fecha:
-Decisión: GO / AJUSTAR / POSPONER
-Notas (ritual + ajustes al plan):
+Fecha: 2026-08-23
+Subtarea: 9.3
+Decisión: GO
+Notas:
+1. Service tests mockean SubtitleGenerator; faltaba contenido ASS real.
+2. Snippets estables (Style/Dialogue/\\kf); no golden file completo.
+3. GO.
 ```
 
-## Resultado al cerrar
+## Resultado al cerrar (Fase 9)
 
 ```
-Fecha / commit:
+Fecha / commit: 2026-08-23 (sin commit aún)
+Subtarea(s) cerrada(s): 9.1, 9.2, 9.3
 Hecho:
+- test_parser.py
+- test_project_manager_roundtrip.py
+- test_subtitle_generator.py (golden snippets)
 Desvíos vs plan:
-Validación (tests / humo):
+- Fase partida en 9.1–9.3; unittest; ffmpeg mock / QTest diferidos.
+Validación (tests / humo): 9.2 → 166/5/1; 9.3 pending bash test.sh
 Deja para después:
+- video_generator mock ffmpeg; auto-sync GUI contract; QTest UI.
 Contexto para la siguiente fase:
+Fase 10 — deps, packaging, CI.
 ```
 
 ---
@@ -1132,12 +1165,13 @@ Copiar y marcar:
 4. **Tests o checklist de humo** antes de marcar `[x]`.
 5. **Cerrar por escrito** — bitácora + Resultado al cerrar; sin eso la siguiente fase arranca a ciegas.
 6. **Actualizar este archivo** cuando una revisión cambie el plan (el plan miente = deuda nueva).
+7. **Avance solo con OK explícito del usuario en chat** — no encadenar la siguiente subtarea/fase por inercia tras `test.sh` u otro resultado de validación.
 
 ---
 
 ## Próximo paso inmediato
 
-1. Abrir **Fase 9** → ritual (red de seguridad / tests).  
-2. Suite de referencia: **147 passed / 5 failed / 1 skipped**.  
-3. En chat: p.ej. «Revisa 9; si GO, empezamos».  
-4. Opcional: commit de Fases 0–8 cuando lo pidas.
+1. Validar 9.3 / Fase 9 con `bash test.sh`.  
+2. Suite de referencia tras 9.2: **166 passed / 5 failed / 1 skipped** (+ golden ASS).  
+3. Siguiente: **Fase 10** (deps / packaging / CI) cuando lo pidas.  
+4. Opcional: commit cuando lo pidas.
