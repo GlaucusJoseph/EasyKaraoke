@@ -296,8 +296,7 @@ class MainWindow(QMainWindow):
             translation_manager=self.translation_manager,
         )
         self.menu_bar.project_state_changed.connect(self._update_project_state)
-        # Set main window reference for direct method calls
-        self.menu_bar._main_window = self
+        self.menu_bar.project_saved.connect(self.on_project_saved)
         self.setMenuBar(self.menu_bar)
 
         # Central widget
@@ -521,7 +520,7 @@ class MainWindow(QMainWindow):
 
     def _on_auto_sync_requested(self):
         """Run Whisper auto-sync in a worker; show progress and refresh on done."""
-        blocks_model = self.timeline_widget._blocks_model
+        blocks_model = self.timeline_widget.get_blocks_model()
         if not blocks_model:
             QMessageBox.warning(
                 self,
@@ -644,7 +643,7 @@ class MainWindow(QMainWindow):
 
         # Contrato 2.2: never apply if cancel was requested (even if data slipped through).
         if success and isinstance(blocks_data, list) and not discarded:
-            blocks_model = self.timeline_widget._blocks_model
+            blocks_model = self.timeline_widget.get_blocks_model()
             if blocks_model:
                 # Apply synced timings only on the GUI thread (never from QThread).
                 blocks_model.from_dict_list(blocks_data)
@@ -689,7 +688,7 @@ class MainWindow(QMainWindow):
     def _on_style_changed(self, block_id: int):
         """Handle style change in a block."""
         # Get the blocks model from timeline widget
-        blocks_model = self.timeline_widget._blocks_model
+        blocks_model = self.timeline_widget.get_blocks_model()
         if not blocks_model:
             return
 
@@ -764,7 +763,7 @@ class MainWindow(QMainWindow):
         self.project_manager.update_project_data(update)
 
         # Regenerate ASS if we have a model loaded (affects preview/export)
-        blocks_model = self.timeline_widget._blocks_model
+        blocks_model = self.timeline_widget.get_blocks_model()
         project_dir = self.project_manager.get_project_path()
         if blocks_model and project_dir:
             try:
@@ -781,7 +780,7 @@ class MainWindow(QMainWindow):
 
     def _on_bulk_apply_styles_requested(self):
         """Open bulk apply styles dialog and persist changes."""
-        blocks_model = self.timeline_widget._blocks_model
+        blocks_model = self.timeline_widget.get_blocks_model()
         if not blocks_model:
             QMessageBox.warning(
                 self,
@@ -796,7 +795,7 @@ class MainWindow(QMainWindow):
 
     def _on_calibrate_positions_requested(self):
         """Calibrate subtitle positions for all blocks (Bottom/Center alternation)."""
-        blocks_model = self.timeline_widget._blocks_model
+        blocks_model = self.timeline_widget.get_blocks_model()
         if not blocks_model:
             QMessageBox.warning(
                 self,
@@ -830,7 +829,7 @@ class MainWindow(QMainWindow):
 
         # Refresh StylePanel if a block is selected
         try:
-            selected_id = getattr(self.timeline_widget, "_selected_block_id", None)
+            selected_id = self.timeline_widget.get_selected_block_id()
             if selected_id and hasattr(blocks_model, "get_block"):
                 self.style_panel.set_selected_block(blocks_model.get_block(selected_id))
         except Exception:
@@ -1080,7 +1079,7 @@ class MainWindow(QMainWindow):
     def _on_generate_preview_requested(self):
         """Handle generate preview request from control panel."""
         # Get blocks model from timeline widget
-        blocks_model = self.timeline_widget._blocks_model
+        blocks_model = self.timeline_widget.get_blocks_model()
         if not blocks_model:
             QMessageBox.warning(
                 self,
@@ -1243,83 +1242,15 @@ class MainWindow(QMainWindow):
 
     def _navigate_to_previous_block(self):
         """Navigate to the previous block in the timeline."""
-        if not self.timeline_widget._blocks_model:
-            return
-
-        blocks = self.timeline_widget._blocks_model.get_positioned_blocks()
-        if not blocks:
-            return
-
-        # Sort blocks by start time
-        sorted_blocks = sorted(blocks, key=lambda b: b.start_time)
-
-        current_block_id = self.timeline_widget._selected_block_id
-
-        if current_block_id is None:
-            # No block selected, select the first one
-            if sorted_blocks:
-                first_block = sorted_blocks[0]
-                self.timeline_widget._selected_block_id = first_block.id
-                self.timeline_widget.block_selected.emit(first_block)
-                self.timeline_widget.update()
-                # Seek to the block's start time
-                self.preview.set_position(first_block.start_time)
-        else:
-            # Find current block index
-            current_index = None
-            for i, block in enumerate(sorted_blocks):
-                if block.id == current_block_id:
-                    current_index = i
-                    break
-
-            if current_index is not None and current_index > 0:
-                # Select previous block
-                prev_block = sorted_blocks[current_index - 1]
-                self.timeline_widget._selected_block_id = prev_block.id
-                self.timeline_widget.block_selected.emit(prev_block)
-                self.timeline_widget.update()
-                # Seek to the block's start time
-                self.preview.set_position(prev_block.start_time)
+        block = self.timeline_widget.select_adjacent_positioned_block(-1)
+        if block:
+            self.preview.set_position(block.start_time)
 
     def _navigate_to_next_block(self):
         """Navigate to the next block in the timeline."""
-        if not self.timeline_widget._blocks_model:
-            return
-
-        blocks = self.timeline_widget._blocks_model.get_positioned_blocks()
-        if not blocks:
-            return
-
-        # Sort blocks by start time
-        sorted_blocks = sorted(blocks, key=lambda b: b.start_time)
-
-        current_block_id = self.timeline_widget._selected_block_id
-
-        if current_block_id is None:
-            # No block selected, select the first one
-            if sorted_blocks:
-                first_block = sorted_blocks[0]
-                self.timeline_widget._selected_block_id = first_block.id
-                self.timeline_widget.block_selected.emit(first_block)
-                self.timeline_widget.update()
-                # Seek to the block's start time
-                self.preview.set_position(first_block.start_time)
-        else:
-            # Find current block index
-            current_index = None
-            for i, block in enumerate(sorted_blocks):
-                if block.id == current_block_id:
-                    current_index = i
-                    break
-
-            if current_index is not None and current_index < len(sorted_blocks) - 1:
-                # Select next block
-                next_block = sorted_blocks[current_index + 1]
-                self.timeline_widget._selected_block_id = next_block.id
-                self.timeline_widget.block_selected.emit(next_block)
-                self.timeline_widget.update()
-                # Seek to the block's start time
-                self.preview.set_position(next_block.start_time)
+        block = self.timeline_widget.select_adjacent_positioned_block(1)
+        if block:
+            self.preview.set_position(block.start_time)
 
     def _adjust_selected_block_time(self, delta: float):
         """
@@ -1328,35 +1259,15 @@ class MainWindow(QMainWindow):
         Args:
             delta: Time adjustment in seconds (positive = later, negative = earlier)
         """
-        if not self.timeline_widget._blocks_model:
+        block = self.timeline_widget.shift_selected_block_time(delta)
+        if not block:
             return
 
-        current_block_id = self.timeline_widget._selected_block_id
-        if current_block_id is None:
+        model = self.timeline_widget.get_blocks_model()
+        if not model:
             return
 
-        block = self.timeline_widget._blocks_model.get_block(current_block_id)
-        if not block or not block.is_positioned():
-            return
-
-        # Adjust both start and end time (shift the block)
-        new_start_time = max(0.0, block.start_time + delta)
-        new_end_time = max(
-            new_start_time + 0.1, block.end_time + delta
-        )  # Ensure minimum duration
-
-        # Update the block
-        self.timeline_widget._blocks_model.update_block(
-            current_block_id, start_time=new_start_time, end_time=new_end_time
-        )
-
-        # Save to project
-        blocks_data = self.timeline_widget._blocks_model.to_dict_list()
-        self.project_manager.update_project_data({"blocks": blocks_data})
-
-        # Update UI
-        self.timeline_widget.update()
-        # preview.update_blocks is no longer used - subtitles are in the preview video
+        self.project_manager.update_project_data({"blocks": model.to_dict_list()})
 
     def closeEvent(self, event: QEvent):
         """

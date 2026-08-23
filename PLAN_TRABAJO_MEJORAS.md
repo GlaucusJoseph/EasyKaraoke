@@ -71,6 +71,7 @@ Resumen escaneable. El detalle vive en **Resultado al cerrar** de cada fase.
 | 2026-08-22 | 0 | `[x]` | Baseline: 80 pass / 5 fail / 1 skip; 10 hotspots ≥600 LOC | plan only | 5 fallos conocidos; no empeorar en Fase 1 |
 | 2026-08-22 | 1 | `[x]` | Higiene: logging, version semántica, bare except; 1.4→F8 | pending commit | Suite ref: 86/5/1 |
 | 2026-08-22 | 2 | `[x]` | Thread-safety: clone sync/preview/export; cancel discard; closeEvent | pending commit | Suite ref: 90/5/1 |
+| 2026-08-22 | 3 | `[x]` | API pública timeline + project_saved; sin _privados externos | pending commit | Suite ref: 90/5/1 |
 | | 1 | | | | |
 | | 2 | | | | |
 | | 3 | | | | |
@@ -424,7 +425,7 @@ Fase 3 (API pública timeline) puede arrancar; modelo ya no se muta desde QThrea
 
 # FASE 3 — Encapsulación: API pública del timeline
 
-**Estado:** `[ ]`  
+**Estado:** `[x]`  
 **Dependencias:** Fase 2 recomendada (mismo modelo, menos carreras)
 
 ## Objetivo
@@ -457,27 +458,41 @@ select_block(block_id | LyricBlock)
 
 ## Criterio de hecho
 
-- [ ] Grep: cero lecturas/escrituras a `timeline_widget._blocks_model` fuera de `timeline_widget`.
-- [ ] Navegación prev/next bloque sigue funcionando.
-- [ ] Selección + style panel siguen sincronizados.
+- [x] Grep: cero lecturas/escrituras a `timeline_widget._blocks_model` fuera de `timeline_widget`.
+- [x] Navegación prev/next vía API (`select_adjacent_positioned_block`); sin acceso privado.
+- [x] Selección + style panel vía `get_selected_block_id` / `select_block`.
 
 ## Revisión previa (relleno)
 
 ```
-Fecha:
-Decisión: GO / AJUSTAR / POSPONER
+Fecha: 2026-08-22
+Decisión: GO
 Notas (ritual + ajustes al plan):
+1. Problema sigue: sí — main_window y manual_sync tocaban _blocks_model / _selected_*.
+2. Solución: API pública en TimelineWidget; sin ProjectSession aún.
+3. menu_bar._main_window → señal project_saved (misma pasada).
+4. DrawingWidget interno que llama _paint_* del parent: OK (mismo componente).
+5. GO.
 ```
+
+API añadida: `get_blocks_model`, `get_selected_block_id`, `select_block`, `clear_drag_state`, `find_block_at_position`, `stop_waveform_loader`, `select_adjacent_positioned_block`, `shift_selected_block_time`.
 
 ## Resultado al cerrar
 
 ```
-Fecha / commit:
+Fecha / commit: 2026-08-22 (sin commit aún)
 Hecho:
+- API pública TimelineWidget; main_window + manual_sync migrados.
+- MenuBar.project_saved (sin _main_window).
 Desvíos vs plan:
-Validación (tests / humo):
+- ProjectSession no creado (YAGNI).
+- Lint “no _ externos” no añadido (opcional).
+Validación (tests / humo): bash test.sh → 90 passed / 5 failed / 1 skipped.
 Deja para después:
+- ProjectSession si hace falta en fases de services.
+- Humo manual: flechas prev/next y sync manual.
 Contexto para la siguiente fase:
+Fase 4 (helpers compartidos) puede arrancar; timeline encapsulado. Suite ref: 90/5/1.
 ```
 
 ---
@@ -974,8 +989,8 @@ Copiar y marcar:
 
 ## Próximo paso inmediato
 
-1. Abrir **Fase 3** → ritual (API pública del timeline; sin `_blocks_model` externo).  
-2. Si GO: inventariar accesos `timeline_widget._*` y diseñar getters mínimos.  
+1. Abrir **Fase 4** → ritual (helpers compartidos: hydrate, duración media, posición, waveform, format_time).  
+2. Si GO: una subtarea helper a la vez.  
 3. Suite de referencia: **90 passed / 5 failed / 1 skipped**.  
-4. En chat: p.ej. «Revisa Fase 3; si GO, empezamos».  
-5. Opcional: commit de Fases 0–2 cuando lo pidas.
+4. En chat: p.ej. «Revisa Fase 4; si GO, empezamos».  
+5. Opcional: commit de Fases 0–3 cuando lo pidas.

@@ -670,11 +670,9 @@ class ManualSyncDialog(QDialog):
                 b._original_end_time = b.end_time
 
         # Set current block as selected and active in timeline
-        self.timeline_widget._selected_block_id = block.id
-        self.timeline_widget._active_block_id = (
-            block.id if block.is_positioned() else None
+        self.timeline_widget.select_block(
+            block.id, emit_signal=False, set_active=block.is_positioned()
         )
-        self.timeline_widget.update()
 
         # Check if this block already has timing
         if block.is_positioned():
@@ -1034,11 +1032,8 @@ class ManualSyncDialog(QDialog):
             current_block = self.blocks[self.current_block_index]
             if block.id != current_block.id:
                 # Deselect if not current block and select current block instead
-                self.timeline_widget._selected_block_id = current_block.id
-                self.timeline_widget.update()
-                # Also prevent dragging by clearing drag state
-                self.timeline_widget._dragging_block_id = None
-                self.timeline_widget._resize_edge = None
+                self.timeline_widget.select_block(current_block.id, emit_signal=False)
+                self.timeline_widget.clear_drag_state()
 
     def _on_mark_button_clicked(self):
         """Handle unified mark button click."""
@@ -2022,32 +2017,7 @@ class ManualSyncDialog(QDialog):
                 pass
 
         # Clean up waveform loader thread in timeline widget
-        # This is critical - the thread might try to emit signals after dialog closes
-        if (
-            hasattr(self.timeline_widget, "_waveform_loader")
-            and self.timeline_widget._waveform_loader
-        ):
-            loader = self.timeline_widget._waveform_loader
-            # Disconnect signals first to prevent callbacks
-            try:
-                loader.waveform_loaded.disconnect()
-                loader.loading_failed.disconnect()
-            except (TypeError, RuntimeError):
-                # Signals may already be disconnected, ignore errors
-                pass
-
-            # Stop the thread if it's running
-            if loader.isRunning():
-                loader.quit()
-                # Wait for thread to finish, but don't block indefinitely
-                if not loader.wait(1000):  # Wait up to 1 second
-                    # Thread didn't finish in time, terminate it
-                    loader.terminate()
-                    loader.wait(500)  # Wait a bit more after termination
-
-            # Clean up the thread reference
-            loader.deleteLater()
-            self.timeline_widget._waveform_loader = None
+        self.timeline_widget.stop_waveform_loader(wait_ms=1000)
 
         # Process events to ensure cleanup completes and thread cleanup happens
         from PyQt6.QtWidgets import QApplication
@@ -2221,7 +2191,7 @@ class ManualSyncDialog(QDialog):
                     # Check if clicking on a block
                     x = event.position().x()
                     y = event.position().y()
-                    block_info = self.timeline_widget._find_block_at_position(x, y)
+                    block_info = self.timeline_widget.find_block_at_position(x, y)
                     if block_info:
                         block, _, _, _ = block_info
                         # Only allow editing current block

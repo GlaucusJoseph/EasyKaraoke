@@ -1583,6 +1583,132 @@ class TimelineWidget(QWidget):
         # Force immediate repaint to clear display - use repaint() for synchronous update
         self.repaint()  # Synchronous repaint to ensure blocks are cleared immediately
 
+    # --- Public API (Phase 3): no external access to _blocks_model / _selected_* ---
+
+    def get_blocks_model(self) -> Optional[LyricsModel]:
+        """Return the lyrics model shown on the timeline, if any."""
+        return self._blocks_model
+
+    def get_selected_block_id(self) -> Optional[int]:
+        """Return the currently selected block id, if any."""
+        return self._selected_block_id
+
+    def select_block(
+        self,
+        block_id: Optional[int],
+        *,
+        emit_signal: bool = True,
+        set_active: Optional[bool] = None,
+    ) -> Optional[LyricBlock]:
+        """Select a block by id (or clear selection if ``block_id`` is None).
+
+        Args:
+            block_id: Block to select, or None to clear.
+            emit_signal: If True, emit ``block_selected``.
+            set_active: If True, mark as active; if False, clear active;
+                if None, leave ``_active_block_id`` unchanged unless clearing.
+        """
+        if block_id is None:
+            self._selected_block_id = None
+            if set_active is not False:
+                self._active_block_id = None
+            if emit_signal:
+                self.block_selected.emit(None)
+            self.update()
+            return None
+
+        model = self._blocks_model
+        if not model:
+            return None
+        block = model.get_block(block_id)
+        if not block:
+            return None
+
+        self._selected_block_id = block.id
+        if set_active is True:
+            self._active_block_id = block.id if block.is_positioned() else None
+        elif set_active is False:
+            self._active_block_id = None
+        if emit_signal:
+            self.block_selected.emit(block)
+        self.update()
+        return block
+
+    def clear_drag_state(self) -> None:
+        """Clear in-progress drag/resize interaction state."""
+        self._dragging_block_id = None
+        self._resize_edge = None
+
+    def find_block_at_position(
+        self, x: float, y: float
+    ) -> Optional[tuple[LyricBlock, int, float, float]]:
+        """Public wrapper: block under timeline coordinates, if any."""
+        return self._find_block_at_position(x, y)
+
+    def stop_waveform_loader(self, wait_ms: int = 1000) -> None:
+        """Stop and dispose the background waveform loader thread, if any."""
+        loader = self._waveform_loader
+        if not loader:
+            return
+        try:
+            loader.waveform_loaded.disconnect()
+            loader.loading_failed.disconnect()
+        except (TypeError, RuntimeError):
+            pass
+        if loader.isRunning():
+            loader.quit()
+            if not loader.wait(wait_ms):
+                loader.terminate()
+                loader.wait(500)
+        loader.deleteLater()
+        self._waveform_loader = None
+
+    def select_adjacent_positioned_block(
+        self, direction: int
+    ) -> Optional[LyricBlock]:
+        """Select previous (direction < 0) or next (direction > 0) positioned block.
+
+        Returns the newly selected block, or None if navigation was a no-op.
+        """
+        if not self._blocks_model:
+            return None
+        blocks = self._blocks_model.get_positioned_blocks()
+        if not blocks:
+            return None
+        sorted_blocks = sorted(blocks, key=lambda b: b.start_time)
+        current_id = self._selected_block_id
+
+        if current_id is None:
+            block = sorted_blocks[0]
+            return self.select_block(block.id)
+
+        current_index = next(
+            (i for i, b in enumerate(sorted_blocks) if b.id == current_id), None
+        )
+        if current_index is None:
+            return None
+
+        if direction < 0 and current_index > 0:
+            return self.select_block(sorted_blocks[current_index - 1].id)
+        if direction > 0 and current_index < len(sorted_blocks) - 1:
+            return self.select_block(sorted_blocks[current_index + 1].id)
+        return None
+
+    def shift_selected_block_time(self, delta: float) -> Optional[LyricBlock]:
+        """Shift selected positioned block by ``delta`` seconds. Returns the block."""
+        if not self._blocks_model or self._selected_block_id is None:
+            return None
+        block = self._blocks_model.get_block(self._selected_block_id)
+        if not block or not block.is_positioned():
+            return None
+        new_start = max(0.0, block.start_time + delta)
+        new_end = max(new_start + 0.1, block.end_time + delta)
+        self._blocks_model.update_block(
+            self._selected_block_id, start_time=new_start, end_time=new_end
+        )
+        self.update()
+        return self._blocks_model.get_block(self._selected_block_id)
+
     def update_blocks(self, blocks_model: LyricsModel):
         """
         Update timeline with parsed blocks from LyricsEditor.
