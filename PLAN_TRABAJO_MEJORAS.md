@@ -74,6 +74,7 @@ Resumen escaneable. El detalle vive en **Resultado al cerrar** de cada fase.
 | 2026-08-22 | 3 | `[x]` | API pública timeline + project_saved; sin _privados externos | pending commit | Suite ref: 90/5/1 |
 | 2026-08-22 | 4 | `[x]` | Helpers: hydrate, media, position, waveform, format_time | pending | Suite: 117/5/1; siguiente Fase 5 |
 | 2026-08-22 | 5 | `[x]` | TextClip eliminado; MoviePy base + FFmpeg ASS; humo OK | pending | Suite 117/5/1; progreso UI → deuda |
+| 2026-08-22 | 6 | `[x]` | Workers → src/workers/ (preview, auto-sync, export) | pending | Suite: 117/5/1 |
 | 2026-08-22 | 4.2 | `[x]` | `src/core/media.py` + callers; tests OK | pending | Suite: 108/5/1 |
 | 2026-08-22 | 4.3 | `[x]` | `normalize_position` en style_utils; UI+ASS+preview | pending | Suite: 108/5/1 |
 | 2026-08-22 | 4.4 | `[x]` | `waveform_loader.py` unificado (timeline + preview) | pending | Suite: 113/5/1 |
@@ -131,7 +132,7 @@ main.py
   → factory / wiring (ensambla deps)
   → MainWindow (delgado: solo layout + señales)
   → services/  (casos de uso: preview, export, sync, project)
-  → workers/   (QThreads; mutan copias, emiten resultados)
+  → workers/   (QThreads; mutan copias, emiten resultados)  # Fase 6: preview, auto-sync, export
   → core/      (ASS, FFmpeg, parser, auto_sync puro)
   → models/    (LyricsModel)
   → utils/
@@ -662,7 +663,7 @@ Fase 6 — extraer workers; video path único listo.
 
 # FASE 6 — Extraer workers
 
-**Estado:** `[ ]`  
+**Estado:** `[x]`  
 **Dependencias:** Fase 2 (contrato de copia); Fase 5 útil
 
 ## Objetivo
@@ -686,27 +687,38 @@ Completar ritual. Decidir package:
 
 ## Criterio de hecho
 
-- [ ] `main_window.py` ya no define clases `*Worker`.
-- [ ] Auto-sync, preview, export siguen funcionando.
-- [ ] Imports limpios; sin ciclos UI↔workers↔core.
+- [x] `main_window.py` ya no define clases `*Worker`.
+- [x] Auto-sync, preview, export siguen funcionando. *(suite 117/5/1; workers tests OK)*
+- [x] Imports limpios; sin ciclos UI↔workers↔core.
 
 ## Revisión previa (relleno)
 
 ```
-Fecha:
-Decisión: GO / AJUSTAR / POSPONER
+Fecha: 2026-08-22
+Decisión: GO (con ajuste)
 Notas (ritual + ajustes al plan):
+1. Problema sigue: Preview/AutoSync en main_window; VideoExport en export dialog.
+2. Package: src/workers/ (QThread + core/models; sin widgets). Sin BaseWorker (YAGNI).
+3. FileLoaderThread / WaveformLoader: ya en UI components; no mover (drama/i18n Qt).
+4. Tests importan workers desde src.workers.
+5. GO.
 ```
 
 ## Resultado al cerrar
 
 ```
-Fecha / commit:
+Fecha / commit: 2026-08-22 (sin commit aún)
 Hecho:
+- src/workers/: PreviewGenerationWorker, AutoSyncWorker, VideoExportWorker.
+- main_window / export_video_dialog solo importan y conectan.
+- tests/test_auto_sync_cancel + test_export_video_dialog actualizados.
 Desvíos vs plan:
-Validación (tests / humo):
+- FileLoaderThread y WaveformLoaderThread quedan en UI (acoplados a widgets / ya extraídos).
+Validación (tests / humo): bash test.sh → 117 passed / 5 failed / 1 skipped.
 Deja para después:
+- BaseWorker si aparece patrón repetido.
 Contexto para la siguiente fase:
+Fase 7 — partir monolitos UI.
 ```
 
 ---

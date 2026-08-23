@@ -6,7 +6,7 @@ from unittest.mock import patch
 from PyQt6.QtWidgets import QApplication
 
 from src.models import LyricsModel
-from src.ui.main_window import AutoSyncWorker
+from src.workers import AutoSyncWorker
 
 
 class TestAutoSyncCancelContract(unittest.TestCase):

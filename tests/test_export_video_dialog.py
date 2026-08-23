@@ -7,7 +7,8 @@ from unittest.mock import Mock, patch
 from PyQt6.QtWidgets import QApplication
 
 from src.models import LyricsModel
-from src.ui.dialogs.export_video_dialog import ExportVideoDialog, VideoExportWorker
+from src.ui.dialogs.export_video_dialog import ExportVideoDialog
+from src.workers import VideoExportWorker
 
 
 class TestExportVideoDialog(unittest.TestCase):

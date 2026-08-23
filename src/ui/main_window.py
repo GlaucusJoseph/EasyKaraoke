@@ -4,7 +4,7 @@ import logging
 from pathlib import Path
 from typing import Optional
 
-from PyQt6.QtCore import QEvent, Qt, QThread, pyqtSignal
+from PyQt6.QtCore import QEvent, Qt
 from PyQt6.QtGui import QKeyEvent
 from PyQt6.QtWidgets import (
     QApplication,
@@ -17,7 +17,6 @@ from PyQt6.QtWidgets import (
 
 from src.core.project_manager import ProjectManager
 from src.core.subtitle_generator import SubtitleGenerator
-from src.core.video_generator import VideoGenerationError, VideoGenerator
 from src.models import LyricsModel
 from src.ui.components import (
     ControlPanel,
@@ -34,179 +33,9 @@ from src.ui.dialogs.export_video_dialog import ExportVideoDialog
 from src.ui.dialogs.subtitle_settings_dialog import SubtitleSettingsDialog
 from src.utils.config import get_whisper_audio_language, get_whisper_model
 from src.utils.translator import TranslationManager
+from src.workers import AutoSyncWorker, PreviewGenerationWorker
 
 logger = logging.getLogger(__name__)
-
-
-class PreviewGenerationWorker(QThread):
-    """Worker thread for generating preview video in background.
-
-    Holds a cloned LyricsModel so the UI model is only read on the GUI thread.
-    """
-
-    # Signals
-    progress_updated = pyqtSignal(float, str)  # progress (0.0-1.0), status message
-    preview_finished = pyqtSignal(bool, str)  # success, message
-
-    def __init__(
-        self,
-        lyrics_model: LyricsModel,
-        media_file_path: str,
-        project_dir: Path,
-        ass_file_path: str,
-    ):
-        """Initialize preview generation worker.
-
-        Args:
-            lyrics_model: LyricsModel instance (cloned immediately; UI model unused after)
-            media_file_path: Path to source media file
-            project_dir: Project directory where preview will be saved
-            ass_file_path: Path to ASS subtitle file
-        """
-        super().__init__()
-        self._lyrics_model = lyrics_model.clone()
-        self.media_file_path = media_file_path
-        self.project_dir = project_dir
-        self.ass_file_path = ass_file_path
-        self._cancelled = False
-
-    def cancel(self):
-        """Request cancellation of the preview generation."""
-        self._cancelled = True
-        logger.info("Preview generation cancellation requested")
-
-    @property
-    def was_cancelled(self) -> bool:
-        return self._cancelled
-
-    def run(self):
-        """Run preview generation in background thread."""
-        try:
-            if self._cancelled:
-                self.preview_finished.emit(False, "Generación cancelada")
-                return
-
-            logger.info(f"Starting preview generation: {self.media_file_path}")
-
-            # Create video generator on the snapshot only
-            video_generator = VideoGenerator(self._lyrics_model)
-
-            # Generate preview video (MoviePy base + FFmpeg ASS)
-            video_generator.generate_video(
-                media_file_path=self.media_file_path,
-                output_path="dummy.mp4",  # Will be overridden by is_preview=True
-                is_preview=True,
-                project_dir=self.project_dir,
-                ass_file_path=self.ass_file_path,
-                progress_callback=self._on_progress,
-            )
-
-            if self._cancelled:
-                self.preview_finished.emit(False, "Generación cancelada")
-                # Try to clean up partial file (with retry logic)
-                preview_file = self.project_dir / "preview.mp4"
-                if preview_file.exists():
-                    import time
-
-                    max_retries = 5
-                    for retry in range(max_retries):
-                        try:
-                            preview_file.unlink()
-                            logger.info("Partial preview file deleted")
-                            break
-                        except PermissionError:
-                            if retry < max_retries - 1:
-                                time.sleep(0.5)  # Wait 500ms before retry
-                                logger.debug(
-                                    f"Retrying to delete preview file (attempt {retry + 1}/{max_retries})"
-                                )
-                            else:
-                                logger.warning(
-                                    f"Could not delete partial preview file after {max_retries} attempts: file may be in use"
-                                )
-                        except Exception as e:
-                            logger.warning(
-                                f"Could not delete partial preview file: {e}"
-                            )
-                            break
-            else:
-                self.preview_finished.emit(True, "Preview generado exitosamente!")
-                logger.info("Preview generation completed successfully")
-
-        except VideoGenerationError as e:
-            logger.error(f"Preview generation error: {e}")
-            self.preview_finished.emit(False, f"Error al generar preview: {e}")
-        except Exception as e:
-            logger.exception("Unexpected error during preview generation")
-            self.preview_finished.emit(False, f"Error inesperado: {e}")
-
-    def _on_progress(self, progress: float, status: str):
-        """Handle progress updates from video generator."""
-        if not self._cancelled:
-            self.progress_updated.emit(progress, status)
-
-
-class AutoSyncWorker(QThread):
-    """Worker thread for Whisper auto-sync (sync_lyrics_to_audio).
-
-    Works on a cloned LyricsModel so the UI model is never mutated off-thread.
-    On success, emits serialized blocks for the GUI to apply.
-    """
-
-    progress_updated = pyqtSignal(str)  # status message
-    # success, message, blocks_data (list[dict] | None)
-    sync_finished = pyqtSignal(bool, str, object)
-
-    def __init__(
-        self,
-        lyrics_model: LyricsModel,
-        audio_path: str,
-        language: Optional[str] = None,
-        model_name: str = "base",
-    ):
-        super().__init__()
-        # Snapshot on the caller (GUI) thread before start(); never hold UI model.
-        self._lyrics_model = lyrics_model.clone_for_sync()
-        self.audio_path = audio_path
-        self.language = language
-        self.model_name = model_name
-        self._cancelled = False
-
-    def cancel(self):
-        """Request discard of result when Whisper finishes (cannot abort mid-run)."""
-        self._cancelled = True
-
-    @property
-    def was_cancelled(self) -> bool:
-        """True if cancel/discard was requested (result must not be applied)."""
-        return self._cancelled
-
-    def run(self):
-        try:
-            if self._cancelled:
-                self.sync_finished.emit(False, "Cancelado", None)
-                return
-            self.progress_updated.emit("Cargando modelo Whisper...")
-            from src.core.auto_sync import sync_lyrics_to_audio
-
-            if self._cancelled:
-                self.sync_finished.emit(False, "Cancelado", None)
-                return
-            self.progress_updated.emit("Transcribiendo audio...")
-            sync_lyrics_to_audio(
-                self._lyrics_model,
-                self.audio_path,
-                language=self.language,
-                model_name=self.model_name,
-            )
-            if self._cancelled:
-                # Contrato 2.2: cancel tras Whisper → no entregar datos a la UI.
-                self.sync_finished.emit(False, "Cancelado", None)
-                return
-            self.sync_finished.emit(True, "OK", self._lyrics_model.to_dict_list())
-        except Exception as e:
-            logger.exception("Auto-sync failed")
-            self.sync_finished.emit(False, str(e), None)
 
 
 class MainWindow(QMainWindow):
