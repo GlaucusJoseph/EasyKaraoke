@@ -100,8 +100,8 @@ Si ejecutas `download_ffmpeg.py` una vez, FFmpeg queda en `ffmpeg/` y todos los 
 
 - **Python 3.12+**: Lenguaje principal
 - **PyQt6**: Framework de UI
-- **MoviePy**: Procesamiento de video
-- **FFmpeg**: Inserción de subtítulos ASS
+- **MoviePy**: Video base (cargar/recortar media; sin TextClip)
+- **FFmpeg**: Burn-in de subtítulos ASS (único path de subtítulos)
 - **Librosa**: Análisis de audio y waveforms
 - **PyQtGraph**: Visualización de waveforms
 - **NumPy/SciPy**: Cálculos matemáticos

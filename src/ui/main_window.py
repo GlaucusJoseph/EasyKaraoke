@@ -91,14 +91,13 @@ class PreviewGenerationWorker(QThread):
             # Create video generator on the snapshot only
             video_generator = VideoGenerator(self._lyrics_model)
 
-            # Generate preview video with FFmpeg subtitles
+            # Generate preview video (MoviePy base + FFmpeg ASS)
             video_generator.generate_video(
                 media_file_path=self.media_file_path,
                 output_path="dummy.mp4",  # Will be overridden by is_preview=True
                 is_preview=True,
                 project_dir=self.project_dir,
                 ass_file_path=self.ass_file_path,
-                use_ffmpeg_subtitles=True,
                 progress_callback=self._on_progress,
             )
 

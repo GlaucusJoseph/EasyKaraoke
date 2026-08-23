@@ -73,6 +73,7 @@ Resumen escaneable. El detalle vive en **Resultado al cerrar** de cada fase.
 | 2026-08-22 | 2 | `[x]` | Thread-safety: clone sync/preview/export; cancel discard; closeEvent | pending commit | Suite ref: 90/5/1 |
 | 2026-08-22 | 3 | `[x]` | API pública timeline + project_saved; sin _privados externos | pending commit | Suite ref: 90/5/1 |
 | 2026-08-22 | 4 | `[x]` | Helpers: hydrate, media, position, waveform, format_time | pending | Suite: 117/5/1; siguiente Fase 5 |
+| 2026-08-22 | 5 | `[x]` | TextClip eliminado; MoviePy base + FFmpeg ASS; humo OK | pending | Suite 117/5/1; progreso UI → deuda |
 | 2026-08-22 | 4.2 | `[x]` | `src/core/media.py` + callers; tests OK | pending | Suite: 108/5/1 |
 | 2026-08-22 | 4.3 | `[x]` | `normalize_position` en style_utils; UI+ASS+preview | pending | Suite: 108/5/1 |
 | 2026-08-22 | 4.4 | `[x]` | `waveform_loader.py` unificado (timeline + preview) | pending | Suite: 113/5/1 |
@@ -115,8 +116,9 @@ Al empezar una fase: mirar la fila anterior + abrir **Resultado al cerrar** de e
 - Cancel de Whisper cosmético.
 - `print` DEBUG en path karaoke ASS.
 - Comparación de versión de proyecto lexicográfica.
-- Path legacy MoviePy TextClip aún vivo.
-- Duplicación: hydrate estilos, posición, duración media, waveform.
+- Path legacy MoviePy TextClip eliminado (Fase 5); subtítulos solo ASS+FFmpeg.
+- Progreso de preview/export engañoso: MoviePy `write_videofile` no tiene callback; el monitor por tamaño de archivo llega pronto a ~95% y se queda ahí minutos (parece colgado). Luego FFmpeg ASS remapea otra escala. Humo CallSign OK funcionalmente. → **Fase 11 backlog**.
+- Duplicación hydrate/posición/duración/waveform/format_time reducida (Fase 4).
 - Código muerto: overlay preview deprecado; `WordSyncDialog` sin uso.
 - Deps: lock con PySide6 + vosk; pines incompletos; sin CI.
 - Tipado/docstrings fuertes en core, débiles en UI.
@@ -593,7 +595,7 @@ Fase 5 — un solo camino de video (FFmpeg ASS); helpers de duración listos.
 
 # FASE 5 — Un solo camino de video (FFmpeg ASS)
 
-**Estado:** `[ ]`  
+**Estado:** `[x]`  
 **Dependencias:** Fase 1; helpers de duración (Fase 4) ayudan
 
 ## Objetivo
@@ -618,27 +620,42 @@ Completar ritual. Preguntas:
 
 ## Criterio de hecho
 
-- [ ] No hay generación de subtítulos vía TextClip en el flujo de la app.
-- [ ] `video_generator` más corto o claramente partido.
-- [ ] Preview y export OK en checklist manual.
+- [x] No hay generación de subtítulos vía TextClip en el flujo de la app.
+- [x] `video_generator` más corto (~1728 → ~975 LOC) tras cortar TextClip.
+- [x] Preview y export OK en checklist manual. *(humo 2026-08-22: CallSign OK; progreso UI engañoso en ~95%)*
 
 ## Revisión previa (relleno)
 
 ```
-Fecha:
-Decisión: GO / AJUSTAR / POSPONER
+Fecha: 2026-08-22
+Decisión: GO (con ajuste)
 Notas (ritual + ajustes al plan):
+1. Problema sigue: TextClip path vivo; default use_ffmpeg_subtitles=False; callers app pasan True.
+2. Solución: borrar TextClip (no _legacy/); ASS+FFmpeg único; MoviePy solo base (Video/Audio/ColorClip).
+3. No extraer ffmpeg_runner aún (YAGNI). Fallback export sin ASS = video base sin subtítulos.
+4. Tests: suite unitaria no cubre TextClip; humo manual preview/export.
+5. Criterio hecho: sin TextClip en flujo app; flag eliminado.
+6. GO.
 ```
 
 ## Resultado al cerrar
 
 ```
-Fecha / commit:
+Fecha / commit: 2026-08-22 (sin commit aún)
 Hecho:
+- Eliminado path TextClip + flag use_ffmpeg_subtitles.
+- generate_video: base MoviePy + burn-in FFmpeg si hay ASS.
+- Callers main_window / export_video_dialog actualizados.
+- README + hook-moviepy (sin TextClip/Composite).
 Desvíos vs plan:
-Validación (tests / humo):
+- No se extrajo ffmpeg_runner (YAGNI).
+- Comentarios históricos en video_preview Qt overlay dejados.
+Validación (tests / humo): bash test.sh → 117/5/1. Humo preview+export CallSign OK (audio/subs visibles). Progreso ~95% engañoso (MoviePy sin callback real).
 Deja para después:
+- Extraer ffmpeg_runner en fase de splits si hace falta.
+- Progreso UI preview/export (~95% falso / fases mal mapeadas) → backlog Fase 11 (no bloquea Fase 5).
 Contexto para la siguiente fase:
+Fase 6 — extraer workers; video path único listo.
 ```
 
 ---
@@ -950,6 +967,7 @@ Cada feature es su propia mini-sección con ritual GO/AJUSTAR.
 | Feature | Notas |
 |---------|--------|
 | Fast Preview (vídeo negro / sin re-encode completo) | Validar si aún se necesita tras preview actual |
+| Progreso realista preview/export | MoviePy no reporta encode; barra se clava ~95%. Mejoras: fase “Codificando base…” (indeterminado o estimado por duración), luego “Quemando subtítulos ASS…” con progreso FFmpeg; unificar escalas UI (evitar 95%→68%). Archivos: `video_generator.py`, `ProgressManager`, dialogs preview/export. Hallazgo humo Fase 5 (CallSign). |
 | Export ampliado (solo ASS, solo audio, perfiles) | |
 | Build macOS | |
 | i18n fr/de (archivos `.ts` reales) | Quitar de la lista de idiomas si no hay assets |

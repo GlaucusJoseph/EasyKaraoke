@@ -11,7 +11,5 @@ hiddenimports += [
     "moviepy.video.VideoClip",
     "moviepy.audio.AudioClip",
     "moviepy.audio.io.AudioFileClip",
-    "moviepy.video.compositing.CompositeVideoClip",
     "moviepy.video.VideoClip.ColorClip",
-    "moviepy.video.VideoClip.TextClip",
 ]

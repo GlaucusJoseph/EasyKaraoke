@@ -121,11 +121,10 @@ class VideoExportWorker(QThread):
                     )
                     return
 
-            # Step 2: Generate video with FFmpeg subtitles
-            # Use use_ffmpeg_subtitles=True to generate base video and insert subtitles
+            # Step 2: Generate video (MoviePy base + FFmpeg ASS burn-in)
             if ass_file_path:
                 self.progress_updated.emit(0.1, "Generando video con subtítulos...")
-                logger.info("Generating video with FFmpeg subtitles...")
+                logger.info("Generating video with FFmpeg ASS subtitles...")
                 self.video_generator.generate_video(
                     media_file_path=self.media_file_path,
                     output_path=self.output_path,
@@ -135,11 +134,10 @@ class VideoExportWorker(QThread):
                     encoding_preset=self.encoding_preset,
                     is_preview=False,
                     ass_file_path=ass_file_path,
-                    use_ffmpeg_subtitles=True,
                     progress_callback=self._on_progress_with_offset,
                 )
             else:
-                # Fallback: Generate video without subtitles (old method)
+                # Fallback: base video only (no subtitles)
                 logger.warning(
                     "No ASS file available, generating video without subtitles"
                 )
