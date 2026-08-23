@@ -21,7 +21,7 @@ from src.ui.components.timeline_widget.timeline_drawing import (
     TimelineDrawingWidget,
     TimelinePaintMixin,
 )
-from src.ui.components.waveform_loader import LIBROSA_AVAILABLE, WaveformLoaderThread
+from src.workers.waveform_loader import LIBROSA_AVAILABLE, WaveformLoaderThread
 from src.utils.time_format import format_time_timeline
 
 logger = logging.getLogger(__name__)

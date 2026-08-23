@@ -116,7 +116,7 @@ try:
 except ImportError:
     np = None  # type: ignore
 
-from src.ui.components.waveform_loader import LIBROSA_AVAILABLE, WaveformLoaderThread
+from src.workers.waveform_loader import LIBROSA_AVAILABLE, WaveformLoaderThread
 from src.utils.time_format import format_time
 
 from src.utils.preview_overlay import (

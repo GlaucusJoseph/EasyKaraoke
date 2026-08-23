@@ -42,6 +42,7 @@ Misma disciplina que el plan anterior:
 | 2026-08-23 | 12.2 | `[x]` | Cancel encode real: terminate/kill FFmpeg + best-effort MoviePy | `ca1b7b6` | Suite 198/0/1 |
 | 2026-08-23 | 12.3 | `[x]` | Status codes preview/export + tr() UI; EncodeStatus en core | `919e0eb` | Suite 202/0/1 |
 | 2026-08-23 | 13.1 | `[x]` | services.preview orquesta ASS+worker; UI solo señales | `3759785` | Suite 206/0/1 |
+| 2026-08-23 | 13.2 | `[x]` | FileLoader/WaveformLoader → src/workers | (pending) | Suite 206/0/1 |
 | | 12 | | | | |
 | | 13 | | | | |
 | | 14 | | | | |
@@ -282,7 +283,7 @@ MainWindow más delgado; casos de uso en `services/`; loaders en `workers/`.
 - `services/preview.py`, `services/export.py`, `services/auto_sync.py` (nombres a validar en ritual).  
 - Workers solo ejecutan jobs; UI llama al service.
 
-### 13.2 Loaders → `src/workers/` — `[ ]`
+### 13.2 Loaders → `src/workers/` — `[x]`
 
 - `FileLoaderThread`, `WaveformLoaderThread`.
 
@@ -293,7 +294,7 @@ MainWindow más delgado; casos de uso en `services/`; loaders en `workers/`.
 ## Criterio de hecho
 
 - [x] Al menos un flujo (preview o export) orquestado vía service. *(13.1 preview)*  
-- [ ] Loaders importables desde `src.workers`.  
+- [x] Loaders importables desde `src.workers`. *(13.2)*  
 - [ ] Grep: `main.py` sin `._update_project_state`.
 
 ## Revisión previa / Resultado al cerrar
@@ -317,6 +318,24 @@ Desvíos: export/auto_sync services no en esta subtarea (criterio = ≥1 flujo).
 Validación: source venv && bash test.sh → 206 passed / 1 skipped.
 Deja para después: 13.2 loaders→workers; 13.3 API pública MainWindow; export service.
 Contexto siguiente: preview ya pasa por services/; loaders UI siguen fuera de workers/.
+
+Revisión previa 13.2 (2026-08-23):
+1. Problema sigue: sí — FileLoaderThread y WaveformLoaderThread en UI.
+2. Solución: mover a src/workers/; actualizar imports; shim waveform deprecado.
+3. Alcance: move + exports; sin cambios de comportamiento.
+4. Impacto: test_waveform_loader apunta a workers.
+5. Hecho: importables desde src.workers.
+6. GO.
+
+Resultado al cerrar 13.2:
+Fecha / commit: 2026-08-23 (hash en bitácora)
+Hecho:
+- workers/file_loader.py, workers/waveform_loader.py.
+- Imports UI/tests actualizados; shim UI waveform.
+- Export en workers.__init__.
+Validación: bash test.sh → 206 passed / 1 skipped.
+Deja para después: 13.3 API pública MainWindow.
+Contexto siguiente: loaders en workers/; main.py aún usa API privada MainWindow.
 ```
 
 ---

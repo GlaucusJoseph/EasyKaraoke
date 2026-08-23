@@ -5,7 +5,7 @@ from unittest.mock import MagicMock, patch
 
 from PyQt6.QtWidgets import QApplication
 
-from src.ui.components import waveform_loader as wl
+from src.workers import waveform_loader as wl
 
 
 class TestLoadWaveformSamples(unittest.TestCase):
