@@ -7,13 +7,36 @@ same deterministic rules.
 from __future__ import annotations
 
 from copy import deepcopy
-from typing import Any, Dict, Tuple, Union
+from typing import Any, Dict, Optional, Tuple, Union
+
+# Stable English keys persisted in project.json (UI translates for display).
+POSITION_PRESET_KEYS = ("top", "center", "bottom")
+POSITION_CUSTOM_KEY = "custom"
+
+# Map legacy / localized aliases → stable key
+_POSITION_ALIASES = {
+    "top": "top",
+    "arriba": "top",
+    "center": "center",
+    "centro": "center",
+    "middle": "center",
+    "bottom": "bottom",
+    "abajo": "bottom",
+}
+
+# Qt ``tr()`` source strings for preset keys (Title Case)
+POSITION_TR_SOURCES = {
+    "top": "Top",
+    "center": "Center",
+    "bottom": "Bottom",
+    "custom": "Custom",
+}
 
 DEFAULT_GLOBAL_STYLES: Dict[str, Any] = {
     "text_color": "#FFFFFF",  # White for sung words (primary color)
     "font_family": "Arial",
     "font_size": 48,
-    "position": "Abajo",
+    "position": "bottom",  # stable key (not localized)
     # Text outline / border (stroke)
     # Used by ASS generation (OutlineColour + Outline)
     "stroke_color": "#000000",  # Black outline
@@ -34,6 +57,7 @@ POSITION_PRESET_Y = {
 }
 
 PositionValue = Union[Dict[str, Any], str, int, float, None]
+StablePosition = Union[str, Dict[str, int]]
 
 
 def _clamp_percent(value: Any, default: int = 50) -> int:
@@ -43,24 +67,30 @@ def _clamp_percent(value: Any, default: int = 50) -> int:
         return default
 
 
+def resolve_position_preset_key(position: str) -> Optional[str]:
+    """Map a preset name (ES/EN/legacy) to a stable key, or None if unknown."""
+    p = str(position).strip().lower()
+    if p in _POSITION_ALIASES:
+        return _POSITION_ALIASES[p]
+    if "arriba" in p:
+        return "top"
+    if "abajo" in p or "bottom" in p:
+        return "bottom"
+    if "centro" in p or "center" in p or "middle" in p:
+        return "center"
+    if p == "top" or p.startswith("top ") or p.endswith(" top"):
+        return "top"
+    return None
+
+
 def position_preset_to_percentage(position: str) -> Dict[str, int]:
     """Convert a position preset name to ``{"x", "y"}`` percentages (0–100).
 
-    Accepts Spanish/English names (Abajo/Bottom, Centro/Center, Arriba/Top).
-    Unknown values default to center.
+    Accepts stable keys (``bottom``) and legacy Spanish/English names
+    (``Abajo``/``Bottom``). Unknown values default to center.
     """
-    p = str(position).strip().lower()
-    x = 50
-    if p in ("top", "arriba") or "arriba" in p:
-        return {"x": x, "y": POSITION_PRESET_Y["top"]}
-    if p in ("bottom", "abajo") or "abajo" in p or "bottom" in p:
-        return {"x": x, "y": POSITION_PRESET_Y["bottom"]}
-    if p in ("center", "centro", "middle"):
-        return {"x": x, "y": POSITION_PRESET_Y["center"]}
-    # Word-boundary "top" (avoid matching substrings like "stop")
-    if p == "top" or p.startswith("top ") or p.endswith(" top"):
-        return {"x": x, "y": POSITION_PRESET_Y["top"]}
-    return {"x": x, "y": POSITION_PRESET_Y["center"]}
+    key = resolve_position_preset_key(position) or "center"
+    return {"x": 50, "y": POSITION_PRESET_Y[key]}
 
 
 def normalize_position(position: PositionValue) -> Dict[str, int]:
@@ -69,7 +99,7 @@ def normalize_position(position: PositionValue) -> Dict[str, int]:
     Accepts:
     - dict with ``x`` / ``y`` keys
     - int/float (legacy vertical-only; horizontal centered)
-    - str preset name
+    - str preset name (stable or legacy)
     - None → center
     """
     if position is None:
@@ -85,20 +115,45 @@ def normalize_position(position: PositionValue) -> Dict[str, int]:
 
 
 def percentage_to_position_preset_key(x: int, y: int) -> str:
-    """Map percentages to an English preset key: Top, Center, Bottom, or Custom.
+    """Map percentages to a Qt ``tr()`` source label: Top, Center, Bottom, or Custom.
 
-    UI layers should pass the result through ``tr()`` for display.
+    Prefer :func:`percentage_to_stable_position_key` for persistence.
     """
+    stable = percentage_to_stable_position_key(x, y)
+    if stable is None:
+        return "Custom"
+    return POSITION_TR_SOURCES[stable]
+
+
+def percentage_to_stable_position_key(x: int, y: int) -> Optional[str]:
+    """Map percentages to stable key ``top``/``center``/``bottom``, or None if custom."""
     x_i = _clamp_percent(x)
     y_i = _clamp_percent(y)
     if 40 <= x_i <= 60:
         if y_i <= 25:
-            return "Top"
+            return "top"
         if y_i >= 75:
-            return "Bottom"
+            return "bottom"
         if 40 <= y_i <= 60:
-            return "Center"
-    return "Custom"
+            return "center"
+    return None
+
+
+def canonicalize_position(position: PositionValue) -> StablePosition:
+    """Canonical form for persistence: ``top``/``center``/``bottom`` or ``{x,y}``.
+
+    Legacy Spanish/English strings and ints are migrated to stable keys when they
+    match a preset; otherwise a clamped percentage dict is stored.
+    """
+    if isinstance(position, str):
+        key = resolve_position_preset_key(position)
+        if key is not None:
+            return key
+    pos = normalize_position(position)
+    key = percentage_to_stable_position_key(pos["x"], pos["y"])
+    if key is not None:
+        return key
+    return pos
 
 
 def position_to_pixel_coords(

@@ -4,9 +4,11 @@ import unittest
 
 from src.utils.style_utils import (
     DEFAULT_GLOBAL_STYLES,
+    canonicalize_position,
     deep_merge,
     normalize_position,
     percentage_to_position_preset_key,
+    percentage_to_stable_position_key,
     position_preset_to_percentage,
     position_to_ass_alignment,
     position_to_pixel_coords,
@@ -80,6 +82,39 @@ class TestDefaultGlobalStyles(unittest.TestCase):
 
     def test_effects_is_dict(self):
         self.assertIsInstance(DEFAULT_GLOBAL_STYLES["effects"], dict)
+
+    def test_default_position_is_stable_key(self):
+        self.assertEqual(DEFAULT_GLOBAL_STYLES["position"], "bottom")
+
+
+class TestCanonicalizePosition(unittest.TestCase):
+    """Fase 8.3: persist stable English keys (or custom {x,y})."""
+
+    def test_legacy_spanish_to_stable(self):
+        self.assertEqual(canonicalize_position("Abajo"), "bottom")
+        self.assertEqual(canonicalize_position("Arriba"), "top")
+        self.assertEqual(canonicalize_position("Centro"), "center")
+
+    def test_english_aliases(self):
+        self.assertEqual(canonicalize_position("Bottom"), "bottom")
+        self.assertEqual(canonicalize_position("bottom"), "bottom")
+
+    def test_preset_dict_collapses_to_key(self):
+        self.assertEqual(canonicalize_position({"x": 50, "y": 85}), "bottom")
+        self.assertEqual(canonicalize_position({"x": 50, "y": 15}), "top")
+        self.assertEqual(canonicalize_position({"x": 50, "y": 50}), "center")
+
+    def test_custom_dict_kept(self):
+        self.assertEqual(
+            canonicalize_position({"x": 10, "y": 90}), {"x": 10, "y": 90}
+        )
+
+    def test_legacy_int_bottom(self):
+        self.assertEqual(canonicalize_position(85), "bottom")
+
+    def test_stable_percentage_helper(self):
+        self.assertEqual(percentage_to_stable_position_key(50, 85), "bottom")
+        self.assertIsNone(percentage_to_stable_position_key(10, 50))
 
 
 class TestNormalizePosition(unittest.TestCase):

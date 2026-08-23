@@ -76,7 +76,8 @@ Resumen escaneable. El detalle vive en **Resultado al cerrar** de cada fase.
 | 2026-08-22 | 5 | `[x]` | TextClip eliminado; MoviePy base + FFmpeg ASS; humo OK | pending | Suite 117/5/1; progreso UI → deuda |
 | 2026-08-22 | 6 | `[x]` | Workers → src/workers/ (preview, auto-sync, export) | pending | Suite: 117/5/1 |
 | 2026-08-23 | 7 | `[x]` | Monolitos: dead code, style, timeline, word-sync, preview service | pending | Suite: 134/5/1 |
-| 2026-08-23 | 8 | `[~]` | 8.1–8.2 OK; falta 8.3 claves | pending | Suite: 139/5/1 |
+| 2026-08-23 | 8 | `[x]` | Core limpio: sin Qt, errores tipados, posición `bottom` | pending | Suite: 147/5/1 |
+| 2026-08-23 | 8.3 | `[x]` | Claves posición estables + migración Abajo→bottom | pending | Suite: 147/5/1 |
 | 2026-08-23 | 8.2 | `[x]` | ProjectError + format_project_error; AutoSyncStatus | pending | Suite: 139/5/1 |
 | 2026-08-23 | 8.1 | `[x]` | ProjectManager sin QObject; core libre de PyQt | pending | Suite: 136/5/1 |
 | 2026-08-23 | 7.5 | `[x]` | `src/services/subtitles.py` + `PreviewGenerationMixin` | pending | Suite: 134/5/1 |
@@ -828,7 +829,7 @@ Fase 8.1 — ProjectManager sin Qt.
 
 # FASE 8 — Core limpio de UI
 
-**Estado:** `[~]`  
+**Estado:** `[x]`  
 **Dependencias:** Fases 4–6 ayudan; Fase 7 no bloquea (pueden solaparse si hace falta)
 
 ## Objetivo
@@ -841,7 +842,7 @@ La Fase 8 **no** es un solo paso: son tres cortes. Fase 9 puede ir en paralelo; 
 
 1. **8.1 `ProjectManager` sin Qt** — `[x]` — clase Python pura; sin `QObject`.
 2. **8.2 Códigos de error + `tr` en UI** — `[x]` — `ProjectError` + `format_project_error`; AutoSync status codes.
-3. **8.3 Claves estables de posición/estilos** — `[ ]` — datos en inglés (`bottom`, …); labels solo en UI; migración + test.
+3. **8.3 Claves estables de posición/estilos** — `[x]` — datos en inglés (`bottom`, …); labels solo en UI; migración + test.
 
 ## Revisión previa (por cada subtarea)
 
@@ -875,43 +876,44 @@ No hacer los tres de golpe. Una revisión previa **por corte**:
 2. Actualizar proyectos/migraciones si cambian claves.
 3. Test de migración: proyecto viejo con `"Abajo"` (etc.) → claves nuevas.
 
-**Estado 8.3:** `[ ]`
+**Estado 8.3:** `[x]` (2026-08-23) — Persistencia `top`/`center`/`bottom` o `{x,y}`; UI `itemData` + `tr()`; `canonicalize_position` en load (`_ensure_style_fields`) y al guardar custom. Legacy ES/EN sigue legible vía aliases. Tests: `TestCanonicalizePosition`, `TestPositionKeyMigration`, itemData en style_fields.
 
 ## Criterio de hecho (global de fase)
 
 - [x] `core/project_manager.py` no importa PyQt (si se decidió así). *(8.1)*
 - [x] Mensajes user-facing de open/save (y AutoSyncWorker) pasan por UI/`tr`. *(8.2)*
-- [ ] Claves de posición/estilo estables en datos; migración + test en verde. *(8.3)*
+- [x] Claves de posición/estilo estables en datos; migración + test en verde. *(8.3)*
 - [x] Tests de project manager en verde. *(8.1–8.2)*
 
-## Revisión previa (relleno) — última cerrada: 8.2
+## Revisión previa (relleno) — última cerrada: 8.3
 
 ```
 Fecha: 2026-08-23
-Subtarea: 8.2
+Subtarea: 8.3
 Decisión: GO
 Notas (ritual + ajustes al plan):
-1. open/save devolvían strings ES; AutoSyncWorker emitía ES en QThread.
-2. ProjectError + format_project_error; AutoSyncStatus codes.
-3. VideoExportWorker strings ES no tocados (fuera de 1.4; follow-up).
+1. Datos guardaban "Abajo"/labels; UI leía currentText().
+2. Claves estables + canonicalize; migración idempotente sin bump de versión.
+3. VideoExportWorker i18n sigue fuera de alcance.
 4. GO.
 ```
 
-## Resultado al cerrar (Fase 8 — parcial; se actualiza por subtarea)
+## Resultado al cerrar (Fase 8)
 
 ```
 Fecha / commit: 2026-08-23 (sin commit aún)
-Subtarea(s) cerrada(s): 8.1, 8.2
+Subtarea(s) cerrada(s): 8.1, 8.2, 8.3
 Hecho:
 - ProjectManager sin Qt.
 - ProjectError + UI tr; AutoSync status codes.
+- Posición: bottom/top/center en datos; migración Abajo→bottom.
 Desvíos vs plan:
 - Export worker i18n no incluido (solo AutoSync de 1.4).
-Validación (tests / humo): bash test.sh → 139 passed / 5 failed / 1 skipped.
+Validación (tests / humo): bash test.sh → 147 passed / 5 failed / 1 skipped.
 Deja para después:
-- 8.3 claves estables; i18n VideoExportWorker opcional.
-Contexto para la siguiente subtarea:
-Revisión previa 8.3 (presets posición → bottom/…).
+- i18n VideoExportWorker opcional.
+Contexto para la siguiente fase:
+Fase 9 — red de seguridad (tests).
 ```
 
 ---
@@ -1135,8 +1137,7 @@ Copiar y marcar:
 
 ## Próximo paso inmediato
 
-1. Abrir **8.3** → ritual (claves estables de posición/estilos + migración).  
-2. Si GO: una subtarea a la vez.  
-3. Suite de referencia: **139 passed / 5 failed / 1 skipped**.  
-4. En chat: p.ej. «Revisa 8.3; si GO, empezamos».  
-5. Opcional: commit de Fases 0–8.2 cuando lo pidas.
+1. Abrir **Fase 9** → ritual (red de seguridad / tests).  
+2. Suite de referencia: **147 passed / 5 failed / 1 skipped**.  
+3. En chat: p.ej. «Revisa 9; si GO, empezamos».  
+4. Opcional: commit de Fases 0–8 cuando lo pidas.

@@ -103,5 +103,44 @@ class TestProjectManagerNoQt(unittest.TestCase):
         self.assertNotIn("QObject", source)
 
 
+class TestPositionKeyMigration(unittest.TestCase):
+    """Fase 8.3: legacy position labels → stable keys on load."""
+
+    def setUp(self):
+        self.pm = ProjectManager()
+
+    def test_ensure_style_fields_migrates_abajo(self):
+        data = {
+            "version": ProjectManager.CURRENT_VERSION,
+            "name": "Legacy",
+            "global_styles": {"position": "Abajo", "font_size": 40},
+            "groups": {
+                "coro": {"styles": {"position": "Arriba"}},
+            },
+            "blocks": [
+                {
+                    "id": 1,
+                    "text": "Hi",
+                    "style_mode": "individual",
+                    "styles": {"position": "Centro"},
+                },
+                {
+                    "id": 2,
+                    "text": "Custom",
+                    "style_mode": "individual",
+                    "styles": {"position": {"x": 12, "y": 88}},
+                },
+            ],
+        }
+        result = self.pm._ensure_style_fields(data)
+
+        self.assertEqual(result["global_styles"]["position"], "bottom")
+        self.assertEqual(result["groups"]["coro"]["styles"]["position"], "top")
+        self.assertEqual(result["blocks"][0]["styles"]["position"], "center")
+        self.assertEqual(
+            result["blocks"][1]["styles"]["position"], {"x": 12, "y": 88}
+        )
+
+
 if __name__ == "__main__":
     unittest.main()

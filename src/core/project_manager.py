@@ -13,7 +13,7 @@ from src.core.project_errors import ProjectError, ProjectErrorCode
 from src.utils.config import (
     save_last_project,
 )
-from src.utils.style_utils import DEFAULT_GLOBAL_STYLES
+from src.utils.style_utils import DEFAULT_GLOBAL_STYLES, canonicalize_position
 
 logger = logging.getLogger(__name__)
 
@@ -491,10 +491,12 @@ class ProjectManager:
         - Normalizes `groups` so each group is a dict with a `styles` dict.
         - Infers `style_mode` on blocks when missing (compatibility rule).
         """
-        # global_styles defaults
+        # global_styles defaults + canonicalize position keys
         gs = project_data.get("global_styles")
         if not isinstance(gs, dict) or not gs:
             project_data["global_styles"] = DEFAULT_GLOBAL_STYLES.copy()
+        else:
+            self._canonicalize_styles_position(gs)
 
         # groups normalization
         groups = project_data.get("groups", {})
@@ -506,15 +508,18 @@ class ProjectManager:
                 if "styles" in cfg:
                     styles = cfg.get("styles", {})
                     cfg["styles"] = styles if isinstance(styles, dict) else {}
+                    self._canonicalize_styles_position(cfg["styles"])
                     normalized_groups[name] = cfg
                 else:
                     # Back-compat: treat old dict as styles dict
-                    normalized_groups[name] = {"styles": cfg}
+                    styles = cfg if isinstance(cfg, dict) else {}
+                    self._canonicalize_styles_position(styles)
+                    normalized_groups[name] = {"styles": styles}
             else:
                 normalized_groups[name] = {"styles": {}}
         project_data["groups"] = normalized_groups
 
-        # blocks compatibility: infer style_mode if missing
+        # blocks compatibility: infer style_mode if missing; canonicalize positions
         blocks = project_data.get("blocks", [])
         if isinstance(blocks, list):
             for b in blocks:
@@ -526,5 +531,15 @@ class ProjectManager:
                         b["style_mode"] = "individual"
                     else:
                         b["style_mode"] = "global"
+                styles = b.get("styles")
+                if isinstance(styles, dict):
+                    self._canonicalize_styles_position(styles)
 
         return project_data
+
+    @staticmethod
+    def _canonicalize_styles_position(styles: Dict[str, Any]) -> None:
+        """Rewrite legacy position strings (e.g. Abajo) to stable keys / dicts."""
+        if "position" not in styles:
+            return
+        styles["position"] = canonicalize_position(styles["position"])

@@ -5,6 +5,7 @@ import unittest
 from PyQt6.QtWidgets import QApplication, QFormLayout, QWidget
 
 from src.ui.components.style_panel.style_fields import add_basic_style_fields
+from src.utils.style_utils import POSITION_CUSTOM_KEY, POSITION_PRESET_KEYS
 
 
 class TestStyleFields(unittest.TestCase):
@@ -24,6 +25,8 @@ class TestStyleFields(unittest.TestCase):
         self.assertEqual(fields.font_size_spinbox.value(), 48)
         self.assertEqual(fields.stroke_width_spinbox.value(), 2)
         self.assertEqual(fields.position_combo.count(), 4)
+        for i, key in enumerate((*POSITION_PRESET_KEYS, POSITION_CUSTOM_KEY)):
+            self.assertEqual(fields.position_combo.itemData(i), key)
         self.assertFalse(fields.custom_position_widget.isVisible())
         self.assertGreaterEqual(form.rowCount(), 6)
 

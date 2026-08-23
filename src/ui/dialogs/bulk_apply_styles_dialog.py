@@ -23,7 +23,13 @@ from PyQt6.QtWidgets import (
 )
 
 from src.models import LyricsModel
-from src.utils.style_utils import position_preset_to_percentage
+from src.utils.style_utils import (
+    POSITION_CUSTOM_KEY,
+    POSITION_PRESET_KEYS,
+    POSITION_TR_SOURCES,
+    canonicalize_position,
+    position_preset_to_percentage,
+)
 from src.utils.theme import get_color
 
 
@@ -127,10 +133,9 @@ class BulkApplyStylesDialog(QDialog):
 
         # --- Position ---
         self.position_combo = QComboBox()
-        self.position_combo.addItems(
-            [self.tr("Top"), self.tr("Center"), self.tr("Bottom"), self.tr("Custom")]
-        )
-        self.position_combo.currentTextChanged.connect(self._on_position_changed)
+        for key in (*POSITION_PRESET_KEYS, POSITION_CUSTOM_KEY):
+            self.position_combo.addItem(self.tr(POSITION_TR_SOURCES[key]), key)
+        self.position_combo.currentIndexChanged.connect(self._on_position_index_changed)
 
         self.pos_x_spin = QSpinBox()
         self.pos_x_spin.setRange(0, 100)
@@ -276,10 +281,12 @@ class BulkApplyStylesDialog(QDialog):
             self._font_family = font.family()
             self.font_label.setText(self._font_family)
 
-    def _on_position_changed(self, text: str):
-        self.pos_custom_widget.setVisible(text == self.tr("Custom"))
-        if text != self.tr("Custom"):
-            pos = position_preset_to_percentage(text)
+    def _on_position_index_changed(self, _index: int):
+        key = self.position_combo.currentData()
+        is_custom = key == POSITION_CUSTOM_KEY or key is None
+        self.pos_custom_widget.setVisible(is_custom)
+        if not is_custom:
+            pos = position_preset_to_percentage(key)
             self.pos_x_spin.setValue(pos["x"])
             self.pos_y_spin.setValue(pos["y"])
 
@@ -350,10 +357,13 @@ class BulkApplyStylesDialog(QDialog):
         self._apply_to_individuals(upd, self.tr("Tamaño fuente"))
 
     def _apply_position(self):
-        if self.position_combo.currentText() == self.tr("Custom"):
-            pos = {"x": int(self.pos_x_spin.value()), "y": int(self.pos_y_spin.value())}
+        key = self.position_combo.currentData()
+        if key == POSITION_CUSTOM_KEY or key is None:
+            pos = canonicalize_position(
+                {"x": int(self.pos_x_spin.value()), "y": int(self.pos_y_spin.value())}
+            )
         else:
-            pos = position_preset_to_percentage(self.position_combo.currentText())
+            pos = key
 
         def upd(block):
             block.styles["position"] = pos

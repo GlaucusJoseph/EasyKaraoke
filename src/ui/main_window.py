@@ -616,16 +616,13 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
             )
             return
 
-        presets = [
-            {"x": 50, "y": 85},  # Bottom
-            {"x": 50, "y": 50},  # Center
-        ]
+        presets = ("bottom", "center")
 
         for idx, block in enumerate(blocks):
             block.style_mode = "individual"
             if not isinstance(getattr(block, "styles", None), dict):
                 block.styles = {}
-            block.styles["position"] = presets[idx % 2].copy()
+            block.styles["position"] = presets[idx % 2]
 
         # Persist changes (blocks + group/global styles)
         self._on_style_changed(-1)

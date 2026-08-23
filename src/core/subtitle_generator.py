@@ -342,7 +342,7 @@ class SubtitleGenerator:
         #   se haya configurado “Abajo”.
         # - Los overrides por-bloque siguen usando \pos y \an cuando la posición
         #   del bloque difiere de la posición base (ver _build_ass_tags).
-        position_value = merged_styles.get("position", "Abajo")
+        position_value = merged_styles.get("position", "bottom")
         alignment = position_to_ass_alignment(position_value)
 
         margin_l = 10
@@ -510,8 +510,8 @@ class SubtitleGenerator:
             tags.append(f"\\bord{resolved_bord}")
 
         # Position override (if different from base style)
-        resolved_position = styles.get("position", "Abajo")
-        base_position = base_styles.get("position", "Abajo")
+        resolved_position = styles.get("position", "bottom")
+        base_position = base_styles.get("position", "bottom")
 
         # Normalize positions to dict format for comparison
         resolved_pos_dict = normalize_position(resolved_position)

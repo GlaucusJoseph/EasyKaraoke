@@ -88,7 +88,7 @@ class VideoGenerator:
                 "text_color": "#FFFFFF",
                 "font_family": "Arial",
                 "font_size": 48,
-                "position": "Abajo",
+                "position": "bottom",
                 "effects": {},
             }
 

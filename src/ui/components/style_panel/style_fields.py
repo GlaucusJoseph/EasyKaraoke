@@ -21,6 +21,11 @@ from PyQt6.QtWidgets import (
 )
 
 from src.utils.theme import get_color
+from src.utils.style_utils import (
+    POSITION_CUSTOM_KEY,
+    POSITION_PRESET_KEYS,
+    POSITION_TR_SOURCES,
+)
 
 TranslateFn = Callable[[str], str]
 
@@ -118,9 +123,8 @@ def add_basic_style_fields(
 
     position_container = QVBoxLayout()
     position_combo = QComboBox()
-    position_combo.addItems(
-        [tr("Top"), tr("Center"), tr("Bottom"), tr("Custom")]
-    )
+    for key in (*POSITION_PRESET_KEYS, POSITION_CUSTOM_KEY):
+        position_combo.addItem(tr(POSITION_TR_SOURCES[key]), key)
     if include_tooltips:
         position_combo.setToolTip(tr("Subtitle position in video"))
     position_container.addWidget(position_combo)
