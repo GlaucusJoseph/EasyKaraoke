@@ -7,6 +7,7 @@ then burns ASS subtitles with FFmpeg. Subtitles are never rendered via TextClip.
 from __future__ import annotations
 
 import logging
+import math
 import queue
 import subprocess
 import sys
@@ -67,6 +68,14 @@ class VideoGenerator:
     PREVIEW_ENCODING_PRESET = (
         "superfast"  # Faster than veryfast, still reasonably compatible
     )
+
+    # Monotonic progress phases (0–1). Avoids the old 85–95% encode trap and
+    # the ASS burn reset to 0 that made the bar jump backwards.
+    PROGRESS_LOAD = 0.02
+    PROGRESS_ENCODE_START = 0.05
+    PROGRESS_ENCODE_END_WITH_ASS = 0.70
+    PROGRESS_ENCODE_END_NO_ASS = 0.98
+    PROGRESS_ASS_END = 0.99
 
     def __init__(self, lyrics_model: LyricsModel):
         """Initialize video generator.
@@ -146,7 +155,7 @@ class VideoGenerator:
                 logger.info(f"Generating preview video: {output_path}")
 
             self._report_progress(
-                progress_callback, 0.0, "Cargando archivo de media..."
+                progress_callback, self.PROGRESS_LOAD, "Cargando archivo de media..."
             )
 
             # Load media file
@@ -251,7 +260,16 @@ class VideoGenerator:
                 f"Base video ready. Duration: {final_clip.duration:.2f}s."
             )
 
-            self._report_progress(progress_callback, 0.85, "Exportando video...")
+            encode_end = (
+                self.PROGRESS_ENCODE_END_WITH_ASS
+                if burn_ass
+                else self.PROGRESS_ENCODE_END_NO_ASS
+            )
+            self._report_progress(
+                progress_callback,
+                self.PROGRESS_ENCODE_START,
+                "Codificando vídeo base...",
+            )
 
             # Write output video
             output_file = Path(output_path)
@@ -335,49 +353,45 @@ class VideoGenerator:
                     ]
                 )
 
-            # Monitor write_videofile progress in a separate thread
-            # MoviePy doesn't provide progress callbacks, so we estimate based on file size
-            import os
+            # Monitor write_videofile progress in a separate thread.
+            # MoviePy has no progress callback; use elapsed time vs a duration-based
+            # estimate and approach encode_end asymptotically (never claim ~95% early).
             import threading
-
-            initial_size = 0
-            if os.path.exists(temp_output_path):
-                initial_size = os.path.getsize(temp_output_path)
 
             progress_monitor_active = threading.Event()
             progress_monitor_active.set()
+            encode_started_at = time.time()
+            # Preview encodes faster; final export slower — rough but monotonic.
+            encode_factor = 0.35 if is_preview else 0.55
+            estimated_encode_secs = max(
+                8.0, float(video_duration or 60.0) * encode_factor
+            )
 
             def monitor_write_progress():
-                """Monitor file size to estimate write progress."""
-                last_progress_report = time.time()
+                """Estimate encode progress from elapsed time (never past encode_end)."""
+                last_progress_report = 0.0
                 while progress_monitor_active.is_set():
                     try:
-                        if os.path.exists(temp_output_path):
-                            current_size = os.path.getsize(temp_output_path)
-                            if video_duration and current_size > initial_size:
-                                # Very rough estimate: assume linear file growth
-                                # This is not accurate but gives visual feedback
-                                size_progress = min(
-                                    0.95,
-                                    (current_size - initial_size)
-                                    / max(1, current_size),
-                                )
-                                # Map to progress range 0.85-0.95 (for write_videofile)
-                                estimated_progress = 0.85 + (size_progress * 0.1)
-
-                                current_time = time.time()
-                                if (
-                                    current_time - last_progress_report > 0.5
-                                ):  # Report every 0.5s
-                                    self._report_progress(
-                                        progress_callback,
-                                        estimated_progress,
-                                        f"Exportando video... ({int(size_progress * 100)}%)",
-                                    )
-                                    last_progress_report = current_time
+                        elapsed = time.time() - encode_started_at
+                        # Soft asymptote: approaches ~97% of the encode band
+                        local = 1.0 - math.exp(-elapsed / estimated_encode_secs)
+                        local = min(0.97, local)
+                        last_progress_value = self._lerp_progress(
+                            local,
+                            self.PROGRESS_ENCODE_START,
+                            encode_end,
+                        )
+                        now = time.time()
+                        if now - last_progress_report > 0.4:
+                            self._report_progress(
+                                progress_callback,
+                                last_progress_value,
+                                "Codificando vídeo base...",
+                            )
+                            last_progress_report = now
                     except Exception:
                         pass
-                    time.sleep(0.2)  # Check every 200ms
+                    time.sleep(0.25)
 
             # Start progress monitor thread
             monitor_thread = threading.Thread(
@@ -410,13 +424,17 @@ class VideoGenerator:
             # Burn ASS subtitles with FFmpeg when requested
             if burn_ass:
                 self._report_progress(
-                    progress_callback, 0.9, "Insertando subtítulos con FFmpeg..."
+                    progress_callback,
+                    encode_end,
+                    "Quemando subtítulos ASS...",
                 )
                 self.insert_subtitles_with_ffmpeg(
                     video_path=temp_output_path,
                     ass_file_path=ass_file_path,
                     output_path=str(output_file),
                     progress_callback=progress_callback,
+                    progress_start=encode_end,
+                    progress_end=self.PROGRESS_ASS_END,
                 )
                 try:
                     if temp_output is not None:
@@ -424,6 +442,10 @@ class VideoGenerator:
                         logger.debug(f"Removed temporary file: {temp_output_path}")
                 except Exception as e:
                     logger.warning(f"Could not remove temporary file: {e}")
+            else:
+                self._report_progress(
+                    progress_callback, encode_end, "Codificación base lista"
+                )
 
             self._report_progress(
                 progress_callback, 1.0, "Video generado exitosamente!"
@@ -500,6 +522,8 @@ class VideoGenerator:
         ass_file_path: str,
         output_path: str,
         progress_callback: Optional[Callable[[float, str], None]] = None,
+        progress_start: float = 0.70,
+        progress_end: float = 0.99,
     ) -> None:
         """Insert ASS subtitles into video using FFmpeg.
 
@@ -508,6 +532,8 @@ class VideoGenerator:
             ass_file_path: Path to ASS subtitle file
             output_path: Path for output video with subtitles
             progress_callback: Optional callback function(progress: float, status: str)
+            progress_start: Absolute progress at burn start (default 0.70)
+            progress_end: Absolute progress when burn finishes (default 0.99)
 
         Raises:
             VideoGenerationError: If FFmpeg is not available or insertion fails
@@ -538,8 +564,10 @@ class VideoGenerator:
         output_file = Path(output_path)
         output_file.parent.mkdir(parents=True, exist_ok=True)
 
+        progress_start = max(0.0, min(1.0, float(progress_start)))
+        progress_end = max(progress_start, min(1.0, float(progress_end)))
         self._report_progress(
-            progress_callback, 0.0, "Insertando subtítulos con FFmpeg..."
+            progress_callback, progress_start, "Quemando subtítulos ASS..."
         )
 
         # Build FFmpeg command
@@ -617,7 +645,9 @@ class VideoGenerator:
             "-flags",
             "+global_header",  # Better compatibility for some players
             "-y",  # Overwrite output file if exists
-            "-nostats",  # Disable printing encoding progress/statistics
+            "-progress",
+            "pipe:1",  # Machine-readable progress on stdout
+            "-nostats",  # Keep stderr cleaner (progress via -progress)
             output_abs,
         ]
 
@@ -637,6 +667,7 @@ class VideoGenerator:
             # Use a queue to read stderr in a separate thread to avoid blocking
             stderr_queue = queue.Queue()
             stderr_lines = []
+            progress_queue = queue.Queue()
 
             def read_stderr():
                 """Read stderr in a separate thread and filter non-critical warnings."""
@@ -704,99 +735,96 @@ class VideoGenerator:
                 finally:
                     stderr_queue.put(None)  # Signal end
 
+            def read_stdout_progress():
+                """Parse ``-progress pipe:1`` key=value lines from stdout."""
+                try:
+                    for line in process.stdout:
+                        line = line.strip()
+                        if line.startswith("out_time_ms="):
+                            try:
+                                progress_queue.put(int(line.split("=", 1)[1]))
+                            except ValueError:
+                                pass
+                        elif line == "progress=end":
+                            progress_queue.put(None)
+                except Exception as e:
+                    logger.warning(f"Error reading FFmpeg progress: {e}")
+                finally:
+                    progress_queue.put(None)
+
             # Start reading stderr in background thread
             stderr_thread = threading.Thread(target=read_stderr, daemon=True)
             stderr_thread.start()
+            stdout_thread = threading.Thread(target=read_stdout_progress, daemon=True)
+            stdout_thread.start()
 
-            # Monitor progress (FFmpeg outputs progress to stderr)
-            # Read from queue with timeout to avoid infinite blocking
-            last_progress_time = 0
-            last_progress_value = 0.5  # Start at 50% (beginning of FFmpeg step)
+            # Monitor progress from -progress pipe (out_time_ms)
+            last_progress_time = 0.0
+            last_progress_value = progress_start
             video_duration = None
 
             # Try to get video duration for better progress estimation
             try:
-                from moviepy.editor import VideoFileClip
-
                 clip = VideoFileClip(video_path)
                 video_duration = clip.duration
                 clip.close()
             except Exception:
                 pass
 
+            burn_started_at = time.time()
+            estimated_burn_secs = max(5.0, float(video_duration or 60.0) * 0.25)
+
             while True:
+                progress_updated = False
                 try:
-                    output = stderr_queue.get(timeout=0.5)
-                    if output is None:  # End signal
-                        break
-                    if output:
-                        line = output.strip()
-                        # Only add to stderr_lines if it's a real error (already filtered)
-                        stderr_lines.append(line)
-
-                        # Try to parse FFmpeg progress from stderr
-                        # FFmpeg outputs: time=00:00:12.34 or frame=1234
-                        progress_updated = False
-                        if video_duration:
-                            # Try to extract time from line
-                            import re
-
-                            time_match = re.search(r"time=(\d+):(\d+):(\d+\.\d+)", line)
-                            if time_match:
-                                hours = int(time_match.group(1))
-                                minutes = int(time_match.group(2))
-                                seconds = float(time_match.group(3))
-                                elapsed_time = hours * 3600 + minutes * 60 + seconds
-                                if video_duration > 0:
-                                    progress_ratio = min(
-                                        0.95, elapsed_time / video_duration
-                                    )
-                                    # Map to progress range 0.5-0.95 (for FFmpeg subtitle insertion)
-                                    estimated_progress = 0.5 + (progress_ratio * 0.45)
-                                    last_progress_value = estimated_progress
-                                    progress_updated = True
-
-                        # Log only real errors at debug level (these are already filtered)
-                        # The messages that reach here are actual errors, not decoder warnings
-                        logger.debug(f"FFmpeg error message: {line}")
-
-                        # Report progress
-                        current_time = time.time()
-                        if progress_updated or (
-                            current_time - last_progress_time > 1.0
-                        ):
-                            if not progress_updated:
-                                # Increment progress slowly if no time info available
-                                last_progress_value = min(
-                                    0.95, last_progress_value + 0.01
-                                )
-                            self._report_progress(
-                                progress_callback,
-                                last_progress_value,
-                                "Procesando subtítulos...",
-                            )
-                            last_progress_time = current_time
-                except queue.Empty:
-                    # Check if process is still running
-                    if process.poll() is not None:
-                        # Process finished, read remaining stderr
-                        break
-                    # Report progress even if no output (FFmpeg is working)
-                    current_time = time.time()
-                    if current_time - last_progress_time > 1.0:
-                        # Slowly increment progress to show activity
-                        last_progress_value = min(0.95, last_progress_value + 0.005)
-                        self._report_progress(
-                            progress_callback,
-                            last_progress_value,
-                            "Procesando subtítulos...",
+                    item = progress_queue.get(timeout=0.4)
+                    if item is None:
+                        # Drain may send multiple Nones; check process
+                        if process.poll() is not None:
+                            break
+                        # stdout ended but process still running — keep looping
+                        continue
+                    out_time_ms = item
+                    if video_duration and video_duration > 0:
+                        elapsed_time = out_time_ms / 1_000_000.0
+                        local = min(1.0, elapsed_time / video_duration)
+                        last_progress_value = self._lerp_progress(
+                            local, progress_start, progress_end
                         )
-                        last_progress_time = current_time
+                        progress_updated = True
+                except queue.Empty:
+                    if process.poll() is not None:
+                        break
 
-            # Wait for stderr thread to finish
+                # Also collect any stderr error lines (non-blocking drain)
+                try:
+                    while True:
+                        err_line = stderr_queue.get_nowait()
+                        if err_line is None:
+                            break
+                        stderr_lines.append(err_line.strip())
+                except queue.Empty:
+                    pass
+
+                current_time = time.time()
+                if progress_updated or (current_time - last_progress_time > 1.0):
+                    if not progress_updated:
+                        # Soft creep toward 95% of the ASS band while waiting
+                        elapsed = current_time - burn_started_at
+                        local = min(0.95, 1.0 - math.exp(-elapsed / estimated_burn_secs))
+                        last_progress_value = self._lerp_progress(
+                            local, progress_start, progress_end
+                        )
+                    self._report_progress(
+                        progress_callback,
+                        last_progress_value,
+                        "Quemando subtítulos ASS...",
+                    )
+                    last_progress_time = current_time
+
+            # Wait for IO threads
             stderr_thread.join(timeout=1.0)
-
-            # Read any remaining stderr
+            stdout_thread.join(timeout=1.0)
             while True:
                 try:
                     output = stderr_queue.get_nowait()
@@ -929,7 +957,7 @@ class VideoGenerator:
                 )
 
             self._report_progress(
-                progress_callback, 1.0, "Subtítulos insertados exitosamente!"
+                progress_callback, progress_end, "Subtítulos insertados exitosamente!"
             )
             logger.info(f"✓ Subtitles inserted successfully: {output_path}")
             logger.debug(f"Output file size: {output_file.stat().st_size} bytes")
@@ -955,6 +983,12 @@ class VideoGenerator:
         file_ext = Path(file_path).suffix.lower()
         return file_ext in video_extensions
 
+    @staticmethod
+    def _lerp_progress(local: float, start: float, end: float) -> float:
+        """Map local progress in ``[0, 1]`` into absolute ``[start, end]``."""
+        local = max(0.0, min(1.0, float(local)))
+        return float(start) + local * (float(end) - float(start))
+
     def _report_progress(
         self,
         callback: Optional[Callable[[float, str], None]],
@@ -970,6 +1004,6 @@ class VideoGenerator:
         """
         if callback:
             try:
-                callback(progress, status)
+                callback(max(0.0, min(1.0, float(progress))), status)
             except Exception as e:
                 logger.warning(f"Error in progress callback: {e}")

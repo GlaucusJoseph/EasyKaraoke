@@ -77,6 +77,8 @@ Resumen escaneable. El detalle vive en **Resultado al cerrar** de cada fase.
 | 2026-08-22 | 5 | `[x]` | TextClip eliminado; MoviePy base + FFmpeg ASS; humo OK | pending | Suite 117/5/1; progreso UI → deuda |
 | 2026-08-22 | 6 | `[x]` | Workers → src/workers/ (preview, auto-sync, export) | pending | Suite: 117/5/1 |
 | 2026-08-23 | 7 | `[x]` | Monolitos: dead code, style, timeline, word-sync, preview service | pending | Suite: 134/5/1 |
+| 2026-08-23 | 11.A | `[x]` | Progreso fases encode/ASS; % solo en barra | pending | Suite: 173/5/1 |
+| 2026-08-23 | 11 | `[~]` | Features: 11.A OK; cancel preview deuda | pending | Suite: 173/5/1 |
 | 2026-08-23 | 10 | `[x]` | Deps + publish.sh docs + CI (ruff/pytest) | pending | Suite: 170/5/1; CI deselect×5 |
 | 2026-08-23 | 10.3 | `[x]` | GitHub Actions CI + badge; known_failures deselect | pending | Validar en Actions |
 | 2026-08-23 | 10.2 | `[x]` | Docs alineadas a publish.sh | pending | — |
@@ -1131,7 +1133,7 @@ Fase 11 — features de producto (una a la vez, con OK explícito).
 
 # FASE 11 — Features de producto (después de cimientos)
 
-**Estado:** `[ ]`  
+**Estado:** `[~]`  
 **Dependencias:** Ideal tras Fases 1–6 y 9–10; no bloquear si hay urgencia de negocio (anotar riesgo)
 
 ## Objetivo
@@ -1142,21 +1144,23 @@ Features pendientes **sobre** una base más limpia.
 
 Cada feature es su propia mini-sección con ritual GO/AJUSTAR.
 
-### Backlog orientativo
+### Backlog orientativo (revalidado 2026-08-23)
 
-| Feature | Notas |
-|---------|--------|
-| Fast Preview (vídeo negro / sin re-encode completo) | Validar si aún se necesita tras preview actual |
-| Progreso realista preview/export | MoviePy no reporta encode; barra se clava ~95%. Mejoras: fase “Codificando base…” (indeterminado o estimado por duración), luego “Quemando subtítulos ASS…” con progreso FFmpeg; unificar escalas UI (evitar 95%→68%). Archivos: `video_generator.py`, `ProgressManager`, dialogs preview/export. Hallazgo humo Fase 5 (CallSign). |
-| Export ampliado (solo ASS, solo audio, perfiles) | |
-| Build macOS | |
-| i18n fr/de (archivos `.ts` reales) | Quitar de la lista de idiomas si no hay assets |
-| Preview ASS en QWidget sin re-encode | Opcional / costoso |
-| Limpieza final de código muerto | Barrido grep |
+| # | Feature | Estado backlog | Notas |
+|---|---------|----------------|-------|
+| 11.A | Progreso realista preview/export | `[x]` | Fases monótonas; % solo en barra. Cancel preview aún no aborta encode (deuda). |
+| 11.B | Fast Preview (menos / sin re-encode) | Prioridad alta | Preview sigue MoviePy write + FFmpeg ASS. |
+| 11.C | Export ampliado (ASS / audio / perfiles) | Media | Hoy solo vídeo completo. |
+| 11.D | Build macOS | Media | `publish.sh` no soporta Darwin. |
+| 11.E | i18n fr/de o quitar de lista | Baja / higiene | Solo hay `.ts` es/en; prefs ya es/en; `SUPPORTED_LANGUAGES` aún tiene fr/de. |
+| 11.F | Preview ASS en QWidget | Baja / costoso | Sigue siendo vídeo quemado. |
+| 11.G | Limpieza código muerto | Baja | Barrido final; no es feature de producto. |
+
+**Recomendación de arranque:** **11.A** (progreso) — valor diario alto, esfuerzo medio, deuda explícita desde Fase 5. Alternativa de flujo: **11.B**. Higiene rápida: **11.E**.
 
 ## Instrucciones
 
-1. Elegir **una** feature.
+1. Elegir **una** feature (el usuario lo dice en chat).
 2. Ritual de revisión previa + diseño corto (archivos tocados).
 3. Implementar + test manual + test automático si aplica.
 4. No refactorizar monolitos “de paso” salvo lo imprescindible (mejor Fase 7).
@@ -1166,25 +1170,34 @@ Cada feature es su propia mini-sección con ritual GO/AJUSTAR.
 - [ ] Feature usable y documentada en README si es user-facing.
 - [ ] Sin regresión en export/preview/sync.
 
-## Revisión previa (relleno)
+## Revisión previa (relleno) — 11.A
 
 ```
-Fecha:
-Feature:
-Decisión: GO / AJUSTAR / POSPONER
-Notas (ritual + ajustes al plan):
+Fecha: 2026-08-23
+Feature: 11.A Progreso realista preview/export
+Decisión: GO
+Notas:
+1. Encode saturaba ~95% (fórmula size); ASS reseteaba a 0 → salto atrás.
+2. Fases monótonas: base 5–70%, ASS 70–99%; FFmpeg -progress pipe:1.
+3. Export offset 0.05+0.95; sin cambiar pipeline de encode.
 ```
 
 ## Resultado al cerrar
 
 ```
-Fecha / commit:
-Feature:
+Fecha / commit: 2026-08-23 (sin commit aún)
+Feature: 11.A
 Hecho:
+- Progreso monótono: base ~5–70%, ASS ~70–99%; sin reset a 0.
+- Status sin % local; el % queda solo en la barra (global).
+- Tests _lerp_progress (+3).
 Desvíos vs plan:
-Validación (tests / humo):
+- Cancel del diálogo de preview cierra UI pero no corta MoviePy/FFmpeg (deuda).
+Validación: bash test.sh → 173 passed / 5 failed / 1 skipped. Humo CallSign OK con nota de %.
 Deja para después:
-Contexto para la siguiente feature / fase:
+- Abort real de preview/export al Cancel; 11.B Fast Preview.
+Contexto para la siguiente feature:
+Elegir en chat.
 ```
 ---
 
@@ -1224,7 +1237,6 @@ Copiar y marcar:
 
 ## Próximo paso inmediato
 
-1. Validar CI localmente (comandos abajo) y/o push + revisar Actions.  
-2. **Fase 11** (features) — solo cuando lo digas en el chat.  
-3. Suite local de referencia: **170 passed / 5 failed / 1 skipped**.  
-4. Opcional: commit cuando lo pidas.
+1. Siguiente feature Fase 11 (p. ej. 11.B) o fix **Cancel preview** — solo cuando lo digas.  
+2. Suite de referencia: **173 passed / 5 failed / 1 skipped**.  
+3. Opcional: commit cuando lo pidas.

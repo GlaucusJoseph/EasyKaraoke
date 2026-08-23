@@ -109,7 +109,7 @@ class VideoExportWorker(QThread):
                     return
 
             if ass_file_path:
-                self.progress_updated.emit(0.1, "Generando video con subtítulos...")
+                self.progress_updated.emit(0.05, "Generando video con subtítulos...")
                 logger.info("Generating video with FFmpeg ASS subtitles...")
                 self.video_generator.generate_video(
                     media_file_path=self.media_file_path,
@@ -157,8 +157,8 @@ class VideoExportWorker(QThread):
             self.export_finished.emit(False, f"Error inesperado: {e}")
 
     def _on_progress_with_offset(self, progress: float, status: str):
-        """Map video-gen progress 0–1 into overall 0.1–1.0 (ASS was 0–0.1)."""
-        adjusted_progress = 0.1 + (progress * 0.9)
+        """Map video-gen progress 0–1 into overall 0.05–1.0 (ASS file was 0–0.05)."""
+        adjusted_progress = 0.05 + (progress * 0.95)
         self._on_progress(adjusted_progress, status)
 
     def _on_progress(self, progress: float, status: str):
