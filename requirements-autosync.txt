@@ -1,5 +1,10 @@
-# Dependencias solo para la función Auto-sync (Whisper).
-# Si instalas desde requirements.txt principal, no necesitas este fichero.
-# Uso: pip install -r requirements-autosync.txt
+# Subconjunto opcional: solo Auto-sync (Whisper + torch).
+#
+# Si ya instalaste requirements.txt, NO hace falta este fichero
+# (whisper y torch ya están ahí).
+#
+# Uso típico: entorno mínimo de la app + Auto-sync después:
+#   pip install -r requirements-autosync.txt
+#
 openai-whisper
 torch

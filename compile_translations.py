@@ -50,20 +50,18 @@ def compile_translations():
 
         except FileNotFoundError:
             print("   [WARNING] lrelease not found in PATH")
-            print("   [INFO] Trying PySide6 lrelease...")
+            print("   [INFO] Trying PyQt6 bundled lrelease...")
 
             lrelease_found = False
-
-            # Try PySide6 first (easier to install)
             try:
-                import PySide6
+                import PyQt6
 
-                pyside6_path = Path(PySide6.__file__).parent
+                pyqt6_path = Path(PyQt6.__file__).parent
                 possible_paths = [
-                    pyside6_path / "lrelease.exe",  # Windows
-                    pyside6_path / "lrelease",  # Linux/Mac
-                    pyside6_path / "Qt" / "libexec" / "lrelease.exe",  # Alternative
-                    pyside6_path / "Qt" / "libexec" / "lrelease",  # Alternative
+                    pyqt6_path / "Qt6" / "bin" / "lrelease.exe",  # Windows
+                    pyqt6_path / "Qt6" / "bin" / "lrelease",  # Linux/Mac
+                    pyqt6_path / "Qt" / "bin" / "lrelease.exe",
+                    pyqt6_path / "Qt" / "bin" / "lrelease",
                 ]
 
                 for lrelease_path in possible_paths:
@@ -76,45 +74,14 @@ def compile_translations():
                         )
 
                         if result.returncode == 0:
-                            print(f"   [SUCCESS] {qm_file.name} (using PySide6)")
+                            print(f"   [SUCCESS] {qm_file.name} (using PyQt6)")
                             success_count += 1
                             lrelease_found = True
                             break
             except ImportError:
                 pass
             except Exception as e:
-                print(f"   [WARNING] PySide6 error: {e}")
-
-            # Try PyQt6 if PySide6 didn't work
-            if not lrelease_found:
-                print("   [INFO] Trying PyQt6 lrelease...")
-                try:
-                    import PyQt6
-
-                    pyqt6_path = Path(PyQt6.__file__).parent
-                    possible_paths = [
-                        pyqt6_path / "Qt6" / "bin" / "lrelease.exe",  # Windows
-                        pyqt6_path / "Qt6" / "bin" / "lrelease",  # Linux/Mac
-                        pyqt6_path / "Qt" / "bin" / "lrelease.exe",  # Alternative
-                        pyqt6_path / "Qt" / "bin" / "lrelease",  # Alternative
-                    ]
-
-                    for lrelease_path in possible_paths:
-                        if lrelease_path.exists():
-                            result = subprocess.run(
-                                [str(lrelease_path), str(ts_file), "-qm", str(qm_file)],
-                                capture_output=True,
-                                text=True,
-                                check=False,
-                            )
-
-                            if result.returncode == 0:
-                                print(f"   [SUCCESS] {qm_file.name} (using PyQt6)")
-                                success_count += 1
-                                lrelease_found = True
-                                break
-                except Exception as e:
-                    print(f"   [WARNING] PyQt6 error: {e}")
+                print(f"   [WARNING] PyQt6 error: {e}")
 
             if not lrelease_found:
                 print("   [ERROR] Could not find lrelease")
@@ -128,12 +95,11 @@ def compile_translations():
         print(f"[ERROR] Failed to compile: {', '.join(failed_files)}")
         print("\n[INSTALLATION OPTIONS]")
         print("=" * 50)
-        print("Option 1 (EASIEST): Install PySide6")
-        print("  pip install PySide6")
-        print("\nOption 2: Download Qt and add to PATH")
+        print("Option 1: Ensure PyQt6 is installed (project Qt binding)")
+        print("  pip install PyQt6")
+        print("  Then re-run; lrelease is usually under PyQt6/Qt6/bin/")
+        print("\nOption 2: Install Qt tools and add lrelease to PATH")
         print("  https://www.qt.io/download-open-source")
-        print("\nOption 3: Use standalone lrelease")
-        print("  Download from Qt website and add to PATH")
         return False
 
     return success_count == len(ts_files)

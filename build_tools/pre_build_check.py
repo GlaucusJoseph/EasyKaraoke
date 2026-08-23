@@ -52,7 +52,7 @@ def check_dependencies():
 
     all_ok = True
 
-    # Core dependencies
+    # Core dependencies (import name → install hint)
     deps = {
         "PyQt6": "pip install PyQt6",
         "moviepy": "pip install moviepy",
@@ -60,6 +60,11 @@ def check_dependencies():
         "numpy": "pip install numpy",
         "scipy": "pip install scipy",
         "soundfile": "pip install soundfile",
+        "pydub": "pip install pydub",
+        "packaging": "pip install packaging",
+        "pyqtgraph": "pip install PyQtGraph",
+        "whisper": "pip install openai-whisper",
+        "torch": "pip install torch",
         "PyInstaller": "pip install pyinstaller",
     }
 

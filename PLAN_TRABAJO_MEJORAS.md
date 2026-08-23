@@ -77,6 +77,8 @@ Resumen escaneable. El detalle vive en **Resultado al cerrar** de cada fase.
 | 2026-08-22 | 5 | `[x]` | TextClip eliminado; MoviePy base + FFmpeg ASS; humo OK | pending | Suite 117/5/1; progreso UI → deuda |
 | 2026-08-22 | 6 | `[x]` | Workers → src/workers/ (preview, auto-sync, export) | pending | Suite: 117/5/1 |
 | 2026-08-23 | 7 | `[x]` | Monolitos: dead code, style, timeline, word-sync, preview service | pending | Suite: 134/5/1 |
+| 2026-08-23 | 10 | `[~]` | 10.1 OK (lock regen); faltan 10.2/10.3 | pending | Suite: 170/5/1 |
+| 2026-08-23 | 10.1 | `[x]` | PyQt6 only; lock con whisper/torch/pyqtgraph | pending | freeze OK |
 | 2026-08-23 | 9 | `[x]` | Parser + roundtrip + golden ASS | pending | Suite: 170/5/1 |
 | 2026-08-23 | 9.3 | `[x]` | Golden ASS snippets (Style + Dialogue + \\kf) | pending | Suite: 170/5/1 |
 | 2026-08-23 | 9.2 | `[x]` | Roundtrip create→save→open (tmpdir) | pending | Suite: 166/5/1 |
@@ -1013,34 +1015,45 @@ Fase 10 — deps, packaging, CI.
 
 # FASE 10 — Dependencias, packaging, CI
 
-**Estado:** `[ ]`  
+**Estado:** `[~]`  
 **Dependencias:** Puede empezar en paralelo; cerrar tras estabilizar Fases 1–5
 
 ## Objetivo
 
 Install reproducible, un solo binding Qt, CI básica, docs alineadas con scripts.
 
-## Revisión previa
+## Orden sugerido = subtareas 10.1 … 10.3
 
-- ¿Fuente de verdad: `requirements.txt` pines + lock regenerado, o `pyproject.toml`?
-- ¿Whisper/torch opcionales (`requirements-autosync.txt`) o siempre instalados?
-- ¿Eliminar PySide6 y vosk del lock?
-- ¿GitHub Actions: solo `ruff` + `pytest` en Ubuntu primero?
+1. **10.1 Deps** — `[x]` — PyQt6 only; sin vosk; lock limpio; build checks; docs deps.
+2. **10.2 Scripts y docs** — `[ ]` — README/`publish.sh` vs nombres viejos.
+3. **10.3 CI** — `[ ]` — GitHub Actions: ruff + pytest.
 
-## Instrucciones
+Whisper/torch: **siguen en `requirements.txt`** (producto completo + build); `requirements-autosync.txt` es subconjunto opcional.
+
+## Revisión previa (por cada subtarea)
+
+- ¿Sigue existiendo el desajuste en el código/lock actual?
+- ¿Regenerar lock implica torch grande? (sí → usuario regenera en venv)
+- ¿Branch / commit dedicado?
+
+## Instrucciones (plantilla por subtarea)
 
 ### 10.1 Deps
 
 1. Una sola familia Qt: **PyQt6** (quitar PySide6 del lock).
 2. Quitar `vosk` si no hay código.
-3. Incluir en lock lo que la app importa: whisper, torch, PyQtGraph (o marcar extras).
+3. Incluir en lock lo que la app importa: whisper, torch, PyQtGraph (regenerar freeze).
 4. Alinear `requirements.txt` / `requirements-autosync.txt` / lock; documentar cuándo usar cada uno.
 5. `build.py` / `pre_build_check.py`: verificar deps reales del build.
+
+**Estado 10.1:** `[x]` (2026-08-23) — Quitados PySide6/vosk/shiboken. Lock regenerado con openai-whisper, torch, pyqtgraph. Cabeceras requirements + README. `build.py` / `pre_build_check` ampliados. `compile_translations` solo PyQt6.
 
 ### 10.2 Scripts y docs
 
 1. README: `publish.sh` vs nombres viejos (`build_installable.sh`).
 2. Comentarios de cabecera de scripts coherentes.
+
+**Estado 10.2:** `[ ]`
 
 ### 10.3 CI
 
@@ -1048,30 +1061,42 @@ Install reproducible, un solo binding Qt, CI básica, docs alineadas con scripts
 2. Cache de pip; no obligar torch GPU.
 3. Badge opcional en README.
 
-## Criterio de hecho
+**Estado 10.3:** `[ ]`
 
-- [ ] `pip install` desde el archivo acordado reproduce el entorno.
-- [ ] Lock sin PySide6/vosk muertos (salvo justificación).
-- [ ] CI verde en el repo.
-- [ ] README describe el script de publish real.
+## Criterio de hecho (global de fase)
 
-## Revisión previa (relleno)
+- [x] `pip install` desde el archivo acordado reproduce el entorno. *(10.1)*
+- [x] Lock sin PySide6/vosk muertos (salvo justificación). *(10.1)*
+- [ ] README describe el script de publish real. *(10.2)*
+- [ ] CI verde en el repo. *(10.3)*
 
-```
-Fecha:
-Decisión: GO / AJUSTAR / POSPONER
-Notas (ritual + ajustes al plan):
-```
-
-## Resultado al cerrar
+## Revisión previa (relleno) — 10.1
 
 ```
-Fecha / commit:
+Fecha: 2026-08-23
+Subtarea: 10.1
+Decisión: GO
+Notas:
+1. Lock tenía PySide6+vosk; faltaban whisper/torch/PyQtGraph en freeze.
+2. requirements.txt ya era canónico con whisper; autosync = subconjunto.
+3. compile_translations: solo PyQt6 (sin recomendar PySide6).
+4. Lock limpio de muertos; regeneración completa → usuario (pip freeze).
+```
+
+## Resultado al cerrar (Fase 10 — parcial)
+
+```
+Fecha / commit: 2026-08-23 (sin commit aún)
+Subtarea(s) cerrada(s): 10.1
 Hecho:
-Desvíos vs plan:
-Validación (tests / humo):
+- Lock sin PySide6/vosk; con openai-whisper/torch/pyqtgraph (freeze).
+- requirements documentados; build checks; compile_translations PyQt6.
+Desvíos vs plan: ninguno material.
+Validación: pip freeze OK (sin PySide6/vosk).
 Deja para después:
-Contexto para la siguiente fase:
+- 10.2 scripts/docs; 10.3 CI.
+Contexto para la siguiente subtarea:
+10.2 publish.sh vs build_installable.sh en README.
 ```
 
 ---
@@ -1171,6 +1196,6 @@ Copiar y marcar:
 
 ## Próximo paso inmediato
 
-1. **Fase 10** (deps / packaging / CI) — solo cuando lo digas en el chat.  
+1. **10.2** (scripts/docs) — solo cuando lo digas en el chat.  
 2. Suite de referencia: **170 passed / 5 failed / 1 skipped**.  
-3. Opcional: commit de Fases 0–9 cuando lo pidas.
+3. Opcional: commit cuando lo pidas.

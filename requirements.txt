@@ -1,3 +1,17 @@
+# EasyKaraoke — dependencias de desarrollo / runtime
+#
+# Install normal (recomendado):
+#   pip install -r requirements.txt
+#
+# Install reproducible (CI / mismo entorno):
+#   pip install -r requirements-lock.txt
+#
+# Solo Auto-sync sobre un entorno mínimo (si no usaste requirements.txt):
+#   pip install -r requirements-autosync.txt
+#
+# Qt: solo PyQt6. No instalar PySide6 en el proyecto.
+# Vosk: no se usa; no instalar.
+
 # UI Framework
 PyQt6
 PyQt6-Qt6
@@ -9,12 +23,11 @@ librosa
 pydub
 soundfile
 
-# Análisis y Sincronización
+# Análisis
 numpy
 scipy
-# vosk  # Opcional: Solo si necesitas alineación palabra por palabra más precisa
 
-# Auto-sync (Whisper): transcripción y sincronización automática de letras con audio
+# Auto-sync (Whisper) — también listado en requirements-autosync.txt
 openai-whisper
 torch
 

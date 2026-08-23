@@ -29,6 +29,15 @@ bash run.sh --reload # Con hot reload
 
 **Opciones:** `--setup`, `--shell`, `--reload`
 
+**Archivos de dependencias**
+| Archivo | Uso |
+|---------|-----|
+| `requirements.txt` | Desarrollo normal (lista canónica, sin pines rígidos) |
+| `requirements-lock.txt` | Entorno reproducible / CI (`pip install -r requirements-lock.txt`) |
+| `requirements-autosync.txt` | Solo Whisper+torch si el resto ya está instalado a mano |
+
+Qt del proyecto: **PyQt6 únicamente** (no PySide6). `vosk` no se usa.
+
 ## 📦 Instalación para Usuarios
 
 ### Windows

@@ -71,10 +71,29 @@ def check_dependencies():
     """Check if all required dependencies are installed."""
     print_header("Checking Dependencies")
 
-    dependencies = ["PyQt6", "moviepy", "librosa", "numpy", "scipy"]
+    dependencies = [
+        "PyQt6",
+        "moviepy",
+        "librosa",
+        "numpy",
+        "scipy",
+        "soundfile",
+        "pydub",
+        "packaging",
+        "pyqtgraph",
+    ]
     missing = []
 
     for dep in dependencies:
+        try:
+            __import__(dep)
+            print_success(f"{dep} installed")
+        except ImportError:
+            print_error(f"{dep} not found")
+            missing.append(dep)
+
+    # Auto-sync (required for full product / PyInstaller hiddenimports)
+    for dep in ("whisper", "torch"):
         try:
             __import__(dep)
             print_success(f"{dep} installed")
