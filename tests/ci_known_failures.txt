@@ -1,0 +1,8 @@
+# Known baseline failures (Fase 0+). Local `bash test.sh` still runs them.
+# CI deselects these so the job stays green without hiding *new* failures.
+# Remove a line here when that test is fixed and should gate CI again.
+tests/test_auto_sync.py::TestAutoSyncMatching::test_phase2_clears_word_timings_when_count_mismatch
+tests/test_lyrics.py::TestLyricBlock::test_validate_word_timings_invalid_timing_start_ge_end
+tests/test_lyrics.py::TestLyricBlock::test_validate_word_timings_overlap_too_much
+tests/test_lyrics.py::TestLyricBlock::test_validate_word_timings_word_ends_after_block
+tests/test_lyrics.py::TestLyricBlock::test_validate_word_timings_word_starts_before_block

@@ -1,5 +1,7 @@
 # 🎤 EasyKaraoke
 
+[![CI](https://github.com/GlaucusJoseph/EasyKaraoke/actions/workflows/ci.yml/badge.svg)](https://github.com/GlaucusJoseph/EasyKaraoke/actions/workflows/ci.yml)
+
 Software de escritorio para crear videos de karaoke con sincronización manual, efectos de texto personalizables, y preview en tiempo real.
 
 ## ✨ Características
@@ -28,6 +30,8 @@ bash run.sh --reload # Con hot reload
 ```
 
 **Opciones:** `--setup`, `--shell`, `--reload`
+
+**Tests:** `bash test.sh` (pytest; en local pueden aparecer 5 fallos baseline documentados). CI (GitHub Actions) corre `ruff` + pytest excluyendo esos 5 vía `tests/ci_known_failures.txt`.
 
 **Archivos de dependencias**
 | Archivo | Uso |
