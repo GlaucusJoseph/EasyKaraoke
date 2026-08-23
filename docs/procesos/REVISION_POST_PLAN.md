@@ -44,6 +44,7 @@ Misma disciplina que el plan anterior:
 | 2026-08-23 | 13.1 | `[x]` | services.preview orquesta ASS+worker; UI solo señales | `3759785` | Suite 206/0/1 |
 | 2026-08-23 | 13.2 | `[x]` | FileLoader/WaveformLoader → src/workers | `86a8ac5` | Suite 206/0/1 |
 | 2026-08-23 | 13.3 | `[x]` | MainWindow.refresh_project_state(); main.py sin privado | `51dc5d1` | Suite 206/0/1 |
+| 2026-08-23 | 14.1 | `[x]` | Timeline: un solo path mouse (drawing widget) | (pending) | Suite 206/0/1 |
 | | 12 | | | | |
 | | 13 | | | | |
 | | 14 | | | | |
@@ -352,6 +353,22 @@ Hecho: refresh_project_state público; main.py actualizado.
 Validación: bash test.sh → 206 passed / 1 skipped.
 Fase 13 criterios: service preview [x], loaders workers [x], main sin privado [x].
 Contexto siguiente: Fase 13 cerrada; listo para 14.x monolitos.
+
+Revisión previa 14.1 (2026-08-23):
+1. Duplicación existe: sí — parent mouse* muerto vs drawing handlers vivos.
+2. Solución: eliminar mouse*/wheelEvent del parent; documentar path único.
+3. Riesgo bajo (path muerto).
+4. Impacto: LOC timeline baja; smoke seek/drag/zoom.
+5. Hecho: un solo path documentado.
+6. GO.
+
+Resultado al cerrar 14.1:
+Fecha / commit: 2026-08-23 (hash en bitácora)
+Hecho: eliminados mousePress/Move/Release/wheel del TimelineWidget parent (~330 LOC).
+Path vivo: TimelineDrawingWidget → _handle_drawing_widget_*.
+Validación: bash test.sh → 206 passed / 1 skipped (+ humo manual recomendado).
+Deja para después: 14.2 partir style_panel; 14.3 techo LOC.
+Contexto siguiente: mouse unificado; style_panel sigue monolito.
 ```
 
 ---
@@ -365,7 +382,7 @@ Contexto siguiente: Fase 13 cerrada; listo para 14.x monolitos.
 
 Bajar presión de los peores archivos **sin** reescritura total.
 
-### 14.1 Unificar mouse timeline — `[ ]`
+### 14.1 Unificar mouse timeline — `[x]`
 
 Eliminar path duplicado parent vs drawing widget.
 
