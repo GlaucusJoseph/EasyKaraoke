@@ -1,0 +1,346 @@
+# Revisión post-plan — EasyKaraoke
+
+**Fecha:** 2026-08-23  
+**Contexto:** Tras cerrar el ciclo [PLAN_TRABAJO_MEJORAS.md](PLAN_TRABAJO_MEJORAS.md) (fases 0–11).  
+**Propósito:** Foto fresca del estado real del código y, si aplica, un **nuevo ciclo** con la misma lógica operativa (revisión previa → GO → implementar → resultado al cerrar).
+
+---
+
+## Cómo usar este documento
+
+Misma disciplina que el plan anterior:
+
+1. Una sección / subtarea a la vez.
+2. **Antes de codear:** ritual de revisión previa (tabla abajo).
+3. Al cerrar: rellenar **Resultado al cerrar** + fila en **Bitácora**.
+4. El agente **no avanza solo**; solo continúa cuando el usuario lo diga en el chat.
+5. No mezclar features nuevas con limpieza estructural en la misma sesión.
+
+### Ritual — Revisión previa
+
+| # | Pregunta | Respuesta |
+|---|----------|-----------|
+| 1 | ¿El problema de esta sección sigue existiendo? | Sí / No / Parcial |
+| 2 | ¿La solución propuesta es la correcta, o hay una más simple? | … |
+| 3 | ¿Qué pulir (alcance, nombres, riesgos)? | … |
+| 4 | ¿Impacta tests / packaging / i18n? | … |
+| 5 | ¿Criterio de “hecho” verificable? | … |
+| 6 | Decisión: **GO** / **AJUSTAR** / **POSPONER** | … |
+
+### Leyenda
+
+- `[ ]` Pendiente · `[~]` En curso · `[x]` Hecho · `[-]` Cancelado
+
+---
+
+## Bitácora (ciclo 2)
+
+| Fecha | Fase | Estado | Resumen (1 línea) | Commit / PR | Seguimiento |
+|-------|------|--------|-------------------|-------------|-------------|
+| 2026-08-23 | R0 | `[x]` | Revisión post-plan escrita; plan movido a `docs/procesos/` | — | Esperar GO del usuario para 12.x |
+| | 12 | | | | |
+| | 13 | | | | |
+| | 14 | | | | |
+| | 15 | | | | |
+
+---
+
+## 1. Veredicto
+
+El ciclo 0–11 **funcionó**: el repo es otra vez una app en capas (core sin Qt, workers con clones, pipeline ASS/FFmpeg, errores tipados, CI con lock). El producto es fuerte (Fast Preview, export multi-modo, overlay live, auto-sync con contrato de cancel=descartar).
+
+La arquitectura **no está “terminada”**: la UI sigue siendo ~63 % del LOC de `src/`, nueve archivos superan 600 líneas, `services/` es delgado (solo subtítulos), y **Cancel de preview/export no mata FFmpeg/MoviePy**. Tiene sentido un **segundo ciclo corto** (fases 12–15), no un rewrite.
+
+| Dimensión | Score (estimado) |
+|-----------|------------------|
+| Arquitectura interna | **7 / 10** (antes del plan ~4–5; tras plan ~7–7.5; estable) |
+| Producto / features | **8 / 10** |
+| Calidad / tests / CI | **7.5 / 10** (CI verde ≠ suite local 100 % verde) |
+| Mantenibilidad UI | **5.5 / 10** (mejora vs monolitos originales; aún duele) |
+
+---
+
+## 2. Qué está bien ahora
+
+| Área | Evidencia |
+|------|-----------|
+| Dirección de capas | `core/` no importa UI. `workers` → core/models; `services` → core; UI → todos |
+| Dominio sin Qt | `ProjectManager` plano; `ProjectError` + mensajes en UI |
+| Thread-safety sync | `clone_for_sync()`; cancel = no aplicar; apply en hilo GUI |
+| Preview/export clones | Workers/dialogs clonan el modelo |
+| Path de vídeo | Sin TextClip; preview FFmpeg un pase; export MoviePy base + ASS |
+| Deps / CI | Solo PyQt6; lock con whisper/torch; Actions: ruff + pytest |
+| Red de tests | ~22 archivos `test_*.py`; parser, roundtrip, golden ASS, overlay, cancel |
+| Higiene básica | Sin `except:` desnudos; sin PySide/vosk en código; sin DEBUG `print` en core |
+| Encapsulación timeline | API pública; sin `_blocks_model` externo |
+
+**LOC aproximado por paquete:** ui ~13.6k · core ~3.3k · tests ~2.4k · utils ~0.9k · models ~0.5k · workers ~0.5k · services ~0.1k
+
+---
+
+## 3. Hotspots actuales (≥600 LOC)
+
+| ~LOC | Archivo |
+|-----:|---------|
+| 2157 | `src/ui/components/style_panel/style_panel.py` |
+| 1858 | `src/ui/components/timeline_widget/timeline_widget.py` |
+| 1735 | `src/ui/dialogs/manual_sync_dialog.py` |
+| 1226 | `src/core/video_generator.py` |
+| 1103 | `src/ui/components/video_preview/video_preview.py` |
+| 986 | `src/ui/main_window.py` |
+| 946 | `src/ui/dialogs/export_video_dialog.py` |
+| 901 | `src/core/subtitle_generator.py` |
+| 874 | `src/ui/components/control_panel/control_panel.py` |
+
+Comparado con baseline Fase 0: bajaron, pero **siguen siendo monolitos**.
+
+---
+
+## 4. Deuda priorizada
+
+### P0 — Correctness / UX
+
+1. **Cancel encode cosmético** — `_cancelled` deja de emitir progreso; no hay `process.terminate()` en FFmpeg ni interrupt fiable de MoviePy.  
+   - `src/workers/preview_worker.py` (`cancel`)  
+   - `src/workers/video_export_worker.py`  
+   - `src/core/video_generator.py` (`_run_ffmpeg_with_progress`)
+
+2. **5 tests baseline desalineados** — `validate_word_timings` se relajó para ruido Whisper; los tests aún esperan fallos estrictos. CI los deselecta (`tests/ci_known_failures.txt`). Local: `bash test.sh` sigue en rojo en esos 5.
+
+### P1 — Arquitectura vs norte
+
+3. **`services/` incompleto** — Solo `subtitles.py`. Preview / export / auto-sync orquestados desde UI + workers → core.  
+4. **`MainWindow` orquestador** (~986 LOC) — Preview en mixin; sync/export/calibrate/shortcuts siguen ahí.  
+5. **Loaders fuera de `workers/`** — `FileLoaderThread`, `WaveformLoaderThread` aún en UI.
+
+### P2 — Acoplamiento / duplicación
+
+6. **Mouse handlers duplicados** en timeline (deuda Fase 7.3).  
+7. **Privados cruzados** — p. ej. `main.py` → `window._update_project_state()`; retranslate via `_retranslate_ui` en hijos.  
+8. **Español hardcodeado** en preview/export workers (auto-sync ya usa status codes).  
+9. **Export dual-stack** — MoviePy + FFmpeg ASS (producto OK; mantiene `video_generator` grande).
+
+### P3 — Higiene
+
+10. Ruff mínimo (E9/F…) — deuda de estilo invisible en CI.  
+11. `debug_export.py` en raíz (diagnóstico ad-hoc).  
+12. Tests UI casi nulos (dialogs gordos, preview widget, control panel).  
+13. Tipado débil en UI (~17 % returns) — aceptable si es consciente.
+
+### Seguridad
+
+- Subprocess con argv (sin `shell=True`); escape ASS en filtro — OK para app de escritorio local.
+
+---
+
+## 5. Match con arquitectura objetivo
+
+| Pieza objetivo | Estado |
+|----------------|--------|
+| `main` wiring limpio | Parcial (usa API privada de MainWindow) |
+| MainWindow delgado | **No** |
+| `services/` casos de uso | **Parcial** (solo ASS) |
+| `workers/` + clones | **Mayormente** (faltan loaders) |
+| `core/` puro | **Sí** |
+| `models/` / `utils/` | **Sí** |
+
+---
+
+## 6. Mapa del ciclo 2 (propuesto)
+
+| Fase | Tema | Tipo | ROI | Riesgo |
+|------|------|------|-----|--------|
+| 12 | Cerrar deuda de correctness | Fix | Muy alto | Medio |
+| 13 | Completar diagrama (services + workers) | Refactor | Alto | Medio |
+| 14 | Reducir monolitos (sin big-bang) | Refactor | Alto | Alto |
+| 15 | Barra de calidad | Infra / higiene | Medio | Bajo |
+
+**No reabrir** salvo petición: macOS, idiomas nuevos, tipar toda la UI, rewrite ASS.
+
+---
+
+# FASE 12 — Cerrar deuda de correctness
+
+**Estado:** `[ ]`  
+**Dependencias:** Ninguna (puede arrancar ya)
+
+## Objetivo
+
+Suite local alineada con el contrato real; Cancel que aborte encode; mensajes de workers traducibles.
+
+## Subtareas
+
+### 12.1 Tests baseline / contrato word timings — `[ ]`
+
+1. Decidir: **actualizar tests** al contrato actual (Whisper-friendly) **o** endurecer validación otra vez.  
+2. Preferencia sugerida: alinear tests + docs del método; quitar entradas de `ci_known_failures.txt`.  
+3. Criterio: `bash test.sh` → 0 failed (salvo skip POSIX en Windows).
+
+### 12.2 Cancel-encode real — `[ ]`
+
+1. Token/flag de cancel hasta `VideoGenerator._run_ffmpeg_with_progress` → `terminate()`/`kill()`.  
+2. Best-effort interrupt MoviePy si aplica.  
+3. Workers: wait + borrar parciales (ya hay algo).  
+4. Test unitario sin encode real (mock Popen / flag).
+
+### 12.3 Status codes preview/export — `[ ]`
+
+1. Patrón como `AutoSyncStatus`.  
+2. UI mapea con `tr()`.  
+3. Quitar strings ES hardcodeados en esos workers.
+
+## Criterio de hecho (fase)
+
+- [ ] Sin deselect necesarios en CI por los 5 baseline (o lista vacía documentada).  
+- [ ] Cancel preview/export mata el proceso de encode (verificado en humo o test).  
+- [ ] Mensajes user-facing de esos workers pasan por i18n.
+
+## Revisión previa / Resultado al cerrar
+
+```
+(Fecha / decisión / notas — rellenar al trabajar)
+```
+
+---
+
+# FASE 13 — Completar el diagrama objetivo
+
+**Estado:** `[ ]`  
+**Dependencias:** 12 recomendada (no bloquea)
+
+## Objetivo
+
+MainWindow más delgado; casos de uso en `services/`; loaders en `workers/`.
+
+### 13.1 Services de casos de uso — `[ ]`
+
+- `services/preview.py`, `services/export.py`, `services/auto_sync.py` (nombres a validar en ritual).  
+- Workers solo ejecutan jobs; UI llama al service.
+
+### 13.2 Loaders → `src/workers/` — `[ ]`
+
+- `FileLoaderThread`, `WaveformLoaderThread`.
+
+### 13.3 API pública MainWindow — `[ ]`
+
+- p. ej. `refresh_project_state()`; `main.py` deja de llamar `_update_project_state`.
+
+## Criterio de hecho
+
+- [ ] Al menos un flujo (preview o export) orquestado vía service.  
+- [ ] Loaders importables desde `src.workers`.  
+- [ ] Grep: `main.py` sin `._update_project_state`.
+
+## Revisión previa / Resultado al cerrar
+
+```
+(Fecha / decisión / notas — rellenar al trabajar)
+```
+
+---
+
+# FASE 14 — Reducir monolitos (incremental)
+
+**Estado:** `[ ]`  
+**Dependencias:** 13 ayuda
+
+## Objetivo
+
+Bajar presión de los peores archivos **sin** reescritura total.
+
+### 14.1 Unificar mouse timeline — `[ ]`
+
+Eliminar path duplicado parent vs drawing widget.
+
+### 14.2 Partir style_panel por modo — `[ ]`
+
+Módulos global/group/individual; handlers pueden quedar al principio.
+
+### 14.3 Regla de techo — `[ ]`
+
+Ningún archivo UI **nuevo** >800 LOC sin plan de extracción. Meta intermedia: los 3 peores &lt; ~1200.
+
+## Criterio de hecho
+
+- [ ] Timeline: un solo camino de mouse documentado.  
+- [ ] style_panel LOC baja de forma medible o partido en ≥2 módulos.  
+- [ ] Regla de techo anotada y respetada en PRs siguientes.
+
+## Revisión previa / Resultado al cerrar
+
+```
+(Fecha / decisión / notas — rellenar al trabajar)
+```
+
+---
+
+# FASE 15 — Barra de calidad
+
+**Estado:** `[ ]`  
+**Dependencias:** Puede ir en paralelo desde 12
+
+### 15.1 Ampliar ruff gradualmente — `[ ]`
+
+Subconjuntos I/UP/E501 cuando no rompa el tree.
+
+### 15.2 Tests de cancel encode — `[ ]`
+
+Cubrir el contrato de 12.2.
+
+### 15.3 Higiene de repo — `[ ]`
+
+- Relocar o borrar `debug_export.py`.  
+- Barrido carpetas vacías / stubs.
+
+### 15.4 (Opcional) Export solo FFmpeg — `[ ]`
+
+Decisión de producto: eliminar MoviePy del path de export. Alto ROI en tamaño de `video_generator`; alto riesgo — ritual GO obligatorio.
+
+## Criterio de hecho
+
+- [ ] Ruff más estricto en CI sin ruido masivo.  
+- [ ] Test(s) de cancel.  
+- [ ] Sin `debug_export.py` suelto en raíz (o documentado en `docs/` / `build_tools/`).
+
+## Revisión previa / Resultado al cerrar
+
+```
+(Fecha / decisión / notas — rellenar al trabajar)
+```
+
+---
+
+## Checklist de humo (tras fases que toquen media/UI)
+
+```
+[ ] Abrir / crear proyecto
+[ ] Cargar media + letras → timeline
+[ ] Estilos + sync manual / word / auto-sync
+[ ] Preview live + preview MP4
+[ ] Cancel preview a mitad (¿se corta el encode?)
+[ ] Export vídeo / ASS / audio + Cancel export
+[ ] Guardar / reabrir
+[ ] Idioma es/en
+[ ] Cerrar app con worker en curso
+```
+
+---
+
+## Principios (ciclo 2)
+
+1. Revisar antes de codear.  
+2. Un objetivo por sesión.  
+3. En refactor: mismo comportamiento, mejor estructura.  
+4. Tests o humo antes de marcar `[x]`.  
+5. Actualizar **este** archivo + bitácora; el plan viejo queda como histórico cerrado.  
+6. No avanzar de subtarea sin OK explícito del usuario en el chat.
+
+---
+
+## Próximo paso inmediato
+
+1. Usuario lee este veredicto.  
+2. Si quiere el ciclo 2: decir en chat **«continua con 12.1»** (o la subtarea elegida).  
+3. Ritual GO de esa subtarea → implementar → `bash test.sh` (el usuario lo ejecuta) → cerrar en bitácora.
+
+**Si no quiere más ciclo:** este documento queda como foto de estado; el plan 0–11 permanece cerrado en [PLAN_TRABAJO_MEJORAS.md](PLAN_TRABAJO_MEJORAS.md).

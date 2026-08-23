@@ -9,8 +9,8 @@ Nace de la revisión de arquitectura (ago 2026): dominio sólido, UI monolítica
 | Documento | Rol |
 |-----------|-----|
 | **PLAN_TRABAJO_MEJORAS.md** (este) | Checklist ejecutable: qué hacer, en qué orden, cómo validar |
-| [README.md](README.md) | Usuario y setup rápido |
-| [GUIA_DESARROLLO.md](GUIA_DESARROLLO.md) | Contexto histórico de desarrollo (si existe) |
+| [README.md](../../README.md) | Usuario y setup rápido |
+| [docs/procesos/](.) | Carpeta de documentación de procesos |
 
 ---
 
