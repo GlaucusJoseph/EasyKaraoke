@@ -15,6 +15,7 @@ from src.core.video_generator import (
     VideoGenerationError,
     VideoGenerator,
 )
+from src.workers.export_status import ExportStatus
 
 logger = logging.getLogger(__name__)
 
@@ -91,7 +92,7 @@ class VideoExportWorker(QThread):
         """Run export in background thread."""
         try:
             if self._cancelled:
-                self.export_finished.emit(False, "Exportación cancelada")
+                self.export_finished.emit(False, ExportStatus.CANCELLED)
                 return
 
             mode = self.export_mode
@@ -110,7 +111,7 @@ class VideoExportWorker(QThread):
                 self._export_video()
 
             if self._cancelled:
-                self.export_finished.emit(False, "Exportación cancelada")
+                self.export_finished.emit(False, ExportStatus.CANCELLED)
                 try:
                     output_file = Path(self.output_path)
                     if output_file.exists():
@@ -120,23 +121,23 @@ class VideoExportWorker(QThread):
                     logger.warning("Could not delete partial file: %s", e)
             else:
                 if mode == EXPORT_MODE_ASS:
-                    msg = "Subtítulos ASS exportados exitosamente!"
+                    msg = ExportStatus.OK_ASS
                 elif mode == EXPORT_MODE_AUDIO:
-                    msg = "Audio exportado exitosamente!"
+                    msg = ExportStatus.OK_AUDIO
                 else:
-                    msg = "Video exportado exitosamente!"
+                    msg = ExportStatus.OK_VIDEO
                 self.export_finished.emit(True, msg)
                 logger.info("Export completed successfully (%s)", mode)
 
         except VideoGenerationCancelled:
             logger.info("Export cancelled")
-            self.export_finished.emit(False, "Exportación cancelada")
+            self.export_finished.emit(False, ExportStatus.CANCELLED)
         except VideoGenerationError as e:
             logger.error("Export generation error: %s", e)
-            self.export_finished.emit(False, f"Error al exportar: {e}")
+            self.export_finished.emit(False, ExportStatus.failed_message(e))
         except Exception as e:
             logger.exception("Unexpected error during export")
-            self.export_finished.emit(False, f"Error inesperado: {e}")
+            self.export_finished.emit(False, ExportStatus.failed_message(e))
 
     def _ensure_ass_file(self) -> str:
         """Return path to a generated ASS file (reuse existing path if set)."""
@@ -144,11 +145,9 @@ class VideoExportWorker(QThread):
             return self.ass_file_path
 
         if not self.lyrics_model or not self.project_dir:
-            raise VideoGenerationError(
-                "No se pudo generar ASS: faltan letras o directorio de proyecto."
-            )
+            raise VideoGenerationError("Cannot generate ASS: missing lyrics or project directory.")
 
-        self.progress_updated.emit(0.0, "Generando archivo de subtítulos ASS...")
+        self.progress_updated.emit(0.0, ExportStatus.GENERATING_ASS)
         logger.info("Generating ASS subtitle file...")
         subtitle_generator = SubtitleGenerator(
             self.lyrics_model,
@@ -157,9 +156,7 @@ class VideoExportWorker(QThread):
             uppercase=self.subtitle_uppercase,
         )
         if not subtitle_generator.generate_ass_file(force=True):
-            raise VideoGenerationError(
-                "No se pudo generar el archivo de subtítulos ASS."
-            )
+            raise VideoGenerationError("Failed to generate ASS subtitle file.")
         path = str(subtitle_generator.get_ass_file_path())
         logger.info("ASS file generated: %s", path)
         return path
@@ -169,15 +166,15 @@ class VideoExportWorker(QThread):
         ass_src = self._ensure_ass_file()
         if self._cancelled:
             return
-        self.progress_updated.emit(0.5, "Copiando subtítulos ASS...")
+        self.progress_updated.emit(0.5, ExportStatus.COPYING_ASS)
         dest = Path(self.output_path)
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(ass_src, dest)
-        self.progress_updated.emit(1.0, "Subtítulos ASS listos")
+        self.progress_updated.emit(1.0, ExportStatus.ASS_READY)
 
     def _export_audio(self) -> None:
         """Extract audio track from media to the output path."""
-        self.progress_updated.emit(0.02, "Extrayendo audio...")
+        self.progress_updated.emit(0.02, ExportStatus.EXTRACTING_AUDIO)
         self.video_generator.extract_audio(
             media_file_path=self.media_file_path,
             output_path=self.output_path,
@@ -191,7 +188,7 @@ class VideoExportWorker(QThread):
             ass_file_path = self._ensure_ass_file()
 
         if ass_file_path:
-            self.progress_updated.emit(0.05, "Generando video con subtítulos...")
+            self.progress_updated.emit(0.05, ExportStatus.GENERATING_VIDEO)
             logger.info("Generating video with FFmpeg ASS subtitles...")
             self.video_generator.generate_video(
                 media_file_path=self.media_file_path,

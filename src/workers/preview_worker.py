@@ -14,6 +14,7 @@ from src.core.video_generator import (
     VideoGenerator,
 )
 from src.models import LyricsModel
+from src.workers.preview_status import PreviewStatus
 
 logger = logging.getLogger(__name__)
 
@@ -65,7 +66,7 @@ class PreviewGenerationWorker(QThread):
         """Run preview generation in background thread."""
         try:
             if self._cancelled:
-                self.preview_finished.emit(False, "Generación cancelada")
+                self.preview_finished.emit(False, PreviewStatus.CANCELLED)
                 return
 
             logger.info(f"Starting preview generation: {self.media_file_path}")
@@ -83,7 +84,7 @@ class PreviewGenerationWorker(QThread):
             )
 
             if self._cancelled:
-                self.preview_finished.emit(False, "Generación cancelada")
+                self.preview_finished.emit(False, PreviewStatus.CANCELLED)
                 preview_file = self.project_dir / "preview.mp4"
                 if preview_file.exists():
                     max_retries = 5
@@ -113,18 +114,18 @@ class PreviewGenerationWorker(QThread):
                             )
                             break
             else:
-                self.preview_finished.emit(True, "Preview generado exitosamente!")
+                self.preview_finished.emit(True, PreviewStatus.OK)
                 logger.info("Preview generation completed successfully")
 
         except VideoGenerationCancelled:
             logger.info("Preview generation cancelled")
-            self.preview_finished.emit(False, "Generación cancelada")
+            self.preview_finished.emit(False, PreviewStatus.CANCELLED)
         except VideoGenerationError as e:
             logger.error("Preview generation error: %s", e)
-            self.preview_finished.emit(False, f"Error al generar preview: {e}")
+            self.preview_finished.emit(False, PreviewStatus.failed_message(e))
         except Exception as e:
             logger.exception("Unexpected error during preview generation")
-            self.preview_finished.emit(False, f"Error inesperado: {e}")
+            self.preview_finished.emit(False, PreviewStatus.failed_message(e))
 
     def _on_progress(self, progress: float, status: str):
         """Handle progress updates from video generator."""

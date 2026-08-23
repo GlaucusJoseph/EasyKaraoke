@@ -14,6 +14,7 @@ import subprocess
 import sys
 import threading
 import time
+from src.core.encode_status import EncodeStatus
 from pathlib import Path
 from typing import TYPE_CHECKING, Callable, Optional
 
@@ -218,7 +219,7 @@ class VideoGenerator:
                     return
 
             self._report_progress(
-                progress_callback, self.PROGRESS_LOAD, "Cargando archivo de media..."
+                progress_callback, self.PROGRESS_LOAD, EncodeStatus.LOADING_MEDIA
             )
 
             # Load media file
@@ -331,7 +332,7 @@ class VideoGenerator:
             self._report_progress(
                 progress_callback,
                 self.PROGRESS_ENCODE_START,
-                "Codificando vídeo base...",
+                EncodeStatus.ENCODING_BASE,
             )
 
             # Write output video
@@ -452,7 +453,7 @@ class VideoGenerator:
                             self._report_progress(
                                 progress_callback,
                                 last_progress_value,
-                                "Codificando vídeo base...",
+                                EncodeStatus.ENCODING_BASE,
                             )
                             last_progress_report = now
                     except Exception:
@@ -495,7 +496,7 @@ class VideoGenerator:
                 self._report_progress(
                     progress_callback,
                     encode_end,
-                    "Quemando subtítulos ASS...",
+                    EncodeStatus.BURNING_ASS,
                 )
                 self.insert_subtitles_with_ffmpeg(
                     video_path=temp_output_path,
@@ -513,11 +514,11 @@ class VideoGenerator:
                     logger.warning(f"Could not remove temporary file: {e}")
             else:
                 self._report_progress(
-                    progress_callback, encode_end, "Codificación base lista"
+                    progress_callback, encode_end, EncodeStatus.BASE_ENCODE_DONE
                 )
 
             self._report_progress(
-                progress_callback, 1.0, "Video generado exitosamente!"
+                progress_callback, 1.0, EncodeStatus.VIDEO_DONE
             )
 
         except VideoGenerationError:
@@ -716,7 +717,7 @@ class VideoGenerator:
         Path(output_path).parent.mkdir(parents=True, exist_ok=True)
 
         self._report_progress(
-            progress_callback, self.PROGRESS_LOAD, "Preparando preview..."
+            progress_callback, self.PROGRESS_LOAD, EncodeStatus.PREPARING_PREVIEW
         )
 
         from src.core.media import get_media_duration
@@ -742,7 +743,7 @@ class VideoGenerator:
         self._report_progress(
             progress_callback,
             self.PROGRESS_ENCODE_START,
-            "Generando preview...",
+            EncodeStatus.GENERATING_PREVIEW,
         )
         self._run_ffmpeg_with_progress(
             cmd,
@@ -750,12 +751,12 @@ class VideoGenerator:
             progress_callback=progress_callback,
             progress_start=self.PROGRESS_ENCODE_START,
             progress_end=self.PROGRESS_ASS_END,
-            status="Generando preview...",
+            status=EncodeStatus.GENERATING_PREVIEW,
             output_path=output_path,
             ffmpeg_path=ffmpeg_path,
         )
         self._report_progress(
-            progress_callback, 1.0, "Video generado exitosamente!"
+            progress_callback, 1.0, EncodeStatus.VIDEO_DONE
         )
 
     def _run_ffmpeg_with_progress(
@@ -1112,7 +1113,7 @@ class VideoGenerator:
         progress_start = max(0.0, min(1.0, float(progress_start)))
         progress_end = max(progress_start, min(1.0, float(progress_end)))
         self._report_progress(
-            progress_callback, progress_start, "Quemando subtítulos ASS..."
+            progress_callback, progress_start, EncodeStatus.BURNING_ASS
         )
 
         # Build FFmpeg command (same flags as before; ASS filter via helper)
@@ -1168,12 +1169,12 @@ class VideoGenerator:
             progress_callback=progress_callback,
             progress_start=progress_start,
             progress_end=progress_end,
-            status="Quemando subtítulos ASS...",
+            status=EncodeStatus.BURNING_ASS,
             output_path=output_abs,
             ffmpeg_path=ffmpeg_path,
         )
         self._report_progress(
-            progress_callback, progress_end, "Subtítulos insertados exitosamente!"
+            progress_callback, progress_end, EncodeStatus.ASS_INSERTED
         )
         logger.info(f"✓ Subtitles inserted successfully: {output_path}")
 
@@ -1241,18 +1242,18 @@ class VideoGenerator:
             output_abs,
         ]
         logger.info("Extracting audio with FFmpeg: %s -> %s", media_abs, output_abs)
-        self._report_progress(progress_callback, 0.05, "Extrayendo audio...")
+        self._report_progress(progress_callback, 0.05, EncodeStatus.EXTRACTING_AUDIO)
         self._run_ffmpeg_with_progress(
             cmd,
             duration=duration,
             progress_callback=progress_callback,
             progress_start=0.05,
             progress_end=0.99,
-            status="Extrayendo audio...",
+            status=EncodeStatus.EXTRACTING_AUDIO,
             output_path=output_abs,
             ffmpeg_path=ffmpeg_path,
         )
-        self._report_progress(progress_callback, 1.0, "Audio exportado exitosamente!")
+        self._report_progress(progress_callback, 1.0, EncodeStatus.AUDIO_DONE)
 
     def _is_video_file(self, file_path: str) -> bool:
         """Check if file is a video file based on extension.

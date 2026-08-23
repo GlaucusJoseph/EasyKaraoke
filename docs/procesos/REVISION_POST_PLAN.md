@@ -40,6 +40,7 @@ Misma disciplina que el plan anterior:
 | 2026-08-23 | R0 | `[x]` | Revisión post-plan escrita; plan movido a `docs/procesos/` | — | Esperar GO del usuario para 12.x |
 | 2026-08-23 | 12.1 | `[x]` | Tests alineados a contrato Whisper-friendly; ci_known_failures vacío | `5aa5783` | Suite 194/0/1 |
 | 2026-08-23 | 12.2 | `[x]` | Cancel encode real: terminate/kill FFmpeg + best-effort MoviePy | `ca1b7b6` | Suite 198/0/1 |
+| 2026-08-23 | 12.3 | `[x]` | Status codes preview/export + tr() UI; EncodeStatus en core | (pending) | Suite 202/0/1 |
 | | 12 | | | | |
 | | 13 | | | | |
 | | 14 | | | | |
@@ -163,7 +164,7 @@ Comparado con baseline Fase 0: bajaron, pero **siguen siendo monolitos**.
 
 # FASE 12 — Cerrar deuda de correctness
 
-**Estado:** `[ ]`  
+**Estado:** `[x]`  
 **Dependencias:** Ninguna (puede arrancar ya)
 
 ## Objetivo
@@ -187,17 +188,19 @@ Suite local alineada con el contrato real; Cancel que aborte encode; mensajes de
 3. Workers: wait + borrar parciales (ya hay algo).  
 4. Test unitario sin encode real (mock Popen / flag).
 
-### 12.3 Status codes preview/export — `[ ]`
+### 12.3 Status codes preview/export — `[x]`
 
 1. Patrón como `AutoSyncStatus`.  
 2. UI mapea con `tr()`.  
 3. Quitar strings ES hardcodeados en esos workers.
 
+**Resultado 12.3:** `EncodeStatus`/`PreviewStatus`/`ExportStatus`; workers sin ES user-facing; UI `job_status_messages` + `tr()`.
+
 ## Criterio de hecho (fase)
 
 - [x] Sin deselect necesarios en CI por los 5 baseline (o lista vacía documentada). *(12.1)*  
 - [x] Cancel preview/export mata el proceso de encode (verificado en humo o test). *(12.2)*  
-- [ ] Mensajes user-facing de esos workers pasan por i18n.
+- [x] Mensajes user-facing de esos workers pasan por i18n. *(12.3)*
 
 ## Revisión previa / Resultado al cerrar
 
@@ -240,6 +243,26 @@ Desvíos: MoviePy mid-write no se interrumpe de forma fiable (documentado).
 Validación: source venv && bash test.sh → 198 passed / 1 skipped.
 Deja para después: 12.3 status codes; humo manual Cancel preview/export.
 Contexto siguiente: encode abortable vía FFmpeg; mensajes ES hardcodeados siguen → 12.3.
+
+Revisión previa 12.3 (2026-08-23):
+1. Problema sigue: sí — ES hardcodeado en preview/export workers (+ progress VG).
+2. Solución: códigos estables (EncodeStatus en core; Preview/ExportStatus en workers); UI tr().
+3. Alcance: workers + VG progress + job_status_messages; sin TS/.qm nuevos.
+4. Impacto: tests de mapping; i18n labels EN source (tr).
+5. Hecho: sin ES user-facing en esos workers; suite verde.
+6. GO.
+
+Resultado al cerrar 12.3:
+Fecha / commit: 2026-08-23 (hash en bitácora)
+Hecho:
+- EncodeStatus en core; PreviewStatus/ExportStatus en workers.
+- VideoGenerator emite códigos de progreso.
+- UI traduce vía job_status_messages.
+- tests/test_job_status_messages.py.
+Desvíos: ninguno material.
+Validación: source venv && bash test.sh → 202 passed / 1 skipped.
+Deja para después: Fase 13 services/workers loaders; humo Cancel + i18n es/en.
+Contexto siguiente: Fase 12 cerrada en correctness; arrancar 13.1 si GO.
 ```
 
 ---

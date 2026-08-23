@@ -12,6 +12,10 @@ from src.services.subtitles import (
     generate_ass_from_project_settings,
 )
 from src.ui.components.progress_manager import ProgressManager
+from src.ui.job_status_messages import (
+    translate_encode_status,
+    translate_preview_finished,
+)
 from src.workers import PreviewGenerationWorker
 
 logger = logging.getLogger(__name__)
@@ -156,7 +160,7 @@ class PreviewGenerationMixin:
             try:
                 progress_value = int(progress * 100)
                 dialog.setValue(progress_value)
-                dialog.setLabelText(status)
+                dialog.setLabelText(translate_encode_status(status, self.tr))
             except (AttributeError, RuntimeError):
                 # El diálogo fue cerrado o destruido, ignorar
                 pass
@@ -189,7 +193,11 @@ class PreviewGenerationMixin:
                 self.preview.load_live_media(media)
             self._sync_preview_overlay()
         else:
-            QMessageBox.warning(self, self.tr("Error"), message)
+            QMessageBox.warning(
+                self,
+                self.tr("Error"),
+                translate_preview_finished(message, self.tr),
+            )
 
         self._release_preview_worker()
 

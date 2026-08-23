@@ -24,6 +24,10 @@ from PyQt6.QtWidgets import (
 from src.core.video_generator import VideoGenerationError, VideoGenerator
 from src.ui.components.progress_manager import ProgressManager
 from src.utils.theme import get_color
+from src.ui.job_status_messages import (
+    translate_encode_status,
+    translate_export_finished,
+)
 from src.workers import VideoExportWorker
 from src.workers.video_export_worker import (
     EXPORT_MODE_ASS,
@@ -721,7 +725,7 @@ class ExportVideoDialog(QDialog):
         """
         progress_value = int(progress * 100)
         self.progress_bar.setValue(progress_value)
-        self.progress_label.setText(status)
+        self.progress_label.setText(translate_encode_status(status, self.tr))
 
         # Add visual indicator when progress might be stalled
         # Check if progress manager thinks we're stalled
@@ -823,6 +827,7 @@ class ExportVideoDialog(QDialog):
         )
 
     def _on_export_finished(self, success: bool, message: str):
+        message = translate_export_finished(message, self.tr)
         """Handle export completion.
 
         Args:
