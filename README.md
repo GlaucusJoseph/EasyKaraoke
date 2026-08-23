@@ -9,6 +9,7 @@ Software de escritorio para crear videos de karaoke con sincronización manual, 
 - 🎵 Soporte para archivos de audio y video
 - 📝 Editor de letras con bloques
 - 🎬 Generación de videos karaoke con subtítulos ASS
+- 📦 Export ampliado: vídeo MP4, subtítulos ASS o solo audio (M4A), con perfiles de calidad
 - 🎚️ Reproducción en múltiples velocidades
 - 🖱️ Sincronización manual de timings con timeline interactiva
 - 🤖 **Auto-sync (Whisper)**: sincronización automática de letras con el audio por transcripción

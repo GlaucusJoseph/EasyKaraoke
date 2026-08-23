@@ -21,16 +21,51 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from src.core.video_generator import VideoGenerator
+from src.core.video_generator import VideoGenerationError, VideoGenerator
 from src.ui.components.progress_manager import ProgressManager
 from src.utils.theme import get_color
 from src.workers import VideoExportWorker
+from src.workers.video_export_worker import (
+    EXPORT_MODE_ASS,
+    EXPORT_MODE_AUDIO,
+    EXPORT_MODE_VIDEO,
+)
 
 logger = logging.getLogger(__name__)
 
 
 class ExportVideoDialog(QDialog):
-    """Dialog for exporting karaoke video."""
+    """Dialog for exporting karaoke video, ASS subtitles, or audio."""
+
+    # Export product modes
+    EXPORT_MODE_LABELS = {
+        EXPORT_MODE_VIDEO: "Vídeo karaoke (MP4)",
+        EXPORT_MODE_ASS: "Subtítulos ASS",
+        EXPORT_MODE_AUDIO: "Solo audio (M4A)",
+    }
+
+    # Named quality profiles (apply size/fps/bitrate/preset together)
+    QUALITY_PROFILES = {
+        "Personalizado": None,
+        "Borrador (rápido)": {
+            "size": "480p (854x480)",
+            "fps": "24 fps (Cine)",
+            "bitrate": "Baja (3000k) - Archivo más pequeño",
+            "preset": "Muy rápido (ultrafast) - Menor calidad",
+        },
+        "Web": {
+            "size": "720p (1280x720)",
+            "fps": "30 fps (NTSC/Web)",
+            "bitrate": "Media (5000k) - Recomendado",
+            "preset": "Rápido (veryfast) - Calidad media",
+        },
+        "Alta calidad": {
+            "size": "1080p (1920x1080)",
+            "fps": "30 fps (NTSC/Web)",
+            "bitrate": "Alta (8000k) - Mejor calidad",
+            "preset": "Medio (medium) - Balance recomendado",
+        },
+    }
 
     # Preset video sizes
     VIDEO_SIZE_PRESETS = {
@@ -107,7 +142,7 @@ class ExportVideoDialog(QDialog):
             + self.tr("Export Karaoke Video")
             + "</b><br>"
             + self.tr(
-                "This process will generate a video with styled subtitles synced with the audio."
+                "Export a karaoke video, ASS subtitles, or audio from the loaded media."
             )
         )
         info_label.setWordWrap(True)
@@ -178,6 +213,21 @@ class ExportVideoDialog(QDialog):
         # Form for export settings
         form_layout = QFormLayout()
 
+        # Export mode (video / ASS / audio)
+        self.mode_combo = QComboBox()
+        for mode_key, label in self.EXPORT_MODE_LABELS.items():
+            self.mode_combo.addItem(label, mode_key)
+        self.mode_combo.setCurrentIndex(0)
+        self.mode_combo.currentIndexChanged.connect(self._on_export_mode_changed)
+        form_layout.addRow(self.tr("Export type:"), self.mode_combo)
+
+        # Quality profile (video mode only)
+        self.profile_combo = QComboBox()
+        self.profile_combo.addItems(self.QUALITY_PROFILES.keys())
+        self.profile_combo.setCurrentText("Personalizado")
+        self.profile_combo.currentTextChanged.connect(self._on_quality_profile_changed)
+        form_layout.addRow(self.tr("Quality profile:"), self.profile_combo)
+
         # Output file selection
         output_layout = QHBoxLayout()
         self.output_path_edit = QLineEdit()
@@ -196,6 +246,7 @@ class ExportVideoDialog(QDialog):
         self.size_combo = QComboBox()
         self.size_combo.addItems(self.VIDEO_SIZE_PRESETS.keys())
         self.size_combo.setCurrentText("1080p (1920x1080)")
+        self.size_combo.currentTextChanged.connect(self._mark_profile_custom)
         form_layout.addRow(self.tr("Resolution:"), self.size_combo)
 
         # Prefer "Original" fps/bitrate when the media has a video track
@@ -213,6 +264,7 @@ class ExportVideoDialog(QDialog):
         self.fps_combo.addItems(self.FPS_PRESETS.keys())
         default_fps = "Original" if has_video else "30 fps (NTSC/Web)"
         self.fps_combo.setCurrentText(default_fps)
+        self.fps_combo.currentTextChanged.connect(self._mark_profile_custom)
         form_layout.addRow(self.tr("Frames per second:"), self.fps_combo)
 
         # Video bitrate selection
@@ -222,15 +274,26 @@ class ExportVideoDialog(QDialog):
             "Original" if has_video else "Media (5000k) - Recomendado"
         )
         self.bitrate_combo.setCurrentText(default_bitrate)
+        self.bitrate_combo.currentTextChanged.connect(self._mark_profile_custom)
         form_layout.addRow(self.tr("Video quality:"), self.bitrate_combo)
 
         # Encoding preset selection
         self.preset_combo = QComboBox()
         self.preset_combo.addItems(self.ENCODING_PRESETS.keys())
         self.preset_combo.setCurrentText("Medio (medium) - Balance recomendado")
+        self.preset_combo.currentTextChanged.connect(self._mark_profile_custom)
         form_layout.addRow(self.tr("Encoding preset:"), self.preset_combo)
 
         layout.addLayout(form_layout)
+
+        # Track video-setting widgets for enable/disable by mode
+        self._video_setting_widgets = [
+            self.profile_combo,
+            self.size_combo,
+            self.fps_combo,
+            self.bitrate_combo,
+            self.preset_combo,
+        ]
 
         # Progress section (initially hidden)
         self.progress_widget = QWidget()
@@ -285,6 +348,87 @@ class ExportVideoDialog(QDialog):
 
         # Set default output path
         self._set_default_output_path()
+        self._apply_mode_ui_state()
+
+    def current_export_mode(self) -> str:
+        """Return selected export mode key (``video`` / ``ass`` / ``audio``)."""
+        data = self.mode_combo.currentData()
+        return data if isinstance(data, str) else EXPORT_MODE_VIDEO
+
+    def _extension_for_mode(self, mode: Optional[str] = None) -> str:
+        mode = mode or self.current_export_mode()
+        if mode == EXPORT_MODE_ASS:
+            return ".ass"
+        if mode == EXPORT_MODE_AUDIO:
+            return ".m4a"
+        return ".mp4"
+
+    def _on_export_mode_changed(self, _index: int = 0):
+        """Update path extension and which settings are enabled."""
+        self._apply_mode_ui_state()
+        self._retarget_output_extension()
+
+    def _apply_mode_ui_state(self):
+        """Enable video knobs only in video export mode."""
+        is_video = self.current_export_mode() == EXPORT_MODE_VIDEO
+        for widget in getattr(self, "_video_setting_widgets", []):
+            widget.setEnabled(is_video)
+        mode = self.current_export_mode()
+        if mode == EXPORT_MODE_ASS:
+            self.output_path_edit.setPlaceholderText(
+                self.tr("Select output location for ASS subtitles...")
+            )
+        elif mode == EXPORT_MODE_AUDIO:
+            self.output_path_edit.setPlaceholderText(
+                self.tr("Select output location for audio...")
+            )
+        else:
+            self.output_path_edit.setPlaceholderText(
+                self.tr("Select output location for video...")
+            )
+
+    def _retarget_output_extension(self):
+        """Swap default/output extension when the export mode changes."""
+        current = self.output_path_edit.text().strip()
+        new_ext = self._extension_for_mode()
+        if not current:
+            self._set_default_output_path()
+            return
+        path = Path(current)
+        if path.suffix.lower() != new_ext:
+            self.output_path_edit.setText(str(path.with_suffix(new_ext)))
+
+    def _on_quality_profile_changed(self, profile_name: str):
+        """Apply a named quality profile to the video setting combos."""
+        settings = self.QUALITY_PROFILES.get(profile_name)
+        if not settings:
+            return
+        # Block recursive "custom" marking while we apply
+        self._applying_profile = True
+        try:
+            size = settings.get("size")
+            if size and size in self.VIDEO_SIZE_PRESETS:
+                self.size_combo.setCurrentText(size)
+            fps = settings.get("fps")
+            if fps and fps in self.FPS_PRESETS:
+                self.fps_combo.setCurrentText(fps)
+            bitrate = settings.get("bitrate")
+            if bitrate and bitrate in self.BITRATE_PRESETS:
+                self.bitrate_combo.setCurrentText(bitrate)
+            preset = settings.get("preset")
+            if preset and preset in self.ENCODING_PRESETS:
+                self.preset_combo.setCurrentText(preset)
+        finally:
+            self._applying_profile = False
+
+    def _mark_profile_custom(self, _text: str = ""):
+        """When the user tweaks a video knob, fall back to Personalizado."""
+        if getattr(self, "_applying_profile", False):
+            return
+        if self.profile_combo.currentText() != "Personalizado":
+            self.profile_combo.blockSignals(True)
+            self.profile_combo.setCurrentText("Personalizado")
+            self.profile_combo.blockSignals(False)
 
     def changeEvent(self, event: QEvent):
         """Handle language change events."""
@@ -324,39 +468,55 @@ class ExportVideoDialog(QDialog):
 
                 project_name = self.project_manager.get_project_name() or "karaoke"
                 timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-                output_file = output_dir / f"{project_name}_{timestamp}.mp4"
+                ext = self._extension_for_mode()
+                output_file = output_dir / f"{project_name}_{timestamp}{ext}"
 
                 self.output_path_edit.setText(str(output_file))
                 logger.debug(f"Default output path set to: {output_file}")
 
     def _browse_output_path(self):
         """Open file dialog to select output path."""
+        mode = self.current_export_mode()
+        if mode == EXPORT_MODE_ASS:
+            title = self.tr("Save ASS Subtitles")
+            file_filter = "ASS Subtitles (*.ass);;All Files (*.*)"
+            default_ext = ".ass"
+        elif mode == EXPORT_MODE_AUDIO:
+            title = self.tr("Save Audio")
+            file_filter = "Audio (*.m4a);;All Files (*.*)"
+            default_ext = ".m4a"
+        else:
+            title = self.tr("Save Karaoke Video")
+            file_filter = "Video Files (*.mp4);;All Files (*.*)"
+            default_ext = ".mp4"
+
         file_path, _ = QFileDialog.getSaveFileName(
             self,
-            "Guardar Video Karaoke",
+            title,
             self.output_path_edit.text() or "",
-            "Video Files (*.mp4);;All Files (*.*)",
+            file_filter,
         )
 
         if file_path:
-            # Ensure .mp4 extension
-            if not file_path.endswith(".mp4"):
-                file_path += ".mp4"
+            if not file_path.lower().endswith(default_ext):
+                file_path += default_ext
             self.output_path_edit.setText(file_path)
 
     def _start_export(self):
-        """Start video export process."""
+        """Start export process for the selected mode."""
+        export_mode = self.current_export_mode()
+
         # Validate inputs
         output_path = self.output_path_edit.text().strip()
         if not output_path:
             QMessageBox.warning(
                 self,
                 self.tr("Validation Error"),
-                self.tr("Please select an output location for the video file."),
+                self.tr("Please select an output location for the export file."),
             )
             return
 
-        if not self.media_file_path:
+        if export_mode != EXPORT_MODE_ASS and not self.media_file_path:
             QMessageBox.warning(
                 self,
                 self.tr("Validation Error"),
@@ -364,15 +524,17 @@ class ExportVideoDialog(QDialog):
             )
             return
 
-        # Verify media file exists
-        media_path = Path(self.media_file_path)
-        if not media_path.exists():
-            QMessageBox.warning(
-                self,
-                self.tr("Validation Error"),
-                self.tr("Media file does not exist:") + "\n" + self.media_file_path,
-            )
-            return
+        if export_mode != EXPORT_MODE_ASS:
+            media_path = Path(self.media_file_path)
+            if not media_path.exists():
+                QMessageBox.warning(
+                    self,
+                    self.tr("Validation Error"),
+                    self.tr("Media file does not exist:")
+                    + "\n"
+                    + self.media_file_path,
+                )
+                return
 
         if not self.lyrics_model:
             QMessageBox.warning(
@@ -382,9 +544,27 @@ class ExportVideoDialog(QDialog):
             )
             return
 
-        # Check if there are positioned blocks
         positioned_blocks = self.lyrics_model.get_positioned_blocks()
-        if not positioned_blocks:
+        if export_mode == EXPORT_MODE_ASS:
+            if not positioned_blocks:
+                QMessageBox.warning(
+                    self,
+                    self.tr("Validation Error"),
+                    self.tr(
+                        "No synced blocks. Sync lyrics before exporting ASS subtitles."
+                    ),
+                )
+                return
+            if not (
+                self.project_manager and self.project_manager.is_project_open
+            ):
+                QMessageBox.warning(
+                    self,
+                    self.tr("Validation Error"),
+                    self.tr("Open a project before exporting ASS subtitles."),
+                )
+                return
+        elif export_mode == EXPORT_MODE_VIDEO and not positioned_blocks:
             result = QMessageBox.question(
                 self,
                 self.tr("Validation Error"),
@@ -393,6 +573,12 @@ class ExportVideoDialog(QDialog):
             )
             if result != QMessageBox.StandardButton.Yes:
                 return
+
+        # Ensure correct extension
+        expected_ext = self._extension_for_mode(export_mode)
+        if not output_path.lower().endswith(expected_ext):
+            output_path += expected_ext
+            self.output_path_edit.setText(output_path)
 
         # Ensure output directory exists
         output_file_path = Path(output_path)
@@ -415,15 +601,11 @@ class ExportVideoDialog(QDialog):
         size_preset = self.size_combo.currentText()
         video_size = self.VIDEO_SIZE_PRESETS.get(size_preset)
 
-        # Get FPS - use original if selected
         fps_preset = self.fps_combo.currentText()
-        fps = self.FPS_PRESETS.get(fps_preset)  # Will be None if "Original"
+        fps = self.FPS_PRESETS.get(fps_preset)
 
-        # Get bitrate - use original if selected
         bitrate_preset = self.bitrate_combo.currentText()
-        video_bitrate = self.BITRATE_PRESETS.get(
-            bitrate_preset
-        )  # Will be None if "Original"
+        video_bitrate = self.BITRATE_PRESETS.get(bitrate_preset)
 
         preset_name = self.preset_combo.currentText()
         encoding_preset = self.ENCODING_PRESETS.get(preset_name, "medium")
@@ -443,17 +625,15 @@ class ExportVideoDialog(QDialog):
         # Show progress UI
         self.progress_widget.setVisible(True)
         self.export_button.setEnabled(False)
-        self.size_combo.setEnabled(False)
-        self.fps_combo.setEnabled(False)
-        self.bitrate_combo.setEnabled(False)
-        self.preset_combo.setEnabled(False)
+        self.mode_combo.setEnabled(False)
+        for widget in self._video_setting_widgets:
+            widget.setEnabled(False)
         self.output_path_edit.setEnabled(False)
 
         # Create video generator
         try:
-            # Log export details
             logger.info("=" * 60)
-            logger.info("STARTING VIDEO EXPORT")
+            logger.info("STARTING EXPORT (%s)", export_mode)
             logger.info(f"Media file: {self.media_file_path}")
             logger.info(f"Output file: {output_path}")
             logger.info(f"Video size: {video_size}")
@@ -462,35 +642,20 @@ class ExportVideoDialog(QDialog):
             logger.info(f"Encoding preset: {encoding_preset}")
             logger.info(f"Total blocks: {self.lyrics_model.count()}")
             logger.info(f"Positioned blocks: {len(positioned_blocks)}")
-
-            # Log first few blocks
-            for i, block in enumerate(positioned_blocks[:5]):
-                logger.info(
-                    f"  Block {block.id}: '{block.text[:40]}' "
-                    f"[{block.start_time:.2f} - {block.end_time:.2f}]"
-                )
-            if len(positioned_blocks) > 5:
-                logger.info(f"  ... and {len(positioned_blocks) - 5} more blocks")
-
-            logger.info(f"Global styles: {self.lyrics_model.global_styles}")
             logger.info("=" * 60)
 
-            # Snapshot so export never touches a live UI model (or shared refs).
             export_model = self.lyrics_model.clone()
             video_generator = VideoGenerator(export_model)
 
-            # Get project directory for ASS file generation
             project_dir = None
             if self.project_manager and self.project_manager.is_project_open:
                 project_dir = self.project_manager.get_project_path()
 
-            # Always (re)generate ASS in the worker (cache will skip if unchanged)
             ass_file_path = None
 
-            # Create worker thread
             self.worker = VideoExportWorker(
                 video_generator=video_generator,
-                media_file_path=self.media_file_path,
+                media_file_path=self.media_file_path or "",
                 output_path=output_path,
                 video_size=video_size,
                 fps=fps,
@@ -501,19 +666,22 @@ class ExportVideoDialog(QDialog):
                 ass_file_path=ass_file_path,
                 subtitle_timing_offset_seconds=subtitle_timing_offset_seconds,
                 subtitle_uppercase=subtitle_uppercase,
+                export_mode=export_mode,
             )
 
-            # Create progress manager for smooth progress updates
-            # Estimate duration: ~30 seconds per minute of video (rough estimate)
             estimated_duration = None
-            if self.media_file_path:
+            if export_mode == EXPORT_MODE_ASS:
+                estimated_duration = 3.0
+            elif self.media_file_path:
                 try:
                     from src.core.media import get_media_duration
 
                     duration = get_media_duration(self.media_file_path)
                     if duration:
-                        # Estimate: ~30 seconds per minute of video
-                        estimated_duration = duration * 0.5
+                        if export_mode == EXPORT_MODE_AUDIO:
+                            estimated_duration = max(5.0, duration * 0.15)
+                        else:
+                            estimated_duration = duration * 0.5
                 except Exception as e:
                     logger.debug("Could not estimate duration: %s", e)
 
@@ -524,11 +692,9 @@ class ExportVideoDialog(QDialog):
             self.progress_manager.progress_updated.connect(self._on_progress_updated)
             self.progress_manager.start()
 
-            # Connect signals
             self.worker.progress_updated.connect(self.progress_manager.update_progress)
             self.worker.export_finished.connect(self._on_export_finished)
 
-            # Start export
             self.worker.start()
 
         except VideoGenerationError as e:
@@ -727,11 +893,9 @@ class ExportVideoDialog(QDialog):
 
         self.progress_widget.setVisible(False)
         self.export_button.setEnabled(True)
-        self.size_combo.setEnabled(True)
-        self.fps_combo.setEnabled(True)
-        self.bitrate_combo.setEnabled(True)
-        self.preset_combo.setEnabled(True)
+        self.mode_combo.setEnabled(True)
         self.output_path_edit.setEnabled(True)
+        self._apply_mode_ui_state()
         self.progress_bar.setValue(0)
         self.progress_label.setText(self.tr("Preparing export..."))
 

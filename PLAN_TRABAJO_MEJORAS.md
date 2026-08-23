@@ -79,7 +79,8 @@ Resumen escaneable. El detalle vive en **Resultado al cerrar** de cada fase.
 | 2026-08-23 | 7 | `[x]` | Monolitos: dead code, style, timeline, word-sync, preview service | pending | Suite: 134/5/1 |
 | 2026-08-23 | 11.A | `[x]` | Progreso fases encode/ASS; % solo en barra | pending | Suite: 173/5/1 |
 | 2026-08-23 | 11.B | `[x]` | Fast Preview: un pase FFmpeg (scale+ASS); export intacto | pending | Suite: 178/5/1 |
-| 2026-08-23 | 11 | `[~]` | Features: 11.A+11.B OK; cancel preview deuda | pending | Suite: 178/5/1 |
+| 2026-08-23 | 11.C | `[x]` | Export: modos vídeo/ASS/audio + perfiles; fix ass_abs | pending | Suite: 183/5/1 |
+| 2026-08-23 | 11 | `[~]` | Features: 11.A–C OK; cancel preview deuda | pending | Suite: 183/5/1 |
 | 2026-08-23 | 10 | `[x]` | Deps + publish.sh docs + CI (ruff/pytest) | pending | Suite: 170/5/1; CI deselect×5 |
 | 2026-08-23 | 10.3 | `[x]` | GitHub Actions CI + badge; known_failures deselect | pending | Validar en Actions |
 | 2026-08-23 | 10.2 | `[x]` | Docs alineadas a publish.sh | pending | — |
@@ -1151,7 +1152,7 @@ Cada feature es su propia mini-sección con ritual GO/AJUSTAR.
 |---|---------|----------------|-------|
 | 11.A | Progreso realista preview/export | `[x]` | Fases monótonas; % solo en barra. Cancel preview aún no aborta encode (deuda). |
 | 11.B | Fast Preview (menos / sin re-encode) | `[x]` | Un pase FFmpeg (scale+ASS); export sigue MoviePy+ASS. |
-| 11.C | Export ampliado (ASS / audio / perfiles) | Media | Hoy solo vídeo completo. |
+| 11.C | Export ampliado (ASS / audio / perfiles) | `[x]` | Modos: vídeo / ASS / audio; perfiles Draft/Web/Alta. |
 | 11.D | Build macOS | Media | `publish.sh` no soporta Darwin. |
 | 11.E | i18n fr/de o quitar de lista | Baja / higiene | Solo hay `.ts` es/en; prefs ya es/en; `SUPPORTED_LANGUAGES` aún tiene fr/de. |
 | 11.F | Preview ASS en QWidget | Baja / costoso | Sigue siendo vídeo quemado. |
@@ -1238,6 +1239,46 @@ Deja para después:
 Contexto para la siguiente feature:
 Preview con ASS ya no pasa por MoviePy. Export intacto. Suite ref: 178/5/1.
 ```
+
+## Revisión previa (relleno) — 11.C
+
+```
+Fecha: 2026-08-23
+Feature: 11.C Export ampliado (ASS / audio / perfiles)
+Decisión: GO (AJUSTAR alcance)
+Notas:
+1. Hoy el diálogo solo exporta MP4 karaoke; ASS se genera como
+   side-effect; no hay export de audio. Perfiles de calidad
+   (size/fps/bitrate/preset) ya existen sueltos.
+2. Alcance: selector de modo (vídeo MP4 / ASS / audio M4A) +
+   perfiles nombrados Draft/Web/Alta que rellenan los combos.
+   No inventar mux soft-subs ni paquetes ZIP.
+3. ASS: generar con SubtitleGenerator + copiar a ruta elegida.
+   Audio: un pase FFmpeg -vn + aac (reusa finder de VideoGenerator).
+4. Tests: modos/perfiles UI + routing worker (mock); no encode real.
+5. Criterio: tres modos usables; README; vídeo mode sin regresión.
+```
+
+## Resultado al cerrar — 11.C
+
+```
+Fecha / commit: 2026-08-23 (sin commit aún)
+Feature: 11.C
+Hecho:
+- Modos de export: vídeo MP4 / ASS / audio M4A.
+- Perfiles Borrador / Web / Alta calidad (rellenan size/fps/bitrate/preset).
+- Worker routing + VideoGenerator.extract_audio; ASS = generate + copy.
+- Tests modos/perfiles/worker; README.
+Desvíos vs plan:
+- Sin paquetes ZIP ni soft-subs embebidos.
+Validación: bash test.sh → 183 passed / 5 failed / 1 skipped. Tests 11.C OK.
+  Humo: export vídeo OK tras fix NameError ass_abs (código muerto 11.B).
+Deja para después:
+- Abort real al Cancel; i18n de etiquetas de perfiles/modos si duele.
+Contexto para la siguiente feature:
+Export: vídeo/ASS/audio + perfiles. Burn ASS usa solo _ass_vf_filter.
+Suite ref: 183/5/1.
+```
 ---
 
 ## Checklist de humo manual (usar tras cada fase que toque UI/media)
@@ -1254,7 +1295,7 @@ Copiar y marcar:
 [ ] Word sync
 [ ] Auto-sync (si hay deps Whisper)
 [ ] Preview
-[ ] Export video
+[ ] Export video / ASS / audio
 [ ] Guardar / reabrir proyecto
 [ ] Cambiar idioma UI (es/en)
 [ ] Cerrar app con preview o sync en curso
@@ -1276,6 +1317,6 @@ Copiar y marcar:
 
 ## Próximo paso inmediato
 
-1. Siguiente feature Fase 11 (p. ej. 11.C / 11.E) o humo Preview — solo cuando lo digas.  
-2. Suite de referencia: **178 passed / 5 failed / 1 skipped**.  
+1. Siguiente feature Fase 11 (p. ej. 11.D / 11.E) — solo cuando lo digas.  
+2. Suite de referencia: **183 passed / 5 failed / 1 skipped**.  
 3. Opcional: commit cuando lo pidas.

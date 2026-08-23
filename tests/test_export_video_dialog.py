@@ -170,14 +170,51 @@ class TestExportVideoDialog(unittest.TestCase):
         # Reset UI
         dialog._reset_ui()
 
-        # Verify controls are re-enabled
+        # Verify controls are re-enabled (video mode → video knobs on)
         self.assertTrue(dialog.export_button.isEnabled())
         self.assertTrue(dialog.size_combo.isEnabled())
         self.assertFalse(dialog.progress_widget.isVisible())
 
+    def test_export_modes_available(self):
+        dialog = ExportVideoDialog(
+            lyrics_model=self.lyrics_model,
+            project_manager=self.project_manager,
+        )
+        self.assertEqual(dialog.current_export_mode(), "video")
+        self.assertEqual(dialog.mode_combo.count(), 3)
+
+    def test_mode_disables_video_settings_for_ass(self):
+        dialog = ExportVideoDialog(
+            lyrics_model=self.lyrics_model,
+            project_manager=self.project_manager,
+            media_file_path="/test/media.mp4",
+        )
+        # Select ASS mode (index 1)
+        dialog.mode_combo.setCurrentIndex(1)
+        self.assertEqual(dialog.current_export_mode(), "ass")
+        self.assertFalse(dialog.size_combo.isEnabled())
+        self.assertFalse(dialog.profile_combo.isEnabled())
+        self.assertTrue(dialog.output_path_edit.text().endswith(".ass"))
+
+    def test_quality_profile_applies_web_settings(self):
+        dialog = ExportVideoDialog(
+            lyrics_model=self.lyrics_model,
+            project_manager=self.project_manager,
+        )
+        dialog.profile_combo.setCurrentText("Web")
+        self.assertEqual(dialog.size_combo.currentText(), "720p (1280x720)")
+        self.assertEqual(dialog.fps_combo.currentText(), "30 fps (NTSC/Web)")
+        self.assertIn("5000k", dialog.bitrate_combo.currentText())
+
 
 class TestVideoExportWorker(unittest.TestCase):
     """Test cases for VideoExportWorker."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.app = QApplication.instance()
+        if cls.app is None:
+            cls.app = QApplication([])
 
     def test_worker_initialization(self):
         """Test worker thread initialization."""
@@ -196,6 +233,7 @@ class TestVideoExportWorker(unittest.TestCase):
         self.assertEqual(worker.output_path, "/test/output.mp4")
         self.assertEqual(worker.video_size, (1920, 1080))
         self.assertEqual(worker.fps, 30)
+        self.assertEqual(worker.export_mode, "video")
 
     def test_worker_cancellation(self):
         """Test worker cancellation."""
@@ -217,6 +255,65 @@ class TestVideoExportWorker(unittest.TestCase):
 
         # Should be marked as cancelled
         self.assertTrue(worker._cancelled)
+
+    def test_worker_ass_mode_copies_generated_file(self):
+        import tempfile
+
+        mock_generator = Mock()
+        lyrics = LyricsModel()
+        lyrics.add_block("Hi", 0.0, 1.0)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            out = tmp_path / "song.ass"
+            with patch(
+                "src.workers.video_export_worker.SubtitleGenerator"
+            ) as mock_gen_cls, patch(
+                "src.workers.video_export_worker.shutil.copy2"
+            ) as mock_copy:
+                mock_gen = Mock()
+                mock_gen.generate_ass_file.return_value = True
+                mock_gen.get_ass_file_path.return_value = tmp_path / "subtitles.ass"
+                mock_gen_cls.return_value = mock_gen
+
+                worker = VideoExportWorker(
+                    video_generator=mock_generator,
+                    media_file_path="/test/media.mp4",
+                    output_path=str(out),
+                    video_size=None,
+                    fps=None,
+                    lyrics_model=lyrics,
+                    project_dir=tmp_path,
+                    export_mode="ass",
+                )
+                finished = []
+                worker.export_finished.connect(
+                    lambda ok, msg: finished.append((ok, msg))
+                )
+                worker.run()
+
+                self.assertTrue(finished and finished[0][0])
+                mock_copy.assert_called_once()
+                mock_generator.generate_video.assert_not_called()
+                mock_generator.extract_audio.assert_not_called()
+
+    def test_worker_audio_mode_calls_extract_audio(self):
+        mock_generator = Mock()
+        worker = VideoExportWorker(
+            video_generator=mock_generator,
+            media_file_path="/test/media.mp4",
+            output_path="/out/song.m4a",
+            video_size=None,
+            fps=None,
+            export_mode="audio",
+        )
+        finished = []
+        worker.export_finished.connect(lambda ok, msg: finished.append((ok, msg)))
+        worker.run()
+
+        self.assertTrue(finished and finished[0][0])
+        mock_generator.extract_audio.assert_called_once()
+        mock_generator.generate_video.assert_not_called()
 
 
 class TestExportVideoIntegration(unittest.TestCase):

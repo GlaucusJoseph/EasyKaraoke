@@ -1087,83 +1087,6 @@ class VideoGenerator:
 
         logger.debug(f"Running FFmpeg command: {' '.join(cmd)}")
 
-        # Always use 1920x1080 as original_size for proportional subtitle positioning
-        # The ASS file is generated with PlayResX: 1920, PlayResY: 1080, so we must
-        # always tell FFmpeg that the original resolution is 1920x1080, regardless of
-        # the actual video resolution. This ensures subtitles maintain their relative
-        # position when the video is resized (e.g., preview at 720p vs final at 1080p).
-        original_size_str = "1920x1080"
-        logger.debug(
-            f"Using fixed original_size={original_size_str} for proportional subtitle positioning"
-        )
-
-        # FFmpeg command: ffmpeg -i input.mp4 -vf "ass=subtitles.ass" output.mp4
-        # Escape the ASS file path properly for Windows (handle spaces and special chars)
-        # On Windows, FFmpeg's ass filter requires special escaping for paths with spaces
-        # Each backslash and colon needs to be escaped, and then those escapes re-escaped
-        # The safest approach: use forward slashes (which FFmpeg accepts on Windows)
-        # and escape colons and spaces properly
-
-        # Convert to forward slashes (FFmpeg accepts these on Windows)
-        ass_path_escaped = ass_abs.replace("\\", "/")
-
-        # Escape colons in the path (e.g., C:/ becomes C\:/)
-        # This is critical because colons are used as parameter separators in FFmpeg filters
-        ass_path_escaped = ass_path_escaped.replace(":", "\\:")
-
-        # Escape spaces by using single quotes around the entire path
-        # FFmpeg filter syntax: ass='path with spaces.ass' or ass=path:original_size=WxH
-        # When we have both a path with spaces AND parameters, we need to quote the path
-
-        # Build filter string with original_size if available
-        # Note: original_size is important when video was resized, as it tells ASS filter
-        # the original video dimensions for proper subtitle positioning
-        if original_size_str:
-            # FFmpeg filter syntax: ass='path':original_size=WxH
-            # The path must be quoted if it has spaces, and colons must be escaped
-            # We've already escaped colons, so now we quote the path
-            filter_str = f"ass='{ass_path_escaped}':original_size={original_size_str}"
-        else:
-            # If path has spaces, quote it
-            if " " in ass_path_escaped:
-                filter_str = f"ass='{ass_path_escaped}'"
-            else:
-                filter_str = f"ass={ass_path_escaped}"
-
-        cmd = [
-            ffmpeg_path,
-            "-loglevel",
-            "error",  # Only show errors (not warnings), suppress info and debug
-            "-hide_banner",  # Hide FFmpeg banner
-            "-err_detect",
-            "ignore_err",  # Ignore minor errors when reading input (tolerates minor encoding issues)
-            "-fflags",
-            "+genpts+igndts",  # Generate PTS and ignore DTS to handle problematic streams
-            "-i",
-            video_abs,
-            "-vf",
-            filter_str,
-            "-c:v",
-            "libx264",
-            "-c:a",
-            "aac",  # Re-encode audio to avoid AAC compatibility issues
-            "-b:a",
-            "192k",  # Audio bitrate
-            "-strict",
-            "-2",  # Allow experimental codecs for better AAC compatibility
-            "-aac_coder",
-            "twoloop",  # Use two-loop AAC encoder for better compatibility
-            "-flags",
-            "+global_header",  # Better compatibility for some players
-            "-y",  # Overwrite output file if exists
-            "-progress",
-            "pipe:1",  # Machine-readable progress on stdout
-            "-nostats",  # Keep stderr cleaner (progress via -progress)
-            output_abs,
-        ]
-
-        logger.debug(f"Running FFmpeg command: {' '.join(cmd)}")
-
         duration = None
         try:
             clip = VideoFileClip(video_path)
@@ -1186,7 +1109,83 @@ class VideoGenerator:
             progress_callback, progress_end, "Subtítulos insertados exitosamente!"
         )
         logger.info(f"✓ Subtitles inserted successfully: {output_path}")
-        return
+
+    def extract_audio(
+        self,
+        media_file_path: str,
+        output_path: str,
+        progress_callback: Optional[Callable[[float, str], None]] = None,
+        audio_bitrate: str = "192k",
+    ) -> None:
+        """Extract audio from media to M4A/AAC via one FFmpeg pass (no video).
+
+        Args:
+            media_file_path: Source audio or video file
+            output_path: Destination path (typically ``.m4a``)
+            progress_callback: Optional progress callback ``(0..1, status)``
+            audio_bitrate: AAC bitrate (default ``192k``)
+
+        Raises:
+            VideoGenerationError: If FFmpeg is missing or extraction fails
+        """
+        media_file = Path(media_file_path)
+        if not media_file.exists():
+            raise VideoGenerationError(f"Media file not found: {media_file_path}")
+
+        if not self._check_ffmpeg_available():
+            raise VideoGenerationError(
+                "FFmpeg is not available. Please install FFmpeg to export audio.\n"
+                "Download from: https://ffmpeg.org/download.html"
+            )
+
+        ffmpeg_path = self._find_ffmpeg_executable()
+        if not ffmpeg_path:
+            raise VideoGenerationError("Could not find FFmpeg executable")
+
+        output_file = Path(output_path)
+        output_file.parent.mkdir(parents=True, exist_ok=True)
+
+        from src.core.media import get_media_duration
+
+        duration = get_media_duration(media_file_path)
+
+        media_abs = str(media_file.absolute())
+        output_abs = str(output_file.absolute())
+        cmd = [
+            ffmpeg_path,
+            "-loglevel",
+            "error",
+            "-hide_banner",
+            "-i",
+            media_abs,
+            "-vn",
+            "-c:a",
+            "aac",
+            "-b:a",
+            audio_bitrate,
+            "-strict",
+            "-2",
+            "-aac_coder",
+            "twoloop",
+            "-y",
+            "-progress",
+            "pipe:1",
+            "-nostats",
+            output_abs,
+        ]
+        logger.info("Extracting audio with FFmpeg: %s -> %s", media_abs, output_abs)
+        self._report_progress(progress_callback, 0.05, "Extrayendo audio...")
+        self._run_ffmpeg_with_progress(
+            cmd,
+            duration=duration,
+            progress_callback=progress_callback,
+            progress_start=0.05,
+            progress_end=0.99,
+            status="Extrayendo audio...",
+            output_path=output_abs,
+            ffmpeg_path=ffmpeg_path,
+        )
+        self._report_progress(progress_callback, 1.0, "Audio exportado exitosamente!")
 
     def _is_video_file(self, file_path: str) -> bool:
         """Check if file is a video file based on extension.
