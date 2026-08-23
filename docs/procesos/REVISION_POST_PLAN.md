@@ -40,7 +40,7 @@ Misma disciplina que el plan anterior:
 | 2026-08-23 | R0 | `[x]` | Revisión post-plan escrita; plan movido a `docs/procesos/` | — | Esperar GO del usuario para 12.x |
 | 2026-08-23 | 12.1 | `[x]` | Tests alineados a contrato Whisper-friendly; ci_known_failures vacío | `5aa5783` | Suite 194/0/1 |
 | 2026-08-23 | 12.2 | `[x]` | Cancel encode real: terminate/kill FFmpeg + best-effort MoviePy | `ca1b7b6` | Suite 198/0/1 |
-| 2026-08-23 | 12.3 | `[x]` | Status codes preview/export + tr() UI; EncodeStatus en core |  | Suite 202/0/1 |
+| 2026-08-23 | 12.3 | `[x]` | Status codes preview/export + tr() UI; EncodeStatus en core | `919e0eb` | Suite 202/0/1 |
 | | 12 | | | | |
 | | 13 | | | | |
 | | 14 | | | | |
