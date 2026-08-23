@@ -85,5 +85,21 @@ class TestMigrateProjectVersion(unittest.TestCase):
         self.assertIsNone(err)
 
 
+class TestProjectManagerNoQt(unittest.TestCase):
+    """Fase 8.1: ProjectManager must stay free of Qt."""
+
+    def test_plain_python_class(self):
+        self.assertEqual(ProjectManager.__bases__, (object,))
+
+    def test_module_has_no_pyqt_import(self):
+        import inspect
+
+        import src.core.project_manager as pm_mod
+
+        source = inspect.getsource(pm_mod)
+        self.assertNotIn("PyQt", source)
+        self.assertNotIn("QObject", source)
+
+
 if __name__ == "__main__":
     unittest.main()

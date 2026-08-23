@@ -8,7 +8,6 @@ from pathlib import Path
 from typing import Any, Dict, Optional
 
 from packaging.version import InvalidVersion, Version
-from PyQt6.QtCore import QObject
 
 from src.utils.config import (
     save_last_project,
@@ -26,8 +25,8 @@ def parse_project_version(version: str) -> Version:
     return Version(version)
 
 
-class ProjectManager(QObject):
-    """Manages project state and operations."""
+class ProjectManager:
+    """Manages project state and operations (no Qt dependency)."""
 
     PROJECT_FILE = "project.json"
     # Format written on save / new projects. Bump when the on-disk schema changes.
@@ -37,7 +36,6 @@ class ProjectManager(QObject):
 
     def __init__(self):
         """Initialize the project manager."""
-        super().__init__()
         self.current_project_path: Optional[Path] = None
         self.is_project_open = False
         self._has_unsaved_changes = False

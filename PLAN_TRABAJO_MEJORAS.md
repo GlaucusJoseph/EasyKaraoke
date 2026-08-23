@@ -76,6 +76,8 @@ Resumen escaneable. El detalle vive en **Resultado al cerrar** de cada fase.
 | 2026-08-22 | 5 | `[x]` | TextClip eliminado; MoviePy base + FFmpeg ASS; humo OK | pending | Suite 117/5/1; progreso UI → deuda |
 | 2026-08-22 | 6 | `[x]` | Workers → src/workers/ (preview, auto-sync, export) | pending | Suite: 117/5/1 |
 | 2026-08-23 | 7 | `[x]` | Monolitos: dead code, style, timeline, word-sync, preview service | pending | Suite: 134/5/1 |
+| 2026-08-23 | 8 | `[~]` | 8.1 OK; faltan 8.2 i18n / 8.3 claves | pending | Suite: 136/5/1 |
+| 2026-08-23 | 8.1 | `[x]` | ProjectManager sin QObject; core libre de PyQt | pending | Suite: 136/5/1 |
 | 2026-08-23 | 7.5 | `[x]` | `src/services/subtitles.py` + `PreviewGenerationMixin` | pending | Suite: 134/5/1 |
 | 2026-08-22 | 7.4 | `[x]` | `manual_sync_word.py` helpers + WordSyncMixin | pending | Suite: 127/5/1 |
 | 2026-08-22 | 7.3 | `[x]` | `timeline_drawing.py` paint mixin + DrawingWidget; rows test | pending | Suite: 122/5/1; mouse dup deuda |
@@ -825,7 +827,7 @@ Fase 8.1 — ProjectManager sin Qt.
 
 # FASE 8 — Core limpio de UI
 
-**Estado:** `[ ]`  
+**Estado:** `[~]`  
 **Dependencias:** Fases 4–6 ayudan; Fase 7 no bloquea (pueden solaparse si hace falta)
 
 ## Objetivo
@@ -836,7 +838,7 @@ Fase 8.1 — ProjectManager sin Qt.
 
 La Fase 8 **no** es un solo paso: son tres cortes. Fase 9 puede ir en paralelo; cerrar 8 antes de asumir core “limpio” en features.
 
-1. **8.1 `ProjectManager` sin Qt** — `[ ]` — quitar `QObject` si la revisión lo confirma; callbacks/señales en UI/service.
+1. **8.1 `ProjectManager` sin Qt** — `[x]` — clase Python pura; sin `QObject`.
 2. **8.2 Códigos de error + `tr` en UI** — `[ ]` — retornos `(ok, error_code)`; mensajes user-facing (open/save + workers diferidos de 1.4) vía UI/`tr`.
 3. **8.3 Claves estables de posición/estilos** — `[ ]` — datos en inglés (`bottom`, …); labels solo en UI; migración + test.
 
@@ -856,7 +858,7 @@ No hacer los tres de golpe. Una revisión previa **por corte**:
 2. Quitar herencia Qt si GO; emitir cambios vía callback/señal en capa UI/service.
 3. Asegurar que callers UI siguen funcionando.
 
-**Estado 8.1:** `[ ]`
+**Estado 8.1:** `[x]` (2026-08-23) — Quitado `QObject` / import PyQt. Sin señales ni parent; callers UI sin cambios. `src/core/` sin PyQt. Tests: `TestProjectManagerNoQt` (+2). Mensajes ES en open/save → 8.2.
 
 ### 8.2 Códigos de error + i18n en UI
 
@@ -876,30 +878,39 @@ No hacer los tres de golpe. Una revisión previa **por corte**:
 
 ## Criterio de hecho (global de fase)
 
-- [ ] `core/project_manager.py` no importa PyQt (si se decidió así). *(8.1)*
+- [x] `core/project_manager.py` no importa PyQt (si se decidió así). *(8.1)*
 - [ ] Mensajes user-facing de open/save (y workers acordados) pasan por UI/`tr`. *(8.2)*
 - [ ] Claves de posición/estilo estables en datos; migración + test en verde. *(8.3)*
 - [ ] Tests de project manager en verde.
 
-## Revisión previa (relleno) — última abierta
+## Revisión previa (relleno) — última cerrada: 8.1
 
 ```
-Fecha:
-Subtarea: 8.1 / 8.2 / 8.3
-Decisión: GO / AJUSTAR / POSPONER
+Fecha: 2026-08-23
+Subtarea: 8.1
+Decisión: GO
 Notas (ritual + ajustes al plan):
+1. Problema sigue: sí — ProjectManager(QObject) sin señales/slots/parent.
+2. Solución: clase Python pura; no hace falta capa de callbacks (no emitía nada).
+3. Callers UI solo usan métodos; sin isinstance(QObject).
+4. Strings ES open/save quedan para 8.2 (fuera de alcance 8.1).
+5. GO.
 ```
 
-## Resultado al cerrar (Fase 8 — se actualiza por subtarea)
+## Resultado al cerrar (Fase 8 — parcial; se actualiza por subtarea)
 
 ```
-Fecha / commit:
-Subtarea(s) cerrada(s):
+Fecha / commit: 2026-08-23 (sin commit aún)
+Subtarea(s) cerrada(s): 8.1
 Hecho:
+- ProjectManager sin Qt; tests NoQt.
 Desvíos vs plan:
-Validación (tests / humo):
+- Ninguno material (no se añadieron callbacks: no había señales que reemplazar).
+Validación (tests / humo): bash test.sh → 136 passed / 5 failed / 1 skipped.
 Deja para después:
-Contexto para la siguiente subtarea / fase:
+- 8.2 error codes + tr; 8.3 claves estables.
+Contexto para la siguiente subtarea:
+Revisión previa 8.2 (mensajes open/save + AutoSyncWorker 1.4).
 ```
 
 ---
@@ -1123,8 +1134,8 @@ Copiar y marcar:
 
 ## Próximo paso inmediato
 
-1. Abrir **Fase 8.1** → ritual (`ProjectManager` sin Qt).  
-2. Si GO: una subtarea 8.x a la vez.  
-3. Suite de referencia: **134 passed / 5 failed / 1 skipped**.  
-4. En chat: p.ej. «Revisa 8.1; si GO, empezamos».  
-5. Opcional: commit de Fases 0–7 cuando lo pidas.
+1. Abrir **8.2** → ritual (códigos de error + `tr` en UI; AutoSyncWorker 1.4).  
+2. Si GO: una subtarea a la vez.  
+3. Suite de referencia: **136 passed / 5 failed / 1 skipped**.  
+4. En chat: p.ej. «Revisa 8.2; si GO, empezamos».  
+5. Opcional: commit de Fases 0–8.1 cuando lo pidas.
