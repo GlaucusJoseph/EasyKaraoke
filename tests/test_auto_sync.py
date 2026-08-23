@@ -77,8 +77,8 @@ class TestAutoSyncMatching(unittest.TestCase):
         valid, err = blocks[1].validate_word_timings()
         self.assertTrue(valid, msg=err)
 
-    def test_phase2_clears_word_timings_when_count_mismatch(self):
-        """When assigned words count != block words count, word_timings stay empty."""
+    def test_phase2_interpolates_when_count_mismatch(self):
+        """When assigned count != lyrics count, phase2 interpolates across block span."""
         model = LyricsModel()
         model.add_block("One two three", 0.0, 0.0)
         blocks = model.get_blocks()
@@ -90,7 +90,12 @@ class TestAutoSyncMatching(unittest.TestCase):
 
         self.assertEqual(len(assigned[0]), 2)
         self.assertEqual(len(blocks[0].get_words()), 3)
-        self.assertEqual(len(blocks[0].word_timings), 0)
+        self.assertEqual(len(blocks[0].word_timings), 3)
+        self.assertEqual(blocks[0].word_timings[0].word, "One")
+        self.assertEqual(blocks[0].word_timings[0].start_time, blocks[0].start_time)
+        self.assertEqual(blocks[0].word_timings[-1].end_time, blocks[0].end_time)
+        valid, err = blocks[0].validate_word_timings()
+        self.assertTrue(valid, msg=err)
 
     def test_phase1_skips_non_matching_whisper_words(self):
         """Phase 1 skips Whisper words that don't match (e.g. filler) and assigns next."""

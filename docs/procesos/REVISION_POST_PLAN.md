@@ -38,6 +38,7 @@ Misma disciplina que el plan anterior:
 | Fecha | Fase | Estado | Resumen (1 línea) | Commit / PR | Seguimiento |
 |-------|------|--------|-------------------|-------------|-------------|
 | 2026-08-23 | R0 | `[x]` | Revisión post-plan escrita; plan movido a `docs/procesos/` | — | Esperar GO del usuario para 12.x |
+| 2026-08-23 | 12.1 | `[x]` | Tests alineados a contrato Whisper-friendly; ci_known_failures vacío | (ver commit) | Suite 194/0/1 |
 | | 12 | | | | |
 | | 13 | | | | |
 | | 14 | | | | |
@@ -170,11 +171,13 @@ Suite local alineada con el contrato real; Cancel que aborte encode; mensajes de
 
 ## Subtareas
 
-### 12.1 Tests baseline / contrato word timings — `[ ]`
+### 12.1 Tests baseline / contrato word timings — `[x]`
 
 1. Decidir: **actualizar tests** al contrato actual (Whisper-friendly) **o** endurecer validación otra vez.  
 2. Preferencia sugerida: alinear tests + docs del método; quitar entradas de `ci_known_failures.txt`.  
 3. Criterio: `bash test.sh` → 0 failed (salvo skip POSIX en Windows).
+
+**Resultado 12.1:** tests alineados al contrato relajado; phase2 espera interpolación; `ci_known_failures.txt` sin nodeids; README/CI step sin “5 baseline”.
 
 ### 12.2 Cancel-encode real — `[ ]`
 
@@ -191,14 +194,31 @@ Suite local alineada con el contrato real; Cancel que aborte encode; mensajes de
 
 ## Criterio de hecho (fase)
 
-- [ ] Sin deselect necesarios en CI por los 5 baseline (o lista vacía documentada).  
+- [x] Sin deselect necesarios en CI por los 5 baseline (o lista vacía documentada). *(12.1)*  
 - [ ] Cancel preview/export mata el proceso de encode (verificado en humo o test).  
 - [ ] Mensajes user-facing de esos workers pasan por i18n.
 
 ## Revisión previa / Resultado al cerrar
 
 ```
-(Fecha / decisión / notas — rellenar al trabajar)
+Revisión previa 12.1 (2026-08-23):
+1. Problema sigue: sí — 5 tests vs contrato Whisper-friendly.
+2. Solución: alinear tests (no re-endurecer validación).
+3. Alcance: test_lyrics (4), test_auto_sync phase2, ci_known_failures, README/CI label.
+4. Impacto: tests + CI deselect; sin packaging/i18n.
+5. Hecho: bash test.sh → 0 failed.
+6. GO.
+
+Resultado al cerrar 12.1:
+Fecha / commit: 2026-08-23 (hash en bitácora tras commit)
+Hecho:
+- validate tests aceptan overlaps/bordes; mensaje "zero or negative duration".
+- phase2: test_phase2_interpolates_when_count_mismatch.
+- ci_known_failures.txt vacío de nodeids; README sin “5 fallos baseline”.
+Desvíos: ninguno.
+Validación: source venv && bash test.sh → 194 passed / 1 skipped.
+Deja para después: 12.2 cancel-encode; 12.3 status codes.
+Contexto siguiente: suite local alineada; cancel encode sigue cosmético.
 ```
 
 ---

@@ -50,7 +50,7 @@ jobs:
       - name: Ruff
         run: python -m ruff check .
 
-      - name: Pytest (excluding known baseline failures)
+      - name: Pytest
         run: |
           DESELECT_ARGS=()
           while IFS= read -r nodeid || [ -n "$nodeid" ]; do

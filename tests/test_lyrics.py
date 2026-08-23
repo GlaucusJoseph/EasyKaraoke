@@ -104,6 +104,7 @@ class TestLyricBlock(unittest.TestCase):
         self.assertIsNone(err)
 
     def test_validate_word_timings_word_starts_before_block(self):
+        """Slight boundary mismatch (Whisper noise) is accepted; auto_sync repairs."""
         block = LyricBlock(
             id=1,
             text="x",
@@ -112,10 +113,11 @@ class TestLyricBlock(unittest.TestCase):
             word_timings=[WordTiming("x", 0.5, 1.5)],
         )
         valid, err = block.validate_word_timings()
-        self.assertFalse(valid)
-        self.assertIn("before block", err)
+        self.assertTrue(valid, msg=err)
+        self.assertIsNone(err)
 
     def test_validate_word_timings_word_ends_after_block(self):
+        """Slight boundary mismatch (Whisper noise) is accepted; auto_sync repairs."""
         block = LyricBlock(
             id=1,
             text="x",
@@ -124,8 +126,8 @@ class TestLyricBlock(unittest.TestCase):
             word_timings=[WordTiming("x", 0.0, 1.5)],
         )
         valid, err = block.validate_word_timings()
-        self.assertFalse(valid)
-        self.assertIn("after block", err)
+        self.assertTrue(valid, msg=err)
+        self.assertIsNone(err)
 
     def test_validate_word_timings_invalid_timing_start_ge_end(self):
         block = LyricBlock(
@@ -137,9 +139,10 @@ class TestLyricBlock(unittest.TestCase):
         )
         valid, err = block.validate_word_timings()
         self.assertFalse(valid)
-        self.assertIn("start >= end", err)
+        self.assertIn("zero or negative duration", err)
 
     def test_validate_word_timings_overlap_too_much(self):
+        """Small overlaps from Whisper are accepted; auto_sync repairs before render."""
         block = LyricBlock(
             id=1,
             text="A B",
@@ -151,8 +154,8 @@ class TestLyricBlock(unittest.TestCase):
             ],
         )
         valid, err = block.validate_word_timings()
-        self.assertFalse(valid)
-        self.assertIn("overlap", err)
+        self.assertTrue(valid, msg=err)
+        self.assertIsNone(err)
 
     def test_validate_word_timings_not_sequential(self):
         block = LyricBlock(

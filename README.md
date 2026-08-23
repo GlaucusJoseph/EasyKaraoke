@@ -32,7 +32,7 @@ bash run.sh --reload # Con hot reload
 
 **Opciones:** `--setup`, `--shell`, `--reload`
 
-**Tests:** `bash test.sh` (pytest; en local pueden aparecer 5 fallos baseline documentados). CI (GitHub Actions) corre `ruff` + pytest excluyendo esos 5 vía `tests/ci_known_failures.txt`.
+**Tests:** `bash test.sh` (pytest). CI (GitHub Actions) corre `ruff` + pytest; `tests/ci_known_failures.txt` puede deselectar fallos temporales si hace falta.
 
 **Procesos / revisiones:** [docs/procesos/](docs/procesos/) — plan de mejoras (ciclo 1 cerrado) y revisión post-plan.
 
