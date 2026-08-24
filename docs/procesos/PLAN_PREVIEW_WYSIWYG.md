@@ -175,7 +175,7 @@ No meter en el mismo commit una subtarea siguiente “porque ya estaba”.
 | 2026-08-24 | 3.1 | `[x]` | QPainter solo fallback; README live ASS | `e70e2c7` | AJUSTAR: no borrar overlay |
 | 2026-08-24 | 3.2 | `[x]` | Generate Preview opcional (tooltip + keep live) | `e70e2c7` | → 4.1 |
 | 2026-08-24 | 4.1 | `[x]` | Letterbox + fix sync; humo resize OK (usuario) | `1b95fef` | → 4.2 |
-| 2026-08-24 | 4.2 | `[~]` | PlayRes→letterbox map + tests; **PAUSA H4.2** side-by-side | — | Humo |
+| 2026-08-24 | 4.2 | `[~]` | PlayRes→letterbox map + tests; **PAUSA H4.2** side-by-side | `8fe9649` | Humo |
 | | 5.1 | `[ ]` | | | |
 | | 5.2 | `[ ]` | | | |
 | | 5.3 | `[ ]` | | | |
