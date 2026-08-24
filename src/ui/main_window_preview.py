@@ -176,9 +176,9 @@ class PreviewGenerationMixin:
 
         if success:
             logger.info(
-                "Preview MP4 generated; keeping live overlay on original media"
+                "Preview MP4 generated; keeping live ASS soft-subs on original media"
             )
-            # Live overlay remains the interactive preview; burned MP4 is optional artifact
+            # Live ASS remains the interactive preview; burned MP4 is optional artifact
             media = self.control_panel.get_current_file_path()
             if media:
                 self.preview.load_live_media(media)

@@ -350,7 +350,7 @@ class VideoPreview(QWidget):
             else:
                 current_time = 0.0
 
-        # Prefer native ASS soft-subs when bound.
+        # Prefer native ASS soft-subs when bound (QPainter overlay is degrade-only).
         if self.graphics_view.ass_live.active:
             self.graphics_view.ensure_subtitle_item().clear()
             w = max(1, int(self.graphics_view.width()))

@@ -171,8 +171,10 @@ No meter en el mismo commit una subtarea siguiente “porque ya estaba”.
 | 2026-08-24 | 1.2 | `[x]` | ensure_project_ass + wiring preview/export; +4 tests | `0812322` | → 2.1 |
 | 2026-08-24 | 2.1 | `[x]` | LibassAssLiveRenderer + factory + tests (+8) | `bccf0fa` | → 2.2 |
 | 2026-08-24 | 2.2 | `[x]` | Live ASS en preview; color/vídeo/audio OK (humo parcial usuario) | `6c19a20` | → 2.3 |
-| 2026-08-24 | 2.3 | `[x]` | Degradación fake→QPainter + diálogo i18n one-shot | *(hash)* | Fase 2 cerrada → 3.1 |
-| | 3.1 | `[ ]` | | | |
+| 2026-08-24 | 2.3 | `[x]` | Degradación fake→QPainter + diálogo i18n one-shot | `6cd9455` | Fase 2 cerrada → 3.1 |
+| 2026-08-24 | 3.1 | `[x]` | QPainter solo fallback; README live ASS | *(hash)* | AJUSTAR: no borrar overlay |
+| 2026-08-24 | 3.2 | `[x]` | Generate Preview opcional (tooltip + keep live) | *(hash)* | → 4.1 |
+| | 4.1 | `[ ]` | | | |
 | | 3.1 | `[ ]` | | | |
 | | 3.2 | `[ ]` | | | |
 | | 4.1 | `[ ]` | | | |
@@ -676,10 +678,62 @@ Siguiente: 3.1 (AJUSTAR: QPainter solo como fallback degrade, no borrar aún)
 
 # FASE 3 — Retirar QPainter; demotar Generate Preview (pilar A)
 
-**Estado:** `[ ]`  
+**Estado:** `[x]` (3.1–3.2; AJUSTAR: overlay en cuarentena como degrade)  
 **Dependencias:** Fase 2 estable en humo  
 
-### 3.1 Desconectar overlay QPainter del path oficial — `[ ]`
+### 3.1 Desconectar overlay QPainter del path oficial — `[x]`
+
+#### Revisión previa 3.1
+
+| # | Pregunta | Respuesta |
+|---|----------|-----------|
+| 1 | ¿Problema? | README/path aún hablaban de overlay como oficial. |
+| 2 | ¿Solución? | **AJUSTAR:** no borrar `subtitle_overlay` (fallback 2.3); path oficial = live ASS. |
+| 3 | Alcance | README + comentario VideoPreview + test T3.1.a |
+| 6 | Decisión | **GO (AJUSTAR)** |
+
+#### Tests
+
+| ID | Estado |
+|----|--------|
+| T3.1.a painter cleared when live active | `[x]` |
+
+---
+
+### 3.2 Rol de “Generate Preview” / `preview.mp4` — `[x]`
+
+#### Decisión UX
+
+**Recomendado:** botón secundario; panel principal = live ASS. Tooltip actualizado.
+
+#### Tests / humo
+
+| ID | Estado |
+|----|--------|
+| T3.2 finished burn keeps live | `[x]` |
+
+#### Criterio Fase 3
+
+- [x] QPainter fuera del path usuario (solo degrade).  
+- [x] Burn no es el preview diario.
+
+#### Resultado al cerrar Fase 3
+
+```
+Fecha / commit: (hash)
+Suite: 249 passed / 1 skipped
+Siguiente: 4.1 aspect helper
+```
+
+---
+
+# FASE 4 — Proporciones / resize (pilar B)
+
+**Estado:** `[ ]`  
+**Dependencias:** Fase 2 (hay superficie de vídeo + ASS)  
+**Objetivo:** Un único rect de display con aspect correcto; vídeo y ASS comparten ese rect.
+
+### 4.1 Helper de layout + letterbox — `[ ]`
 
 #### Pasos
 

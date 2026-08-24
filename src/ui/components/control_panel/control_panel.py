@@ -180,8 +180,9 @@ class ControlPanel(QWidget):
         self.generate_preview_button.setVisible(False)
         self.generate_preview_button.setToolTip(
             self.tr(
-                "Generate a preview video with current styles and subtitles\n"
-                "The preview will be shown in the video preview panel"
+                "Optional: encode a low-res preview.mp4 (FFmpeg burn).\n"
+                "Daily editing uses live ASS soft-subs in the preview panel;\n"
+                "this does not replace the live preview."
             )
         )
         layout.addWidget(self.generate_preview_button)
@@ -644,8 +645,9 @@ class ControlPanel(QWidget):
             self.generate_preview_button.setText(self.tr("Generate Preview"))
             self.generate_preview_button.setToolTip(
                 self.tr(
-                    "Generate a preview video with current styles and subtitles\n"
-                    "The preview will be shown in the video preview panel"
+                    "Optional: encode a low-res preview.mp4 (FFmpeg burn).\n"
+                    "Daily editing uses live ASS soft-subs in the preview panel;\n"
+                    "this does not replace the live preview."
                 )
             )
         if hasattr(self, "calibrate_positions_button"):
