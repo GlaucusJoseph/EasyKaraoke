@@ -168,8 +168,9 @@ No meter en el mismo commit una subtarea siguiente “porque ya estaba”.
 | 2026-08-24 | 0.2 | `[x]` | Harness libasslite: karaoke visible; reload ~35 ms; bastante rápido | `4fa7a13` | → 0.3 |
 | 2026-08-24 | 0.3 | `[x]` | **GO Plan A** — exe AssLiveSpike pinta ASS; DLLs ~5 MiB; dist≈125 MB | `80c46e9` | → 1.1 |
 | 2026-08-24 | 1.1 | `[x]` | AssLiveRenderer Protocol + Fake + tests (+8) | `12cd204` | → 1.2 |
-| 2026-08-24 | 1.2 | `[x]` | ensure_project_ass + wiring preview/export; +4 tests | *(hash)* | → 2.1 |
-| | 2.1 | `[ ]` | | | |
+| 2026-08-24 | 1.2 | `[x]` | ensure_project_ass + wiring preview/export; +4 tests | `0812322` | → 2.1 |
+| 2026-08-24 | 2.1 | `[x]` | LibassAssLiveRenderer + factory + tests (+8) | *(hash)* | → 2.2 |
+| 2026-08-24 | 2.2 | `[~]` | Cablear live ASS en VideoPreview | — | Humo crítico → PAUSA |
 | | 1.2 | `[ ]` | | | |
 | | 2.1 | `[ ]` | | | |
 | | 2.2 | `[ ]` | | | |
@@ -537,10 +538,7 @@ Contexto siguiente: 1.2 ensure_project_ass
 #### Resultado al cerrar 1.2
 
 ```
-Fecha / commit: 2026-08-24 / (hash)
-Revisión previa: GO
-Hecho:
-- ensure_project_ass + debug duration_ms
+Fecha / commit: 2026-08-24 / `0812322`
 - MainWindow estilo/settings → force=True
 - preview.prepare_preview_job → ensure_project_ass
 - export worker → generate_ass_file (mismo servicio)
@@ -558,31 +556,58 @@ Contexto siguiente: 2.1 adaptador nativo
 
 # FASE 2 — Integrar ASS en vivo en el preview UI (pilar A)
 
-**Estado:** `[ ]`  
+**Estado:** `[~]` (2.1 `[x]`; 2.2 en curso)  
 **Dependencias:** Fase 0 GO + Fase 1  
 **Objetivo:** Al abrir media + tener ASS, el usuario **ve subtítulos reales al reproducir**, sin Generate Preview.
 
-### 2.1 Adaptador nativo detrás de `AssLiveRenderer` — `[ ]`
+### 2.1 Adaptador nativo detrás de `AssLiveRenderer` — `[x]`
 
-#### Pasos
+#### Revisión previa 2.1
 
-1. Implementar el renderer real (opción GO de Fase 0) detrás del Protocol.  
-2. Aislar imports nativos (`try/except` + feature flag si hace falta).  
-3. Tests con **mock** del nativo; un test de integración marcado skip si no hay lib en CI.  
-4. Documentar variables de entorno / PATH para dev.
+| # | Pregunta | Respuesta |
+|---|----------|-----------|
+| 1 | ¿Problema? | **Sí.** Falta adaptador real detrás del Protocol. |
+| 2 | ¿Solución? | `LibassAssLiveRenderer` + factory + compose en `src/utils`. |
+| 3 | Alcance | services + utils + tests + deps requirements; sin cablear UI. |
+| 4 | Impacto | requirements (+libasslite); docs ASS_LIVE_DEV.md. |
+| 5 | Hecho | T2.1.a–d. |
+| 6 | Decisión | **GO** |
 
 #### Tests
 
-| ID | Qué |
-|----|-----|
-| T2.1.a | Factory elige fake vs real según disponibilidad (unit) |
-| T2.1.b | Adaptador: reload_ass no deja estado inconsistente (mock) |
-| T2.1.c | skip-ci integration si aplica |
-| T2.1.d | Suite (skips documentados) |
+| ID | Qué | Estado |
+|----|-----|--------|
+| T2.1.a | Factory fake vs libass | `[x]` |
+| T2.1.b | reload_ass mock | `[x]` |
+| T2.1.c | integration skip-if-missing | `[x]` (corrió en build machine) |
+| T2.1.d | Suite | `[x]` 237 passed / 1 skipped |
+
+#### Resultado al cerrar 2.1
+
+```
+Fecha / commit: (hash)
+Hecho:
+- LibassAssLiveRenderer + create_ass_live_renderer
+- render_frame_rgba; compose en src/utils/ass_compose.py
+- docs/procesos/ASS_LIVE_DEV.md (env vars)
+- requirements: libasslite + bundle
+Decisión: continuar → 2.2
+```
 
 ---
 
-### 2.2 Cablear `VideoPreview` / MainWindow — `[ ]`
+### 2.2 Cablear `VideoPreview` / MainWindow — `[~]`
+
+#### Revisión previa 2.2
+
+| # | Pregunta | Respuesta |
+|---|----------|-----------|
+| 1 | ¿Problema? | **Sí.** Preview sigue en QPainter overlay. |
+| 2 | ¿Solución? | QMediaPlayer clock + capa ASS via render_frame_rgba (no QVideoWidget overlay sibling — usar QGraphics o label encima con cuidado). |
+| 3 | Alcance | VideoPreview + MainWindow wiring; tests mocks; desactivar QPainter si live ON. |
+| 4 | Impacto | UI; i18n mínimo estados vacíos. |
+| 5 | Hecho | T2.2 + humo (PAUSA). |
+| 6 | Decisión | **GO** |
 
 #### Pasos detallados
 

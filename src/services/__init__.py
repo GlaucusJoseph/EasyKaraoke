@@ -5,9 +5,11 @@ from src.services.ass_live_renderer import (
     AssLiveError,
     AssLiveMediaError,
     AssLiveRenderer,
+    AssLiveRendererHandle,
     AssLiveShutdownError,
     FakeAssLiveRenderer,
     VideoRect,
+    create_ass_live_renderer,
 )
 from src.services.preview import (
     PreviewJob,
@@ -28,9 +30,11 @@ __all__ = [
     "AssLiveError",
     "AssLiveMediaError",
     "AssLiveRenderer",
+    "AssLiveRendererHandle",
     "AssLiveShutdownError",
     "FakeAssLiveRenderer",
     "VideoRect",
+    "create_ass_live_renderer",
     "PreviewJob",
     "build_preview_worker",
     "create_preview_worker",

@@ -17,6 +17,10 @@ PyQt6
 PyQt6-Qt6
 PyQt6-sip
 
+# Live ASS preview (Plan A — libasslite; optional at runtime if missing)
+libasslite==0.2.0
+libasslite-bundle==0.1.3
+
 # Procesamiento de Media
 moviepy
 librosa

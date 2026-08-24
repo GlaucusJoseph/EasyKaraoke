@@ -1,14 +1,20 @@
-"""Contract for live ASS preview renderers (plan Fase 1.1).
+"""Contract for live ASS preview renderers (plan Fase 1.1 / 2.1).
 
-Pure Python — no Qt widgets, no native libass imports here.
-Real adapters land in Fase 2 behind this Protocol.
+Pure Python — no Qt widgets. Native libass imports live in
+``libass_live_renderer`` and are selected via ``create_ass_live_renderer``.
 """
 
 from __future__ import annotations
 
+import logging
+import os
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Optional, Protocol, runtime_checkable
+from typing import Literal, Optional, Protocol, runtime_checkable
+
+logger = logging.getLogger(__name__)
+
+AssLiveBackend = Literal["libass", "fake"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -48,6 +54,7 @@ class AssLiveRenderer(Protocol):
         play() / pause() / seek(seconds)
         reload_ass()
         set_video_rect(rect)
+        render_frame_rgba(w, h, ...)
         shutdown()
     """
 
@@ -74,6 +81,16 @@ class AssLiveRenderer(Protocol):
 
     def set_video_rect(self, rect: VideoRect) -> None:
         """Update letterboxed display rect (video + ASS share this)."""
+
+    def render_frame_rgba(
+        self,
+        frame_width: int,
+        frame_height: int,
+        *,
+        storage_size: tuple[int, int] = (1920, 1080),
+        background: tuple[int, int, int, int] = (0, 0, 0, 0),
+    ) -> bytes:
+        """RGBA8888 packed buffer at current ``position_seconds``."""
 
     def shutdown(self) -> None:
         """Release native resources; further calls raise ``AssLiveShutdownError``."""
@@ -138,17 +155,91 @@ class FakeAssLiveRenderer:
         self._ensure_alive()
         self.video_rect = rect
 
+    def render_frame_rgba(
+        self,
+        frame_width: int,
+        frame_height: int,
+        *,
+        storage_size: tuple[int, int] = (1920, 1080),
+        background: tuple[int, int, int, int] = (0, 0, 0, 0),
+    ) -> bytes:
+        self._ensure_alive()
+        del storage_size  # unused in fake
+        br, bg, bb, ba = background
+        buf = bytearray(frame_width * frame_height * 4)
+        for i in range(0, len(buf), 4):
+            buf[i] = br
+            buf[i + 1] = bg
+            buf[i + 2] = bb
+            buf[i + 3] = ba
+        return bytes(buf)
+
     def shutdown(self) -> None:
         self._shutdown = True
         self.playing = False
 
 
+@dataclass(frozen=True, slots=True)
+class AssLiveRendererHandle:
+    """Factory result: renderer instance + backend id."""
+
+    renderer: AssLiveRenderer
+    backend: AssLiveBackend
+
+
+def create_ass_live_renderer(
+    *,
+    force_fake: bool = False,
+    force_libass: bool = False,
+) -> AssLiveRendererHandle:
+    """Choose fake vs libasslite according to env and availability.
+
+    Env:
+      ``EASYKARAOKE_ASS_LIVE`` = ``fake`` | ``libass`` (optional override)
+      ``LIBASSLITE_LIBRARY`` / ``LIBASSLITE_BUNDLE`` — see libasslite docs
+    """
+    env = (os.environ.get("EASYKARAOKE_ASS_LIVE") or "").strip().lower()
+    if force_fake or env == "fake":
+        logger.debug("create_ass_live_renderer → fake (forced/env)")
+        return AssLiveRendererHandle(FakeAssLiveRenderer(), "fake")
+
+    want_libass = force_libass or env in ("", "libass", "auto", "native")
+    if want_libass:
+        from src.services.libass_live_renderer import (
+            AssLiveNativeUnavailable,
+            LibassAssLiveRenderer,
+            probe_libasslite,
+        )
+
+        try:
+            ok, detail = probe_libasslite()
+            if not ok:
+                raise AssLiveNativeUnavailable(detail)
+            renderer = LibassAssLiveRenderer()
+            logger.debug("create_ass_live_renderer → libass (%s)", detail)
+            return AssLiveRendererHandle(renderer, "libass")
+        except AssLiveNativeUnavailable:
+            if force_libass or env == "libass":
+                raise
+            logger.debug("libass unavailable; falling back to fake", exc_info=True)
+        except Exception as exc:  # noqa: BLE001
+            if force_libass or env == "libass":
+                raise AssLiveNativeUnavailable(str(exc)) from exc
+            logger.debug("libass factory fallback: %s", exc)
+
+    logger.debug("create_ass_live_renderer → fake (fallback)")
+    return AssLiveRendererHandle(FakeAssLiveRenderer(), "fake")
+
+
 __all__ = [
     "AssLiveAssError",
+    "AssLiveBackend",
     "AssLiveError",
     "AssLiveMediaError",
     "AssLiveRenderer",
+    "AssLiveRendererHandle",
     "AssLiveShutdownError",
     "FakeAssLiveRenderer",
     "VideoRect",
+    "create_ass_live_renderer",
 ]

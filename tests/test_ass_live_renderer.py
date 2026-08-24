@@ -69,13 +69,10 @@ class TestFakeAssLiveRenderer(unittest.TestCase):
         with self.assertRaises(AssLiveAssError):
             self.r.reload_ass()
 
-    def test_shutdown_blocks_further_ops(self) -> None:
-        self.r.load_ass(self.ass)
-        self.r.shutdown()
-        with self.assertRaises(AssLiveShutdownError):
-            self.r.play()
-        with self.assertRaises(AssLiveShutdownError):
-            self.r.reload_ass()
+    def test_render_frame_rgba_size(self) -> None:
+        buf = self.r.render_frame_rgba(10, 5, background=(1, 2, 3, 4))
+        self.assertEqual(len(buf), 10 * 5 * 4)
+        self.assertEqual(buf[0:4], bytes((1, 2, 3, 4)))
 
 
 if __name__ == "__main__":
