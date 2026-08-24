@@ -175,7 +175,7 @@ No meter en el mismo commit una subtarea siguiente “porque ya estaba”.
 | 2026-08-24 | 3.1 | `[x]` | QPainter solo fallback; README live ASS | `e70e2c7` | AJUSTAR: no borrar overlay |
 | 2026-08-24 | 3.2 | `[x]` | Generate Preview opcional (tooltip + keep live) | `e70e2c7` | → 4.1 |
 | 2026-08-24 | 4.1 | `[x]` | Letterbox + fix sync; humo resize OK (usuario) | `1b95fef` | → 4.2 |
-| 2026-08-24 | 4.2 | `[~]` | PlayRes→letterbox map + tests; **PAUSA H4.2** side-by-side | `8fe9649` | Humo |
+| 2026-08-24 | 4.2 | `[x]` | PlayRes map + quantize + geom tests; H4.2 OK (micro-delta OK) | — | → 5.1 |
 | | 5.1 | `[ ]` | | | |
 | | 5.2 | `[ ]` | | | |
 | | 5.3 | `[ ]` | | | |
@@ -726,7 +726,7 @@ Siguiente: 4.1 aspect helper
 
 # FASE 4 — Proporciones / resize (pilar B)
 
-**Estado:** `[~]` (4.1 `[x]`; 4.2 en curso)  
+**Estado:** `[x]`  
 **Dependencias:** Fase 2 (hay superficie de vídeo + ASS)  
 **Objetivo:** Un único rect de display con aspect correcto; vídeo y ASS comparten ese rect.
 
@@ -761,7 +761,7 @@ Siguiente: 4.2 PlayRes vs display
 
 ---
 
-### 4.2 PlayRes vs display (regresión ASS) — `[~]`
+### 4.2 PlayRes vs display (regresión ASS) — `[x]`
 
 #### Revisión previa 4.2
 
@@ -773,23 +773,40 @@ Siguiente: 4.2 PlayRes vs display
 
 #### Hecho
 
-1. `src/utils/ass_playres.py` — mapa PlayRes→frame / widget.  
+1. `src/utils/ass_playres.py` — mapa PlayRes→frame / widget + `quantize_letterbox`.  
 2. libass `DEFAULT_STORAGE_SIZE` = `ASS_PLAYRES_SIZE`.  
-3. Tests: letterbox ≠ widget; storage PlayRes; ancla bottom.
+3. Tests: letterbox ≠ widget; storage PlayRes; ink bbox bottom band; sync FFmpeg constant.
 
 #### Tests / humo
 
 | ID | Estado |
 |----|--------|
-| T4.2.a–c | `[x]` |
+| T4.2.a–g | `[x]` |
 | T4.2 storage in render | `[x]` |
-| H4.2 bottom live ≈ export | **PAUSA usuario** |
+| H4.2 bottom live ≈ export | `[x]` (micro-delta aceptable) |
 
 #### Humo 4.2
 
 ```
-[ ] Bottom/center en live ASS ≈ misma zona que Generate Preview / export (side-by-side)
+[x] Bottom/center en live ASS ≈ misma zona que Generate Preview / export (side-by-side)
 ```
+
+Nota: micro-desfase posible (raster libass in-process vs FFmpeg); no pixel-perfect.
+Mitigación: `quantize_letterbox` + tests geométricos con tolerancia (T4.2.d–g).
+Comparar frame-a-frame con FFmpeg = overkill / flaky.
+
+#### Resultado al cerrar 4.2
+
+```
+Fecha / commit: (pendiente)
+Humo H4.2: OK (usuario; delta mínimo aceptable)
+Siguiente: Fase 5
+```
+
+#### Criterio Fase 4
+
+- [x] Pilar B cumplido en humo.  
+- [x] Helper con tests.
 
 ---
 

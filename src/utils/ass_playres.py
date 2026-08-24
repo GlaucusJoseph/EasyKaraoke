@@ -12,6 +12,24 @@ from __future__ import annotations
 ASS_PLAYRES_SIZE: tuple[int, int] = (1920, 1080)
 
 
+def quantize_letterbox(
+    x: float,
+    y: float,
+    w: float,
+    h: float,
+) -> tuple[int, int, int, int]:
+    """Integer letterbox used for video size, ASS frame, and pixmap origin.
+
+    Keeps live ASS and QGraphicsVideoItem on the same pixel grid (avoids
+    truncating w/h while rounding for render, which shifted soft-subs by ~1px).
+    """
+    qx = int(round(x))
+    qy = int(round(y))
+    qw = max(0, int(round(w)))
+    qh = max(0, int(round(h)))
+    return (qx, qy, qw, qh)
+
+
 def map_playres_point(
     x: float,
     y: float,
@@ -41,3 +59,35 @@ def playres_point_in_widget(
         x, y, frame_w=lw, frame_h=lh, playres_w=playres_w, playres_h=playres_h
     )
     return (lx + fx, ly + fy)
+
+
+def rgba_ink_bbox(
+    rgba: bytes,
+    width: int,
+    height: int,
+    *,
+    background: tuple[int, int, int, int] = (0, 0, 0, 0),
+) -> tuple[int, int, int, int] | None:
+    """Return (min_x, min_y, max_x, max_y) of non-background pixels, or None."""
+    if width <= 0 or height <= 0 or len(rgba) < width * height * 4:
+        return None
+    bg = bytes(background)
+    min_x, min_y = width, height
+    max_x, max_y = -1, -1
+    row = width * 4
+    for y in range(height):
+        off = y * row
+        for x in range(width):
+            i = off + x * 4
+            if rgba[i : i + 4] != bg:
+                if x < min_x:
+                    min_x = x
+                if y < min_y:
+                    min_y = y
+                if x > max_x:
+                    max_x = x
+                if y > max_y:
+                    max_y = y
+    if max_x < 0:
+        return None
+    return (min_x, min_y, max_x, max_y)

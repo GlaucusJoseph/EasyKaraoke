@@ -108,15 +108,16 @@ class VideoGraphicsView(QGraphicsView):
         cw, ch = self._viewport_size()
         sw, sh = self._video_resolution
         x, y, w, h = fit_rect_keep_aspect(cw, ch, float(sw), float(sh))
-        self._letterbox = (x, y, w, h)
-        if self.video_item and w > 0 and h > 0:
+        qx, qy, qw, qh = quantize_letterbox(x, y, w, h)
+        self._letterbox = (float(qx), float(qy), float(qw), float(qh))
+        if self.video_item and qw > 0 and qh > 0:
             from PyQt6.QtCore import QSizeF
 
             self.video_item.setAspectRatioMode(Qt.AspectRatioMode.IgnoreAspectRatio)
-            self.video_item.setPos(x, y)
-            self.video_item.setSize(QSizeF(w, h))
-        if w > 0 and h > 0:
-            self.ass_live.set_video_rect(int(x), int(y), int(w), int(h))
+            self.video_item.setPos(qx, qy)
+            self.video_item.setSize(QSizeF(qw, qh))
+        if qw > 0 and qh > 0:
+            self.ass_live.set_video_rect(qx, qy, qw, qh)
         if notify and callable(self.on_letterbox_changed):
             self.on_letterbox_changed()
 
@@ -158,6 +159,7 @@ except ImportError:
     np = None  # type: ignore
 
 from src.utils.aspect_fit import fit_rect_keep_aspect
+from src.utils.ass_playres import quantize_letterbox
 from src.utils.preview_overlay import (
     build_overlay_words,
     find_active_block,
@@ -394,13 +396,14 @@ class VideoPreview(QWidget):
             if w <= 0 or h <= 0:
                 self.graphics_view._layout_video_and_ass(notify=False)
                 x, y, w, h = self.graphics_view.letterbox_rect()
-            fw, fh = max(1, int(round(w))), max(1, int(round(h)))
+            qx, qy, fw, fh = quantize_letterbox(x, y, w, h)
+            fw, fh = max(1, fw), max(1, fh)
             self.graphics_view.ass_live.paint_at(
                 float(current_time),
                 frame_w=fw,
                 frame_h=fh,
-                origin_x=float(x),
-                origin_y=float(y),
+                origin_x=float(qx),
+                origin_y=float(qy),
                 scene=self.graphics_view.scene,
             )
             return
