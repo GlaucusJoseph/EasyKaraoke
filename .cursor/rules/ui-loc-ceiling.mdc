@@ -13,4 +13,4 @@ When adding or substantially editing files under `src/ui/`:
 3. **Legacy hotspots** (style_panel, timeline_widget, manual_sync_dialog, video_preview, main_window, …) may stay large for now; do not use them as a license to create *new* files over 800 LOC.
 4. Intermediate goal (not a hard gate per PR): push the three largest UI files toward **&lt; ~1200 LOC** via incremental extractions in dedicated subtareas — not drive-by refactors mixed with features.
 
-Canonical note: `docs/procesos/REVISION_POST_PLAN.md` (Fase 14.3 / Regla de techo UI).
+Canonical note: `docs/procesos/finalizados/REVISION_POST_PLAN.md` (Fase 14.3 / Regla de techo UI).

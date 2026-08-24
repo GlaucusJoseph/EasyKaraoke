@@ -1,0 +1,877 @@
+# Plan — Preview live ASS (WYSIWYG rápido) + proporciones
+
+**Fecha:** 2026-08-24 (rev. 3 — modo agente autónomo + live ASS)  
+**Tipo:** Plan de producto **independiente** (no continúa la numeración del ciclo 2).  
+**Estilo:** Disciplina de [REVISION_POST_PLAN.md](finalizados/REVISION_POST_PLAN.md), con **avance autónomo** (ver § Cómo usar).  
+**Propósito:** Preview **rápido** y **fiel al export**, sin drag-and-drop dentro del vídeo.
+
+---
+
+## 0. Decisión de producto (bloqueante)
+
+### Qué queremos
+
+| Requisito | Detalle |
+|-----------|---------|
+| Fidelidad | «Lo que veo = lo que exporto» (mismo ASS / mismo motor de subtítulos) |
+| Velocidad | Preview **considerablemente rápido**; la calidad de píxeles del preview **no importa** |
+| UX de edición | Posición y timings **fuera** del vídeo (paneles / timeline), como hoy. **No** hace falta drag de texto dentro del frame (no es CapCut) |
+| Proporciones | Al redimensionar la ventana, la composición 16:9 (o aspect del media) se mantiene; los subtítulos no se aplastan |
+
+### Qué **no** queremos
+
+- Otro overlay QPainter “aproximado” (11.F) como preview oficial.  
+- Un compositor tipo CapCut (capas, DnD en canvas).  
+- Que el flujo diario dependa de re-encode FFmpeg solo para *ver* letras.
+
+### Estrategia elegida
+
+```text
+Edición (estilos / timings / coords externas)
+        ↓
+   regenerar .ass  (rápido; ya existe SubtitleGenerator)
+        ↓
+   reproductor pinta ASS en vivo  (libass o mpv / equivalente)
+        ↓
+   mismo .ass → export FFmpeg (burn al exportar)
+```
+
+| Rol | Pieza |
+|-----|--------|
+| **Preview oficial** | Media original + **soft-subs ASS en vivo** |
+| **Fuente de verdad visual** | El `.ass` del proyecto (mismo generador que export) |
+| **Generate Preview / `preview.mp4`** | **Opcional** (smoke del encode / artefacto); no es el camino de edición diaria |
+| **Overlay QPainter (11.F)** | Retirar del path de usuario tras el corte |
+
+### Gate obligatorio (Fase 0)
+
+Antes de integrar en la UI: **spike de viabilidad** (dev + packaging Windows/PyInstaller).  
+Si el spike es **NO-GO**, activar **Plan B** (apéndice): Fast Preview quemado como preview oficial (fiel pero no instantáneo) — documentado, sin fingir CapCut.
+
+---
+
+## Los dos pilares (ambos obligatorios)
+
+| # | Pilar | Problema hoy | Éxito |
+|---|--------|--------------|--------|
+| **A** | **WYSIWYG + rápido** | QPainter ≠ ASS; burn es fiel pero lento para editar | Soft-subs ASS en vivo = mismo archivo/motor conceptual que export; actualizar ASS sin re-encode |
+| **B** | **Proporciones** | Resize deforma la percepción de subtítulos / frame | Letterbox del vídeo + superficie ASS alineada al mismo rect de display |
+
+El plan **no** se cierra si falta A o B.
+
+---
+
+## Cómo usar este documento
+
+### Modo de ejecución: agente autónomo
+
+El usuario puede entregar **solo este archivo** y pedir que el agente ejecute el plan. El agente **avanza solo** de subtarea en subtarea **siempre que** respete el protocolo de verificación, documentación y commits de abajo.
+
+No hace falta un “GO 0.1 / GO 0.2 …” en cada paso. El permiso inicial del usuario (“ejecuta el plan”, “avanza con PLAN_PREVIEW_WYSIWYG”, etc.) autoriza el encadenado.
+
+### Protocolo obligatorio por subtarea (no saltar pasos)
+
+Para **cada** subtarea `X.Y` el agente debe, en orden:
+
+1. **Leer** el Resultado al cerrar de la subtarea anterior (si existe) + fila de bitácora.  
+2. **Marcar** en este archivo la subtarea como `[~]` (en curso) y guardar el cambio.  
+3. **Revisión previa** — rellenar la tabla del ritual **dentro de este archivo** (sección de la subtarea o bloque bajo bitácora). Decisión típica: **GO** (auto).  
+4. **Implementar** solo el alcance de `X.Y` (sin mezclar la siguiente).  
+5. **Verificar automáticamente** (el agente ejecuta):
+   - `bash test.sh` (o el comando de suite del repo) tras cambios de código/tests.  
+   - `ruff check` en paths tocados (o `ruff check .` si el cambio es amplio).  
+   - Tests nuevos de la subtarea en verde.  
+   - Criterios de hecho de `X.Y` comprobados uno a uno.  
+6. **Humo:**
+   - Si es **automatizable** → el agente lo corre y anota salida.  
+   - Si es **visual / GUI / exe empaquetado** → el agente deja checklist + comandos exactos, pide al usuario el resultado **una vez**, y **pausa el plan** hasta respuesta (no inventar “humo OK”). Tras respuesta, documenta y continúa.  
+7. **Documentar en este archivo (obligatorio antes de commit):**
+   - Estado subtarea → `[x]` (o dejar `[~]` / revertir si falló).  
+   - **Resultado al cerrar** completo (plantilla al final).  
+   - Fila en **Bitácora** (resumen 1 línea, hash commit cuando exista, seguimiento).  
+   - Actualizar “Contexto siguiente” / desvíos / deuda.  
+8. **Commit git** (autorizado por este plan; un commit lógico por subtarea, o por fase si la subtarea fue solo docs):
+   - Seguir el protocolo git del usuario (status/diff/log; mensaje claro vía HEREDOC; sin `--no-verify`; sin push salvo que el usuario lo pida).  
+   - Incluir en el commit: código + tests + **este** `PLAN_PREVIEW_WYSIWYG.md` actualizado.  
+   - Anotar el hash en bitácora y en Resultado al cerrar.  
+9. **Solo entonces** pasar a la siguiente subtarea pendiente (repetir desde 1).
+
+### Cuándo debe **pararse** el agente (y no encadenar)
+
+| Condición | Acción |
+|-----------|--------|
+| Suite o ruff en rojo y no se puede arreglar en el alcance de `X.Y` | Parar; documentar fallo; no marcar `[x]`; no commit a medias “verde falso” |
+| Fase **0.3** → evidencia clara de **NO-GO** packaging/licencia/fidelidad | Parar; documentar; **no** empezar Fases 1–5 Plan A; esperar OK usuario para **Plan B** |
+| Fase **0.3** → **AJUSTAR** (cambiar candidata técnica) | Parar o volver a 0.1/0.2 según notas; no forzar integración |
+| Humo visual **bloqueante** de la subtarea sin respuesta del usuario | Pausar plan; no marcar `[x]` de esa subtarea |
+| Ambigüedad de producto no cubierta por este doc | Parar y preguntar |
+| Usuario dice stop / pausa / cambia alcance | Obedecer de inmediato |
+
+Si 0.3 es **GO Plan A** con evidencia anotada, el agente **continúa solo** a 1.1 sin esperar otro mensaje.
+
+### Ritual — Revisión previa (rellenar siempre)
+
+| # | Pregunta | Respuesta |
+|---|----------|-----------|
+| 1 | ¿El problema de esta sección sigue existiendo en el código? | Sí / No / Parcial |
+| 2 | ¿La solución es la correcta, o hay una más simple? | … |
+| 3 | ¿Alcance, riesgos, rollback? | … |
+| 4 | ¿Impacta tests / packaging / i18n / README / licencia nativa? | … |
+| 5 | ¿Criterio de “hecho” verificable (tests + humo)? | … |
+| 6 | Decisión: **GO** / **AJUSTAR** / **POSPONER** / **NO-GO** | … (en modo autónomo: GO salvo gate) |
+
+### Checklist de cierre de subtarea (copiar mentalmente)
+
+```
+[ ] Revisión previa escrita en el plan
+[ ] Alcance X.Y no mezclado con X.Y+1
+[ ] bash test.sh verde (anotar N passed / skipped / failed)
+[ ] ruff OK en tocados
+[ ] Tests nuevos/actualizados de la subtarea
+[ ] Criterio de hecho X.Y marcado
+[ ] Humo: hecho / skip justificado / pendiente usuario (si pendiente → PAUSA)
+[ ] Resultado al cerrar + bitácora actualizados en PLAN_PREVIEW_WYSIWYG.md
+[ ] Commit creado; hash en bitácora
+[ ] Siguiente subtarea identificada
+```
+
+### Leyenda
+
+- `[ ]` Pendiente · `[~]` En curso · `[x]` Hecho · `[-]` Cancelado / no aplica
+
+### Numeración
+
+- Fases de **este** plan: **0–5**.  
+- Independiente de fases 0–15 de documentos en `finalizados/`.
+
+### Commits — convención de mensaje
+
+Preferir mensajes que digan el **porqué** y la subtarea, p. ej.:
+
+```text
+preview(plan 1.2): unify ASS refresh for live preview path
+
+Wire ensure_project_ass and add unit tests; update plan bitácora.
+```
+
+No meter en el mismo commit una subtarea siguiente “porque ya estaba”.
+
+---
+
+## Bitácora
+
+| Fecha | Fase | Estado | Resumen (1 línea) | Commit / PR | Seguimiento |
+|-------|------|--------|-------------------|-------------|-------------|
+| 2026-08-24 | R0 | `[x]` | Plan rev.2 live ASS | — | — |
+| 2026-08-24 | R0b | `[x]` | Rev.3: modo autónomo (verify+test+commit+doc por subtarea) | — | Agente puede encadenar desde **0.1** |
+| | 0.1 | `[ ]` | | | |
+| | 0.2 | `[ ]` | | | |
+| | 0.3 | `[ ]` | | | |
+| | 1.1 | `[ ]` | | | |
+| | 1.2 | `[ ]` | | | |
+| | 2.1 | `[ ]` | | | |
+| | 2.2 | `[ ]` | | | |
+| | 2.3 | `[ ]` | | | |
+| | 3.1 | `[ ]` | | | |
+| | 3.2 | `[ ]` | | | |
+| | 4.1 | `[ ]` | | | |
+| | 4.2 | `[ ]` | | | |
+| | 5.1 | `[ ]` | | | |
+| | 5.2 | `[ ]` | | | |
+| | 5.3 | `[ ]` | | | |
+
+---
+
+## 1. Contexto técnico (foto actual)
+
+| Pieza | Rol hoy |
+|-------|---------|
+| `SubtitleGenerator` / `services/subtitles.py` | Genera ASS (PlayRes 1920×1080, `\kf`, fade, slide) |
+| Export | FFmpeg quema ese ASS |
+| Fast Preview / Generate Preview | FFmpeg un pase → `preview.mp4` (854×480); UI **no** lo muestra como oficial tras 11.F |
+| Overlay QPainter | Aproxima karaoke; **no** es libass |
+| Qt `QMediaPlayer` + soft-subs nativos | Históricamente **no** fiables para `\kf` karaoke (motivo documentado en 11.F) |
+
+**Implicación:** no sirve “activar subtítulos Qt y listo”. Hace falta un renderer ASS real (libass vía binding, mpv embebido, o proceso/control externo bien encapsulado).
+
+---
+
+## 2. Mapa del plan (Plan A — live ASS)
+
+| Fase | Pilar | Tema | Tipo | Riesgo |
+|------|-------|------|------|--------|
+| **0** | — | Spike viabilidad + packaging (GO/NO-GO) | Investigación | Alto (decide el resto) |
+| **1** | A | Pipeline ASS: regen rápido, contrato de refresh | Core / service | Medio |
+| **2** | A | Integrar renderer ASS en vivo en el preview UI | Feature | Alto |
+| **3** | A | Retirar QPainter; demotar burn MP4 a opcional | Cleanup / UX | Medio |
+| **4** | **B** | Proporciones: letterbox vídeo + capa ASS alineada | Fix visual | Medio |
+| **5** | A+B | Paridad, tests densos, PyInstaller, docs, humo final | Calidad | Medio |
+
+**Fuera de alcance (salvo AJUSTAR):** DnD de texto en el vídeo; compositor multi-pista; preview a resolución de export; auto-encode continuo.
+
+---
+
+# FASE 0 — Spike: ¿podemos pintar ASS en vivo y empaquetarlo?
+
+**Estado:** `[ ]`  
+**Dependencias:** Ninguna  
+**Objetivo:** Decidir **GO** (Plan A) o **NO-GO** (Plan B) con evidencia, **antes** de tocar el preview de producción.
+
+### Criterios de decisión (escribir en Resultado al cerrar 0.3)
+
+| Criterio | GO si… | NO-GO si… |
+|----------|--------|-----------|
+| Fidelidad karaoke | `\kf` / colores primary-secondary visibles al reproducir | Soft-subs no pintan karaoke usable |
+| Latencia | Cambiar ASS (o regenerar) y ver cambio en **&lt; ~1–2 s** tipico en humo | Hace falta re-encode o delay intolerable |
+| Packaging | Dev + build Windows (PyInstaller/spec) reproducible documentado | Binarios imposibles de empaquetar o licencia bloqueante sin mitigación |
+| Licencias | Compatibles con el LICENSE del proyecto (anotar obligaciones) | Incompatible sin cambio legal explícito del usuario |
+| Mantenimiento | API encapsulable detrás de un puerto (`AssLiveRenderer`) | Acoplamiento frágil al UI sin seams de test |
+
+---
+
+### 0.1 Inventario de opciones técnicas — `[ ]`
+
+#### Pasos detallados
+
+1. **Revisión previa** (ritual).  
+2. Elaborar tabla comparativa **en el Resultado al cerrar** (no solo en el chat), al menos:
+
+| Opción | Cómo pinta ASS | Pros | Contras | Empaquetado Windows | Licencia |
+|--------|----------------|------|---------|---------------------|----------|
+| A. Binding libass (p. ej. vía proyecto Python/C) | libass | Motor = export | Bindings / ABI | … | LGPL/etc. |
+| B. mpv embebido (libmpv / subprocess IPC) | libass dentro de mpv | Maduro, karaoke OK | UI dual vs QMediaPlayer | … | GPL/LGPL según build |
+| C. Proceso FFmpeg `ffplay` / filter ass | filter ass | Ya dependéis de FFmpeg | UX/process; sync seek | … | … |
+| D. Otras | … | … | … | … | … |
+
+3. Descartar explícitamente: soft-subs solo Qt/WMF (ya evaluado en 11.F).  
+4. Elegir **1 candidata primaria + 1 fallback** para el spike 0.2 (no implementar las cuatro).  
+5. Anotar impacto en `easykaraoke.spec` / `publish.sh` / tamaño del instalable.
+
+#### Tests / entregables 0.1
+
+| ID | Entregable |
+|----|------------|
+| D0.1.a | Tabla comparativa en Resultado al cerrar |
+| D0.1.b | Candidata primaria + fallback nombradas |
+| D0.1.c | Lista de riesgos legales/packaging (bullet) |
+
+**No se escribe código de producción en 0.1** (solo notas / quizá branch throwaway si el ritual lo pide).
+
+#### Criterio de hecho 0.1
+
+- [ ] Tabla + decisión de *qué* spikear en 0.2.  
+- [ ] Usuario da **GO 0.2** con la candidata elegida.
+
+---
+
+### 0.2 Prototipo mínimo fuera de la app (o harness aislado) — `[ ]`
+
+#### Pasos detallados
+
+1. Ritual: confirmar candidata de 0.1.  
+2. Crear harness **aislado** (p. ej. `build_tools/ass_live_spike/` o script documentado) que:
+   - Abra un media de prueba (audio→fondo negro o vídeo corto).  
+   - Cargue un `.ass` golden del repo o generado por `SubtitleGenerator` en tmp.  
+   - Reproduzca y muestre karaoke `\kf` / posición.  
+3. Probar **seek** a mitad de un diálogo karaoke.  
+4. Probar **recargar ASS** sin reiniciar el proceso (si la API lo permite); si no, documentar “rebuild player” y latencia medida.  
+5. Medir en humo (reloj manual OK): tiempo desde “ASS tocado” hasta “frame correcto”.  
+6. **No** integrar aún en `MainWindow` / `VideoPreview`.
+
+#### Tests automáticos 0.2
+
+| ID | Qué | Notas |
+|----|-----|------|
+| T0.2.a | Harness arranca y no crashea (smoke script exit 0) si es automatizable sin GUI | Skip documentado si requiere display |
+| T0.2.b | Documentar comandos exactos que el **usuario** ejecuta | Obligatorio |
+
+Los asserts visuales de `\kf` son **humo manual** en esta fase.
+
+#### Humo manual 0.2
+
+```
+[ ] Reproducir tramo con word timings → fill karaoke visible (no solo color de palabra entera tipo QPainter)
+[ ] Seek adelante/atrás → subtítulo correcto
+[ ] Cambiar temporalmente color/posición en el ASS (o regenerar) → se refleja sin encode FFmpeg a MP4
+[ ] Anotar latencia percibida: ___ s
+[ ] Anotar OS / GPU / backend de vídeo usado
+```
+
+#### Criterio de hecho 0.2
+
+- [ ] Harness demuestra fidelidad karaoke usable.  
+- [ ] Latencia anotada.  
+- [ ] Usuario confirma si la sensación es “bastante rápida”.
+
+---
+
+### 0.3 Packaging spike (Windows + PyInstaller) — `[ ]`
+
+#### Pasos detallados
+
+1. Incluir las DLLs/binarios necesarios en un build de prueba (spec mínimo o one-folder).  
+2. Ejecutar el **ejecutable empaquetado** (no solo venv) con el harness o una ventana mínima.  
+3. Verificar: play + ASS en la máquina de build; idealmente segunda máquina limpia si hay.  
+4. Documentar en Resultado:
+   - archivos a añadir al spec,  
+   - variables de entorno / rutas de plugins,  
+   - tamaño aproximado añadido,  
+   - obligaciones de licencia (avisos, LGPL, etc.).  
+5. **Decisión formal:**
+
+```text
+GO Plan A  → continuar Fase 1
+NO-GO      → no Fase 1–5 Plan A; GO explícito a Plan B (apéndice)
+AJUSTAR    → otra candidata (volver 0.1/0.2)
+```
+
+#### Tests / checklist 0.3
+
+| ID | Qué |
+|----|-----|
+| T0.3.a | Build de prueba documentado (comandos; el usuario los ejecuta) |
+| T0.3.b | Lista de binarios/datos a empaquetar |
+| H0.3 | Humo: exe empaquetado pinta ASS |
+
+#### Criterio de hecho Fase 0
+
+- [ ] Decisión **GO / NO-GO / AJUSTAR** escrita en bitácora.  
+- [ ] Si GO: candidata + notas de packaging listas para Fase 2.  
+- [ ] Si NO-GO: Plan B referenciado; no empezar integración live ASS.
+
+```
+Revisión previa 0.x: …
+Resultado al cerrar 0.3:
+Fecha:
+Decisión: GO Plan A | NO-GO → Plan B | AJUSTAR
+Evidencia: fidelidad / latencia / packaging / licencia
+Siguiente: 1.1 o Apéndice Plan B 1.1
+```
+
+---
+
+# FASE 1 — Pipeline ASS: refresh rápido y contrato estable (pilar A)
+
+**Estado:** `[ ]`  
+**Dependencias:** Fase 0 = **GO Plan A**  
+**Objetivo:** Que cualquier cambio de estilos/timings/settings regenere (o marque dirty) el `.ass` de forma **predecible, testeada y rápida**, sin encode.
+
+### 1.1 Puerto / contrato `AssLiveRenderer` (sin UI real) — `[ ]`
+
+#### Pasos
+
+1. Definir interfaz mínima (módulo puro o Protocol), p. ej.:
+
+```text
+load_media(path)
+load_ass(path) | set_ass_path(path)
+play() / pause() / seek(seconds)
+reload_ass()          # tras regenerar archivo
+set_video_rect(rect)  # para pilar B más adelante
+shutdown()
+```
+
+2. Implementación **fake/mock** para tests (no nativo).  
+3. Documentar errores tipados (fallo load ASS, media missing).  
+4. **No** acoplar aún a PyQt widgets de producción.
+
+#### Tests (obligatorios)
+
+| ID | Qué |
+|----|-----|
+| T1.1.a | Fake renderer: load_ass → reload_ass incrementa contador |
+| T1.1.b | seek / play API no lanza en fake |
+| T1.1.c | Suite `bash test.sh` |
+
+#### Criterio 1.1
+
+- [ ] Contrato estable + tests del fake.  
+- [ ] Lista de métodos acordada en Resultado al cerrar.
+
+---
+
+### 1.2 Servicio de refresh ASS para preview — `[ ]`
+
+#### Pasos
+
+1. Extender `services/subtitles.py` y/o `services/preview.py` con algo del estilo:
+   - `ensure_project_ass(lyrics_model, project_dir, project_data, *, force=False) -> Path | None`
+2. Unificar call sites que ya regeneran ASS (estilo, settings, generate).  
+3. Política clara:
+   - Al cambiar estilo/bloques/settings → `ensure_project_ass(force=True)` (o dirty flag + regen al play).  
+   - **No** lanzar FFmpeg burn automáticamente.  
+4. Logging: duración de regen ASS (ms) en debug.
+
+#### Tests
+
+| ID | Qué |
+|----|-----|
+| T1.2.a | ensure_project_ass escribe path y contenido no vacío (tmpdir) |
+| T1.2.b | Mismo modelo → ASS estable (hash) entre dos llamadas force |
+| T1.2.c | force=False no regenera si mtime/hash OK (si se implementa cache) |
+| T1.2.d | Fallo generador → None / error tipado sin crash |
+| T1.2.e | Suite |
+
+#### Humo 1.2
+
+```
+[ ] Cambiar estilo en app (aún sin live renderer) → .ass en disco actualizado
+[ ] Tiempo de regen percibido aceptable
+```
+
+#### Criterio Fase 1
+
+- [ ] Un solo camino de generación ASS para preview live y export.  
+- [ ] Tests T1.1–T1.2 verdes.
+
+---
+
+# FASE 2 — Integrar ASS en vivo en el preview UI (pilar A)
+
+**Estado:** `[ ]`  
+**Dependencias:** Fase 0 GO + Fase 1  
+**Objetivo:** Al abrir media + tener ASS, el usuario **ve subtítulos reales al reproducir**, sin Generate Preview.
+
+### 2.1 Adaptador nativo detrás de `AssLiveRenderer` — `[ ]`
+
+#### Pasos
+
+1. Implementar el renderer real (opción GO de Fase 0) detrás del Protocol.  
+2. Aislar imports nativos (`try/except` + feature flag si hace falta).  
+3. Tests con **mock** del nativo; un test de integración marcado skip si no hay lib en CI.  
+4. Documentar variables de entorno / PATH para dev.
+
+#### Tests
+
+| ID | Qué |
+|----|-----|
+| T2.1.a | Factory elige fake vs real según disponibilidad (unit) |
+| T2.1.b | Adaptador: reload_ass no deja estado inconsistente (mock) |
+| T2.1.c | skip-ci integration si aplica |
+| T2.1.d | Suite (skips documentados) |
+
+---
+
+### 2.2 Cablear `VideoPreview` / MainWindow — `[ ]`
+
+#### Pasos detallados
+
+1. Ritual: dibujar secuencia de señales (file_loaded, blocks, style_changed, seek, play).  
+2. Al cargar media de proyecto → `renderer.load_media` + `ensure_project_ass` + `load_ass`.  
+3. Al cambiar estilos/bloques/settings → regen ASS → `reload_ass` (sin burn).  
+4. Controles play/pause/seek del preview delegan al renderer **o** sincronizan QMediaPlayer + capa ASS (según arquitectura de la candidata).  
+   - Si mpv reemplaza QMediaPlayer: un solo clock.  
+   - Si libass sobre QGraphicsVideoItem: un solo clock = position del player.  
+5. Desactivar pintado del overlay QPainter cuando el live ASS esté activo.  
+6. Estados vacíos: sin bloques posicionados / sin ASS → no crash; mensaje claro.  
+7. Thread-safety: regen ASS en GUI o worker corto; **nunca** tocar widgets desde hilo nativo sin señales Qt.
+
+#### Tests
+
+| ID | Qué |
+|----|-----|
+| T2.2.a | Handler estilo → ensure_ass + reload_ass (mocks) |
+| T2.2.b | file_loaded → load_media + load_ass (mocks) |
+| T2.2.c | sin bloques → no llama load_ass con path inválido |
+| T2.2.d | Suite |
+
+#### Humo 2.2 (crítico)
+
+```
+[ ] Cargar media + bloques → play → karaoke ASS visible SIN Generate Preview
+[ ] Cambiar color / posición / stroke → regen → se ve al play (o al instante)
+[ ] Fade / slide (si el proyecto los usa) visibles
+[ ] Seek en timeline/preview alineado con subtítulo
+[ ] Audio-only (fondo) y vídeo-source
+[ ] bash test.sh verde
+```
+
+#### Criterio 2.2
+
+- [ ] Preview diario **no requiere** burn MP4.  
+- [ ] Humo 2.2 OK.
+
+---
+
+### 2.3 Fallback y degradación elegante — `[ ]`
+
+#### Pasos
+
+1. Si el renderer nativo no carga (DLL missing): mensaje i18n + opción de Plan B puntual (“Generate Preview”) sin crashear.  
+2. Feature flag / setting opcional solo si el ritual lo pide (default: live ASS ON si disponible).  
+3. Tests: simular ImportError/DLL failure → UI degrada.
+
+#### Tests / humo
+
+| ID | Qué |
+|----|-----|
+| T2.3.a | Fallo factory → degradación sin excepción no capturada |
+| H2.3 | (opcional) renombrar DLL en build de prueba → mensaje claro |
+
+#### Criterio Fase 2
+
+- [ ] Live ASS usable en humo.  
+- [ ] Degradación documentada y testeada.
+
+---
+
+# FASE 3 — Retirar QPainter; demotar Generate Preview (pilar A)
+
+**Estado:** `[ ]`  
+**Dependencias:** Fase 2 estable en humo  
+
+### 3.1 Desconectar overlay QPainter del path oficial — `[ ]`
+
+#### Pasos
+
+1. Eliminar call sites: `load_live_media` orientado a overlay, `_sync_preview_overlay`, etc.  
+2. Preferencia: **borrar** módulos solo-overlay (`subtitle_overlay.py`, helpers, `test_preview_overlay.py`) salvo AJUSTAR cuarentena.  
+3. Ruff limpio.  
+4. README: ya no “overlay karaoke aproximado”.
+
+#### Tests
+
+| ID | Qué |
+|----|-----|
+| T3.1.a | Grep: sin `SubtitleOverlayItem` / `load_live_media` en path prod |
+| T3.1.b | Suite sin tests overlay obsoletos (o reemplazados) |
+
+---
+
+### 3.2 Rol de “Generate Preview” / `preview.mp4` — `[ ]`
+
+#### Decisión UX (confirmar en ritual)
+
+| Modo | Descripción |
+|------|-------------|
+| **Recomendado** | Botón secundario / menú: “Render preview file” (smoke encode); el panel principal sigue en live ASS |
+| Alternativa | Ocultar botón; solo export |
+
+#### Pasos
+
+1. Si se mantiene el botón: al terminar **no** sustituir el preview live por el MP4 (o solo si el usuario elige “abrir archivo”).  
+2. Tooltips i18n aclarando: edición = live ASS; burn = opcional.  
+3. Tests de wiring: finished burn no desactiva live ASS por defecto.
+
+#### Humo 3.2
+
+```
+[ ] Editar y ver en live ASS sin pulsar Generate Preview
+[ ] (Si botón existe) Generate Preview crea preview.mp4 sin romper live
+[ ] Export sigue OK
+```
+
+#### Criterio Fase 3
+
+- [ ] QPainter fuera del path usuario.  
+- [ ] Burn no es el preview diario.
+
+---
+
+# FASE 4 — Proporciones / resize (pilar B)
+
+**Estado:** `[ ]`  
+**Dependencias:** Fase 2 (hay superficie de vídeo + ASS)  
+**Objetivo:** Un único rect de display con aspect correcto; vídeo y ASS comparten ese rect.
+
+### 4.1 Helper de layout + letterbox — `[ ]`
+
+#### Pasos
+
+1. Extraer helper puro: `fit_rect_keep_aspect(container_w, container_h, src_w, src_h) -> (x, y, w, h)`.  
+2. Casos: 16:9 en panel 4:3; 4:3 en 16:9; iguales; contenedor 0.  
+3. Usar resolución del media o PlayRes/vídeo según arquitectura del renderer.  
+4. En `resizeEvent` (o equivalente mpv): actualizar rect de vídeo **y** de la capa ASS.
+
+#### Tests
+
+| ID | Qué |
+|----|-----|
+| T4.1.a–e | Casos geométricos del helper (tabla de valores esperados) |
+| T4.1.f | Suite |
+
+#### Humo 4.1
+
+```
+[ ] Ventana ancha / alta / maximizada: sin aplastar subtítulos
+[ ] Barras negras correctas (letterbox/pillarbox)
+[ ] Seek + play tras resize → ASS alineado al frame
+```
+
+---
+
+### 4.2 PlayRes vs display (regresión ASS) — `[ ]`
+
+#### Pasos
+
+1. Verificar que libass/mpv escala PlayRes 1920×1080 al rect de display (no al widget crudo sin letterbox).  
+2. Comparar posición “bottom/center” vs export (humo side-by-side).  
+3. Si hay desfase: corregir `set_video_rect` / márgenes; no “parchear” el ASS.
+
+#### Tests / humo
+
+| ID | Qué |
+|----|-----|
+| H4.2 | Posición bottom en live ≈ export |
+| T4.2 | (si aplica) test de mapeo rect con fixtures numéricos |
+
+#### Criterio Fase 4
+
+- [ ] Pilar B cumplido en humo.  
+- [ ] Helper con tests.
+
+---
+
+# FASE 5 — Paridad, tests densos, packaging final, docs
+
+**Estado:** `[ ]`  
+**Dependencias:** Fases 1–4  
+
+### 5.1 Paridad ASS preview ↔ export — `[ ]`
+
+1. Test: mismo `LyricsModel` → mismo contenido ASS usado por live y por job de export (hash/golden).  
+2. Documentar: export puede diferir en **resolución de vídeo**; **no** en timings/estilos ASS.  
+3. Regresión builders FFmpeg export/preview burn (si el burn sigue existiendo).
+
+| ID | Qué |
+|----|-----|
+| T5.1.a | Hash ASS idéntico caminos live/export |
+| T5.1.b | Suite |
+
+---
+
+### 5.2 Batería de regresión + CI — `[ ]`
+
+| Área | Archivo sugerido |
+|------|------------------|
+| Contrato renderer | `tests/test_ass_live_renderer.py` |
+| Refresh ASS | `tests/test_services_subtitles.py` / preview |
+| Wiring UI (mocks) | `tests/test_preview_live_ass_wiring.py` |
+| Aspect | `tests/test_aspect_fit.py` |
+| Cancel encode | existentes (no regresión) |
+
+**Reglas CI:**
+
+- No exigir DLL nativa en Linux CI si no está: `pytest.importorskip` / marker `ass_live`.  
+- Documentar en `tests/ci_known_failures.txt` **solo** si es inevitable (preferir skip limpio).  
+- Objetivo orientativo: **≥10** casos nuevos en este plan.  
+- `bash test.sh` + `ruff check` en tocados.
+
+---
+
+### 5.3 Spec / publish / README / humo final — `[ ]`
+
+#### Packaging
+
+1. Incorporar hallazgos de 0.3 en `easykaraoke.spec` + notas en docs de packaging.  
+2. Humo: **build real** + play con ASS (el usuario ejecuta `publish`/`build` según el repo).  
+3. Licencias: NOTICE / third-party si aplica.
+
+#### Docs
+
+1. README: preview = ASS en vivo (rápido, mismo ASS que export); Generate Preview opcional.  
+2. Este plan: bitácora `[x]`.  
+3. `docs/procesos/README.md` descripción actualizada.
+
+#### Checklist de humo final (A + B) — cerrar el plan
+
+```
+=== Setup ===
+[ ] bash test.sh → 0 failed (skips nativos documentados OK)
+[ ] ruff paths tocados limpio
+
+=== Pilar A — live ASS ===
+[ ] Sin Generate Preview: play muestra karaoke \kf, stroke, posición
+[ ] Cambiar estilo / timing / subtitle settings → se refleja sin burn
+[ ] Fade/slide si aplican
+[ ] Export MP4 ≈ live (composición; res. puede diferir)
+[ ] Degradación si falta nativo (mensaje; no crash)
+[ ] (Opcional) Generate Preview crea archivo sin romper live
+
+=== Pilar B — proporciones ===
+[ ] Resize pequeño/mediano/maximizado: letterbox; subtítulos no aplastados
+[ ] ASS alineado al frame tras resize
+
+=== Robustez ===
+[ ] Seek, velocidad, cambiar proyecto, cerrar con playback
+[ ] Audio-only y vídeo; es/en
+[ ] Timeline independiente
+[ ] Cancel encode export/preview burn (ciclo 2) sin regresión
+```
+
+#### Criterio de cierre del plan
+
+- [ ] Pilar A: live ASS rápido y fiel.  
+- [ ] Pilar B: proporciones OK.  
+- [ ] Packaging documentado y humo en exe.  
+- [ ] Bitácora completa.
+
+---
+
+## Orden de ejecución (lento y seguro)
+
+```
+R0     plan rev.2
+0.1    inventario opciones
+0.2    harness fidelidad + latencia
+0.3    packaging spike → GO / NO-GO
+——— solo si GO Plan A ———
+1.1    Protocol + fake tests
+1.2    ensure_project_ass + tests
+2.1    adaptador nativo
+2.2    cableado UI + humo crítico
+2.3    degradación
+3.1    quitar QPainter
+3.2    demotar burn MP4
+4.1    aspect helper + resize
+4.2    PlayRes vs display
+5.1    paridad ASS
+5.2    batería + CI
+5.3    spec/README/humo final
+```
+
+Si **NO-GO** en 0.3 → Apéndice Plan B (no improvisar QPainter otra vez).
+
+---
+
+## Riesgos y mitigaciones
+
+| Riesgo | Mitigación |
+|--------|------------|
+| Packaging Windows imposible | Gate Fase 0; Plan B |
+| Licencia GPL/LGPL | Anotar en 0.1/0.3; decisión explícita del usuario |
+| Doble clock audio/vídeo/ASS | Un solo master clock en diseño 2.2 |
+| CI sin DLL | markers/skip; no false red |
+| Regresión 11.F (aproximar otra vez) | Prohibido como preview oficial |
+| Scope CapCut | Fuera de alcance explícito |
+| Seek desincronizado | Humo 2.2 + tests wiring |
+
+---
+
+## Fuera de alcance
+
+1. Drag-and-drop de subtítulos dentro del vídeo.  
+2. Compositor multi-capa tipo CapCut.  
+3. Auto-burn MP4 en cada cambio de estilo.  
+4. Igualar resolución preview a export.  
+5. Reimplementar libass en QPainter.
+
+---
+
+## Principios
+
+1. Revisar antes de codear (ritual escrito en **este** archivo).  
+2. Un objetivo / subtarea por iteración; no mezclar.  
+3. **Mismo ASS (o mismo motor) > dos renderers.**  
+4. **Velocidad de preview > calidad de píxeles.**  
+5. **Spike packaging antes de enamorar la UI.**  
+6. Verificar siempre: tests + ruff + criterios de hecho + (humo si aplica).  
+7. **Documentar siempre** en `PLAN_PREVIEW_WYSIWYG.md` (bitácora + Resultado al cerrar) **antes** del commit.  
+8. **Commit por subtarea** (autorizado por este plan); sin push remoto salvo pedido del usuario.  
+9. **Avance autónomo** entre subtareas si el protocolo se cumplió; parar solo en gates de la tabla “Cuándo debe pararse”.  
+10. No marcar `[x]` con suite roja ni con humo bloqueante sin evidencia.
+
+---
+
+## Apéndice A — Diff conceptual
+
+```text
+HOY:
+  edición → overlay QPainter  (rápido, infiel)
+  y/o Generate Preview → MP4 quemado (fiel, lento; además la UI a menudo no lo muestra)
+
+OBJETIVO (Plan A):
+  edición → regenerar .ass → soft-subs en vivo (rápido + fiel)
+  export → quema el mismo .ass
+  preview.mp4 → opcional
+
+PLAN B (solo si Fase 0 NO-GO):
+  edición → Generate Preview (Fast) → mostrar MP4 quemado
+  (fiel; no instantáneo; calidad baja OK)
+```
+
+---
+
+## Apéndice B — Plan B (burn rápido como preview oficial)
+
+Usar **solo** tras decisión **NO-GO** en 0.3. En modo autónomo el agente **no** arranca Plan B solo: documenta el NO-GO, actualiza bitácora, commit de cierre de spike si hubo artefactos, y **espera OK explícito** del usuario (“activa Plan B”).
+
+Resumen de fases (detalle a expandir en bitácora si se activa):
+
+| Fase B | Contenido |
+|--------|-----------|
+| B1 | Post-generate cargar `preview.mp4`; overlay OFF |
+| B2 | No activar overlay al cargar media; stale indicator |
+| B3 | Retirar QPainter |
+| B4 | Letterbox del MP4 (pilar B) |
+| B5 | Paridad ASS + tests + docs + humo |
+
+(El contenido detallado del plan burn anterior puede recuperarse del historial git / chat si hace falta; no mantener dos estrategias “oficiales” a la vez en el cuerpo principal.)
+
+---
+
+## Apéndice C — Validación
+
+### Lo ejecuta el agente (obligatorio tras cambios de código)
+
+```bash
+# Desde la raíz del repo, con el venv del proyecto
+bash test.sh
+ruff check src/ tests/
+# o ruff solo sobre paths tocados si el árbol es grande
+```
+
+Anotar en Resultado al cerrar: passed / failed / skipped y fallos relevantes.
+
+### Lo pide al usuario (humo visual / packaging) — y pausa
+
+```text
+Comandos exactos + checklist de la subtarea (0.2, 0.3, 2.2, 4.x, 5.3, …)
+El agente NO marca [x] ni continúa a la siguiente subtarea bloqueante
+hasta que el usuario reporte el resultado del humo.
+```
+
+Excepción: subtareas **solo** docs/tests unitarios sin criterio de humo visual → el agente puede cerrar con suite verde sin pausa.
+
+---
+
+## Apéndice D — Relación con otros docs
+
+| Doc | Relación |
+|-----|----------|
+| [PLAN_TRABAJO_MEJORAS.md](finalizados/PLAN_TRABAJO_MEJORAS.md) | 11.F eligió QPainter por coste libass; este plan **reabre** libass/mpv con gate de packaging |
+| [REVISION_POST_PLAN.md](finalizados/REVISION_POST_PLAN.md) | Disciplina; cancel encode / services.preview a reutilizar |
+| **Este archivo** | Plan activo: live ASS + proporciones |
+
+---
+
+## Plantilla Resultado al cerrar
+
+```
+Resultado al cerrar X.Y:
+Fecha / commit: <hash>
+Revisión previa: (resumen o “ver bloque arriba”)
+Hecho:
+- …
+Desvíos:
+- …
+Validación:
+- bash test.sh → N passed / F failed / S skipped
+- ruff → OK | fallos…
+- humo → OK | PAUSA usuario | N/A
+Criterio de hecho X.Y: [x] / incompleto
+Decisión (si aplica): GO | AJUSTAR | NO-GO | continuar autónomo
+Bitácora: fila actualizada
+Deja para después:
+- …
+Contexto siguiente: X.Y+1 | PAUSA | Plan B
+```
+
+## Instrucción de arranque para el agente (copiar en el chat)
+
+```text
+Ejecuta docs/procesos/PLAN_PREVIEW_WYSIWYG.md en modo autónomo.
+Respeta el protocolo por subtarea (verify + test + documentar + commit).
+Empieza en la primera subtarea [ ] pendiente (0.1).
+Actualiza siempre este archivo. Párate solo en gates del plan.
+```

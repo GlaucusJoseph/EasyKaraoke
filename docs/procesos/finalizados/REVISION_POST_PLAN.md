@@ -1,7 +1,7 @@
 # Revisión post-plan — EasyKaraoke
 
 **Fecha:** 2026-08-23  
-**Contexto:** Tras cerrar el ciclo [PLAN_TRABAJO_MEJORAS.md](PLAN_TRABAJO_MEJORAS.md) (fases 0–11).  
+**Contexto:** Tras cerrar el ciclo [PLAN_TRABAJO_MEJORAS.md](PLAN_TRABAJO_MEJORAS.md) (fases 0–11). **Estado:** finalizado (carpeta `docs/procesos/finalizados/`).  
 **Propósito:** Foto fresca del estado real del código y, si aplica, un **nuevo ciclo** con la misma lógica operativa (revisión previa → GO → implementar → resultado al cerrar).
 
 ---
@@ -603,4 +603,5 @@ Contexto siguiente: ciclo 2 cerrado; follow-ups UP/E501, probes sin MoviePy, hum
 
 1. **Ciclo 2 (fases 12–15) cerrado**, incluido 15.4.
 2. Follow-ups menores (no bloquean): Ruff UP/E501; probes sin MoviePy; meta UI &lt;1200 LOC; humo manual export/preview/cancel.
-3. Sin push hasta que el usuario lo pida.
+3. Plan activo (aparte): [PLAN_PREVIEW_WYSIWYG.md](../PLAN_PREVIEW_WYSIWYG.md) — ASS en vivo (rápido + WYSIWYG) + proporciones; burn MP4 opcional; gate spike packaging.
+4. Sin push hasta que el usuario lo pida.
