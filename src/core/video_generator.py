@@ -14,9 +14,10 @@ import subprocess
 import sys
 import threading
 import time
-from src.core.encode_status import EncodeStatus
 from pathlib import Path
 from typing import TYPE_CHECKING, Callable, Optional
+
+from src.core.encode_status import EncodeStatus
 
 if TYPE_CHECKING:
     from src.models import LyricsModel

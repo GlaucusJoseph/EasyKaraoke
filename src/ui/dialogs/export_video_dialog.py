@@ -23,11 +23,11 @@ from PyQt6.QtWidgets import (
 
 from src.core.video_generator import VideoGenerationError, VideoGenerator
 from src.ui.components.progress_manager import ProgressManager
-from src.utils.theme import get_color
 from src.ui.job_status_messages import (
     translate_encode_status,
     translate_export_finished,
 )
+from src.utils.theme import get_color
 from src.workers import VideoExportWorker
 from src.workers.video_export_worker import (
     EXPORT_MODE_ASS,

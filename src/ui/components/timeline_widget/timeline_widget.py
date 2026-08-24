@@ -1,30 +1,6 @@
 """Timeline widget component for the EasyKaraoke application."""
 
-import logging
-from pathlib import Path
-from typing import Optional
-
-from PyQt6.QtCore import QEvent, Qt, QTimer, QUrl, pyqtSignal
-from PyQt6.QtMultimedia import QAudioOutput, QMediaPlayer
-from PyQt6.QtWidgets import (
-    QHBoxLayout,
-    QLabel,
-    QPushButton,
-    QScrollBar,
-    QVBoxLayout,
-    QWidget,
-)
-
-from src.core.project_manager import ProjectManager
-from src.models import LyricBlock, LyricsModel
-from src.ui.components.timeline_widget.timeline_drawing import (
-    TimelineDrawingWidget,
-    TimelinePaintMixin,
-)
-from src.workers.waveform_loader import LIBROSA_AVAILABLE, WaveformLoaderThread
-from src.utils.time_format import format_time_timeline
-
-logger = logging.getLogger(__name__)
+import loggingfrom pathlib import Pathfrom typing import Optionalfrom PyQt6.QtCore import QEvent, Qt, QTimer, QUrl, pyqtSignalfrom PyQt6.QtMultimedia import QAudioOutput, QMediaPlayerfrom PyQt6.QtWidgets import (    QHBoxLayout,    QLabel,    QPushButton,    QScrollBar,    QVBoxLayout,    QWidget,)from src.core.project_manager import ProjectManagerfrom src.models import LyricBlock, LyricsModelfrom src.ui.components.timeline_widget.timeline_drawing import (    TimelineDrawingWidget,    TimelinePaintMixin,)from src.utils.time_format import format_time_timelinefrom src.workers.waveform_loader import LIBROSA_AVAILABLE, WaveformLoaderThreadlogger = logging.getLogger(__name__)
 
 
 class TimelineWidget(TimelinePaintMixin, QWidget):

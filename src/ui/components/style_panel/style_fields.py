@@ -20,12 +20,12 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from src.utils.theme import get_color
 from src.utils.style_utils import (
     POSITION_CUSTOM_KEY,
     POSITION_PRESET_KEYS,
     POSITION_TR_SOURCES,
 )
+from src.utils.theme import get_color
 
 TranslateFn = Callable[[str], str]
 

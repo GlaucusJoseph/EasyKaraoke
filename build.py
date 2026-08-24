@@ -22,6 +22,7 @@ License: MIT
 """
 
 import argparse
+import importlib.util
 import platform
 import shutil
 import subprocess
@@ -105,13 +106,11 @@ def check_dependencies():
             missing.append(dep)
 
     # Check PyInstaller
-    try:
-        import PyInstaller
-
-        print_success("PyInstaller installed")
-    except ImportError:
+    if importlib.util.find_spec("PyInstaller") is None:
         print_error("PyInstaller not found")
         missing.append("pyinstaller")
+    else:
+        print_success("PyInstaller installed")
 
     if missing:
         print_error(f"\nMissing dependencies: {', '.join(missing)}")

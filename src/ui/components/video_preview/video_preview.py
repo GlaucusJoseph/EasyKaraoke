@@ -6,8 +6,6 @@ import logging
 from pathlib import Path
 from typing import TYPE_CHECKING, Optional
 
-from src.ui.components.video_preview.subtitle_overlay import SubtitleOverlayItem
-
 from PyQt6.QtCore import QEvent, Qt, QTimer, QUrl, pyqtSignal
 from PyQt6.QtMultimedia import QAudioOutput, QMediaPlayer
 from PyQt6.QtMultimediaWidgets import QGraphicsVideoItem
@@ -23,6 +21,8 @@ from PyQt6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
+
+from src.ui.components.video_preview.subtitle_overlay import SubtitleOverlayItem
 
 logger = logging.getLogger(__name__)
 
@@ -116,14 +116,13 @@ try:
 except ImportError:
     np = None  # type: ignore
 
-from src.workers.waveform_loader import LIBROSA_AVAILABLE, WaveformLoaderThread
-from src.utils.time_format import format_time
-
 from src.utils.preview_overlay import (
     build_overlay_words,
     find_active_block,
     sorted_positioned_blocks,
 )
+from src.utils.time_format import format_time
+from src.workers.waveform_loader import LIBROSA_AVAILABLE, WaveformLoaderThread
 
 if TYPE_CHECKING:
     from src.models.lyrics import LyricsModel

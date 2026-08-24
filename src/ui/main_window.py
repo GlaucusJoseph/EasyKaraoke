@@ -28,16 +28,16 @@ from src.ui.components import (
     VideoPreview,
 )
 from src.ui.components.progress_manager import ProgressManager
-from src.ui.project_error_messages import format_project_error
-from src.workers.auto_sync_status import AutoSyncStatus
 from src.ui.dialogs import ManualSyncDialog
 from src.ui.dialogs.bulk_apply_styles_dialog import BulkApplyStylesDialog
 from src.ui.dialogs.export_video_dialog import ExportVideoDialog
 from src.ui.dialogs.subtitle_settings_dialog import SubtitleSettingsDialog
 from src.ui.main_window_preview import PreviewGenerationMixin
+from src.ui.project_error_messages import format_project_error
 from src.utils.config import get_whisper_audio_language, get_whisper_model
 from src.utils.translator import TranslationManager
 from src.workers import AutoSyncWorker, PreviewGenerationWorker
+from src.workers.auto_sync_status import AutoSyncStatus
 
 logger = logging.getLogger(__name__)
 
