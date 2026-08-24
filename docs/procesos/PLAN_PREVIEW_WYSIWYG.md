@@ -174,7 +174,7 @@ No meter en el mismo commit una subtarea siguiente “porque ya estaba”.
 | 2026-08-24 | 2.3 | `[x]` | Degradación fake→QPainter + diálogo i18n one-shot | `6cd9455` | Fase 2 cerrada → 3.1 |
 | 2026-08-24 | 3.1 | `[x]` | QPainter solo fallback; README live ASS | `e70e2c7` | AJUSTAR: no borrar overlay |
 | 2026-08-24 | 3.2 | `[x]` | Generate Preview opcional (tooltip + keep live) | `e70e2c7` | → 4.1 |
-| 2026-08-24 | 4.1 | `[~]` | fit_rect_keep_aspect + letterbox wire; **PAUSA humo resize** | `159710d` | Humo usuario |
+| 2026-08-24 | 4.1 | `[~]` | Letterbox; humo FAIL (ASS desync resize/pausa); fix sync+nativeSize | `159710d`+ | Re-humo |
 | | 4.2 | `[ ]` | | | |
 | | 5.1 | `[ ]` | | | |
 | | 5.2 | `[ ]` | | | |
@@ -740,27 +740,42 @@ Siguiente: 4.1 aspect helper
 | 2 | ¿Solución? | `fit_rect_keep_aspect` + `_layout_video_and_ass`. |
 | 6 | Decisión | **GO** |
 
+#### Humo 4.1 (1ª pasada) — **FAIL parcial**
+
+Usuario: resize cambia posición de subtítulos; en pausa a veces desincroniza y al play “vuelve”; barras laterales crecen; sensación de que el vídeo “cambia dimensiones”.
+
+**Aclaración de producto:** el tamaño *en pantalla* del vídeo **sí** escala (scale-to-fit). Lo que **no** debe cambiar es el **aspect ratio** (no estirar). Barras L/R al ensanchar la ventana = pillarbox correcto. El bug era ASS no re-anclado al mismo rect (sobre todo en pausa).
+
+#### Fix post-humo
+
+1. Resize → `on_letterbox_changed` → repaint ASS (también en pausa).  
+2. `nativeSizeChanged` como fuente de aspect.  
+3. `IgnoreAspectRatio` en el item (letterbox solo nuestro; sin doble letterbox Qt).  
+4. ASS `paint_at(..., origin_x/y)` en el rect letterbox.  
+5. Tests: aspect estable + pillarbox + ancla relativa.
+
 #### Tests
 
 | ID | Estado |
 |----|--------|
 | T4.1.a–e | `[x]` |
-| T4.1.f Suite | `[x]` 254 passed / 1 skipped |
+| T4.1.g–i | `[x]` (aspect invariante / pillarbox / ancla) |
+| T4.1.f Suite | pendiente usuario |
 
-#### Humo 4.1 — **PAUSA usuario**
+#### Humo 4.1 — **re-PAUSA**
 
 ```
-[ ] Ventana ancha / alta / maximizada: sin aplastar subtítulos
-[ ] Barras negras correctas (letterbox/pillarbox)
-[ ] Seek + play tras resize → ASS alineado al frame
+[ ] Ventana ancha / alta / maximizada: subtítulos anclados al frame (también en pausa)
+[ ] Barras negras correctas; vídeo sin aplastar
+[ ] Seek + play tras resize → ASS alineado
 ```
 
 #### Resultado parcial 4.1
 
 ```
-Fecha / commit: 2026-08-24 / `159710d`
-Hecho: src/utils/aspect_fit.py + letterbox en VideoGraphicsView
-Humo: PAUSA
+Fecha: 2026-08-24
+Hecho: aspect_fit + letterbox + fix sync post-humo
+Humo: re-PAUSA tras fix
 ```
 
 ---

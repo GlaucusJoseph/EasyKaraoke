@@ -16,7 +16,7 @@ class TestPreviewOfficialPath(unittest.TestCase):
         preview.graphics_view.width.return_value = 100
         preview.graphics_view.height.return_value = 50
         preview.graphics_view.scene = MagicMock()
-        preview.graphics_view.letterbox_rect.return_value = (0.0, 0.0, 100.0, 50.0)
+        preview.graphics_view.letterbox_rect.return_value = (10.0, 20.0, 100.0, 50.0)
         preview.graphics_view._layout_video_and_ass = MagicMock()
         overlay = MagicMock()
         preview.graphics_view.ensure_subtitle_item.return_value = overlay
@@ -27,7 +27,14 @@ class TestPreviewOfficialPath(unittest.TestCase):
         VideoPreview._refresh_subtitle_overlay(preview, 1.0)
 
         overlay.clear.assert_called()
-        preview.graphics_view.ass_live.paint_at.assert_called_once()
+        preview.graphics_view.ass_live.paint_at.assert_called_once_with(
+            1.0,
+            frame_w=100,
+            frame_h=50,
+            origin_x=10.0,
+            origin_y=20.0,
+            scene=preview.graphics_view.scene,
+        )
 
     def test_t3_2_generate_preview_finished_keeps_live(self) -> None:
         from src.ui.main_window_preview import PreviewGenerationMixin

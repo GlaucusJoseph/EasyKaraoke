@@ -1,4 +1,8 @@
-"""Geometry helpers for letterboxed video + ASS display (plan 4.1)."""
+"""Geometry helpers for letterboxed video + ASS display (plan 4.1).
+
+Invariant: the fitted rect always has the same aspect ratio as the source.
+Display *size* changes with the container (scale to fit); aspect never distorts.
+"""
 
 from __future__ import annotations
 
@@ -34,3 +38,10 @@ def fit_rect_keep_aspect(
         y = 0.0
 
     return (x, y, out_w, out_h)
+
+
+def aspect_ratio(width: float, height: float) -> float | None:
+    """Return width/height, or None if degenerate."""
+    if width <= 0 or height <= 0:
+        return None
+    return width / height

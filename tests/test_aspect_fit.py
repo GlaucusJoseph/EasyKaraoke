@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import unittest
 
-from src.utils.aspect_fit import fit_rect_keep_aspect
+from src.utils.aspect_fit import aspect_ratio, fit_rect_keep_aspect
 
 
 class TestFitRectKeepAspect(unittest.TestCase):
@@ -36,6 +36,38 @@ class TestFitRectKeepAspect(unittest.TestCase):
 
     def test_t4_1_e_zero_source(self) -> None:
         self.assertEqual(fit_rect_keep_aspect(800, 600, 0, 1080), (0.0, 0.0, 0.0, 0.0))
+
+    def test_t4_1_g_fitted_aspect_matches_source(self) -> None:
+        """Display size may change; aspect must never distort."""
+        src_w, src_h = 1920.0, 1080.0
+        src_ar = aspect_ratio(src_w, src_h)
+        assert src_ar is not None
+        for cw, ch in ((400, 800), (1920, 400), (1280, 720), (300, 300), (2560, 1440)):
+            _x, _y, w, h = fit_rect_keep_aspect(cw, ch, src_w, src_h)
+            self.assertAlmostEqual(aspect_ratio(w, h), src_ar, places=9)
+            self.assertLessEqual(w, cw + 1e-9)
+            self.assertLessEqual(h, ch + 1e-9)
+
+    def test_t4_1_h_wider_window_grows_pillarbox_not_stretch(self) -> None:
+        """Wider container → side bars grow; fitted aspect stays 16:9."""
+        src_w, src_h = 1920.0, 1080.0
+        _x1, _y1, w1, h1 = fit_rect_keep_aspect(1280, 720, src_w, src_h)
+        x2, y2, w2, h2 = fit_rect_keep_aspect(2000, 720, src_w, src_h)
+        self.assertAlmostEqual(h1, 720.0)
+        self.assertAlmostEqual(h2, 720.0)
+        self.assertAlmostEqual(w2 / h2, src_w / src_h, places=9)
+        self.assertGreater(x2, 0.0)  # pillarbox appears
+        self.assertAlmostEqual(y2, 0.0)
+        self.assertGreater(w2, w1)  # on-screen video still scales up
+
+    def test_t4_1_i_relative_anchor_stable_across_sizes(self) -> None:
+        """Normalized point (0.5, 0.9) stays at that fraction of the fitted frame."""
+        src_w, src_h = 1920.0, 1080.0
+        for cw, ch in ((800, 600), (1600, 900), (400, 900), (1920, 1080)):
+            x, y, w, h = fit_rect_keep_aspect(cw, ch, src_w, src_h)
+            px, py = x + 0.5 * w, y + 0.9 * h
+            self.assertAlmostEqual((px - x) / w, 0.5)
+            self.assertAlmostEqual((py - y) / h, 0.9)
 
 
 if __name__ == "__main__":

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 from pathlib import Path
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING, Callable, Optional
 
 from PyQt6.QtCore import QEvent, Qt, QTimer, QUrl, pyqtSignal
 from PyQt6.QtMultimedia import QAudioOutput, QMediaPlayer
@@ -45,11 +45,13 @@ class VideoGraphicsView(QGraphicsView):
         self.setStyleSheet("background: black;")
 
         self.video_item: Optional[QGraphicsVideoItem] = None
-        # Kept for layout/scaling helpers used by video load paths
+        # Source aspect for letterbox (native media size when known)
         self._video_resolution = (1920, 1080)
         self.subtitle_item: Optional[SubtitleOverlayItem] = None
         self.ass_live = AssLiveLayerController()
         self._letterbox: tuple[float, float, float, float] = (0.0, 0.0, 0.0, 0.0)
+        # Called after letterbox changes (e.g. resize while paused) so ASS re-anchors
+        self.on_letterbox_changed: Optional[Callable[[], None]] = None
         self.ensure_subtitle_item()
 
     def ensure_subtitle_item(self) -> SubtitleOverlayItem:
@@ -70,44 +72,61 @@ class VideoGraphicsView(QGraphicsView):
         video_item.setZValue(0)
 
     def set_video_resolution(self, width: int, height: int):
-        """Set the video resolution reference (width, height)."""
+        """Set the video resolution reference (width, height) and relayout."""
         if width > 0 and height > 0:
             self._video_resolution = (width, height)
+            self._layout_video_and_ass(notify=False)
+
+    def _viewport_size(self) -> tuple[float, float]:
+        vp = self.viewport()
+        return float(vp.width()), float(vp.height())
 
     def resizeEvent(self, event):
-        """Handle resize to update scene and letterboxed video + ASS rect."""
+        """Handle resize: letterbox video+ASS (scale to fit, keep aspect)."""
         super().resizeEvent(event)
 
-        self.setSceneRect(0, 0, self.width(), self.height())
-        self._layout_video_and_ass()
+        cw, ch = self._viewport_size()
+        self.setSceneRect(0, 0, cw, ch)
+        self._layout_video_and_ass(notify=True)
 
         for item in self.scene.items():
             if isinstance(item, QGraphicsProxyWidget) and item.widget():
-                item.widget().setGeometry(0, 0, self.width(), self.height())
+                item.widget().setGeometry(0, 0, int(cw), int(ch))
 
         if self.subtitle_item is not None and self.subtitle_item.isVisible():
-            self.subtitle_item.set_view_size(self.width(), self.height())
+            x, y, w, h = self.letterbox_rect()
+            self.subtitle_item.set_view_size(int(w), int(h))
+            self.subtitle_item.setPos(x, y)
 
-    def _layout_video_and_ass(self) -> None:
-        """Letterbox video item; ASS layer shares the same display rect."""
-        cw, ch = float(self.width()), float(self.height())
+    def _layout_video_and_ass(self, *, notify: bool = False) -> None:
+        """Letterbox video item; ASS layer shares the same display rect.
+
+        Display size scales with the viewport; source aspect never distorts.
+        We own letterboxing here, so the video item ignores Qt's extra aspect
+        padding (avoids double letterbox / ASS misalignment).
+        """
+        cw, ch = self._viewport_size()
         sw, sh = self._video_resolution
         x, y, w, h = fit_rect_keep_aspect(cw, ch, float(sw), float(sh))
         self._letterbox = (x, y, w, h)
         if self.video_item and w > 0 and h > 0:
             from PyQt6.QtCore import QSizeF
 
+            self.video_item.setAspectRatioMode(Qt.AspectRatioMode.IgnoreAspectRatio)
             self.video_item.setPos(x, y)
             self.video_item.setSize(QSizeF(w, h))
         if w > 0 and h > 0:
             self.ass_live.set_video_rect(int(x), int(y), int(w), int(h))
+        if notify and callable(self.on_letterbox_changed):
+            self.on_letterbox_changed()
 
     def letterbox_rect(self) -> tuple[float, float, float, float]:
-        """Return last (x, y, w, h) from letterbox layout, or full view."""
+        """Return last (x, y, w, h) from letterbox layout, or full viewport."""
         lb = getattr(self, "_letterbox", None)
         if lb and lb[2] > 0 and lb[3] > 0:
             return lb
-        return (0.0, 0.0, float(self.width()), float(self.height()))
+        cw, ch = self._viewport_size()
+        return (0.0, 0.0, cw, ch)
 
 
 
@@ -371,17 +390,19 @@ class VideoPreview(QWidget):
         # Prefer native ASS soft-subs when bound (QPainter overlay is degrade-only).
         if self.graphics_view.ass_live.active:
             self.graphics_view.ensure_subtitle_item().clear()
-            self.graphics_view._layout_video_and_ass()
             x, y, w, h = self.graphics_view.letterbox_rect()
-            fw, fh = max(1, int(w)), max(1, int(h))
+            if w <= 0 or h <= 0:
+                self.graphics_view._layout_video_and_ass(notify=False)
+                x, y, w, h = self.graphics_view.letterbox_rect()
+            fw, fh = max(1, int(round(w))), max(1, int(round(h)))
             self.graphics_view.ass_live.paint_at(
                 float(current_time),
                 frame_w=fw,
                 frame_h=fh,
+                origin_x=float(x),
+                origin_y=float(y),
                 scene=self.graphics_view.scene,
             )
-            if self.graphics_view.ass_live.pixmap_item is not None:
-                self.graphics_view.ass_live.pixmap_item.setPos(x, y)
             return
 
         self.graphics_view.ass_live.clear_pixmap()
@@ -408,12 +429,14 @@ class VideoPreview(QWidget):
             uppercase=self._uppercase_subtitles,
             timing_offset_seconds=self._timing_offset_seconds,
         )
+        x, y, w, h = self.graphics_view.letterbox_rect()
         overlay.set_content(
             words,
             styles,
-            float(self.graphics_view.width()),
-            float(self.graphics_view.height()),
+            float(w) if w > 0 else float(self.graphics_view.width()),
+            float(h) if h > 0 else float(self.graphics_view.height()),
         )
+        overlay.setPos(x, y)
 
     def load_file(self, file_path: str):
         """Load a media file for preview (typically the generated preview.mp4)."""
@@ -507,11 +530,15 @@ class VideoPreview(QWidget):
 
         # Create video item for graphics scene
         self.video_item = QGraphicsVideoItem()
-        self.video_item.setAspectRatioMode(Qt.AspectRatioMode.KeepAspectRatio)
+        # Letterbox is owned by VideoGraphicsView; avoid Qt double-letterbox.
+        self.video_item.setAspectRatioMode(Qt.AspectRatioMode.IgnoreAspectRatio)
+        self.video_item.nativeSizeChanged.connect(self._on_video_native_size)
 
         # Add video item to graphics view
         self.graphics_view.set_video_item(self.video_item)
         self.graphics_view.ensure_subtitle_item()
+        self.graphics_view.on_letterbox_changed = self._on_letterbox_changed
+        self.graphics_view._layout_video_and_ass(notify=False)
 
         # Create media player
         self.audio_output = QAudioOutput()
@@ -541,6 +568,21 @@ class VideoPreview(QWidget):
         if self.duration > 0:
             self.duration_changed.emit(self.duration)
 
+    def _on_letterbox_changed(self) -> None:
+        """Re-anchor ASS after resize (including while paused)."""
+        self._refresh_subtitle_overlay()
+
+    def _on_video_native_size(self, size) -> None:
+        """Prefer decoder native size for letterbox aspect (authoritative)."""
+        w = int(size.width())
+        h = int(size.height())
+        if w <= 0 or h <= 0:
+            return
+        self.video_resolution = (w, h)
+        if self.graphics_view is not None:
+            self.graphics_view.set_video_resolution(w, h)
+            self._refresh_subtitle_overlay()
+
     def _setup_audio_preview(self, file_path: str):
         """Set up audio preview with waveform.
 
@@ -561,6 +603,7 @@ class VideoPreview(QWidget):
         # Set video resolution reference (default 1920x1080 for audio-only)
         self.graphics_view.set_video_resolution(*self.video_resolution)
         self.graphics_view.ensure_subtitle_item()
+        self.graphics_view.on_letterbox_changed = self._on_letterbox_changed
 
         # Create waveform widget
         if PYQTGRAPH_AVAILABLE:

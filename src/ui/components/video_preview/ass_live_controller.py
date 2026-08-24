@@ -129,6 +129,8 @@ class AssLiveLayerController:
         frame_w: int,
         frame_h: int,
         scene: QGraphicsScene,
+        origin_x: float = 0.0,
+        origin_y: float = 0.0,
     ) -> None:
         if not self.active or frame_w <= 0 or frame_h <= 0:
             self.clear_pixmap()
@@ -154,7 +156,7 @@ class AssLiveLayerController:
             QImage.Format.Format_RGBA8888,
         )
         item.setPixmap(QPixmap.fromImage(img.copy()))
-        item.setPos(0, 0)
+        item.setPos(origin_x, origin_y)
         item.setVisible(True)
 
     def shutdown(self) -> None:
