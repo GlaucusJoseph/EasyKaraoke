@@ -164,7 +164,7 @@ No meter en el mismo commit una subtarea siguiente “porque ya estaba”.
 |-------|------|--------|-------------------|-------------|-------------|
 | 2026-08-24 | R0 | `[x]` | Plan rev.2 live ASS | — | — |
 | 2026-08-24 | R0b | `[x]` | Rev.3: modo autónomo (verify+test+commit+doc por subtarea) | — | Agente puede encadenar desde **0.1** |
-| | 0.1 | `[ ]` | | | |
+| 2026-08-24 | 0.1 | `[x]` | Inventario: primaria libasslite+libass; fallback mpv LGPL | *(hash al commit)* | Spike 0.2 con A |
 | | 0.2 | `[ ]` | | | |
 | | 0.3 | `[ ]` | | | |
 | | 1.1 | `[ ]` | | | |
@@ -213,7 +213,7 @@ No meter en el mismo commit una subtarea siguiente “porque ya estaba”.
 
 # FASE 0 — Spike: ¿podemos pintar ASS en vivo y empaquetarlo?
 
-**Estado:** `[ ]`  
+**Estado:** `[~]` (0.1 `[x]`; 0.2–0.3 pendientes)  
 **Dependencias:** Ninguna  
 **Objetivo:** Decidir **GO** (Plan A) o **NO-GO** (Plan B) con evidencia, **antes** de tocar el preview de producción.
 
@@ -229,38 +229,91 @@ No meter en el mismo commit una subtarea siguiente “porque ya estaba”.
 
 ---
 
-### 0.1 Inventario de opciones técnicas — `[ ]`
+### 0.1 Inventario de opciones técnicas — `[x]`
+
+#### Revisión previa 0.1
+
+| # | Pregunta | Respuesta |
+|---|----------|-----------|
+| 1 | ¿El problema de esta sección sigue existiendo en el código? | **Sí.** Preview oficial = overlay QPainter (11.F); Qt/WMF soft-subs no pintan `\kf`; no hay renderer ASS live. |
+| 2 | ¿La solución es la correcta, o hay una más simple? | Inventario + spike es lo correcto antes de integrar. No hay atajo Qt. Plan B (burn) solo si 0.3 NO-GO. |
+| 3 | ¿Alcance, riesgos, rollback? | Solo docs en este archivo. Rollback = revert commit. Riesgo: elegir candidata difícil de empaquetar (mitiga gate 0.3). |
+| 4 | ¿Impacta tests / packaging / i18n / README / licencia nativa? | 0.1 no toca código. Impacto futuro: `easykaraoke.spec` + NOTICE/third-party; LICENSE app sigue MIT. |
+| 5 | ¿Criterio de “hecho” verificable (tests + humo)? | Entregables D0.1.a–c en Resultado; sin suite/código. |
+| 6 | Decisión | **GO** (autónomo) |
 
 #### Pasos detallados
 
-1. **Revisión previa** (ritual).  
-2. Elaborar tabla comparativa **en el Resultado al cerrar** (no solo en el chat), al menos:
-
-| Opción | Cómo pinta ASS | Pros | Contras | Empaquetado Windows | Licencia |
-|--------|----------------|------|---------|---------------------|----------|
-| A. Binding libass (p. ej. vía proyecto Python/C) | libass | Motor = export | Bindings / ABI | … | LGPL/etc. |
-| B. mpv embebido (libmpv / subprocess IPC) | libass dentro de mpv | Maduro, karaoke OK | UI dual vs QMediaPlayer | … | GPL/LGPL según build |
-| C. Proceso FFmpeg `ffplay` / filter ass | filter ass | Ya dependéis de FFmpeg | UX/process; sync seek | … | … |
-| D. Otras | … | … | … | … | … |
-
-3. Descartar explícitamente: soft-subs solo Qt/WMF (ya evaluado en 11.F).  
-4. Elegir **1 candidata primaria + 1 fallback** para el spike 0.2 (no implementar las cuatro).  
-5. Anotar impacto en `easykaraoke.spec` / `publish.sh` / tamaño del instalable.
+1. **Revisión previa** (ritual) — hecha arriba.  
+2. Tabla comparativa — en **Resultado al cerrar 0.1**.  
+3. Descartado: soft-subs solo Qt/WMF (11.F).  
+4. Candidata primaria + fallback — en Resultado.  
+5. Impacto spec/publish — en Resultado.
 
 #### Tests / entregables 0.1
 
-| ID | Entregable |
-|----|------------|
-| D0.1.a | Tabla comparativa en Resultado al cerrar |
-| D0.1.b | Candidata primaria + fallback nombradas |
-| D0.1.c | Lista de riesgos legales/packaging (bullet) |
+| ID | Entregable | Estado |
+|----|------------|--------|
+| D0.1.a | Tabla comparativa en Resultado al cerrar | `[x]` |
+| D0.1.b | Candidata primaria + fallback nombradas | `[x]` |
+| D0.1.c | Lista de riesgos legales/packaging (bullet) | `[x]` |
 
-**No se escribe código de producción en 0.1** (solo notas / quizá branch throwaway si el ritual lo pide).
+**No se escribe código de producción en 0.1.**
 
 #### Criterio de hecho 0.1
 
-- [ ] Tabla + decisión de *qué* spikear en 0.2.  
-- [ ] Usuario da **GO 0.2** con la candidata elegida.
+- [x] Tabla + decisión de *qué* spikear en 0.2.  
+- [x] GO 0.2 con candidata elegida (**modo autónomo**; permiso inicial del plan).
+
+#### Resultado al cerrar 0.1
+
+```
+Fecha / commit: 2026-08-24 / (hash tras commit)
+Revisión previa: ver tabla arriba → GO
+Hecho:
+- Inventario A–D + descarte Qt/WMF.
+- Primaria: A (libasslite + libass / libasslite-bundle).
+- Fallback: B (mpv/libmpv LGPL + python-mpv).
+Desvíos: ninguno.
+Validación:
+- bash test.sh → N/A (solo docs)
+- ruff → N/A
+- humo → N/A
+Criterio de hecho 0.1: [x]
+Decisión: continuar autónomo → 0.2 con candidata A
+Bitácora: fila 0.1 actualizada
+Deja para después: implementar harness 0.2; packaging 0.3
+Contexto siguiente: 0.2
+```
+
+##### D0.1.a — Tabla comparativa
+
+| Opción | Cómo pinta ASS | Pros | Contras | Empaquetado Windows | Licencia |
+|--------|----------------|------|---------|---------------------|----------|
+| **A. Binding libass** (`libasslite` + DLL / `libasslite-bundle`) | libass → capas bitmap → overlay Qt sobre `QMediaPlayer` | Mismo motor conceptual que FFmpeg `ass=`; MIT wrapper; ISC libass; reusa clock Qt actual; `reload_ass` = reparse sin encode | Hay que componer capas sobre el vídeo; ABI/DLL path (`os.add_dll_directory`); fonts (fontconfig/freetype) | Wheel bundle o vcpkg → copiar `ass.dll` + deps a `datas`/`binaries` del spec; NOTICE third-party; **+~5–20 MB** típico | libass **ISC**; deps mixtas (freetype FTL, fribidi **LGPL**, harfbuzz MIT); bundle publica `THIRD_PARTY_LICENSES` |
+| **B. mpv embebido** (`python-mpv` + `libmpv`) | libass **dentro** de mpv; un solo VO | Karaoke maduro; seek/play unificados; API `sub-reload` / reasignar `sub-file` | Sustituye o dualiza `QMediaPlayer`; locale Qt vs mpv; build Windows pesado | `libmpv-2.dll` + codecs/shaders en COLLECT; **+~30–100 MB** según build | libmpv **GPL por defecto** o **LGPLv2.1** con `-Dgpl=false`; python-mpv hereda. Con app **MIT** → exigir build **LGPL** + enlace dinámico + avisos |
+| **C. FFmpeg `ffplay` / filter `ass`** | filter libass en proceso externo | Ya tenéis FFmpeg en `ffmpeg/` + spec | Proceso aparte; seek/reload frágiles; UX preview pobre; latencia al reiniciar | Casi cero extra si ya va FFmpeg; quizá `ffplay` no está en el bundle actual (solo ffmpeg/ffprobe) | Igual que FFmpeg embebido (suele ser LGPL) |
+| **D. Soft-subs Qt / WMF** | Motor de subtítulos del backend multimedia | Cero nativos nuevos | **Ya descartado en 11.F**: no pinta `\kf` karaoke usable | N/A | N/A |
+| **E. (ref) Plan B burn** | FFmpeg quema ASS → MP4 | Fiel; path ya existe | No instantáneo; no es live ASS | Ya documentado | N/A (no gate 0.1) |
+
+##### D0.1.b — Decisión spike 0.2
+
+| Rol | Opción | Motivo |
+|-----|--------|--------|
+| **Primaria** | **A — libasslite + runtime libass** | Mejor encaje MIT; mismo libass que el burn; mantiene `QMediaPlayer` (menos reescritura UI en Fase 2); packaging acotado vs mpv completo. |
+| **Fallback** | **B — libmpv LGPL + python-mpv** | Si 0.2 demuestra que el overlay de capas es infiel/lento o el sync clock falla → pivote a mpv sin reabrir inventario. |
+
+Descartes explícitos para el spike: **D** (Qt/WMF); **C** como primaria (solo útil como experimento de último recurso); Plan B solo tras **NO-GO** en 0.3.
+
+##### D0.1.c — Riesgos legales / packaging
+
+- App LICENSE = **MIT**; redistribuir nativos obliga NOTICE + textos de terceros (fribidi LGPL, etc.).
+- **No** enlazar/distribuir **mpv GPL** por defecto sin cambio de licencia del producto; fallback B solo con build **`-Dgpl=false`** (LGPL) + DLL sustituible.
+- PyInstaller: DLLs fuera del one-file opaco si LGPL (carpeta junto al exe / COLLECT ya one-folder — compatible).
+- `easykaraoke.spec`: añadir `binaries`/`datas` del closure libass (o libmpv); no tocar `publish.sh` salvo tamaño/docs.
+- `libasslite` requiere **Python ≥3.13** en wheels recientes — verificar versión del venv del proyecto en 0.2.
+- Tamaño instalable: A añade ~MB de libs; B puede rivalizar con FFmpeg ya incluido.
+- CI Linux: no exigir DLL en 5.x (`importorskip` / marker `ass_live`).
 
 ---
 
