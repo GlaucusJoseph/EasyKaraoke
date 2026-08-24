@@ -241,6 +241,14 @@ After building, test the package on a clean system without Python installed:
 - [ ] Upload installers as release assets
 - [ ] Update documentation
 
+## 🩺 Project export diagnostics
+
+Ad-hoc check that a saved project has media + positioned lyrics ready for export:
+
+```bash
+python build_tools/debug_export.py path/to/proyecto.json
+```
+
 ## 🔗 Useful Links
 
 - [PyInstaller Documentation](https://pyinstaller.org/)

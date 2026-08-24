@@ -1,34 +1,21 @@
-"""Script de diagnóstico para exportación de video."""
+"""Diagnose whether a project is ready for video export.
 
-# =============================================================================
-# BUILD = SIEMPRE ARCHIVO INSTALABLE (no solo el .exe para abrir el programa)
-# =============================================================================
-#
-# Comando único para generar el instalable según la plataforma:
-#
-#   ./publish.sh
-#
-# Resultado:
-#   - En WINDOWS → dist/EasyKaraoke_Setup_1.0.0.exe (instalador Inno Setup)
-#   - En LINUX   → dist/easykaraoke_1.0.0_amd64.deb
-#
-# (En Linux la primera vez: chmod +x publish.sh)
-#
-# FFmpeg: Si ejecutas una vez "python build_tools/download_ffmpeg.py", FFmpeg
-# queda en la carpeta ffmpeg/ del proyecto. A partir de ahí, cada build lo
-# incluirá automáticamente y el usuario final lo tendrá instalado con el programa.
-#
-# Requisitos previos:
-#   - pip install -r requirements.txt
-#   - (Recomendado) python build_tools/download_ffmpeg.py
-#   - Windows: Inno Setup 6 instalado
-#   - Verificación: python build_tools/pre_build_check.py
-#
-# =============================================================================
+Usage (from repo root)::
+
+    python build_tools/debug_export.py <path_to_proyecto.json>
+
+See also ``build_tools/README_PACKAGING.md``.
+"""
+
+from __future__ import annotations
 
 import logging
 import sys
 from pathlib import Path
+
+_ROOT = Path(__file__).resolve().parents[1]
+if str(_ROOT) not in sys.path:
+    sys.path.insert(0, str(_ROOT))
 
 from src.core.project_manager import ProjectManager
 from src.models import LyricsModel
@@ -179,10 +166,10 @@ def diagnose_project(project_path: str):
 
 if __name__ == "__main__":
     if len(sys.argv) < 2:
-        print("Uso: python debug_export.py <ruta_al_proyecto.json>")
+        print("Uso: python build_tools/debug_export.py <ruta_al_proyecto.json>")
         print()
         print("Ejemplo:")
-        print("  python debug_export.py C:/MiProyecto/proyecto.json")
+        print("  python build_tools/debug_export.py C:/MiProyecto/proyecto.json")
         sys.exit(1)
 
     project_file = sys.argv[1]

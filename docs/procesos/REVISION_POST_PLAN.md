@@ -49,6 +49,7 @@ Misma disciplina que el plan anterior:
 | 2026-08-23 | 14.3 | `[x]` | Regla techo UI ≤800 LOC nuevos + cursor rule | `265edcf` | Docs |
 | 2026-08-23 | 15.1 | `[x]` | Ruff: añadir I (isort); F401 limpios; UP/E501 diferidos | `6174543` | Suite 210/0/1 |
 | 2026-08-23 | 15.2 | `[x]` | Tests cancel: workers → request_cancel (+ VG 12.2) | `0357c30` | Suite 213/0/1 |
+| 2026-08-23 | 15.3 | `[x]` | debug_export → build_tools/; stub soundwave vacío | *(tras commit)* | Suite 213/0/1 |
 | | 12 | | | | |
 | | 13 | | | | |
 | | 14 | | | | |
@@ -473,7 +474,7 @@ Contexto siguiente: Fase 15 barra de calidad (ruff / cancel tests / higiene).
 
 # FASE 15 — Barra de calidad
 
-**Estado:** `[ ]`  
+**Estado:** `[x]` (15.4 opcional pendiente de GO de producto)  
 **Dependencias:** Puede ir en paralelo desde 12
 
 ### 15.1 Ampliar ruff gradualmente — `[x]`
@@ -484,7 +485,7 @@ Subconjuntos I/UP/E501 cuando no rompa el tree.
 
 Cubrir el contrato de 12.2.
 
-### 15.3 Higiene de repo — `[ ]`
+### 15.3 Higiene de repo — `[x]`
 
 - Relocar o borrar `debug_export.py`.  
 - Barrido carpetas vacías / stubs.
@@ -497,7 +498,7 @@ Decisión de producto: eliminar MoviePy del path de export. Alto ROI en tamaño 
 
 - [x] Ruff más estricto en CI sin ruido masivo. *(15.1 — I; UP/E501 pendientes)*  
 - [x] Test(s) de cancel. *(15.2 + test_video_generator_cancel de 12.2)*  
-- [ ] Sin `debug_export.py` suelto en raíz (o documentado en `docs/` / `build_tools/`).
+- [x] Sin `debug_export.py` suelto en raíz (o documentado en `docs/` / `build_tools/`). *(15.3 → `build_tools/debug_export.py`)*
 
 ## Revisión previa / Resultado al cerrar
 
@@ -532,6 +533,21 @@ Hecho: tests/test_encode_cancel_workers.py; export test_worker_cancellation aser
 Validación: bash test.sh → 213 passed / 1 skipped.
 Deja para después: 15.3 higiene debug_export; 15.4 opcional GO producto.
 Contexto siguiente: contrato cancel cubierto en VG + workers.
+
+Revisión previa 15.3 (2026-08-23):
+1. Problema sigue: sí — debug_export.py en raíz; stub soundwave_widget vacío.
+2. Solución: mover a build_tools/ + doc; borrar stub vacío local.
+3. Alcance: relocate + README_PACKAGING; sin features.
+4. Impacto: docs/tooling; suite sin cambios.
+5. Hecho: raíz sin debug_export; documentado en build_tools.
+6. GO.
+
+Resultado al cerrar 15.3 / Fase 15 (salvo 15.4):
+Fecha / commit: 2026-08-23 (hash en bitácora)
+Hecho: build_tools/debug_export.py; nota en README_PACKAGING; rmdir soundwave_widget vacío.
+Validación: bash test.sh → 213 passed / 1 skipped; ruff OK.
+Fase 15 criterios no-opcionales: ruff [x], cancel tests [x], debug_export [x].
+Contexto siguiente: 15.4 Export solo FFmpeg requiere GO de producto — no avanzar sin decisión.
 ```
 
 ---
@@ -565,8 +581,6 @@ Contexto siguiente: contrato cancel cubierto en VG + workers.
 
 ## Próximo paso inmediato
 
-1. Usuario lee este veredicto.  
-2. Si quiere el ciclo 2: decir en chat **«continua con 12.1»** (o la subtarea elegida).  
-3. Ritual GO de esa subtarea → implementar → `bash test.sh` (el usuario lo ejecuta) → cerrar en bitácora.
-
-**Si no quiere más ciclo:** este documento queda como foto de estado; el plan 0–11 permanece cerrado en [PLAN_TRABAJO_MEJORAS.md](PLAN_TRABAJO_MEJORAS.md).
+1. Ciclo 2 fases 12–15 (no opcionales) cerradas en esta sesión.
+2. **15.4** (Export solo FFmpeg / quitar MoviePy del export) queda **bloqueada** hasta GO explícito de producto.
+3. Follow-ups menores anotados: Ruff UP/E501; meta UI &lt;1200 LOC en hotspots.
