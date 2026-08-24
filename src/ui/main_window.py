@@ -545,21 +545,24 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
                 except Exception as e:
                     logger.warning(f"Could not generate ASS file: {e}")
 
+        self._refresh_ass_live(force=True)
         self._sync_preview_overlay()
 
 
     def _on_media_loaded_for_preview(self, file_path: str) -> None:
-        """Load original media into preview for live ASS-style overlay."""
+        """Load original media into preview for live ASS soft-subs."""
         if not file_path:
             return
         self.preview.load_live_media(file_path)
         self._apply_overlay_settings_from_project()
+        self._refresh_ass_live(force=True)
         self._sync_preview_overlay()
 
     def _on_blocks_updated_for_preview(self, blocks_model) -> None:
         """Refresh live overlay when lyrics blocks change."""
         self.preview.update_blocks(blocks_model)
         self._apply_overlay_settings_from_project()
+        self._refresh_ass_live(force=True)
 
     def _apply_overlay_settings_from_project(self) -> None:
         """Push subtitle settings (offset/uppercase) into the live overlay."""
@@ -574,6 +577,33 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         blocks_model = self.timeline_widget.get_blocks_model()
         self.preview.update_blocks(blocks_model)
         self._apply_overlay_settings_from_project()
+
+    def _refresh_ass_live(self, *, force: bool = False) -> None:
+        """Regenerate project ASS and bind/reload soft-subs renderer (no FFmpeg burn)."""
+        blocks_model = self.timeline_widget.get_blocks_model()
+        project_dir = self.project_manager.get_project_path()
+        if not blocks_model or not project_dir:
+            self.preview.bind_ass_live(None)
+            return
+        positioned = blocks_model.get_positioned_blocks()
+        if not positioned:
+            self.preview.bind_ass_live(None)
+            return
+        try:
+            ass_path = ensure_project_ass(
+                blocks_model,
+                project_dir,
+                self.project_manager.get_project_data(),
+                force=force,
+            )
+        except Exception as e:
+            logger.warning("ensure_project_ass failed: %s", e)
+            self.preview.bind_ass_live(None)
+            return
+        if ass_path is None:
+            self.preview.bind_ass_live(None)
+            return
+        self.preview.bind_ass_live(ass_path)
 
     def _get_subtitle_settings(self) -> dict:
         """Get subtitle settings from project data with safe defaults."""
@@ -614,6 +644,7 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
                 logger.warning(f"Could not regenerate ASS after settings change: {e}")
 
         self._apply_overlay_settings_from_project()
+        self._refresh_ass_live(force=True)
         self._sync_preview_overlay()
 
     def _on_bulk_apply_styles_requested(self):

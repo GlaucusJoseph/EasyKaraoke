@@ -183,6 +183,7 @@ class PreviewGenerationMixin:
             if media:
                 self.preview.load_live_media(media)
             self._sync_preview_overlay()
+            self._refresh_ass_live(force=True)
         else:
             QMessageBox.warning(
                 self,

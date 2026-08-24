@@ -169,8 +169,8 @@ No meter en el mismo commit una subtarea siguiente “porque ya estaba”.
 | 2026-08-24 | 0.3 | `[x]` | **GO Plan A** — exe AssLiveSpike pinta ASS; DLLs ~5 MiB; dist≈125 MB | `80c46e9` | → 1.1 |
 | 2026-08-24 | 1.1 | `[x]` | AssLiveRenderer Protocol + Fake + tests (+8) | `12cd204` | → 1.2 |
 | 2026-08-24 | 1.2 | `[x]` | ensure_project_ass + wiring preview/export; +4 tests | `0812322` | → 2.1 |
-| 2026-08-24 | 2.1 | `[x]` | LibassAssLiveRenderer + factory + tests (+8) | *(hash)* | → 2.2 |
-| 2026-08-24 | 2.2 | `[~]` | Cablear live ASS en VideoPreview | — | Humo crítico → PAUSA |
+| 2026-08-24 | 2.1 | `[x]` | LibassAssLiveRenderer + factory + tests (+8) | `bccf0fa` | → 2.2 |
+| 2026-08-24 | 2.2 | `[~]` | Cableado live ASS en VideoPreview; suite OK; **PAUSA humo** | — | Humo crítico usuario |
 | | 1.2 | `[ ]` | | | |
 | | 2.1 | `[ ]` | | | |
 | | 2.2 | `[ ]` | | | |
@@ -585,67 +585,7 @@ Contexto siguiente: 2.1 adaptador nativo
 #### Resultado al cerrar 2.1
 
 ```
-Fecha / commit: (hash)
-Hecho:
-- LibassAssLiveRenderer + create_ass_live_renderer
-- render_frame_rgba; compose en src/utils/ass_compose.py
-- docs/procesos/ASS_LIVE_DEV.md (env vars)
-- requirements: libasslite + bundle
-Decisión: continuar → 2.2
-```
-
----
-
-### 2.2 Cablear `VideoPreview` / MainWindow — `[~]`
-
-#### Revisión previa 2.2
-
-| # | Pregunta | Respuesta |
-|---|----------|-----------|
-| 1 | ¿Problema? | **Sí.** Preview sigue en QPainter overlay. |
-| 2 | ¿Solución? | QMediaPlayer clock + capa ASS via render_frame_rgba (no QVideoWidget overlay sibling — usar QGraphics o label encima con cuidado). |
-| 3 | Alcance | VideoPreview + MainWindow wiring; tests mocks; desactivar QPainter si live ON. |
-| 4 | Impacto | UI; i18n mínimo estados vacíos. |
-| 5 | Hecho | T2.2 + humo (PAUSA). |
-| 6 | Decisión | **GO** |
-
-#### Pasos detallados
-
-1. Ritual: dibujar secuencia de señales (file_loaded, blocks, style_changed, seek, play).  
-2. Al cargar media de proyecto → `renderer.load_media` + `ensure_project_ass` + `load_ass`.  
-3. Al cambiar estilos/bloques/settings → regen ASS → `reload_ass` (sin burn).  
-4. Controles play/pause/seek del preview delegan al renderer **o** sincronizan QMediaPlayer + capa ASS (según arquitectura de la candidata).  
-   - Si mpv reemplaza QMediaPlayer: un solo clock.  
-   - Si libass sobre QGraphicsVideoItem: un solo clock = position del player.  
-5. Desactivar pintado del overlay QPainter cuando el live ASS esté activo.  
-6. Estados vacíos: sin bloques posicionados / sin ASS → no crash; mensaje claro.  
-7. Thread-safety: regen ASS en GUI o worker corto; **nunca** tocar widgets desde hilo nativo sin señales Qt.
-
-#### Tests
-
-| ID | Qué |
-|----|-----|
-| T2.2.a | Handler estilo → ensure_ass + reload_ass (mocks) |
-| T2.2.b | file_loaded → load_media + load_ass (mocks) |
-| T2.2.c | sin bloques → no llama load_ass con path inválido |
-| T2.2.d | Suite |
-
-#### Humo 2.2 (crítico)
-
-```
-[ ] Cargar media + bloques → play → karaoke ASS visible SIN Generate Preview
-[ ] Cambiar color / posición / stroke → regen → se ve al play (o al instante)
-[ ] Fade / slide (si el proyecto los usa) visibles
-[ ] Seek en timeline/preview alineado con subtítulo
-[ ] Audio-only (fondo) y vídeo-source
-[ ] bash test.sh verde
-```
-
-#### Criterio 2.2
-
-- [ ] Preview diario **no requiere** burn MP4.  
-- [ ] Humo 2.2 OK.
-
+Fecha / commit: 2026-08-24 / `bccf0fa`
 ---
 
 ### 2.3 Fallback y degradación elegante — `[ ]`

@@ -22,6 +22,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+from src.ui.components.video_preview.ass_live_controller import AssLiveLayerController
 from src.ui.components.video_preview.subtitle_overlay import SubtitleOverlayItem
 
 logger = logging.getLogger(__name__)
@@ -47,6 +48,7 @@ class VideoGraphicsView(QGraphicsView):
         # Kept for layout/scaling helpers used by video load paths
         self._video_resolution = (1920, 1080)
         self.subtitle_item: Optional[SubtitleOverlayItem] = None
+        self.ass_live = AssLiveLayerController()
         self.ensure_subtitle_item()
 
     def ensure_subtitle_item(self) -> SubtitleOverlayItem:
@@ -86,6 +88,9 @@ class VideoGraphicsView(QGraphicsView):
 
         if self.subtitle_item is not None and self.subtitle_item.isVisible():
             self.subtitle_item.set_view_size(self.width(), self.height())
+        if self.ass_live.active:
+            self.ass_live.set_video_rect(0, 0, self.width(), self.height())
+            # Repaint ASS for new size is driven by VideoPreview position ticks.
 
 
 
@@ -188,13 +193,14 @@ class VideoPreview(QWidget):
         # Project directory for preview loading
         self._project_dir: Optional[Path] = None
 
-        # Live overlay (model-driven; burned preview.mp4 optional)
+        # Live overlay (model-driven fallback) + ASS live soft-subs (Plan A)
         self._blocks_model: Optional["LyricsModel"] = None
         self._sorted_blocks = []
         self._overlay_enabled = True
         self._live_media_path: Optional[str] = None
         self._timing_offset_seconds = 0.0
         self._uppercase_subtitles = False
+        self._ass_path: Optional[Path] = None
 
         self._setup_ui()
 
@@ -272,7 +278,35 @@ class VideoPreview(QWidget):
         self._live_media_path = file_path
         self._overlay_enabled = True
         self.load_file(file_path)
+        if self.graphics_view is not None:
+            self.graphics_view.ass_live.load_media(file_path)
+            if self._ass_path is not None:
+                self.graphics_view.ass_live.bind_ass(self._ass_path)
         self._refresh_subtitle_overlay()
+
+    def bind_ass_live(self, ass_path: Optional[Path]) -> bool:
+        """Attach project ASS for soft-subs live preview. Returns True if native live is on."""
+        self._ass_path = Path(ass_path) if ass_path else None
+        if self.graphics_view is None:
+            return False
+        ok = self.graphics_view.ass_live.bind_ass(self._ass_path)
+        self._refresh_subtitle_overlay()
+        return ok
+
+    def reload_ass_live(self) -> bool:
+        """Reload ASS after ensure_project_ass regenerated the file."""
+        if self.graphics_view is None:
+            return False
+        if self._ass_path is not None and self.graphics_view.ass_live.ass_path != self._ass_path:
+            ok = self.graphics_view.ass_live.bind_ass(self._ass_path)
+        else:
+            ok = self.graphics_view.ass_live.reload_ass()
+        self._refresh_subtitle_overlay()
+        return ok
+
+    def ass_live_active(self) -> bool:
+        """True when libass soft-subs are painting (QPainter overlay off)."""
+        return bool(self.graphics_view and self.graphics_view.ass_live.active)
 
     def set_overlay_settings(
         self,
@@ -295,13 +329,8 @@ class VideoPreview(QWidget):
         self._refresh_subtitle_overlay()
 
     def _refresh_subtitle_overlay(self, current_time: Optional[float] = None) -> None:
-        """Paint or hide overlay for the current playback time."""
+        """Paint ASS live layer or fall back to QPainter overlay."""
         if not self.graphics_view:
-            return
-        overlay = self.graphics_view.ensure_subtitle_item()
-
-        if not self._overlay_enabled or not self._blocks_model:
-            overlay.clear()
             return
 
         if current_time is None:
@@ -309,6 +338,27 @@ class VideoPreview(QWidget):
                 current_time = self.media_player.position() / 1000.0
             else:
                 current_time = 0.0
+
+        # Prefer native ASS soft-subs when bound.
+        if self.graphics_view.ass_live.active:
+            self.graphics_view.ensure_subtitle_item().clear()
+            w = max(1, int(self.graphics_view.width()))
+            h = max(1, int(self.graphics_view.height()))
+            self.graphics_view.ass_live.set_video_rect(0, 0, w, h)
+            self.graphics_view.ass_live.paint_at(
+                float(current_time),
+                frame_w=w,
+                frame_h=h,
+                scene=self.graphics_view.scene,
+            )
+            return
+
+        self.graphics_view.ass_live.clear_pixmap()
+        overlay = self.graphics_view.ensure_subtitle_item()
+
+        if not self._overlay_enabled or not self._blocks_model:
+            overlay.clear()
+            return
 
         block = find_active_block(
             self._sorted_blocks,
