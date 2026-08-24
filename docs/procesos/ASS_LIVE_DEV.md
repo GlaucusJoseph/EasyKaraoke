@@ -1,4 +1,4 @@
-# Live ASS preview — developer notes (plan 2.1)
+# Live ASS preview — developer notes (plan 2.1 / 2.3)
 
 ## Dependencies
 
@@ -28,3 +28,15 @@ renderer = handle.renderer
 
 Clock: software (`seek` / `play`); UI keeps `QMediaPlayer` as master and
 calls `seek(position_s)` + `render_frame_rgba(w, h)` each frame (wired in 2.2).
+
+## Degradation (plan 2.3)
+
+If libass cannot load, the factory returns **fake**. The UI keeps the
+approximate QPainter overlay and shows a one-shot information dialog suggesting
+**Generate Preview**. No crash.
+
+To force that path for testing:
+
+```bash
+EASYKARAOKE_ASS_LIVE=fake venv/Scripts/python.exe -m src.main
+```

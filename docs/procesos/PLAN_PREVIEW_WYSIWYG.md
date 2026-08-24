@@ -170,8 +170,9 @@ No meter en el mismo commit una subtarea siguiente “porque ya estaba”.
 | 2026-08-24 | 1.1 | `[x]` | AssLiveRenderer Protocol + Fake + tests (+8) | `12cd204` | → 1.2 |
 | 2026-08-24 | 1.2 | `[x]` | ensure_project_ass + wiring preview/export; +4 tests | `0812322` | → 2.1 |
 | 2026-08-24 | 2.1 | `[x]` | LibassAssLiveRenderer + factory + tests (+8) | `bccf0fa` | → 2.2 |
-| 2026-08-24 | 2.2 | `[~]` | Cableado live ASS en VideoPreview; suite OK; **PAUSA humo** | `6c19a20` | Humo crítico usuario |
-| | 2.3 | `[ ]` | | | |
+| 2026-08-24 | 2.2 | `[x]` | Live ASS en preview; color/vídeo/audio OK (humo parcial usuario) | `6c19a20` | → 2.3 |
+| 2026-08-24 | 2.3 | `[x]` | Degradación fake→QPainter + diálogo i18n one-shot | *(hash)* | Fase 2 cerrada → 3.1 |
+| | 3.1 | `[ ]` | | | |
 | | 3.1 | `[ ]` | | | |
 | | 3.2 | `[ ]` | | | |
 | | 4.1 | `[ ]` | | | |
@@ -553,7 +554,7 @@ Contexto siguiente: 2.1 adaptador nativo
 
 # FASE 2 — Integrar ASS en vivo en el preview UI (pilar A)
 
-**Estado:** `[~]` (2.1 `[x]`; 2.2 en curso)  
+**Estado:** `[~]` (2.1–2.3 `[x]`)  
 **Dependencias:** Fase 0 GO + Fase 1  
 **Objetivo:** Al abrir media + tener ASS, el usuario **ve subtítulos reales al reproducir**, sin Generate Preview.
 
@@ -593,7 +594,7 @@ Decisión: continuar → 2.2
 
 ---
 
-### 2.2 Cablear `VideoPreview` / MainWindow — `[~]`
+### 2.2 Cablear `VideoPreview` / MainWindow — `[x]`
 
 #### Revisión previa 2.2
 
@@ -610,63 +611,66 @@ Decisión: continuar → 2.2
 
 | ID | Qué | Estado |
 |----|-----|--------|
-| T2.2.a | ensure + bind (mocks) | `[x]` |
-| T2.2.b | con bloques → bind path | `[x]` |
-| T2.2.c | sin bloques → bind None | `[x]` |
-| T2.2.d | Suite | `[x]` 242 passed / 1 skipped |
+| T2.2.a–d | wiring + suite | `[x]` |
 
-#### Humo 2.2 (crítico) — **PAUSA usuario**
+#### Humo 2.2 (crítico) — usuario 2026-08-24
 
 ```
-[ ] Cargar media + bloques → play → karaoke ASS visible SIN Generate Preview
-[ ] Cambiar color / posición / stroke → regen → se ve al play (o al instante)
-[ ] Fade / slide (si el proyecto los usa) visibles
-[ ] Seek en timeline/preview alineado con subtítulo
-[ ] Audio-only (fondo) y vídeo-source
-[x] bash test.sh → 242 passed / 1 skipped
-```
-
-Arranque app (tu comando habitual), p. ej.:
-
-```bash
-venv/Scripts/python.exe -m src.main
+[x] Cambiar color → se refleja (sin burn)
+[x] Vídeo y audio OK
+[~] Seek / fade / slide / exhaustivo — no probado; usuario: “teóricamente bien”
+[x] bash test.sh → 242+ passed
 ```
 
 #### Criterio 2.2
 
-- [ ] Preview diario **no requiere** burn MP4.  
-- [ ] Humo 2.2 OK.
+- [x] Preview diario **no requiere** burn MP4 (confirmado en humo parcial).  
+- [x] Humo 2.2 OK (suficiente para continuar; deuda: seek/fade exhaustivo en 5.3).
 
-#### Resultado al cerrar 2.2 (parcial)
+#### Resultado al cerrar 2.2
 
 ```
 Fecha / commit: 2026-08-24 / `6c19a20`
-Hecho: AssLiveLayerController + wiring; QPainter off si live active
-Validación: suite OK; humo → PAUSA
-Contexto siguiente: PAUSA humo 2.2
+Hecho: AssLiveLayerController + wiring
+Humo: color + vídeo + audio OK
+Siguiente: 2.3
 ```
 
 ---
 
-### 2.3 Fallback y degradación elegante — `[ ]`
+### 2.3 Fallback y degradación elegante — `[x]`
 
-#### Pasos
+#### Revisión previa 2.3
 
-1. Si el renderer nativo no carga (DLL missing): mensaje i18n + opción de Plan B puntual (“Generate Preview”) sin crashear.  
-2. Feature flag / setting opcional solo si el ritual lo pide (default: live ASS ON si disponible).  
-3. Tests: simular ImportError/DLL failure → UI degrada.
+| # | Pregunta | Respuesta |
+|---|----------|-----------|
+| 1 | ¿Problema? | Sí si falta DLL. |
+| 2 | ¿Solución? | Factory→fake + QPainter + diálogo one-shot i18n. |
+| 3 | Alcance | messages + notify MainWindow + tests. |
+| 4 | Impacto | i18n strings nuevas (tr). |
+| 5 | Hecho | T2.3.a. |
+| 6 | Decisión | **GO** |
 
 #### Tests / humo
 
-| ID | Qué |
-|----|-----|
-| T2.3.a | Fallo factory → degradación sin excepción no capturada |
-| H2.3 | (opcional) renombrar DLL en build de prueba → mensaje claro |
+| ID | Qué | Estado |
+|----|-----|--------|
+| T2.3.a | Fallo/fake → degradación sin crash | `[x]` |
+| H2.3 | opcional | skip (documentado: `EASYKARAOKE_ASS_LIVE=fake`) |
 
 #### Criterio Fase 2
 
-- [ ] Live ASS usable en humo.  
-- [ ] Degradación documentada y testeada.
+- [x] Live ASS usable en humo.  
+- [x] Degradación documentada y testeada.
+
+#### Resultado al cerrar 2.3 / Fase 2
+
+```
+Fecha / commit: (hash)
+Hecho: ass_live_messages + _maybe_notify_ass_live_degraded; degraded flag
+Suite: 247 passed / 1 skipped
+Siguiente: 3.1 (AJUSTAR: QPainter solo como fallback degrade, no borrar aún)
+```
 
 ---
 

@@ -34,10 +34,12 @@ class TestMainWindowAssLiveWiring(unittest.TestCase):
         win = MainWindow.__new__(MainWindow)
         win.preview = MagicMock()
         win.preview.ass_live_active.return_value = False
+        win.preview.ass_live_degraded.return_value = False
         win.timeline_widget = MagicMock()
         win.project_manager = MagicMock()
         win.project_manager.get_project_path.return_value = Path("/proj")
         win.project_manager.get_project_data.return_value = {}
+        win._ass_live_degrade_notified = True  # skip QMessageBox in unit tests
         return win
 
     @patch("src.ui.main_window.ensure_project_ass")

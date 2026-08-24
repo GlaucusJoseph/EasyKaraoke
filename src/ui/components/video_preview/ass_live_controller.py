@@ -36,10 +36,16 @@ class AssLiveLayerController:
         self.ass_path: Optional[Path] = None
         self._rgba_buf: bytes = b""
         self._active = False
+        self._degraded = self.backend != "libass"
 
     @property
     def is_native(self) -> bool:
         return self.backend == "libass"
+
+    @property
+    def degraded(self) -> bool:
+        """True when painting falls back to QPainter (no libass)."""
+        return self._degraded or not self.is_native
 
     def ensure_item(self, scene: QGraphicsScene) -> QGraphicsPixmapItem:
         if self.pixmap_item is None:
@@ -79,6 +85,7 @@ class AssLiveLayerController:
         except AssLiveAssError as exc:
             logger.warning("ass live bind failed: %s", exc)
             self._active = False
+            self._degraded = True
             self.clear_pixmap()
             return False
 
@@ -96,6 +103,7 @@ class AssLiveLayerController:
         except AssLiveAssError as exc:
             logger.warning("ass live reload failed: %s", exc)
             self._active = False
+            self._degraded = True
             self.clear_pixmap()
             return False
 

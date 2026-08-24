@@ -308,6 +308,17 @@ class VideoPreview(QWidget):
         """True when libass soft-subs are painting (QPainter overlay off)."""
         return bool(self.graphics_view and self.graphics_view.ass_live.active)
 
+    def ass_live_degraded(self) -> bool:
+        """True when preview falls back to QPainter (native ASS missing/failed)."""
+        if self.graphics_view is None:
+            return True
+        return self.graphics_view.ass_live.degraded
+
+    def ass_live_backend(self) -> str:
+        if self.graphics_view is None:
+            return "fake"
+        return str(self.graphics_view.ass_live.backend)
+
     def set_overlay_settings(
         self,
         *,

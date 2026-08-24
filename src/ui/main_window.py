@@ -19,6 +19,10 @@ from src.services.subtitles import (
     ensure_project_ass,
     subtitle_settings_from_project,
 )
+from src.ui.ass_live_messages import (
+    ass_live_unavailable_body,
+    ass_live_unavailable_title,
+)
 from src.ui.components import (
     ControlPanel,
     LyricsEditor,
@@ -55,6 +59,7 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         self._preview_progress_manager: Optional[ProgressManager] = None
         self._auto_sync_worker: Optional[AutoSyncWorker] = None
         self._auto_sync_progress_dialog: Optional[QProgressDialog] = None
+        self._ass_live_degrade_notified = False
         self._setup_ui()
         self._connect_signals()
         self.refresh_project_state()
@@ -602,8 +607,29 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
             return
         if ass_path is None:
             self.preview.bind_ass_live(None)
+            self._maybe_notify_ass_live_degraded()
             return
         self.preview.bind_ass_live(ass_path)
+        self._maybe_notify_ass_live_degraded()
+
+    def _maybe_notify_ass_live_degraded(self) -> None:
+        """One-shot i18n notice when native ASS is unavailable (plan 2.3)."""
+        if self._ass_live_degrade_notified:
+            return
+        try:
+            if self.preview.ass_live_active():
+                return
+            if not self.preview.ass_live_degraded():
+                return
+        except Exception as exc:  # noqa: BLE001
+            logger.debug("ass live degrade probe: %s", exc)
+            return
+        self._ass_live_degrade_notified = True
+        QMessageBox.information(
+            self,
+            ass_live_unavailable_title(self.tr),
+            ass_live_unavailable_body(self.tr),
+        )
 
     def _get_subtitle_settings(self) -> dict:
         """Get subtitle settings from project data with safe defaults."""
