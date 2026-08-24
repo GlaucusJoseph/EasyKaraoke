@@ -174,7 +174,7 @@ No meter en el mismo commit una subtarea siguiente “porque ya estaba”.
 | 2026-08-24 | 2.3 | `[x]` | Degradación fake→QPainter + diálogo i18n one-shot | `6cd9455` | Fase 2 cerrada → 3.1 |
 | 2026-08-24 | 3.1 | `[x]` | QPainter solo fallback; README live ASS | `e70e2c7` | AJUSTAR: no borrar overlay |
 | 2026-08-24 | 3.2 | `[x]` | Generate Preview opcional (tooltip + keep live) | `e70e2c7` | → 4.1 |
-| 2026-08-24 | 4.1 | `[~]` | Letterbox; humo FAIL (ASS desync resize/pausa); fix sync+nativeSize | `159710d`+ | Re-humo |
+| 2026-08-24 | 4.1 | `[~]` | Letterbox; humo FAIL; fix sync+nativeSize; **re-PAUSA humo** | `1b95fef` | Re-humo |
 | | 4.2 | `[ ]` | | | |
 | | 5.1 | `[ ]` | | | |
 | | 5.2 | `[ ]` | | | |
