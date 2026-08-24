@@ -6,17 +6,11 @@ from typing import Any, Dict, Optional
 from PyQt6.QtCore import QEvent, Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QFont
 from PyQt6.QtWidgets import (
-    QCheckBox,
     QColorDialog,
-    QComboBox,
-    QDoubleSpinBox,
     QFontDialog,
-    QFormLayout,
     QFrame,
-    QGroupBox,
     QHBoxLayout,
     QLabel,
-    QLineEdit,
     QPushButton,
     QScrollArea,
     QVBoxLayout,
@@ -24,7 +18,9 @@ from PyQt6.QtWidgets import (
 )
 
 from src.models import LyricBlock, LyricsModel
-from src.ui.components.style_panel.style_fields import add_basic_style_fields
+from src.ui.components.style_panel.mode_global import build_global_mode
+from src.ui.components.style_panel.mode_group import build_group_mode
+from src.ui.components.style_panel.mode_individual import build_individual_mode
 from src.utils.style_utils import (
     POSITION_CUSTOM_KEY,
     POSITION_PRESET_KEYS,
@@ -285,33 +281,26 @@ class StylePanel(QWidget):
         content_widget.setLayout(content_layout)
         scroll_area.setWidget(content_widget)
 
-        # Global styles editor
-        self.global_styles_group = QGroupBox(self.tr("Global Styles (Project)"))
-        self.global_styles_group.setToolTip(
-            self.tr("Styles that apply to all blocks by default")
-        )
-        global_styles_layout = QFormLayout()
-        self.global_styles_group.setLayout(global_styles_layout)
-
-        gf = add_basic_style_fields(global_styles_layout, self.tr)
-        self.global_color_button = gf.color_button
-        self.global_color_label = gf.color_label
-        self.global_stroke_color_button = gf.stroke_color_button
-        self.global_stroke_color_label = gf.stroke_color_label
-        self.global_stroke_width_spinbox = gf.stroke_width_spinbox
-        self.global_stroke_width_label = gf.stroke_width_label
-        self.global_font_label = gf.font_name_label
-        self.global_font_button = gf.font_button
-        self.global_font_row_label = gf.font_row_label
-        self.global_font_size_spinbox = gf.font_size_spinbox
-        self.global_size_label = gf.size_label
-        self.global_position_combo = gf.position_combo
-        self.global_position_label = gf.position_label
-        self.global_position_horizontal_label = gf.position_horizontal_label
-        self.global_position_horizontal_spinbox = gf.position_horizontal_spinbox
-        self.global_position_vertical_label = gf.position_vertical_label
-        self.global_position_vertical_spinbox = gf.position_vertical_spinbox
-        self.global_custom_position_widget = gf.custom_position_widget
+        gw = build_global_mode(self.tr)
+        self.global_styles_group = gw.group
+        self.global_color_button = gw.color_button
+        self.global_color_label = gw.color_label
+        self.global_stroke_color_button = gw.stroke_color_button
+        self.global_stroke_color_label = gw.stroke_color_label
+        self.global_stroke_width_spinbox = gw.stroke_width_spinbox
+        self.global_stroke_width_label = gw.stroke_width_label
+        self.global_font_label = gw.font_label
+        self.global_font_button = gw.font_button
+        self.global_font_row_label = gw.font_row_label
+        self.global_font_size_spinbox = gw.font_size_spinbox
+        self.global_size_label = gw.size_label
+        self.global_position_combo = gw.position_combo
+        self.global_position_label = gw.position_label
+        self.global_position_horizontal_label = gw.position_horizontal_label
+        self.global_position_horizontal_spinbox = gw.position_horizontal_spinbox
+        self.global_position_vertical_label = gw.position_vertical_label
+        self.global_position_vertical_spinbox = gw.position_vertical_spinbox
+        self.global_custom_position_widget = gw.custom_position_widget
         self.global_color_button.clicked.connect(self._on_global_color_clicked)
         self.global_stroke_color_button.clicked.connect(
             self._on_global_stroke_color_clicked
@@ -332,53 +321,34 @@ class StylePanel(QWidget):
         self.global_position_vertical_spinbox.valueChanged.connect(
             self._on_global_position_percentage_changed
         )
-
         content_layout.addWidget(self.global_styles_group)
 
-        # Group styles editor (shown when groups exist)
-        self.group_styles_group = QGroupBox(self.tr("Group Styles"))
-        self.group_styles_group.setToolTip(
-            self.tr(
-                "Styles that apply to all blocks in a specific group\n"
-                "Group styles override global styles"
-            )
-        )
-        group_styles_layout = QFormLayout()
-        self.group_styles_group.setLayout(group_styles_layout)
-
-        self.group_styles_combo = QComboBox()
-        self.group_styles_combo.setToolTip(self.tr("Select group to edit its styles"))
-        self.group_styles_combo.currentTextChanged.connect(
-            self._on_group_styles_selected
-        )
-        self.group_blocks_count_label = QLabel(self.tr("0 blocks"))
-        group_header_layout = QHBoxLayout()
-        group_header_layout.addWidget(self.group_styles_combo)
-        group_header_layout.addWidget(self.group_blocks_count_label)
-        group_header_layout.addStretch()
-        self.group_row_label = QLabel(self.tr("Group:"))
-        group_styles_layout.addRow(self.group_row_label, group_header_layout)
-
-        # Group style controls (subset mirrors block controls)
-        gr = add_basic_style_fields(group_styles_layout, self.tr, include_tooltips=True)
+        gr = build_group_mode(self.tr)
+        self.group_styles_group = gr.group
+        self.group_styles_combo = gr.styles_combo
+        self.group_blocks_count_label = gr.blocks_count_label
+        self.group_row_label = gr.row_label
         self.group_color_button = gr.color_button
-        self.group_color_row_label = gr.color_label
+        self.group_color_row_label = gr.color_row_label
         self.group_stroke_color_button = gr.stroke_color_button
-        self.group_stroke_color_row_label = gr.stroke_color_label
+        self.group_stroke_color_row_label = gr.stroke_color_row_label
         self.group_stroke_width_spinbox = gr.stroke_width_spinbox
-        self.group_stroke_width_row_label = gr.stroke_width_label
-        self.group_font_label = gr.font_name_label
+        self.group_stroke_width_row_label = gr.stroke_width_row_label
+        self.group_font_label = gr.font_label
         self.group_font_button = gr.font_button
         self.group_font_row_label = gr.font_row_label
         self.group_font_size_spinbox = gr.font_size_spinbox
-        self.group_size_row_label = gr.size_label
+        self.group_size_row_label = gr.size_row_label
         self.group_position_combo = gr.position_combo
-        self.group_position_row_label = gr.position_label
+        self.group_position_row_label = gr.position_row_label
         self.group_position_horizontal_label = gr.position_horizontal_label
         self.group_position_horizontal_spinbox = gr.position_horizontal_spinbox
         self.group_position_vertical_label = gr.position_vertical_label
         self.group_position_vertical_spinbox = gr.position_vertical_spinbox
         self.group_custom_position_widget = gr.custom_position_widget
+        self.group_styles_combo.currentTextChanged.connect(
+            self._on_group_styles_selected
+        )
         self.group_color_button.clicked.connect(self._on_group_color_clicked)
         self.group_stroke_color_button.clicked.connect(
             self._on_group_stroke_color_clicked
@@ -399,121 +369,77 @@ class StylePanel(QWidget):
         self.group_position_vertical_spinbox.valueChanged.connect(
             self._on_group_position_percentage_changed
         )
-
         content_layout.addWidget(self.group_styles_group)
 
-        # No selection message (shown when no block is selected)
-        self.no_selection_label = QLabel(
-            self.tr("Select a block on the timeline\nto edit its styles")
-        )
-        self.no_selection_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        from src.utils.theme import get_color
+        ind = build_individual_mode(self.tr)
+        self.no_selection_label = ind.no_selection_label
+        self.block_info_group = ind.block_info_group
+        self.block_id_label = ind.block_id_label
+        self.block_text_label = ind.block_text_label
+        self.block_start_label = ind.block_start_label
+        self.block_end_label = ind.block_end_label
+        self.block_duration_label = ind.block_duration_label
+        self.block_group_label = ind.block_group_label
+        self.block_id_row_label = ind.block_id_row_label
+        self.block_text_row_label = ind.block_text_row_label
+        self.block_start_row_label = ind.block_start_row_label
+        self.block_end_row_label = ind.block_end_row_label
+        self.block_duration_row_label = ind.block_duration_row_label
+        self.block_group_row_label = ind.block_group_row_label
+        self.style_mode_combo = ind.style_mode_combo
+        self.style_source_row_label = ind.style_source_row_label
+        self.style_preview_group = ind.style_preview_group
+        self.preview_label = ind.preview_label
+        self.preview_info = ind.preview_info
+        self.style_controls_group = ind.style_controls_group
+        self.color_button = ind.color_button
+        self.color_row_label = ind.color_row_label
+        self.stroke_color_button = ind.stroke_color_button
+        self.stroke_color_row_label = ind.stroke_color_row_label
+        self.stroke_width_spinbox = ind.stroke_width_spinbox
+        self.stroke_width_row_label = ind.stroke_width_row_label
+        self.font_label = ind.font_label
+        self.font_button = ind.font_button
+        self.font_row_label = ind.font_row_label
+        self.font_size_spinbox = ind.font_size_spinbox
+        self.size_row_label = ind.size_row_label
+        self.position_combo = ind.position_combo
+        self.position_row_label = ind.position_row_label
+        self.position_horizontal_label = ind.position_horizontal_label
+        self.position_horizontal_spinbox = ind.position_horizontal_spinbox
+        self.position_vertical_label = ind.position_vertical_label
+        self.position_vertical_spinbox = ind.position_vertical_spinbox
+        self.custom_position_widget = ind.custom_position_widget
+        self.effects_group = ind.effects_group
+        self.fade_in_checkbox = ind.fade_in_checkbox
+        self.fade_in_duration = ind.fade_in_duration
+        self.fade_in_duration_label = ind.fade_in_duration_label
+        self.fade_in_row_label = ind.fade_in_row_label
+        self.fade_out_checkbox = ind.fade_out_checkbox
+        self.fade_out_duration = ind.fade_out_duration
+        self.fade_out_duration_label = ind.fade_out_duration_label
+        self.fade_out_row_label = ind.fade_out_row_label
+        self.slide_checkbox = ind.slide_checkbox
+        self.slide_direction = ind.slide_direction
+        self.slide_duration = ind.slide_duration
+        self.slide_direction_label = ind.slide_direction_label
+        self.slide_duration_label = ind.slide_duration_label
+        self.slide_row_label = ind.slide_row_label
+        self.highlight_checkbox = ind.highlight_checkbox
+        self.highlight_color_button = ind.highlight_color_button
+        self.highlight_color_label = ind.highlight_color_label
+        self.highlight_row_label = ind.highlight_row_label
+        self.group_assignment_group = ind.group_assignment_group
+        self.group_combo = ind.group_combo
+        self.new_group_input = ind.new_group_input
+        self.create_group_button = ind.create_group_button
+        self.group_assignment_label = ind.group_assignment_label
+        self.apply_group_button = ind.apply_group_button
+        self.remove_group_button = ind.remove_group_button
+        self.apply_group_style_button = ind.apply_group_style_button
+        self.sync_with_group_button = ind.sync_with_group_button
 
-        self.no_selection_label.setStyleSheet(
-            f"color: {get_color('text_tertiary')}; padding: 20px;"
-        )
-        content_layout.addWidget(self.no_selection_label)
-
-        # Block info group (shown when a block is selected)
-        self.block_info_group = QGroupBox(self.tr("Block Information"))
-        block_info_layout = QFormLayout()
-        self.block_info_group.setLayout(block_info_layout)
-        content_layout.addWidget(self.block_info_group)
-
-        # Block info labels
-        self.block_id_label = QLabel("-")
-        self.block_text_label = QLabel("-")
-        self.block_text_label.setWordWrap(True)
-        self.block_start_label = QLabel("-")
-        self.block_end_label = QLabel("-")
-        self.block_duration_label = QLabel("-")
-        self.block_group_label = QLabel("-")
-
-        self.block_id_row_label = QLabel(self.tr("ID:"))
-        self.block_text_row_label = QLabel(self.tr("Text:"))
-        self.block_start_row_label = QLabel(self.tr("Start:"))
-        self.block_end_row_label = QLabel(self.tr("End:"))
-        self.block_duration_row_label = QLabel(self.tr("Duration:"))
-        self.block_group_row_label = QLabel(self.tr("Group:"))
-
-        block_info_layout.addRow(self.block_id_row_label, self.block_id_label)
-        block_info_layout.addRow(self.block_text_row_label, self.block_text_label)
-        block_info_layout.addRow(self.block_start_row_label, self.block_start_label)
-        block_info_layout.addRow(self.block_end_row_label, self.block_end_label)
-        block_info_layout.addRow(
-            self.block_duration_row_label, self.block_duration_label
-        )
-        block_info_layout.addRow(self.block_group_row_label, self.block_group_label)
-
-        # Style mode selector (global/group/individual)
-        self.style_mode_combo = QComboBox()
-        self.style_mode_combo.addItems(
-            [self.tr("Global"), self.tr("Group"), self.tr("Individual")]
-        )
         self.style_mode_combo.currentTextChanged.connect(self._on_style_mode_changed)
-        self.style_source_row_label = QLabel(self.tr("Style source:"))
-        block_info_layout.addRow(self.style_source_row_label, self.style_mode_combo)
-
-        # Style preview group
-        self.style_preview_group = QGroupBox(self.tr("Style Preview"))
-        preview_layout = QVBoxLayout()
-        self.style_preview_group.setLayout(preview_layout)
-
-        # Preview label with styled text
-        self.preview_label = QLabel(self.tr("Sample text"))
-        self.preview_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.preview_label.setMinimumHeight(60)
-        self.preview_label.setWordWrap(True)
-        self.preview_label.setStyleSheet(
-            "QLabel { "
-            "background-color: #000000; "
-            "padding: 10px; "
-            "border: 1px solid #555555; "
-            "border-radius: 5px; "
-            "}"
-        )
-        preview_layout.addWidget(self.preview_label)
-
-        # Info text
-        self.preview_info = QLabel(
-            self.tr("Styles are applied in real-time to the selected block")
-        )
-        from src.utils.theme import get_color
-
-        self.preview_info.setStyleSheet(
-            f"color: {get_color('text_tertiary')}; font-size: 10pt; font-style: italic;"
-        )
-        self.preview_info.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.preview_info.setWordWrap(True)
-        preview_layout.addWidget(self.preview_info)
-
-        content_layout.addWidget(self.style_preview_group)
-
-        # Style controls group
-        self.style_controls_group = QGroupBox(self.tr("Styles"))
-        style_controls_layout = QFormLayout()
-        self.style_controls_group.setLayout(style_controls_layout)
-
-        # Text / stroke / font / position (shared builder)
-        bf = add_basic_style_fields(style_controls_layout, self.tr, include_tooltips=False)
-        self.color_button = bf.color_button
-        self.color_row_label = bf.color_label
-        self.stroke_color_button = bf.stroke_color_button
-        self.stroke_color_row_label = bf.stroke_color_label
-        self.stroke_width_spinbox = bf.stroke_width_spinbox
-        self.stroke_width_row_label = bf.stroke_width_label
-        self.font_label = bf.font_name_label
-        self.font_button = bf.font_button
-        self.font_row_label = bf.font_row_label
-        self.font_size_spinbox = bf.font_size_spinbox
-        self.size_row_label = bf.size_label
-        self.position_combo = bf.position_combo
-        self.position_row_label = bf.position_label
-        self.position_horizontal_label = bf.position_horizontal_label
-        self.position_horizontal_spinbox = bf.position_horizontal_spinbox
-        self.position_vertical_label = bf.position_vertical_label
-        self.position_vertical_spinbox = bf.position_vertical_spinbox
-        self.custom_position_widget = bf.custom_position_widget
         self.color_button.clicked.connect(self._on_color_button_clicked)
         self.stroke_color_button.clicked.connect(self._on_stroke_color_button_clicked)
         self.stroke_width_spinbox.valueChanged.connect(self._on_stroke_width_changed)
@@ -526,168 +452,34 @@ class StylePanel(QWidget):
         self.position_vertical_spinbox.valueChanged.connect(
             self._on_position_percentage_changed
         )
-
-        content_layout.addWidget(self.style_controls_group)
-
-        # Effects group
-        self.effects_group = QGroupBox(self.tr("Effects"))
-        effects_layout = QFormLayout()
-        self.effects_group.setLayout(effects_layout)
-
-        # Fade in effect
-        fade_in_layout = QHBoxLayout()
-        self.fade_in_checkbox = QCheckBox(self.tr("Enable"))
         self.fade_in_checkbox.stateChanged.connect(self._on_fade_in_changed)
-        self.fade_in_duration = QDoubleSpinBox()
-        self.fade_in_duration.setMinimum(0.1)
-        self.fade_in_duration.setMaximum(5.0)
-        self.fade_in_duration.setValue(0.5)
-        self.fade_in_duration.setSingleStep(0.1)
-        self.fade_in_duration.setSuffix(" s")
-        self.fade_in_duration.setEnabled(False)
         self.fade_in_duration.valueChanged.connect(self._on_fade_in_duration_changed)
-        fade_in_layout.addWidget(self.fade_in_checkbox)
-        self.fade_in_duration_label = QLabel(self.tr("Duration:"))
-        fade_in_layout.addWidget(self.fade_in_duration_label)
-        fade_in_layout.addWidget(self.fade_in_duration)
-        fade_in_layout.addStretch()
-        self.fade_in_row_label = QLabel(self.tr("Fade In:"))
-        effects_layout.addRow(self.fade_in_row_label, fade_in_layout)
-
-        # Fade out effect
-        fade_out_layout = QHBoxLayout()
-        self.fade_out_checkbox = QCheckBox(self.tr("Enable"))
         self.fade_out_checkbox.stateChanged.connect(self._on_fade_out_changed)
-        self.fade_out_duration = QDoubleSpinBox()
-        self.fade_out_duration.setMinimum(0.1)
-        self.fade_out_duration.setMaximum(5.0)
-        self.fade_out_duration.setValue(0.5)
-        self.fade_out_duration.setSingleStep(0.1)
-        self.fade_out_duration.setSuffix(" s")
-        self.fade_out_duration.setEnabled(False)
         self.fade_out_duration.valueChanged.connect(self._on_fade_out_duration_changed)
-        fade_out_layout.addWidget(self.fade_out_checkbox)
-        self.fade_out_duration_label = QLabel(self.tr("Duration:"))
-        fade_out_layout.addWidget(self.fade_out_duration_label)
-        fade_out_layout.addWidget(self.fade_out_duration)
-        fade_out_layout.addStretch()
-        self.fade_out_row_label = QLabel(self.tr("Fade Out:"))
-        effects_layout.addRow(self.fade_out_row_label, fade_out_layout)
-
-        # Slide effect
-        slide_layout = QHBoxLayout()
-        self.slide_checkbox = QCheckBox(self.tr("Enable"))
         self.slide_checkbox.stateChanged.connect(self._on_slide_changed)
-        self.slide_direction = QComboBox()
-        self.slide_direction.addItems(
-            [self.tr("Left"), self.tr("Right"), self.tr("Top"), self.tr("Bottom")]
-        )
-        self.slide_direction.setEnabled(False)
         self.slide_direction.currentTextChanged.connect(
             self._on_slide_direction_changed
         )
-        self.slide_duration = QDoubleSpinBox()
-        self.slide_duration.setMinimum(0.1)
-        self.slide_duration.setMaximum(5.0)
-        self.slide_duration.setValue(0.5)
-        self.slide_duration.setSingleStep(0.1)
-        self.slide_duration.setSuffix(" s")
-        self.slide_duration.setEnabled(False)
         self.slide_duration.valueChanged.connect(self._on_slide_duration_changed)
-        slide_layout.addWidget(self.slide_checkbox)
-        self.slide_direction_label = QLabel(self.tr("Direction:"))
-        slide_layout.addWidget(self.slide_direction_label)
-        slide_layout.addWidget(self.slide_direction)
-        self.slide_duration_label = QLabel(self.tr("Duration:"))
-        slide_layout.addWidget(self.slide_duration_label)
-        slide_layout.addWidget(self.slide_duration)
-        slide_layout.addStretch()
-        self.slide_row_label = QLabel(self.tr("Slide:"))
-        effects_layout.addRow(self.slide_row_label, slide_layout)
-
-        # Highlight effect
-        highlight_layout = QHBoxLayout()
-        self.highlight_checkbox = QCheckBox(self.tr("Enable"))
         self.highlight_checkbox.stateChanged.connect(self._on_highlight_changed)
-        self.highlight_color_button = QPushButton()
-        self.highlight_color_button.setFixedSize(60, 30)
-        from src.utils.theme import get_color
-
-        self.highlight_color_button.setStyleSheet(
-            f"background-color: #FFFF00; border: 1px solid {get_color('border')};"
-        )
-        self.highlight_color_button.setEnabled(False)
         self.highlight_color_button.clicked.connect(self._on_highlight_color_clicked)
-        highlight_layout.addWidget(self.highlight_checkbox)
-        self.highlight_color_label = QLabel(self.tr("Color:"))
-        highlight_layout.addWidget(self.highlight_color_label)
-        highlight_layout.addWidget(self.highlight_color_button)
-        highlight_layout.addStretch()
-        self.highlight_row_label = QLabel(self.tr("Highlight:"))
-        effects_layout.addRow(self.highlight_row_label, highlight_layout)
-
-        content_layout.addWidget(self.effects_group)
-
-        # Group assignment
-        self.group_assignment_group = QGroupBox(self.tr("Group Assignment"))
-        group_assignment_layout = QFormLayout()
-        self.group_assignment_group.setLayout(group_assignment_layout)
-
-        # Group selector
-        group_selector_layout = QVBoxLayout()
-
-        # ComboBox for selecting group
-        self.group_combo = QComboBox()
         self.group_combo.currentTextChanged.connect(self._on_group_combo_changed)
-        group_selector_layout.addWidget(self.group_combo)
-
-        # New group name input (hidden by default)
-        self.new_group_layout = QHBoxLayout()
-        self.new_group_input = QLineEdit()
-        self.new_group_input.setPlaceholderText(self.tr("New group name"))
-        self.new_group_input.setVisible(False)
-        self.create_group_button = QPushButton(self.tr("Create Group"))
-        self.create_group_button.setVisible(False)
         self.create_group_button.clicked.connect(self._on_create_group_clicked)
-        self.new_group_layout.addWidget(self.new_group_input)
-        self.new_group_layout.addWidget(self.create_group_button)
-        group_selector_layout.addLayout(self.new_group_layout)
-
-        self.group_assignment_label = QLabel(self.tr("Group:"))
-        group_assignment_layout.addRow(
-            self.group_assignment_label, group_selector_layout
-        )
-
-        # Apply/Remove buttons
-        buttons_layout = QHBoxLayout()
-        self.apply_group_button = QPushButton(self.tr("Apply Group"))
         self.apply_group_button.clicked.connect(self._on_apply_group_clicked)
-        self.remove_group_button = QPushButton(self.tr("Remove Group"))
         self.remove_group_button.clicked.connect(self._on_remove_group_clicked)
-        buttons_layout.addWidget(self.apply_group_button)
-        buttons_layout.addWidget(self.remove_group_button)
-        buttons_layout.addStretch()
-        group_assignment_layout.addRow("", buttons_layout)
-
-        # Style synchronization actions
-        sync_buttons_layout = QHBoxLayout()
-        self.apply_group_style_button = QPushButton(self.tr("Apply group style"))
         self.apply_group_style_button.clicked.connect(
             self._on_apply_group_style_clicked
         )
-        self.sync_with_group_button = QPushButton(self.tr("Sync with group"))
         self.sync_with_group_button.clicked.connect(self._on_sync_with_group_clicked)
-        sync_buttons_layout.addWidget(self.apply_group_style_button)
-        sync_buttons_layout.addWidget(self.sync_with_group_button)
-        sync_buttons_layout.addStretch()
-        group_assignment_layout.addRow("", sync_buttons_layout)
 
+        content_layout.addWidget(self.no_selection_label)
+        content_layout.addWidget(self.block_info_group)
+        content_layout.addWidget(self.style_preview_group)
+        content_layout.addWidget(self.style_controls_group)
+        content_layout.addWidget(self.effects_group)
         content_layout.addWidget(self.group_assignment_group)
-
-        # Add stretch at the end
         content_layout.addStretch()
 
-        # Initially hide block info (no block selected)
         self._update_mode_buttons_style()
         self._update_visibility()
 
