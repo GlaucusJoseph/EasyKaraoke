@@ -170,10 +170,7 @@ No meter en el mismo commit una subtarea siguiente “porque ya estaba”.
 | 2026-08-24 | 1.1 | `[x]` | AssLiveRenderer Protocol + Fake + tests (+8) | `12cd204` | → 1.2 |
 | 2026-08-24 | 1.2 | `[x]` | ensure_project_ass + wiring preview/export; +4 tests | `0812322` | → 2.1 |
 | 2026-08-24 | 2.1 | `[x]` | LibassAssLiveRenderer + factory + tests (+8) | `bccf0fa` | → 2.2 |
-| 2026-08-24 | 2.2 | `[~]` | Cableado live ASS en VideoPreview; suite OK; **PAUSA humo** | — | Humo crítico usuario |
-| | 1.2 | `[ ]` | | | |
-| | 2.1 | `[ ]` | | | |
-| | 2.2 | `[ ]` | | | |
+| 2026-08-24 | 2.2 | `[~]` | Cableado live ASS en VideoPreview; suite OK; **PAUSA humo** | `6c19a20` | Humo crítico usuario |
 | | 2.3 | `[ ]` | | | |
 | | 3.1 | `[ ]` | | | |
 | | 3.2 | `[ ]` | | | |
@@ -586,6 +583,69 @@ Contexto siguiente: 2.1 adaptador nativo
 
 ```
 Fecha / commit: 2026-08-24 / `bccf0fa`
+Hecho:
+- LibassAssLiveRenderer + create_ass_live_renderer
+- render_frame_rgba; compose en src/utils/ass_compose.py
+- docs/procesos/ASS_LIVE_DEV.md (env vars)
+- requirements: libasslite + bundle
+Decisión: continuar → 2.2
+```
+
+---
+
+### 2.2 Cablear `VideoPreview` / MainWindow — `[~]`
+
+#### Revisión previa 2.2
+
+| # | Pregunta | Respuesta |
+|---|----------|-----------|
+| 1 | ¿Problema? | **Sí.** Preview seguía en QPainter. |
+| 2 | ¿Solución? | QMediaPlayer clock + `AssLiveLayerController` / pixmap sobre `QGraphicsVideoItem`. |
+| 3 | Alcance | Controller nuevo + hooks VideoPreview/MainWindow; tests wiring. |
+| 4 | Impacto | UI; QPainter queda fallback si backend≠libass. |
+| 5 | Hecho | T2.2 + humo (PAUSA). |
+| 6 | Decisión | **GO** |
+
+#### Tests
+
+| ID | Qué | Estado |
+|----|-----|--------|
+| T2.2.a | ensure + bind (mocks) | `[x]` |
+| T2.2.b | con bloques → bind path | `[x]` |
+| T2.2.c | sin bloques → bind None | `[x]` |
+| T2.2.d | Suite | `[x]` 242 passed / 1 skipped |
+
+#### Humo 2.2 (crítico) — **PAUSA usuario**
+
+```
+[ ] Cargar media + bloques → play → karaoke ASS visible SIN Generate Preview
+[ ] Cambiar color / posición / stroke → regen → se ve al play (o al instante)
+[ ] Fade / slide (si el proyecto los usa) visibles
+[ ] Seek en timeline/preview alineado con subtítulo
+[ ] Audio-only (fondo) y vídeo-source
+[x] bash test.sh → 242 passed / 1 skipped
+```
+
+Arranque app (tu comando habitual), p. ej.:
+
+```bash
+venv/Scripts/python.exe -m src.main
+```
+
+#### Criterio 2.2
+
+- [ ] Preview diario **no requiere** burn MP4.  
+- [ ] Humo 2.2 OK.
+
+#### Resultado al cerrar 2.2 (parcial)
+
+```
+Fecha / commit: 2026-08-24 / `6c19a20`
+Hecho: AssLiveLayerController + wiring; QPainter off si live active
+Validación: suite OK; humo → PAUSA
+Contexto siguiente: PAUSA humo 2.2
+```
+
 ---
 
 ### 2.3 Fallback y degradación elegante — `[ ]`
