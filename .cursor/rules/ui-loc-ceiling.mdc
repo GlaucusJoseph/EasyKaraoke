@@ -1,0 +1,16 @@
+---
+description: UI file size ceiling — avoid growing new monolitos without an extraction plan
+globs: src/ui/**/*.py
+alwaysApply: false
+---
+
+# UI LOC ceiling (EasyKaraoke)
+
+When adding or substantially editing files under `src/ui/`:
+
+1. **New UI modules** must stay **≤ 800 LOC** unless the change includes a short extraction plan (what moves out, where, why this PR still lands).
+2. Prefer extracting a helper/mixin/module over growing an existing hotspot past its current size without a plan.
+3. **Legacy hotspots** (style_panel, timeline_widget, manual_sync_dialog, video_preview, main_window, …) may stay large for now; do not use them as a license to create *new* files over 800 LOC.
+4. Intermediate goal (not a hard gate per PR): push the three largest UI files toward **&lt; ~1200 LOC** via incremental extractions in dedicated subtareas — not drive-by refactors mixed with features.
+
+Canonical note: `docs/procesos/REVISION_POST_PLAN.md` (Fase 14.3 / Regla de techo UI).

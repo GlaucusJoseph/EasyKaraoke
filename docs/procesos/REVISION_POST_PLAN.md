@@ -46,6 +46,7 @@ Misma disciplina que el plan anterior:
 | 2026-08-23 | 13.3 | `[x]` | MainWindow.refresh_project_state(); main.py sin privado | `51dc5d1` | Suite 206/0/1 |
 | 2026-08-23 | 14.1 | `[x]` | Timeline: un solo path mouse (drawing widget) | `aee5764` | Suite 206/0/1 |
 | 2026-08-23 | 14.2 | `[x]` | StylePanel UI por modo (global/group/individual) | `aa8b492` | Suite 210/0/1 |
+| 2026-08-23 | 14.3 | `[x]` | Regla techo UI ≤800 LOC nuevos + cursor rule | *(tras commit)* | Docs |
 | | 12 | | | | |
 | | 13 | | | | |
 | | 14 | | | | |
@@ -91,14 +92,14 @@ La arquitectura **no está “terminada”**: la UI sigue siendo ~63 % del LOC
 | ~LOC | Archivo |
 |-----:|---------|
 | 1949 | `src/ui/components/style_panel/style_panel.py` |
-| 1858 | `src/ui/components/timeline_widget/timeline_widget.py` |
 | 1735 | `src/ui/dialogs/manual_sync_dialog.py` |
+| 1529 | `src/ui/components/timeline_widget/timeline_widget.py` |
 | 1226 | `src/core/video_generator.py` |
 | 1103 | `src/ui/components/video_preview/video_preview.py` |
 | 986 | `src/ui/main_window.py` |
 | 946 | `src/ui/dialogs/export_video_dialog.py` |
 | 901 | `src/core/subtitle_generator.py` |
-| 874 | `src/ui/components/control_panel/control_panel.py` |
+| 765 | `src/ui/components/control_panel/control_panel.py` |
 
 Comparado con baseline Fase 0: bajaron, pero **siguen siendo monolitos**.
 
@@ -376,7 +377,7 @@ Contexto siguiente: mouse unificado; style_panel sigue monolito.
 
 # FASE 14 — Reducir monolitos (incremental)
 
-**Estado:** `[ ]`  
+**Estado:** `[x]`  
 **Dependencias:** 13 ayuda
 
 ## Objetivo
@@ -391,15 +392,26 @@ Eliminar path duplicado parent vs drawing widget.
 
 Módulos global/group/individual; handlers pueden quedar al principio.
 
-### 14.3 Regla de techo — `[ ]`
+### 14.3 Regla de techo — `[x]`
 
 Ningún archivo UI **nuevo** >800 LOC sin plan de extracción. Meta intermedia: los 3 peores &lt; ~1200.
+
+## Regla de techo UI (canónica)
+
+| Regla | Detalle |
+|-------|---------|
+| Techo para **archivos UI nuevos** | ≤ **800 LOC**, salvo plan de extracción en el mismo PR/cambio |
+| Hotspots legacy | Pueden seguir grandes; no son licencia para crear monolitos nuevos |
+| Meta intermedia | Tres peores UI hacia **&lt; ~1200 LOC** en subtareas dedicadas (no drive-by) |
+| Agente / PRs | `.cursor/rules/ui-loc-ceiling.mdc` (`src/ui/**/*.py`) |
+
+**Baseline post-14.2 (UI top 3):** style_panel ~1949 · manual_sync_dialog ~1735 · timeline_widget ~1529 — aún por encima de la meta intermedia.
 
 ## Criterio de hecho
 
 - [x] Timeline: un solo camino de mouse documentado. *(14.1)*  
 - [x] style_panel LOC baja de forma medible o partido en ≥2 módulos. *(14.2)*  
-- [ ] Regla de techo anotada y respetada en PRs siguientes.
+- [x] Regla de techo anotada y respetada en PRs siguientes. *(14.3 — anotada; cumplimiento = reviews posteriores)*
 
 ## Revisión previa / Resultado al cerrar
 
@@ -438,6 +450,21 @@ Desvíos: handlers triplicados siguen en style_panel (previsto).
 Validación: bash test.sh → 210 passed / 1 skipped.
 Deja para después: 14.3 regla de techo; unificar handlers (YAGNI).
 Contexto siguiente: style_panel partido por modo; falta anotar techo LOC.
+
+Revisión previa 14.3 (2026-08-23):
+1. Problema sigue: sí — no había techo escrito post-plan.
+2. Solución: sección canónica en este doc + regla Cursor; no forzar <1200 ahora.
+3. Alcance: docs + .cursor/rules; sin refactor extra.
+4. Impacto: proceso/agente; suite sin cambios de código.
+5. Hecho: regla anotada; meta <1200 queda como seguimiento.
+6. GO.
+
+Resultado al cerrar 14.3 / Fase 14:
+Fecha / commit: 2026-08-23 (hash en bitácora)
+Hecho: Regla de techo UI documentada; ui-loc-ceiling.mdc; hotspots LOC actualizados.
+Validación: docs-only (suite previa verde).
+Fase 14 criterios: mouse [x], style_panel módulos [x], techo anotado [x].
+Contexto siguiente: Fase 15 barra de calidad (ruff / cancel tests / higiene).
 ```
 
 ---
