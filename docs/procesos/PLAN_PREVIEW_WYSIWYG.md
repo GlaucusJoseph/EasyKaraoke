@@ -166,8 +166,9 @@ No meter en el mismo commit una subtarea siguiente “porque ya estaba”.
 | 2026-08-24 | R0b | `[x]` | Rev.3: modo autónomo (verify+test+commit+doc por subtarea) | — | Agente puede encadenar desde **0.1** |
 | 2026-08-24 | 0.1 | `[x]` | Inventario: primaria libasslite+libass; fallback mpv LGPL | `d6cf236` | Spike 0.2 con A |
 | 2026-08-24 | 0.2 | `[x]` | Harness libasslite: karaoke visible; reload ~35 ms; bastante rápido | `4fa7a13` | → 0.3 |
-| 2026-08-24 | 0.3 | `[~]` | Packaging spike PyInstaller one-folder AssLiveSpike | — | **PAUSA** H0.3 usuario |
-| | 1.1 | `[ ]` | | | |
+| 2026-08-24 | 0.3 | `[x]` | **GO Plan A** — exe AssLiveSpike pinta ASS; DLLs ~5 MiB; dist≈125 MB | `80c46e9` | → 1.1 |
+| 2026-08-24 | 1.1 | `[x]` | AssLiveRenderer Protocol + Fake + tests (+8) | *(hash)* | → 1.2 |
+| | 1.2 | `[ ]` | | | |
 | | 1.2 | `[ ]` | | | |
 | | 2.1 | `[ ]` | | | |
 | | 2.2 | `[ ]` | | | |
@@ -213,7 +214,7 @@ No meter en el mismo commit una subtarea siguiente “porque ya estaba”.
 
 # FASE 0 — Spike: ¿podemos pintar ASS en vivo y empaquetarlo?
 
-**Estado:** `[~]` (0.1–0.2 `[x]`; 0.3 en curso)  
+**Estado:** `[x]` — decisión **GO Plan A** (libasslite)  
 **Dependencias:** Ninguna  
 **Objetivo:** Decidir **GO** (Plan A) o **NO-GO** (Plan B) con evidencia, **antes** de tocar el preview de producción.
 
@@ -384,7 +385,7 @@ Contexto siguiente: 0.3 packaging
 
 ---
 
-### 0.3 Packaging spike (Windows + PyInstaller) — `[~]`
+### 0.3 Packaging spike (Windows + PyInstaller) — `[x]`
 
 #### Revisión previa 0.3
 
@@ -397,90 +398,103 @@ Contexto siguiente: 0.3 packaging
 | 5 | Criterio | T0.3.a comandos; T0.3.b lista; H0.3 exe pinta ASS → decisión GO/NO-GO. |
 | 6 | Decisión | **GO** (implementar spec + docs; PAUSA humo exe) |
 
-#### Pasos detallados
-
-1. Spec mínimo + `PACKAGING_SPIKE.md` (lista DLLs ~5 MiB, licencias, deltas spec).  
-2–3. Usuario ejecuta pyinstaller + `AssLiveSpike.exe`.  
-4. Documentar Resultado tras H0.3.  
-5. Decisión formal GO / NO-GO / AJUSTAR.
-
 #### Tests / checklist 0.3
 
 | ID | Qué | Estado |
 |----|-----|--------|
-| T0.3.a | Build documentado | `[x]` comandos abajo / PACKAGING_SPIKE.md |
-| T0.3.b | Lista binarios/datos | `[x]` en PACKAGING_SPIKE.md (~5 MiB `.libs`) |
-| H0.3 | Humo exe pinta ASS | **PAUSA usuario** |
+| T0.3.a | Build documentado | `[x]` PACKAGING_SPIKE.md |
+| T0.3.b | Lista binarios/datos | `[x]` ~5.0–5.1 MiB `.libs` |
+| H0.3 | Humo exe pinta ASS | `[x]` usuario: “igual que antes” |
 
-#### Humo H0.3 — comandos exactos
-
-```bash
-venv/Scripts/pyinstaller.exe build_tools/ass_live_spike/spike.spec --noconfirm --clean
-./dist/ass_live_spike/AssLiveSpike.exe
-```
+#### Humo H0.3 — resultado usuario
 
 ```
-[ ] Arranca sin traceback
-[ ] Texto ASS visible
-[ ] Play/seek OK
-[ ] Reload ASS → recolor
-[ ] Tamaño carpeta dist/ass_live_spike ≈ ___ MB
+[x] Arranca sin traceback (libass 0.17.5 + DirectWrite)
+[x] Texto ASS visible / reload funciona
+[x] Play/seek OK (Qt Multimedia FFmpeg 7.1.2)
+[x] Reload ASS → recolor
+[x] Tamaño carpeta dist/ass_live_spike ≈ 125 MB (spike+PyQt; nativos libass ≈ 5.1 MB)
 ```
 
 #### Criterio de hecho Fase 0
 
-- [ ] Decisión **GO / NO-GO / AJUSTAR** escrita en bitácora.  
-- [ ] Si GO: candidata + notas de packaging listas para Fase 2.  
-- [ ] Si NO-GO: Plan B referenciado; no empezar integración live ASS.
+- [x] Decisión **GO Plan A** escrita en bitácora.  
+- [x] Candidata libasslite + notas packaging (`PACKAGING_SPIKE.md`) listas para Fase 2/5.  
+- [x] NO-GO no aplica.
+
+#### Resultado al cerrar 0.3
 
 ```
-Revisión previa 0.3: GO (spec mínimo)
-Resultado al cerrar 0.3: (pendiente H0.3)
-Fecha:
-Decisión: GO Plan A | NO-GO → Plan B | AJUSTAR
-Evidencia: fidelidad / latencia / packaging / licencia
-Siguiente: 1.1 o Apéndice Plan B 1.1
+Fecha / commit: 2026-08-24 / `80c46e9` (+ commit cierre docs)
+Revisión previa: GO
+Hecho:
+- spike.spec one-folder; exe AssLiveSpike.exe pinta ASS en vivo.
+- DLLs bundle empaquetadas; fribidi LGPL vía DLL dinámica documentada.
+Decisión: **GO Plan A**
+Evidencia:
+- Fidelidad: karaoke visible (0.2 + H0.3)
+- Latencia: reload ~8–35 ms
+- Packaging: build OK; dist≈125 MB spike; +~5 MiB nativos vs app
+- Licencia: MIT app + ISC/LGPL nativos (NOTICE en Fase 5.3)
+Siguiente: 1.1
 ```
 
 ---
 
 # FASE 1 — Pipeline ASS: refresh rápido y contrato estable (pilar A)
 
-**Estado:** `[ ]`  
+**Estado:** `[~]` (1.1 `[x]`; 1.2 pendiente)  
 **Dependencias:** Fase 0 = **GO Plan A**  
 **Objetivo:** Que cualquier cambio de estilos/timings/settings regenere (o marque dirty) el `.ass` de forma **predecible, testeada y rápida**, sin encode.
 
-### 1.1 Puerto / contrato `AssLiveRenderer` (sin UI real) — `[ ]`
+### 1.1 Puerto / contrato `AssLiveRenderer` (sin UI real) — `[x]`
 
-#### Pasos
+#### Revisión previa 1.1
 
-1. Definir interfaz mínima (módulo puro o Protocol), p. ej.:
-
-```text
-load_media(path)
-load_ass(path) | set_ass_path(path)
-play() / pause() / seek(seconds)
-reload_ass()          # tras regenerar archivo
-set_video_rect(rect)  # para pilar B más adelante
-shutdown()
-```
-
-2. Implementación **fake/mock** para tests (no nativo).  
-3. Documentar errores tipados (fallo load ASS, media missing).  
-4. **No** acoplar aún a PyQt widgets de producción.
+| # | Pregunta | Respuesta |
+|---|----------|-----------|
+| 1 | ¿Problema? | **Sí.** Sin puerto estable, Fase 2 acoplaría nativo al UI. |
+| 2 | ¿Solución? | Protocol + Fake + errores tipados. Correcta y mínima. |
+| 3 | Alcance | Solo `src/services/ass_live_renderer.py` + tests. Sin Qt/nativo. |
+| 4 | Impacto | tests nuevos; exports services. Sin packaging/i18n. |
+| 5 | Hecho | T1.1.a–c + lista métodos en Resultado. |
+| 6 | Decisión | **GO** |
 
 #### Tests (obligatorios)
 
-| ID | Qué |
-|----|-----|
-| T1.1.a | Fake renderer: load_ass → reload_ass incrementa contador |
-| T1.1.b | seek / play API no lanza en fake |
-| T1.1.c | Suite `bash test.sh` |
+| ID | Qué | Estado |
+|----|-----|--------|
+| T1.1.a | Fake: load_ass → reload_ass incrementa | `[x]` |
+| T1.1.b | seek / play API no lanza en fake | `[x]` |
+| T1.1.c | Suite `bash test.sh` | `[x]` 225 passed / 1 skipped |
 
 #### Criterio 1.1
 
-- [ ] Contrato estable + tests del fake.  
-- [ ] Lista de métodos acordada en Resultado al cerrar.
+- [x] Contrato estable + tests del fake.  
+- [x] Lista de métodos acordada en Resultado al cerrar.
+
+#### Resultado al cerrar 1.1
+
+```
+Fecha / commit: 2026-08-24 / (hash)
+Revisión previa: GO
+Hecho:
+- src/services/ass_live_renderer.py: Protocol AssLiveRenderer, VideoRect,
+  FakeAssLiveRenderer, AssLiveMediaError / AssLiveAssError / AssLiveShutdownError.
+- tests/test_ass_live_renderer.py (+8).
+Métodos acordados:
+  load_media, load_ass, set_ass_path, play, pause, seek,
+  reload_ass, set_video_rect, shutdown
+Desvíos: ninguno
+Validación:
+- bash test.sh → 225 passed / 0 failed / 1 skipped
+- ruff → OK (paths tocados)
+- humo → N/A
+Criterio de hecho 1.1: [x]
+Decisión: continuar autónomo → 1.2
+Bitácora: 1.1 [x]
+Contexto siguiente: 1.2 ensure_project_ass
+```
 
 ---
 

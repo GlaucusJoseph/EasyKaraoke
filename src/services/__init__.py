@@ -1,5 +1,14 @@
 """Public services package (use-case helpers; no Qt widgets)."""
 
+from src.services.ass_live_renderer import (
+    AssLiveAssError,
+    AssLiveError,
+    AssLiveMediaError,
+    AssLiveRenderer,
+    AssLiveShutdownError,
+    FakeAssLiveRenderer,
+    VideoRect,
+)
 from src.services.preview import (
     PreviewJob,
     build_preview_worker,
@@ -14,6 +23,13 @@ from src.services.subtitles import (
 )
 
 __all__ = [
+    "AssLiveAssError",
+    "AssLiveError",
+    "AssLiveMediaError",
+    "AssLiveRenderer",
+    "AssLiveShutdownError",
+    "FakeAssLiveRenderer",
+    "VideoRect",
     "PreviewJob",
     "build_preview_worker",
     "create_preview_worker",

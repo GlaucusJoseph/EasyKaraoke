@@ -82,5 +82,9 @@ correspondientes del release del bundle.
 ## Decisión (rellenar tras H0.3)
 
 ```
-GO Plan A | NO-GO → Plan B | AJUSTAR
+GO Plan A
 ```
+
+**Cerrado 2026-08-24:** usuario confirmó exe empaquetado equivale al harness venv.
+`dist/ass_live_spike` ≈ **125 MB** (PyQt spike); `libasslite_bundle` ≈ **5.1 MB**.
+Continuar Fase 1 Plan A.
