@@ -174,8 +174,8 @@ No meter en el mismo commit una subtarea siguiente “porque ya estaba”.
 | 2026-08-24 | 2.3 | `[x]` | Degradación fake→QPainter + diálogo i18n one-shot | `6cd9455` | Fase 2 cerrada → 3.1 |
 | 2026-08-24 | 3.1 | `[x]` | QPainter solo fallback; README live ASS | `e70e2c7` | AJUSTAR: no borrar overlay |
 | 2026-08-24 | 3.2 | `[x]` | Generate Preview opcional (tooltip + keep live) | `e70e2c7` | → 4.1 |
-| 2026-08-24 | 4.1 | `[~]` | Letterbox; humo FAIL; fix sync+nativeSize; **re-PAUSA humo** | `1b95fef` | Re-humo |
-| | 4.2 | `[ ]` | | | |
+| 2026-08-24 | 4.1 | `[x]` | Letterbox + fix sync; humo resize OK (usuario) | `1b95fef` | → 4.2 |
+| 2026-08-24 | 4.2 | `[~]` | PlayRes→letterbox map + tests; **PAUSA H4.2** side-by-side | — | Humo |
 | | 5.1 | `[ ]` | | | |
 | | 5.2 | `[ ]` | | | |
 | | 5.3 | `[ ]` | | | |
@@ -726,11 +726,11 @@ Siguiente: 4.1 aspect helper
 
 # FASE 4 — Proporciones / resize (pilar B)
 
-**Estado:** `[~]` (4.1 en curso / PAUSA humo)  
+**Estado:** `[~]` (4.1 `[x]`; 4.2 en curso)  
 **Dependencias:** Fase 2 (hay superficie de vídeo + ASS)  
 **Objetivo:** Un único rect de display con aspect correcto; vídeo y ASS comparten ese rect.
 
-### 4.1 Helper de layout + letterbox — `[~]`
+### 4.1 Helper de layout + letterbox — `[x]`
 
 #### Revisión previa 4.1
 
@@ -740,65 +740,56 @@ Siguiente: 4.1 aspect helper
 | 2 | ¿Solución? | `fit_rect_keep_aspect` + `_layout_video_and_ass`. |
 | 6 | Decisión | **GO** |
 
-#### Humo 4.1 (1ª pasada) — **FAIL parcial**
+#### Humo 4.1 (1ª pasada) — **FAIL parcial** → fix → **OK**
 
-Usuario: resize cambia posición de subtítulos; en pausa a veces desincroniza y al play “vuelve”; barras laterales crecen; sensación de que el vídeo “cambia dimensiones”.
-
-**Aclaración de producto:** el tamaño *en pantalla* del vídeo **sí** escala (scale-to-fit). Lo que **no** debe cambiar es el **aspect ratio** (no estirar). Barras L/R al ensanchar la ventana = pillarbox correcto. El bug era ASS no re-anclado al mismo rect (sobre todo en pausa).
-
-#### Fix post-humo
-
-1. Resize → `on_letterbox_changed` → repaint ASS (también en pausa).  
-2. `nativeSizeChanged` como fuente de aspect.  
-3. `IgnoreAspectRatio` en el item (letterbox solo nuestro; sin doble letterbox Qt).  
-4. ASS `paint_at(..., origin_x/y)` en el rect letterbox.  
-5. Tests: aspect estable + pillarbox + ancla relativa.
+Usuario (re-humo): resize ancha/alta/maximizada OK; subtítulos anclados; scale-to-fit + pillarbox correcto.
 
 #### Tests
 
 | ID | Estado |
 |----|--------|
-| T4.1.a–e | `[x]` |
-| T4.1.g–i | `[x]` (aspect invariante / pillarbox / ancla) |
-| T4.1.f Suite | pendiente usuario |
+| T4.1.a–e, g–j | `[x]` |
+| T4.1.f Suite parcial | `[x]` aspect + official path (11 passed) |
 
-#### Humo 4.1 — **re-PAUSA**
-
-```
-[ ] Ventana ancha / alta / maximizada: subtítulos anclados al frame (también en pausa)
-[ ] Barras negras correctas; vídeo sin aplastar
-[ ] Seek + play tras resize → ASS alineado
-```
-
-#### Resultado parcial 4.1
+#### Resultado al cerrar 4.1
 
 ```
-Fecha: 2026-08-24
-Hecho: aspect_fit + letterbox + fix sync post-humo
-Humo: re-PAUSA tras fix
+Fecha / commit: 2026-08-24 / `1b95fef` (+ test fix `28e8f9e`)
+Humo: OK (usuario)
+Siguiente: 4.2 PlayRes vs display
 ```
 
 ---
 
-### 4.2 PlayRes vs display (regresión ASS) — `[ ]`
+### 4.2 PlayRes vs display (regresión ASS) — `[~]`
 
-#### Pasos
+#### Revisión previa 4.2
 
-1. Verificar que libass/mpv escala PlayRes 1920×1080 al rect de display (no al widget crudo sin letterbox).  
-2. Comparar posición “bottom/center” vs export (humo side-by-side).  
-3. Si hay desfase: corregir `set_video_rect` / márgenes; no “parchear” el ASS.
+| # | Pregunta | Respuesta |
+|---|----------|-----------|
+| 1 | ¿Problema? | ASS PlayRes 1920×1080 debe escalar al rect letterbox, no al widget crudo. |
+| 2 | ¿Solución? | `storage_size=PlayRes`, `frame_size=letterbox`; helper `ass_playres`. |
+| 6 | Decisión | **GO** |
+
+#### Hecho
+
+1. `src/utils/ass_playres.py` — mapa PlayRes→frame / widget.  
+2. libass `DEFAULT_STORAGE_SIZE` = `ASS_PLAYRES_SIZE`.  
+3. Tests: letterbox ≠ widget; storage PlayRes; ancla bottom.
 
 #### Tests / humo
 
-| ID | Qué |
-|----|-----|
-| H4.2 | Posición bottom en live ≈ export |
-| T4.2 | (si aplica) test de mapeo rect con fixtures numéricos |
+| ID | Estado |
+|----|--------|
+| T4.2.a–c | `[x]` |
+| T4.2 storage in render | `[x]` |
+| H4.2 bottom live ≈ export | **PAUSA usuario** |
 
-#### Criterio Fase 4
+#### Humo 4.2
 
-- [ ] Pilar B cumplido en humo.  
-- [ ] Helper con tests.
+```
+[ ] Bottom/center en live ASS ≈ misma zona que Generate Preview / export (side-by-side)
+```
 
 ---
 

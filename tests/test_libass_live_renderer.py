@@ -93,6 +93,20 @@ class TestLibassAssLiveRendererMock(unittest.TestCase):
         self.native.render.assert_called()
         kwargs = self.native.render.call_args.kwargs
         self.assertEqual(kwargs["timestamp_ms"], 1500)
+        self.assertEqual(kwargs["frame_size"], (64, 36))
+        self.assertEqual(kwargs["storage_size"], (1920, 1080))
+
+    def test_t4_2_storage_is_playres_not_widget(self) -> None:
+        """libass scales PlayRes→frame; frame is letterbox size, storage is PlayRes."""
+        from src.utils.ass_playres import ASS_PLAYRES_SIZE
+
+        self.r.load_ass(self.ass)
+        self.r.render_frame_rgba(1280, 720)
+        kwargs = self.native.render.call_args.kwargs
+        self.assertEqual(kwargs["storage_size"], ASS_PLAYRES_SIZE)
+        self.assertEqual(kwargs["frame_size"], (1280, 720))
+        self.assertNotEqual(kwargs["frame_size"], kwargs["storage_size"])
+
 
 
 class TestLibassIntegrationOptional(unittest.TestCase):

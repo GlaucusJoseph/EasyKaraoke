@@ -19,11 +19,12 @@ from src.services.ass_live_renderer import (
     VideoRect,
 )
 from src.utils.ass_compose import compose_layers_rgba
+from src.utils.ass_playres import ASS_PLAYRES_SIZE
 
 logger = logging.getLogger(__name__)
 
 # PlayRes used by SubtitleGenerator / FFmpeg ass filter.
-DEFAULT_STORAGE_SIZE = (1920, 1080)
+DEFAULT_STORAGE_SIZE = ASS_PLAYRES_SIZE
 
 
 class AssLiveNativeUnavailable(AssLiveError):
