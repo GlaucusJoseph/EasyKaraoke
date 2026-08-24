@@ -174,11 +174,7 @@ No meter en el mismo commit una subtarea siguiente “porque ya estaba”.
 | 2026-08-24 | 2.3 | `[x]` | Degradación fake→QPainter + diálogo i18n one-shot | `6cd9455` | Fase 2 cerrada → 3.1 |
 | 2026-08-24 | 3.1 | `[x]` | QPainter solo fallback; README live ASS | `e70e2c7` | AJUSTAR: no borrar overlay |
 | 2026-08-24 | 3.2 | `[x]` | Generate Preview opcional (tooltip + keep live) | `e70e2c7` | → 4.1 |
-| 2026-08-24 | 4.1 | `[~]` | fit_rect_keep_aspect + letterbox wire; **PAUSA humo resize** | — | Humo usuario |
-| | 4.2 | `[ ]` | | | |
-| | 3.1 | `[ ]` | | | |
-| | 3.2 | `[ ]` | | | |
-| | 4.1 | `[ ]` | | | |
+| 2026-08-24 | 4.1 | `[~]` | fit_rect_keep_aspect + letterbox wire; **PAUSA humo resize** | `159710d` | Humo usuario |
 | | 4.2 | `[ ]` | | | |
 | | 5.1 | `[ ]` | | | |
 | | 5.2 | `[ ]` | | | |
@@ -721,8 +717,8 @@ Siguiente: 3.1 (AJUSTAR: QPainter solo como fallback degrade, no borrar aún)
 #### Resultado al cerrar Fase 3
 
 ```
-Fecha / commit: (hash)
-Suite: 249 passed / 1 skipped
+Fecha / commit: 2026-08-24 / `e70e2c7`
+Suite: 249+ passed / 1 skipped
 Siguiente: 4.1 aspect helper
 ```
 
@@ -730,86 +726,41 @@ Siguiente: 4.1 aspect helper
 
 # FASE 4 — Proporciones / resize (pilar B)
 
-**Estado:** `[ ]`  
+**Estado:** `[~]` (4.1 en curso / PAUSA humo)  
 **Dependencias:** Fase 2 (hay superficie de vídeo + ASS)  
 **Objetivo:** Un único rect de display con aspect correcto; vídeo y ASS comparten ese rect.
 
-### 4.1 Helper de layout + letterbox — `[ ]`
+### 4.1 Helper de layout + letterbox — `[~]`
 
-#### Pasos
+#### Revisión previa 4.1
 
-1. Eliminar call sites: `load_live_media` orientado a overlay, `_sync_preview_overlay`, etc.  
-2. Preferencia: **borrar** módulos solo-overlay (`subtitle_overlay.py`, helpers, `test_preview_overlay.py`) salvo AJUSTAR cuarentena.  
-3. Ruff limpio.  
-4. README: ya no “overlay karaoke aproximado”.
-
-#### Tests
-
-| ID | Qué |
-|----|-----|
-| T3.1.a | Grep: sin `SubtitleOverlayItem` / `load_live_media` en path prod |
-| T3.1.b | Suite sin tests overlay obsoletos (o reemplazados) |
-
----
-
-### 3.2 Rol de “Generate Preview” / `preview.mp4` — `[ ]`
-
-#### Decisión UX (confirmar en ritual)
-
-| Modo | Descripción |
-|------|-------------|
-| **Recomendado** | Botón secundario / menú: “Render preview file” (smoke encode); el panel principal sigue en live ASS |
-| Alternativa | Ocultar botón; solo export |
-
-#### Pasos
-
-1. Si se mantiene el botón: al terminar **no** sustituir el preview live por el MP4 (o solo si el usuario elige “abrir archivo”).  
-2. Tooltips i18n aclarando: edición = live ASS; burn = opcional.  
-3. Tests de wiring: finished burn no desactiva live ASS por defecto.
-
-#### Humo 3.2
-
-```
-[ ] Editar y ver en live ASS sin pulsar Generate Preview
-[ ] (Si botón existe) Generate Preview crea preview.mp4 sin romper live
-[ ] Export sigue OK
-```
-
-#### Criterio Fase 3
-
-- [ ] QPainter fuera del path usuario.  
-- [ ] Burn no es el preview diario.
-
----
-
-# FASE 4 — Proporciones / resize (pilar B)
-
-**Estado:** `[ ]`  
-**Dependencias:** Fase 2 (hay superficie de vídeo + ASS)  
-**Objetivo:** Un único rect de display con aspect correcto; vídeo y ASS comparten ese rect.
-
-### 4.1 Helper de layout + letterbox — `[ ]`
-
-#### Pasos
-
-1. Extraer helper puro: `fit_rect_keep_aspect(container_w, container_h, src_w, src_h) -> (x, y, w, h)`.  
-2. Casos: 16:9 en panel 4:3; 4:3 en 16:9; iguales; contenedor 0.  
-3. Usar resolución del media o PlayRes/vídeo según arquitectura del renderer.  
-4. En `resizeEvent` (o equivalente mpv): actualizar rect de vídeo **y** de la capa ASS.
+| # | Pregunta | Respuesta |
+|---|----------|-----------|
+| 1 | ¿Problema? | Video llenaba el widget sin letterbox. |
+| 2 | ¿Solución? | `fit_rect_keep_aspect` + `_layout_video_and_ass`. |
+| 6 | Decisión | **GO** |
 
 #### Tests
 
-| ID | Qué |
-|----|-----|
-| T4.1.a–e | Casos geométricos del helper (tabla de valores esperados) |
-| T4.1.f | Suite |
+| ID | Estado |
+|----|--------|
+| T4.1.a–e | `[x]` |
+| T4.1.f Suite | `[x]` 254 passed / 1 skipped |
 
-#### Humo 4.1
+#### Humo 4.1 — **PAUSA usuario**
 
 ```
 [ ] Ventana ancha / alta / maximizada: sin aplastar subtítulos
 [ ] Barras negras correctas (letterbox/pillarbox)
 [ ] Seek + play tras resize → ASS alineado al frame
+```
+
+#### Resultado parcial 4.1
+
+```
+Fecha / commit: 2026-08-24 / `159710d`
+Hecho: src/utils/aspect_fit.py + letterbox en VideoGraphicsView
+Humo: PAUSA
 ```
 
 ---
