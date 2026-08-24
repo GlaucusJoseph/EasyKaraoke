@@ -47,6 +47,7 @@ Misma disciplina que el plan anterior:
 | 2026-08-23 | 14.1 | `[x]` | Timeline: un solo path mouse (drawing widget) | `aee5764` | Suite 206/0/1 |
 | 2026-08-23 | 14.2 | `[x]` | StylePanel UI por modo (global/group/individual) | `aa8b492` | Suite 210/0/1 |
 | 2026-08-23 | 14.3 | `[x]` | Regla techo UI ≤800 LOC nuevos + cursor rule | `265edcf` | Docs |
+| 2026-08-23 | 15.1 | `[x]` | Ruff: añadir I (isort); F401 limpios; UP/E501 diferidos | `6174543` | Suite 210/0/1 |
 | | 12 | | | | |
 | | 13 | | | | |
 | | 14 | | | | |
@@ -474,7 +475,7 @@ Contexto siguiente: Fase 15 barra de calidad (ruff / cancel tests / higiene).
 **Estado:** `[ ]`  
 **Dependencias:** Puede ir en paralelo desde 12
 
-### 15.1 Ampliar ruff gradualmente — `[ ]`
+### 15.1 Ampliar ruff gradualmente — `[x]`
 
 Subconjuntos I/UP/E501 cuando no rompa el tree.
 
@@ -493,14 +494,28 @@ Decisión de producto: eliminar MoviePy del path de export. Alto ROI en tamaño 
 
 ## Criterio de hecho
 
-- [ ] Ruff más estricto en CI sin ruido masivo.  
+- [x] Ruff más estricto en CI sin ruido masivo. *(15.1 — I; UP/E501 pendientes)*  
 - [ ] Test(s) de cancel.  
 - [ ] Sin `debug_export.py` suelto en raíz (o documentado en `docs/` / `build_tools/`).
 
 ## Revisión previa / Resultado al cerrar
 
 ```
-(Fecha / decisión / notas — rellenar al trabajar)
+Revisión previa 15.1 (2026-08-23):
+1. Problema sigue: sí — select mínimo; F401 ya roto en tree.
+2. Solución: añadir I + limpiar F401; NO UP masivo (311) ni E501 (41) en este paso.
+3. Alcance: pyproject + autofix isort + 3 F401.
+4. Impacto: CI ruff más estricto, sin flood.
+5. Hecho: ruff check . limpio con I en select.
+6. GO.
+
+Resultado al cerrar 15.1:
+Fecha / commit: 2026-08-23 `6174543`
+Hecho: select += I; F401 (build/control_panel/file_loader); isort autofix 8 archivos.
+Desvíos: UP (Optional→|, etc.) y E501 diferidos (ruido).
+Validación: ruff check . OK; bash test.sh → 210 passed / 1 skipped.
+Deja para después: 15.2 cancel tests; 15.3 higiene; UP/E501.
+Contexto siguiente: ruff I en CI; verificar cobertura cancel 12.2.
 ```
 
 ---
