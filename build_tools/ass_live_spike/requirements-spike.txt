@@ -1,0 +1,4 @@
+# Spike 0.2 only — do NOT add to main requirements until Fase 0 GO + packaging 0.3.
+# Python >= 3.13 (project venv is 3.13.3).
+libasslite==0.2.0
+libasslite-bundle==0.1.3

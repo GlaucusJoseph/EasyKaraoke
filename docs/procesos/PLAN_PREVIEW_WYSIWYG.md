@@ -164,8 +164,9 @@ No meter en el mismo commit una subtarea siguiente “porque ya estaba”.
 |-------|------|--------|-------------------|-------------|-------------|
 | 2026-08-24 | R0 | `[x]` | Plan rev.2 live ASS | — | — |
 | 2026-08-24 | R0b | `[x]` | Rev.3: modo autónomo (verify+test+commit+doc por subtarea) | — | Agente puede encadenar desde **0.1** |
-| 2026-08-24 | 0.1 | `[x]` | Inventario: primaria libasslite+libass; fallback mpv LGPL | *(hash al commit)* | Spike 0.2 con A |
-| | 0.2 | `[ ]` | | | |
+| 2026-08-24 | 0.1 | `[x]` | Inventario: primaria libasslite+libass; fallback mpv LGPL | `d6cf236` | Spike 0.2 con A |
+| 2026-08-24 | 0.2 | `[~]` | Harness libasslite aislado | — | Humo visual → PAUSA usuario |
+| | 0.3 | `[ ]` | | | |
 | | 0.3 | `[ ]` | | | |
 | | 1.1 | `[ ]` | | | |
 | | 1.2 | `[ ]` | | | |
@@ -268,7 +269,7 @@ No meter en el mismo commit una subtarea siguiente “porque ya estaba”.
 #### Resultado al cerrar 0.1
 
 ```
-Fecha / commit: 2026-08-24 / (hash tras commit)
+Fecha / commit: 2026-08-24 / `d6cf236`
 Revisión previa: ver tabla arriba → GO
 Hecho:
 - Inventario A–D + descarte Qt/WMF.
@@ -317,30 +318,34 @@ Descartes explícitos para el spike: **D** (Qt/WMF); **C** como primaria (solo �
 
 ---
 
-### 0.2 Prototipo mínimo fuera de la app (o harness aislado) — `[ ]`
+### 0.2 Prototipo mínimo fuera de la app (o harness aislado) — `[~]`
+
+#### Revisión previa 0.2
+
+| # | Pregunta | Respuesta |
+|---|----------|-----------|
+| 1 | ¿El problema sigue existiendo? | **Sí.** Sin harness no hay evidencia de fidelidad/latencia libass live. |
+| 2 | ¿Solución correcta? | Harness aislado con candidata A (0.1). Correcto; no tocar UI prod. |
+| 3 | Alcance / riesgos / rollback | Solo `build_tools/ass_live_spike/` + docs plan. Deps spike en `requirements-spike.txt` (no main). Rollback = borrar carpeta / revert. |
+| 4 | Impacto tests / packaging / i18n / licencia | Smoke headless skip limpio si no hay libasslite. Packaging = 0.3. Licencias nativas = NOTICE en 0.3. |
+| 5 | Criterio hecho | T0.2.a automatizable + humo GUI usuario (PAUSA). |
+| 6 | Decisión | **GO** |
 
 #### Pasos detallados
 
-1. Ritual: confirmar candidata de 0.1.  
-2. Crear harness **aislado** (p. ej. `build_tools/ass_live_spike/` o script documentado) que:
-   - Abra un media de prueba (audio→fondo negro o vídeo corto).  
-   - Cargue un `.ass` golden del repo o generado por `SubtitleGenerator` en tmp.  
-   - Reproduzca y muestre karaoke `\kf` / posición.  
-3. Probar **seek** a mitad de un diálogo karaoke.  
-4. Probar **recargar ASS** sin reiniciar el proceso (si la API lo permite); si no, documentar “rebuild player” y latencia medida.  
-5. Medir en humo (reloj manual OK): tiempo desde “ASS tocado” hasta “frame correcto”.  
-6. **No** integrar aún en `MainWindow` / `VideoPreview`.
+1. Ritual: candidata A confirmada.  
+2. Harness en `build_tools/ass_live_spike/`: fixtures via `SubtitleGenerator`, smoke headless, GUI PyQt6.  
+3–5. Seek / reload / latencia: en GUI + métrica `reload_ass rebuild+render_ms` en smoke.  
+6. **No** integrado en `MainWindow` / `VideoPreview`.
 
 #### Tests automáticos 0.2
 
 | ID | Qué | Notas |
 |----|-----|------|
-| T0.2.a | Harness arranca y no crashea (smoke script exit 0) si es automatizable sin GUI | Skip documentado si requiere display |
-| T0.2.b | Documentar comandos exactos que el **usuario** ejecuta | Obligatorio |
+| T0.2.a | `smoke_headless.py` exit 0 (o SKIP 0 sin lib) | Comandos en README del spike |
+| T0.2.b | Comandos exactos documentados | `build_tools/ass_live_spike/README.md` `[x]` |
 
-Los asserts visuales de `\kf` son **humo manual** en esta fase.
-
-#### Humo manual 0.2
+#### Humo manual 0.2 — **PAUSA usuario**
 
 ```
 [ ] Reproducir tramo con word timings → fill karaoke visible (no solo color de palabra entera tipo QPainter)
@@ -348,13 +353,43 @@ Los asserts visuales de `\kf` son **humo manual** en esta fase.
 [ ] Cambiar temporalmente color/posición en el ASS (o regenerar) → se refleja sin encode FFmpeg a MP4
 [ ] Anotar latencia percibida: ___ s
 [ ] Anotar OS / GPU / backend de vídeo usado
+[ ] ¿Bastante rápido? Sí / No
+```
+
+**Comandos (ejecutar en este orden):**
+
+```bash
+venv/Scripts/pip.exe install -r build_tools/ass_live_spike/requirements-spike.txt
+venv/Scripts/python.exe build_tools/ass_live_spike/make_fixtures.py --with-video
+venv/Scripts/python.exe build_tools/ass_live_spike/smoke_headless.py
+venv/Scripts/python.exe build_tools/ass_live_spike/harness_gui.py
 ```
 
 #### Criterio de hecho 0.2
 
-- [ ] Harness demuestra fidelidad karaoke usable.  
-- [ ] Latencia anotada.  
-- [ ] Usuario confirma si la sensación es “bastante rápida”.
+- [ ] Harness demuestra fidelidad karaoke usable. *(pendiente humo)*  
+- [ ] Latencia anotada. *(pendiente humo)*  
+- [ ] Usuario confirma si la sensación es “bastante rápida”. *(PAUSA)*
+
+#### Resultado al cerrar 0.2 (parcial — espera humo)
+
+```
+Fecha / commit: 2026-08-24 / (hash commit harness)
+Revisión previa: GO
+Hecho:
+- Carpeta build_tools/ass_live_spike/ (fixtures, compose, smoke_headless, harness_gui, README, requirements-spike).
+- Reload = nuevo AssRenderer(bytes); sin encode MP4.
+Desvíos: —
+Validación:
+- bash test.sh → N/A producción; smoke_headless pendiente usuario (pip spike)
+- ruff → paths spike al commit
+- humo → PAUSA usuario
+Criterio de hecho 0.2: incompleto (PAUSA)
+Decisión: PAUSA hasta respuesta humo; no 0.3
+Bitácora: 0.2 [~]
+Deja para después: 0.3 packaging tras humo OK
+Contexto siguiente: PAUSA humo 0.2
+```
 
 ---
 

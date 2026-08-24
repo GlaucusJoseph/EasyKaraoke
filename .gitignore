@@ -59,6 +59,9 @@ ffmpeg/ffprobe
 # ASS cache files
 **/.ass_cache.json
 
+# ASS live spike fixtures / frames (plan 0.2)
+build_tools/ass_live_spike/out/
+
 # Build artifacts
 build_tools/*.exe
 dist/

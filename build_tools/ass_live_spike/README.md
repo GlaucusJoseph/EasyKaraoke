@@ -1,0 +1,54 @@
+# ASS live spike (plan 0.2) — harness aislado
+
+**Candidata:** A — `libasslite` + `libasslite-bundle` (libass).  
+**No** se integra en `MainWindow` / `VideoPreview`.
+
+## Instalación (una vez)
+
+Desde la raíz del repo, con el venv del proyecto (Python 3.13):
+
+```bash
+venv/Scripts/pip.exe install -r build_tools/ass_live_spike/requirements-spike.txt
+```
+
+## Comandos exactos
+
+### 1) Fixtures ASS (+ vídeo negro opcional)
+
+```bash
+venv/Scripts/python.exe build_tools/ass_live_spike/make_fixtures.py --with-video
+```
+
+Salida en `build_tools/ass_live_spike/out/` (`subtitles.ass`, `sample_black.mp4` si hay FFmpeg).
+
+### 2) Smoke headless (T0.2.a — sin GUI)
+
+```bash
+venv/Scripts/python.exe build_tools/ass_live_spike/smoke_headless.py
+```
+
+Esperado: `T0.2.a PASS`, PPMs en `out/`, línea `reload_ass rebuild+render_ms=…`.  
+Si falta libasslite: sale `SKIP` con código 0 (documentado).
+
+### 3) Humo visual GUI
+
+```bash
+venv/Scripts/python.exe build_tools/ass_live_spike/harness_gui.py
+```
+
+Checklist (copiar resultado al plan):
+
+```
+[ ] Play → fill karaoke \kf visible (no solo palabra entera tipo QPainter)
+[ ] Seek adelante/atrás → subtítulo correcto
+[ ] Botón "Reload ASS (recolor)" → color nuevo sin encode FFmpeg a MP4
+[ ] Latencia percibida reload: ___ s (o ms del status)
+[ ] OS / GPU / backend: ___
+[ ] ¿Bastante rápido para edición diaria? Sí / No
+```
+
+## Notas técnicas
+
+- PlayRes ASS = 1920×1080; display del spike = 854×480 (`storage_size` / `frame_size`).
+- Recarga ASS = **nuevo** `AssRenderer(bytes)` (no API in-place); latencia medida en smoke/GUI.
+- Composición de capas: `ass_compose.py` (alpha mask × color `0xRRGGBBAA`).
