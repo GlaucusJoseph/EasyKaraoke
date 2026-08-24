@@ -16,6 +16,8 @@ class TestPreviewOfficialPath(unittest.TestCase):
         preview.graphics_view.width.return_value = 100
         preview.graphics_view.height.return_value = 50
         preview.graphics_view.scene = MagicMock()
+        preview.graphics_view.letterbox_rect.return_value = (0.0, 0.0, 100.0, 50.0)
+        preview.graphics_view._layout_video_and_ass = MagicMock()
         overlay = MagicMock()
         preview.graphics_view.ensure_subtitle_item.return_value = overlay
         preview.media_player = None

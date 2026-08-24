@@ -49,6 +49,7 @@ class VideoGraphicsView(QGraphicsView):
         self._video_resolution = (1920, 1080)
         self.subtitle_item: Optional[SubtitleOverlayItem] = None
         self.ass_live = AssLiveLayerController()
+        self._letterbox: tuple[float, float, float, float] = (0.0, 0.0, 0.0, 0.0)
         self.ensure_subtitle_item()
 
     def ensure_subtitle_item(self) -> SubtitleOverlayItem:
@@ -74,13 +75,11 @@ class VideoGraphicsView(QGraphicsView):
             self._video_resolution = (width, height)
 
     def resizeEvent(self, event):
-        """Handle resize to update scene and video size."""
+        """Handle resize to update scene and letterboxed video + ASS rect."""
         super().resizeEvent(event)
 
         self.setSceneRect(0, 0, self.width(), self.height())
-
-        if self.video_item:
-            self.video_item.setSize(self.sceneRect().size())
+        self._layout_video_and_ass()
 
         for item in self.scene.items():
             if isinstance(item, QGraphicsProxyWidget) and item.widget():
@@ -88,9 +87,27 @@ class VideoGraphicsView(QGraphicsView):
 
         if self.subtitle_item is not None and self.subtitle_item.isVisible():
             self.subtitle_item.set_view_size(self.width(), self.height())
-        if self.ass_live.active:
-            self.ass_live.set_video_rect(0, 0, self.width(), self.height())
-            # Repaint ASS for new size is driven by VideoPreview position ticks.
+
+    def _layout_video_and_ass(self) -> None:
+        """Letterbox video item; ASS layer shares the same display rect."""
+        cw, ch = float(self.width()), float(self.height())
+        sw, sh = self._video_resolution
+        x, y, w, h = fit_rect_keep_aspect(cw, ch, float(sw), float(sh))
+        self._letterbox = (x, y, w, h)
+        if self.video_item and w > 0 and h > 0:
+            from PyQt6.QtCore import QSizeF
+
+            self.video_item.setPos(x, y)
+            self.video_item.setSize(QSizeF(w, h))
+        if w > 0 and h > 0:
+            self.ass_live.set_video_rect(int(x), int(y), int(w), int(h))
+
+    def letterbox_rect(self) -> tuple[float, float, float, float]:
+        """Return last (x, y, w, h) from letterbox layout, or full view."""
+        lb = getattr(self, "_letterbox", None)
+        if lb and lb[2] > 0 and lb[3] > 0:
+            return lb
+        return (0.0, 0.0, float(self.width()), float(self.height()))
 
 
 
@@ -121,6 +138,7 @@ try:
 except ImportError:
     np = None  # type: ignore
 
+from src.utils.aspect_fit import fit_rect_keep_aspect
 from src.utils.preview_overlay import (
     build_overlay_words,
     find_active_block,
@@ -353,15 +371,17 @@ class VideoPreview(QWidget):
         # Prefer native ASS soft-subs when bound (QPainter overlay is degrade-only).
         if self.graphics_view.ass_live.active:
             self.graphics_view.ensure_subtitle_item().clear()
-            w = max(1, int(self.graphics_view.width()))
-            h = max(1, int(self.graphics_view.height()))
-            self.graphics_view.ass_live.set_video_rect(0, 0, w, h)
+            self.graphics_view._layout_video_and_ass()
+            x, y, w, h = self.graphics_view.letterbox_rect()
+            fw, fh = max(1, int(w)), max(1, int(h))
             self.graphics_view.ass_live.paint_at(
                 float(current_time),
-                frame_w=w,
-                frame_h=h,
+                frame_w=fw,
+                frame_h=fh,
                 scene=self.graphics_view.scene,
             )
+            if self.graphics_view.ass_live.pixmap_item is not None:
+                self.graphics_view.ass_live.pixmap_item.setPos(x, y)
             return
 
         self.graphics_view.ass_live.clear_pixmap()

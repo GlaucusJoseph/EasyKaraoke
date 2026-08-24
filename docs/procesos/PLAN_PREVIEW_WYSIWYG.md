@@ -172,9 +172,10 @@ No meter en el mismo commit una subtarea siguiente “porque ya estaba”.
 | 2026-08-24 | 2.1 | `[x]` | LibassAssLiveRenderer + factory + tests (+8) | `bccf0fa` | → 2.2 |
 | 2026-08-24 | 2.2 | `[x]` | Live ASS en preview; color/vídeo/audio OK (humo parcial usuario) | `6c19a20` | → 2.3 |
 | 2026-08-24 | 2.3 | `[x]` | Degradación fake→QPainter + diálogo i18n one-shot | `6cd9455` | Fase 2 cerrada → 3.1 |
-| 2026-08-24 | 3.1 | `[x]` | QPainter solo fallback; README live ASS | *(hash)* | AJUSTAR: no borrar overlay |
-| 2026-08-24 | 3.2 | `[x]` | Generate Preview opcional (tooltip + keep live) | *(hash)* | → 4.1 |
-| | 4.1 | `[ ]` | | | |
+| 2026-08-24 | 3.1 | `[x]` | QPainter solo fallback; README live ASS | `e70e2c7` | AJUSTAR: no borrar overlay |
+| 2026-08-24 | 3.2 | `[x]` | Generate Preview opcional (tooltip + keep live) | `e70e2c7` | → 4.1 |
+| 2026-08-24 | 4.1 | `[~]` | fit_rect_keep_aspect + letterbox wire; **PAUSA humo resize** | — | Humo usuario |
+| | 4.2 | `[ ]` | | | |
 | | 3.1 | `[ ]` | | | |
 | | 3.2 | `[ ]` | | | |
 | | 4.1 | `[ ]` | | | |
