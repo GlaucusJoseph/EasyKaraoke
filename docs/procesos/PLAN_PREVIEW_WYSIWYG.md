@@ -176,7 +176,7 @@ No meter en el mismo commit una subtarea siguiente “porque ya estaba”.
 | 2026-08-24 | 3.2 | `[x]` | Generate Preview opcional (tooltip + keep live) | `e70e2c7` | → 4.1 |
 | 2026-08-24 | 4.1 | `[x]` | Letterbox + fix sync; humo resize OK (usuario) | `1b95fef` | → 4.2 |
 | 2026-08-24 | 4.2 | `[x]` | PlayRes map + quantize + geom tests; H4.2 OK (micro-delta OK) | `34a289d` | → 5.1 |
-| 2026-08-24 | 5.1 | `[~]` | Hash ASS live≡export≡preview job + PlayRes FFmpeg | — | Suite |
+| 2026-08-24 | 5.1 | `[~]` | Hash ASS live≡export≡preview job + PlayRes FFmpeg | `e2c91d9` | Suite |
 | | 5.2 | `[ ]` | | | |
 | | 5.3 | `[ ]` | | | |
 
