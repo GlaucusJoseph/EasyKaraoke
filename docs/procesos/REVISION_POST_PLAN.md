@@ -46,7 +46,7 @@ Misma disciplina que el plan anterior:
 | 2026-08-23 | 13.3 | `[x]` | MainWindow.refresh_project_state(); main.py sin privado | `51dc5d1` | Suite 206/0/1 |
 | 2026-08-23 | 14.1 | `[x]` | Timeline: un solo path mouse (drawing widget) | `aee5764` | Suite 206/0/1 |
 | 2026-08-23 | 14.2 | `[x]` | StylePanel UI por modo (global/group/individual) | `aa8b492` | Suite 210/0/1 |
-| 2026-08-23 | 14.3 | `[x]` | Regla techo UI ≤800 LOC nuevos + cursor rule | *(tras commit)* | Docs |
+| 2026-08-23 | 14.3 | `[x]` | Regla techo UI ≤800 LOC nuevos + cursor rule | `265edcf` | Docs |
 | | 12 | | | | |
 | | 13 | | | | |
 | | 14 | | | | |
