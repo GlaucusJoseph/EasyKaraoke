@@ -165,7 +165,7 @@ No meter en el mismo commit una subtarea siguiente “porque ya estaba”.
 | 2026-08-24 | R0 | `[x]` | Plan rev.2 live ASS | — | — |
 | 2026-08-24 | R0b | `[x]` | Rev.3: modo autónomo (verify+test+commit+doc por subtarea) | — | Agente puede encadenar desde **0.1** |
 | 2026-08-24 | 0.1 | `[x]` | Inventario: primaria libasslite+libass; fallback mpv LGPL | `d6cf236` | Spike 0.2 con A |
-| 2026-08-24 | 0.2 | `[~]` | Harness OK; compose alpha fix; smoke PASS; re-humo GUI | `9f967f3`+fix | **PAUSA** re-humo GUI |
+| 2026-08-24 | 0.2 | `[~]` | Harness OK; compose alpha fix; smoke PASS; re-humo GUI | `55d99cb` | **PAUSA** re-humo GUI |
 | | 0.3 | `[ ]` | | | |
 | | 0.3 | `[ ]` | | | |
 | | 1.1 | `[ ]` | | | |
@@ -347,30 +347,26 @@ Descartes explícitos para el spike: **D** (Qt/WMF); **C** como primaria (solo �
 
 #### Humo manual 0.2 — **PAUSA usuario** (reintento tras fix compose)
 
-**1er intento (usuario):** GUI “rápido” pero **todo negro**; reload pulsado OK en sensación.  
-**Causa:** `ass_compose` trataba el byte A de libass como alpha normal; en libass es **transparencia** (`opacity = 255 - A`).  
-**Fix:** compose corregido; `smoke_headless` → **T0.2.a PASS** (ink_px≈1.6k; reload ≈8.5 ms en máquina de build).
+**2º intento (usuario):** `layers=7`, reload ~35 ms, canvas **sigue negro**.  
+**Causa:** `QVideoWidget` (HWND nativo Windows) tapa el `QLabel` overlay hermano.  
+**Fix:** GUI sin vídeo nativo — canvas `QLabel` opaco + `QMediaPlayer` solo clock/audio.
 
 ```
 [ ] Reproducir tramo con word timings → fill karaoke visible (no solo color de palabra entera tipo QPainter)
 [ ] Seek adelante/atrás → subtítulo correcto
 [ ] Cambiar temporalmente color/posición en el ASS (o regenerar) → se refleja sin encode FFmpeg a MP4
-[ ] Anotar latencia percibida: ___ s  (1er intento: “rápido”; reconfirmar con texto visible)
+[ ] Anotar latencia percibida: ___ s  (1er/2º: “rápido” / ~35 ms; reconfirmar con texto visible)
 [ ] Anotar OS / GPU / backend de vídeo usado
 [ ] ¿Bastante rápido? Sí / No
 ```
 
-**Re-ejecutar solo GUI** (deps ya instaladas):
+**Re-ejecutar GUI (sin QVideoWidget):**
 
 ```bash
 venv/Scripts/python.exe build_tools/ass_live_spike/harness_gui.py
 ```
 
-Opcional re-smoke:
-
-```bash
-venv/Scripts/python.exe build_tools/ass_live_spike/smoke_headless.py
-```
+Esperado: fondo azul oscuro + texto blanco abajo; **Reload** → rosa.
 
 #### Criterio de hecho 0.2
 

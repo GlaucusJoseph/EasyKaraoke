@@ -36,12 +36,15 @@ Si falta libasslite: sale `SKIP` con código 0 (documentado).
 venv/Scripts/python.exe build_tools/ass_live_spike/harness_gui.py
 ```
 
+Canvas **software** (QLabel opaco). No usa `QVideoWidget`: en Windows el HWND
+nativo tapa overlays hermanos (por eso el 1er humo se veía negro con `layers=7`).
+
 Checklist (copiar resultado al plan):
 
 ```
-[ ] Play → fill karaoke \kf visible (no solo palabra entera tipo QPainter)
+[ ] Play → fill karaoke \kf visible (texto abajo sobre fondo azul oscuro)
 [ ] Seek adelante/atrás → subtítulo correcto
-[ ] Botón "Reload ASS (recolor)" → color nuevo sin encode FFmpeg a MP4
+[ ] Botón "Reload ASS (recolor)" → texto pasa a rosa, sin encode FFmpeg
 [ ] Latencia percibida reload: ___ s (o ms del status)
 [ ] OS / GPU / backend: ___
 [ ] ¿Bastante rápido para edición diaria? Sí / No

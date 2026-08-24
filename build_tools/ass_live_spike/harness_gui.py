@@ -1,6 +1,10 @@
-"""Minimal PyQt6 window: media (or black) + libasslite ASS overlay (plan 0.2 humo).
+"""Minimal PyQt6 window: software canvas + libasslite ASS (plan 0.2 humo).
 
 Not wired into MainWindow / VideoPreview.
+
+Note: QVideoWidget is a native HWND on Windows and covers sibling overlays,
+so this spike paints ASS onto an opaque QLabel. QMediaPlayer drives the clock
+(and silent audio) without a video surface.
 """
 
 from __future__ import annotations
@@ -12,7 +16,6 @@ from pathlib import Path
 from PyQt6.QtCore import Qt, QTimer, QUrl
 from PyQt6.QtGui import QImage, QPixmap
 from PyQt6.QtMultimedia import QAudioOutput, QMediaPlayer
-from PyQt6.QtMultimediaWidgets import QVideoWidget
 from PyQt6.QtWidgets import (
     QApplication,
     QHBoxLayout,
@@ -31,6 +34,9 @@ if str(_REPO_ROOT) not in sys.path:
 
 from build_tools.ass_live_spike.ass_compose import compose_layers_rgba
 from build_tools.ass_live_spike.make_fixtures import write_ass, write_silent_mp4
+
+# Opaque canvas BG (same idea as smoke_headless) so white/pink glyphs are visible.
+_CANVAS_BG = (16, 24, 48, 255)
 
 
 def _load_libasslite():
@@ -54,25 +60,17 @@ class AssLiveSpikeWindow(QMainWindow):
         self._frame_h = 480
         self._storage = (1920, 1080)
         self._last_reload_ms: float | None = None
+        self._primary_label = "white"
 
         central = QWidget()
         self.setCentralWidget(central)
         layout = QVBoxLayout(central)
 
-        self._stack = QWidget()
-        self._stack.setFixedSize(self._frame_w, self._frame_h)
-        stack_layout = QVBoxLayout(self._stack)
-        stack_layout.setContentsMargins(0, 0, 0, 0)
-
-        self._video = QVideoWidget(self._stack)
-        self._video.setGeometry(0, 0, self._frame_w, self._frame_h)
-
-        self._overlay = QLabel(self._stack)
-        self._overlay.setGeometry(0, 0, self._frame_w, self._frame_h)
-        self._overlay.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
-        self._overlay.setStyleSheet("background: transparent;")
-
-        layout.addWidget(self._stack, alignment=Qt.AlignmentFlag.AlignCenter)
+        self._canvas = QLabel()
+        self._canvas.setFixedSize(self._frame_w, self._frame_h)
+        self._canvas.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self._canvas.setStyleSheet("background-color: #101830;")
+        layout.addWidget(self._canvas, alignment=Qt.AlignmentFlag.AlignCenter)
 
         self._status = QLabel("Ready")
         layout.addWidget(self._status)
@@ -93,16 +91,16 @@ class AssLiveSpikeWindow(QMainWindow):
         layout.addLayout(controls)
 
         hint = QLabel(
-            "Humo: play → karaoke \\kf fill; seek; Reload ASS without FFmpeg burn. "
-            "Close when done."
+            "Canvas software (no QVideoWidget — native video hides overlays on Windows). "
+            "Humo: play → karaoke \\kf; seek; Reload → pink text, no FFmpeg burn."
         )
         hint.setWordWrap(True)
         layout.addWidget(hint)
 
-        self._player = QMediaPlayer()
+        self._player: QMediaPlayer | None = QMediaPlayer()
         self._audio = QAudioOutput()
         self._player.setAudioOutput(self._audio)
-        self._player.setVideoOutput(self._video)
+        # No video output: clock + silent AAC only.
         self._player.positionChanged.connect(self._on_position)
         self._player.durationChanged.connect(
             lambda d: self._seek.setRange(0, max(int(d), 1))
@@ -112,9 +110,7 @@ class AssLiveSpikeWindow(QMainWindow):
         if not mp4.is_file():
             created = write_silent_mp4(self._out)
             if created is None:
-                self._status.setText(
-                    "No FFmpeg → overlay-only on black (no QMediaPlayer media)"
-                )
+                self._status.setText("No FFmpeg → use slider only (no media clock)")
                 self._player = None
             else:
                 mp4 = created
@@ -153,10 +149,12 @@ class AssLiveSpikeWindow(QMainWindow):
         t0 = time.perf_counter()
         self._ass_path = write_ass(self._out, primary="#FF66AA")
         self._renderer = self._libasslite.AssRenderer(self._ass_path.read_bytes())
+        self._primary_label = "pink #FF66AA"
         self._paint_ass()
         self._last_reload_ms = (time.perf_counter() - t0) * 1000.0
         self._status.setText(
-            f"ASS reloaded (recolor) in {self._last_reload_ms:.0f} ms — no FFmpeg encode"
+            f"ASS reloaded ({self._primary_label}) in {self._last_reload_ms:.0f} ms "
+            "— no FFmpeg encode"
         )
 
     def _paint_ass(self) -> None:
@@ -166,13 +164,13 @@ class AssLiveSpikeWindow(QMainWindow):
             frame_size=(self._frame_w, self._frame_h),
             storage_size=self._storage,
         )
+        layers = list(result.layers)
         rgba = compose_layers_rgba(
             self._frame_w,
             self._frame_h,
-            result.layers,
-            background=(0, 0, 0, 0),
+            layers,
+            background=_CANVAS_BG,
         )
-        # Keep buffer alive: QImage does not copy pixel data.
         self._rgba_buf = bytes(rgba)
         img = QImage(
             self._rgba_buf,
@@ -181,11 +179,14 @@ class AssLiveSpikeWindow(QMainWindow):
             self._frame_w * 4,
             QImage.Format.Format_RGBA8888,
         )
-        self._overlay.setPixmap(QPixmap.fromImage(img.copy()))
+        self._canvas.setPixmap(QPixmap.fromImage(img.copy()))
         extra = ""
         if self._last_reload_ms is not None:
-            extra = f" | last reload {self._last_reload_ms:.0f} ms"
-        self._status.setText(f"t={ts} ms | layers={len(list(result.layers))}{extra}")
+            extra = (
+                f" | last reload {self._last_reload_ms:.0f} ms "
+                f"({self._primary_label})"
+            )
+        self._status.setText(f"t={ts} ms | layers={len(layers)}{extra}")
 
 
 def main() -> int:
