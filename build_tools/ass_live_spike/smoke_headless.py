@@ -44,13 +44,21 @@ def _layer_count(result) -> int:
     return len(list(layers))
 
 
-def _nonzero_alpha_pixels(rgba: bytearray, width: int, height: int) -> int:
+def _ink_pixels_vs_bg(
+    rgba: bytearray, width: int, height: int, bg: tuple[int, int, int, int]
+) -> int:
+    """Count pixels that differ from the solid background (ink / outline)."""
+    br, bgc, bb, ba = bg
     n = 0
     for i in range(width * height):
-        if rgba[i * 4 + 3] > 0:
-            # Background is opaque black; count non-blackish pixels as ink.
-            if rgba[i * 4] > 8 or rgba[i * 4 + 1] > 8 or rgba[i * 4 + 2] > 8:
-                n += 1
+        o = i * 4
+        if (
+            rgba[o] != br
+            or rgba[o + 1] != bgc
+            or rgba[o + 2] != bb
+            or rgba[o + 3] != ba
+        ):
+            n += 1
     return n
 
 
@@ -72,6 +80,8 @@ def main() -> int:
     timestamps_ms = [1500, 2700, 6500]
     storage = (1920, 1080)
     frame = (args.frame_w, args.frame_h)
+    # Non-black BG so black stroke layers still count as ink.
+    bg = (16, 24, 48, 255)
 
     for ts in timestamps_ms:
         t0 = time.perf_counter()
@@ -89,9 +99,9 @@ def main() -> int:
             args.frame_w,
             args.frame_h,
             result.layers,
-            background=(0, 0, 0, 255),
+            background=bg,
         )
-        ink = _nonzero_alpha_pixels(rgba, args.frame_w, args.frame_h)
+        ink = _ink_pixels_vs_bg(rgba, args.frame_w, args.frame_h, bg)
         ppm = args.out / f"frame_{ts}ms.ppm"
         rgba_to_ppm(str(ppm), args.frame_w, args.frame_h, rgba)
         print(
@@ -116,7 +126,7 @@ def main() -> int:
         print("FAIL: reload render produced no layers")
         return 1
     rgba2 = compose_layers_rgba(
-        args.frame_w, args.frame_h, result2.layers, background=(0, 0, 0, 255)
+        args.frame_w, args.frame_h, result2.layers, background=bg
     )
     rgba_to_ppm(str(args.out / "frame_reload_2700ms.ppm"), args.frame_w, args.frame_h, rgba2)
     print(

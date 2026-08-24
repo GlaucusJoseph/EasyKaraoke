@@ -165,7 +165,7 @@ No meter en el mismo commit una subtarea siguiente “porque ya estaba”.
 | 2026-08-24 | R0 | `[x]` | Plan rev.2 live ASS | — | — |
 | 2026-08-24 | R0b | `[x]` | Rev.3: modo autónomo (verify+test+commit+doc por subtarea) | — | Agente puede encadenar desde **0.1** |
 | 2026-08-24 | 0.1 | `[x]` | Inventario: primaria libasslite+libass; fallback mpv LGPL | `d6cf236` | Spike 0.2 con A |
-| 2026-08-24 | 0.2 | `[~]` | Harness libasslite aislado | — | Humo visual → PAUSA usuario |
+| 2026-08-24 | 0.2 | `[~]` | Harness OK; compose alpha fix; smoke PASS; re-humo GUI | `9f967f3`+fix | **PAUSA** re-humo GUI |
 | | 0.3 | `[ ]` | | | |
 | | 0.3 | `[ ]` | | | |
 | | 1.1 | `[ ]` | | | |
@@ -345,24 +345,31 @@ Descartes explícitos para el spike: **D** (Qt/WMF); **C** como primaria (solo �
 | T0.2.a | `smoke_headless.py` exit 0 (o SKIP 0 sin lib) | Comandos en README del spike |
 | T0.2.b | Comandos exactos documentados | `build_tools/ass_live_spike/README.md` `[x]` |
 
-#### Humo manual 0.2 — **PAUSA usuario**
+#### Humo manual 0.2 — **PAUSA usuario** (reintento tras fix compose)
+
+**1er intento (usuario):** GUI “rápido” pero **todo negro**; reload pulsado OK en sensación.  
+**Causa:** `ass_compose` trataba el byte A de libass como alpha normal; en libass es **transparencia** (`opacity = 255 - A`).  
+**Fix:** compose corregido; `smoke_headless` → **T0.2.a PASS** (ink_px≈1.6k; reload ≈8.5 ms en máquina de build).
 
 ```
 [ ] Reproducir tramo con word timings → fill karaoke visible (no solo color de palabra entera tipo QPainter)
 [ ] Seek adelante/atrás → subtítulo correcto
 [ ] Cambiar temporalmente color/posición en el ASS (o regenerar) → se refleja sin encode FFmpeg a MP4
-[ ] Anotar latencia percibida: ___ s
+[ ] Anotar latencia percibida: ___ s  (1er intento: “rápido”; reconfirmar con texto visible)
 [ ] Anotar OS / GPU / backend de vídeo usado
 [ ] ¿Bastante rápido? Sí / No
 ```
 
-**Comandos (ejecutar en este orden):**
+**Re-ejecutar solo GUI** (deps ya instaladas):
 
 ```bash
-venv/Scripts/pip.exe install -r build_tools/ass_live_spike/requirements-spike.txt
-venv/Scripts/python.exe build_tools/ass_live_spike/make_fixtures.py --with-video
-venv/Scripts/python.exe build_tools/ass_live_spike/smoke_headless.py
 venv/Scripts/python.exe build_tools/ass_live_spike/harness_gui.py
+```
+
+Opcional re-smoke:
+
+```bash
+venv/Scripts/python.exe build_tools/ass_live_spike/smoke_headless.py
 ```
 
 #### Criterio de hecho 0.2
@@ -371,23 +378,23 @@ venv/Scripts/python.exe build_tools/ass_live_spike/harness_gui.py
 - [ ] Latencia anotada. *(pendiente humo)*  
 - [ ] Usuario confirma si la sensación es “bastante rápida”. *(PAUSA)*
 
-#### Resultado al cerrar 0.2 (parcial — espera humo)
+#### Resultado al cerrar 0.2 (parcial — espera re-humo GUI)
 
 ```
-Fecha / commit: 2026-08-24 / (hash commit harness)
+Fecha / commit: 2026-08-24 / `9f967f3` + commit fix compose
 Revisión previa: GO
 Hecho:
-- Carpeta build_tools/ass_live_spike/ (fixtures, compose, smoke_headless, harness_gui, README, requirements-spike).
-- Reload = nuevo AssRenderer(bytes); sin encode MP4.
-Desvíos: —
+- Harness aislado; smoke PASS tras corregir alpha invertido libass.
+- 1er humo GUI: rápido pero negro (compose bug); latencia percibida OK.
+Desvíos:
+- Compose inicial incorrecto (documentado + corregido).
 Validación:
-- bash test.sh → N/A producción; smoke_headless pendiente usuario (pip spike)
-- ruff → paths spike al commit
-- humo → PAUSA usuario
+- smoke_headless → T0.2.a PASS (reload ~8.5 ms)
+- ruff spike → OK
+- humo GUI → PAUSA reintento (texto debe verse)
 Criterio de hecho 0.2: incompleto (PAUSA)
-Decisión: PAUSA hasta respuesta humo; no 0.3
+Decisión: PAUSA hasta re-humo GUI; no 0.3
 Bitácora: 0.2 [~]
-Deja para después: 0.3 packaging tras humo OK
 Contexto siguiente: PAUSA humo 0.2
 ```
 

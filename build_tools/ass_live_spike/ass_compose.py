@@ -1,17 +1,23 @@
-"""Compose libasslite image layers onto an RGBA framebuffer (spike helper)."""
+"""Compose libasslite image layers onto an RGBA framebuffer (spike helper).
+
+libass ``ASS_Image.color`` is ``0xRRGGBBAA`` where the low byte is
+*transparency* (0 = fully opaque), not coverage alpha. See libass test.c /
+libass#724.
+"""
 
 from __future__ import annotations
 
 from typing import Any, Iterable
 
 
-def _unpack_rrggbbaa(color: int) -> tuple[int, int, int, int]:
-    """libasslite documents layer color as 0xRRGGBBAA."""
+def _unpack_rrggbb_opacity(color: int) -> tuple[int, int, int, int]:
+    """Return (r, g, b, opacity) with opacity 0..255 (255 = fully opaque)."""
     r = (color >> 24) & 0xFF
     g = (color >> 16) & 0xFF
     b = (color >> 8) & 0xFF
-    a = color & 0xFF
-    return r, g, b, a
+    transparency = color & 0xFF
+    opacity = 255 - transparency
+    return r, g, b, opacity
 
 
 def compose_layers_rgba(
@@ -38,9 +44,11 @@ def compose_layers_rgba(
         bitmap = layer.bitmap
         if not bitmap:
             continue
-        ox = int(getattr(layer, "dst_x", getattr(layer, "x", 0)))
-        oy = int(getattr(layer, "dst_y", getattr(layer, "y", 0)))
-        cr, cg, cb, ca = _unpack_rrggbbaa(int(layer.color))
+        ox = int(layer.dst_x)
+        oy = int(layer.dst_y)
+        cr, cg, cb, opacity = _unpack_rrggbb_opacity(int(layer.color))
+        if opacity == 0:
+            continue
         stride = int(getattr(layer, "stride", lw))
         for row in range(lh):
             dy = oy + row
@@ -52,19 +60,18 @@ def compose_layers_rgba(
                 dx = ox + col
                 if dx < 0 or dx >= width:
                     continue
-                src_a = bitmap[src_row + col]
+                cov = bitmap[src_row + col]
+                if cov == 0:
+                    continue
+                src_a = (cov * opacity) // 255
                 if src_a == 0:
                     continue
-                # Combine glyph alpha with style color alpha.
-                out_a = (src_a * ca) // 255
-                if out_a == 0:
-                    continue
                 di = dst_row + dx * 4
-                inv = 255 - out_a
-                buf[di] = (cr * out_a + buf[di] * inv) // 255
-                buf[di + 1] = (cg * out_a + buf[di + 1] * inv) // 255
-                buf[di + 2] = (cb * out_a + buf[di + 2] * inv) // 255
-                buf[di + 3] = min(255, out_a + (buf[di + 3] * inv) // 255)
+                inv = 255 - src_a
+                buf[di] = (cr * src_a + buf[di] * inv) // 255
+                buf[di + 1] = (cg * src_a + buf[di + 1] * inv) // 255
+                buf[di + 2] = (cb * src_a + buf[di + 2] * inv) // 255
+                buf[di + 3] = min(255, src_a + (buf[di + 3] * inv) // 255)
     return buf
 
 

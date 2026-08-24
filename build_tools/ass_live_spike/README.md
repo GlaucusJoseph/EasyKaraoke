@@ -51,4 +51,7 @@ Checklist (copiar resultado al plan):
 
 - PlayRes ASS = 1920×1080; display del spike = 854×480 (`storage_size` / `frame_size`).
 - Recarga ASS = **nuevo** `AssRenderer(bytes)` (no API in-place); latencia medida en smoke/GUI.
-- Composición de capas: `ass_compose.py` (alpha mask × color `0xRRGGBBAA`).
+- Composición de capas: `ass_compose.py` — alpha libass **invertido**
+  (`opacity = 255 - (color & 0xFF)`); bitmap = máscara × color `0xRRGGBBAA`.
+- Si el overlay se veía todo negro en un humo anterior: era este bug (ya corregido).
+  Re-ejecutar `smoke_headless.py` y `harness_gui.py`.
