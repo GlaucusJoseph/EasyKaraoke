@@ -50,6 +50,7 @@ Misma disciplina que el plan anterior:
 | 2026-08-23 | 15.1 | `[x]` | Ruff: añadir I (isort); F401 limpios; UP/E501 diferidos | `6174543` | Suite 210/0/1 |
 | 2026-08-23 | 15.2 | `[x]` | Tests cancel: workers → request_cancel (+ VG 12.2) | `0357c30` | Suite 213/0/1 |
 | 2026-08-23 | 15.3 | `[x]` | debug_export → build_tools/; stub soundwave vacío | `70a63af` | Suite 213/0/1 |
+| 2026-08-23 | 15.4 | `[x]` | Export un pase FFmpeg; sin MoviePy en encode | `02231fa` | Suite 217/0/1 |
 | | 12 | | | | |
 | | 13 | | | | |
 | | 14 | | | | |
@@ -80,7 +81,7 @@ La arquitectura **no está “terminada”**: la UI sigue siendo ~63 % del LOC
 | Dominio sin Qt | `ProjectManager` plano; `ProjectError` + mensajes en UI |
 | Thread-safety sync | `clone_for_sync()`; cancel = no aplicar; apply en hilo GUI |
 | Preview/export clones | Workers/dialogs clonan el modelo |
-| Path de vídeo | Sin TextClip; preview FFmpeg un pase; export MoviePy base + ASS |
+| Path de vídeo | Sin TextClip; preview **y export** FFmpeg un pase |
 | Deps / CI | Solo PyQt6; lock con whisper/torch; Actions: ruff + pytest |
 | Red de tests | ~22 archivos `test_*.py`; parser, roundtrip, golden ASS, overlay, cancel |
 | Higiene básica | Sin `except:` desnudos; sin PySide/vosk en código; sin DEBUG `print` en core |
@@ -130,7 +131,7 @@ Comparado con baseline Fase 0: bajaron, pero **siguen siendo monolitos**.
 6. **Mouse handlers duplicados** en timeline (deuda Fase 7.3).  
 7. **Privados cruzados** — p. ej. `main.py` → `window._update_project_state()`; retranslate via `_retranslate_ui` en hijos.  
 8. **Español hardcodeado** en preview/export workers (auto-sync ya usa status codes).  
-9. **Export dual-stack** — MoviePy + FFmpeg ASS (producto OK; mantiene `video_generator` grande).
+9. **Export dual-stack** — ~~MoviePy + FFmpeg ASS~~ → **cerrado en 15.4** (un pase FFmpeg). MoviePy queda solo en probes de media/UI.
 
 ### P3 — Higiene
 
@@ -474,7 +475,7 @@ Contexto siguiente: Fase 15 barra de calidad (ruff / cancel tests / higiene).
 
 # FASE 15 — Barra de calidad
 
-**Estado:** `[x]` (15.4 opcional pendiente de GO de producto)  
+**Estado:** `[x]`  
 **Dependencias:** Puede ir en paralelo desde 12
 
 ### 15.1 Ampliar ruff gradualmente — `[x]`
@@ -490,7 +491,7 @@ Cubrir el contrato de 12.2.
 - Relocar o borrar `debug_export.py`.  
 - Barrido carpetas vacías / stubs.
 
-### 15.4 (Opcional) Export solo FFmpeg — `[ ]`
+### 15.4 (Opcional) Export solo FFmpeg — `[x]`
 
 Decisión de producto: eliminar MoviePy del path de export. Alto ROI en tamaño de `video_generator`; alto riesgo — ritual GO obligatorio.
 
@@ -498,7 +499,8 @@ Decisión de producto: eliminar MoviePy del path de export. Alto ROI en tamaño 
 
 - [x] Ruff más estricto en CI sin ruido masivo. *(15.1 — I; UP/E501 pendientes)*  
 - [x] Test(s) de cancel. *(15.2 + test_video_generator_cancel de 12.2)*  
-- [x] Sin `debug_export.py` suelto en raíz (o documentado en `docs/` / `build_tools/`). *(15.3 → `build_tools/debug_export.py`)*
+- [x] Sin `debug_export.py` suelto en raíz (o documentado en `docs/` / `build_tools/`). *(15.3 → `build_tools/debug_export.py`)*  
+- [x] Export vídeo sin MoviePy encode (un pase FFmpeg). *(15.4)*
 
 ## Revisión previa / Resultado al cerrar
 
@@ -542,12 +544,30 @@ Revisión previa 15.3 (2026-08-23):
 5. Hecho: raíz sin debug_export; documentado en build_tools.
 6. GO.
 
-Resultado al cerrar 15.3 / Fase 15 (salvo 15.4):
-Fecha / commit: 2026-08-23 (hash en bitácora)
+Resultado al cerrar 15.3:
+Fecha / commit: 2026-08-23 `70a63af`
 Hecho: build_tools/debug_export.py; nota en README_PACKAGING; rmdir soundwave_widget vacío.
 Validación: bash test.sh → 213 passed / 1 skipped; ruff OK.
-Fase 15 criterios no-opcionales: ruff [x], cancel tests [x], debug_export [x].
-Contexto siguiente: 15.4 Export solo FFmpeg requiere GO de producto — no avanzar sin decisión.
+Contexto siguiente: 15.4 Export solo FFmpeg requiere GO de producto.
+
+Revisión previa 15.4 (2026-08-23):
+1. Problema sigue: sí — export = MoviePy write + FFmpeg ASS.
+2. Solución: un pase FFmpeg (como preview); sacar MoviePy de video_generator.
+3. Alcance: encode path; MoviePy queda en media.py / video_preview probes.
+4. Impacto: tests de command builder + routing; README stack; humo export recomendado.
+5. Hecho: generate_video export sin MoviePy; suite verde.
+6. GO (usuario: «Ok entonces avanza»).
+
+Resultado al cerrar 15.4 / Fase 15:
+Fecha / commit: 2026-08-23 `02231fa`
+Hecho:
+- _generate_ffmpeg_video + _build_ffmpeg_video_command; ffprobe size/fps.
+- VideoGenerator sin imports MoviePy; insert_subtitles duración vía get_media_duration.
+- Tests export command/routing; README actualizado.
+Desvíos: MoviePy aún en requirements (probes); no unificado _build_fast_preview con export builder.
+Validación: bash test.sh → 217 passed / 1 skipped.
+Fase 15 completa (incl. opcional 15.4).
+Contexto siguiente: ciclo 2 cerrado; follow-ups UP/E501, probes sin MoviePy, humo export.
 ```
 
 ---
@@ -581,6 +601,6 @@ Contexto siguiente: 15.4 Export solo FFmpeg requiere GO de producto — no avanz
 
 ## Próximo paso inmediato
 
-1. Ciclo 2 fases 12–15 (no opcionales) cerradas en esta sesión.
-2. **15.4** (Export solo FFmpeg / quitar MoviePy del export) queda **bloqueada** hasta GO explícito de producto.
-3. Follow-ups menores anotados: Ruff UP/E501; meta UI &lt;1200 LOC en hotspots.
+1. **Ciclo 2 (fases 12–15) cerrado**, incluido 15.4.
+2. Follow-ups menores (no bloquean): Ruff UP/E501; probes sin MoviePy; meta UI &lt;1200 LOC; humo manual export/preview/cancel.
+3. Sin push hasta que el usuario lo pida.
