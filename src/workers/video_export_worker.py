@@ -182,7 +182,7 @@ class VideoExportWorker(QThread):
         )
 
     def _export_video(self) -> None:
-        """Full karaoke video encode (MoviePy base + optional ASS burn-in)."""
+        """Full karaoke video encode (one-pass FFmpeg + optional ASS)."""
         ass_file_path = None
         if self.lyrics_model and self.project_dir:
             ass_file_path = self._ensure_ass_file()

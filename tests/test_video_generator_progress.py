@@ -1,4 +1,4 @@
-"""Unit tests for VideoGenerator progress helpers (11.A) and Fast Preview (11.B)."""
+"""Unit tests for VideoGenerator progress helpers, Fast Preview, and FFmpeg export."""
 
 import unittest
 from pathlib import Path
@@ -79,6 +79,73 @@ class TestBuildFastPreviewCommand(unittest.TestCase):
             )
 
 
+class TestBuildFfmpegVideoCommand(unittest.TestCase):
+    def setUp(self):
+        self.gen = VideoGenerator(LyricsModel())
+
+    def test_export_video_with_scale_and_ass(self):
+        cmd = self.gen._build_ffmpeg_video_command(
+            "ffmpeg",
+            "song.mp4",
+            "out.mp4",
+            is_video=True,
+            duration=10.0,
+            size=(1280, 720),
+            fps=30,
+            video_bitrate="4000k",
+            audio_bitrate="192k",
+            encoding_preset="medium",
+            ass_file_path="subs.ass",
+            scale=True,
+        )
+        joined = " ".join(cmd)
+        self.assertIn("scale=1280:720", joined)
+        self.assertIn("original_size=1920x1080", joined)
+        self.assertIn("medium", cmd)
+        self.assertIn("4000k", cmd)
+        self.assertNotIn("lavfi", cmd)
+
+    def test_export_video_without_scale_keeps_source_size(self):
+        cmd = self.gen._build_ffmpeg_video_command(
+            "ffmpeg",
+            "song.mp4",
+            "out.mp4",
+            is_video=True,
+            duration=10.0,
+            size=(1920, 1080),
+            fps=30,
+            video_bitrate="5000k",
+            audio_bitrate="192k",
+            encoding_preset="medium",
+            ass_file_path=None,
+            scale=False,
+        )
+        joined = " ".join(cmd)
+        self.assertNotIn("scale=", joined)
+        self.assertNotIn("-vf", cmd)
+
+    def test_export_audio_color_background(self):
+        cmd = self.gen._build_ffmpeg_video_command(
+            "ffmpeg",
+            "song.mp3",
+            "out.mp4",
+            is_video=False,
+            duration=8.0,
+            size=(1920, 1080),
+            fps=30,
+            video_bitrate="5000k",
+            audio_bitrate="192k",
+            encoding_preset="medium",
+            ass_file_path="subs.ass",
+            scale=True,
+        )
+        joined = " ".join(cmd)
+        self.assertIn("lavfi", cmd)
+        self.assertIn("-shortest", cmd)
+        self.assertIn("color=c=black:s=1920x1080", joined)
+        self.assertIn("original_size=1920x1080", joined)
+
+
 class TestFastPreviewRouting(unittest.TestCase):
     def test_preview_with_ass_skips_moviepy(self):
         gen = VideoGenerator(LyricsModel())
@@ -97,6 +164,22 @@ class TestFastPreviewRouting(unittest.TestCase):
         )
         self.assertEqual(kwargs["ass_file_path"], "subs.ass")
         self.assertEqual(kwargs["media_file_path"], "song.mp4")
+
+    def test_export_uses_ffmpeg_path(self):
+        gen = VideoGenerator(LyricsModel())
+        with patch.object(gen, "_generate_ffmpeg_video") as mock_export:
+            gen.generate_video(
+                media_file_path="song.mp4",
+                output_path="out.mp4",
+                video_size=(1280, 720),
+                fps=30,
+                ass_file_path="subs.ass",
+            )
+        mock_export.assert_called_once()
+        kwargs = mock_export.call_args.kwargs
+        self.assertEqual(kwargs["media_file_path"], "song.mp4")
+        self.assertEqual(kwargs["ass_file_path"], "subs.ass")
+        self.assertFalse(kwargs["is_preview"])
 
 
 if __name__ == "__main__":

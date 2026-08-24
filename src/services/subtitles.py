@@ -77,8 +77,8 @@ def generate_ass_from_project_settings(
 def estimate_preview_encode_seconds(media_file_path: str) -> Optional[float]:
     """Rough encode-time estimate for ProgressManager (~0.18× media duration).
 
-    Fast preview is a single FFmpeg pass, so the factor is lower than the old
-    two-encode MoviePy+ASS pipeline (~0.33×).
+    Fast preview / export are a single FFmpeg pass, so the factor is lower than
+    the old two-encode MoviePy+ASS pipeline (~0.33×).
     """
     try:
         from src.core.media import get_media_duration

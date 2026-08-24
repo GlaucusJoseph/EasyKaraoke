@@ -116,8 +116,8 @@ Si ejecutas `download_ffmpeg.py` una vez, FFmpeg queda en `ffmpeg/` y todos los 
 
 - **Python 3.12+**: Lenguaje principal
 - **PyQt6**: Framework de UI
-- **MoviePy**: Vídeo base del export (cargar/recortar media; sin TextClip)
-- **FFmpeg**: Preview en un pase (escala + ASS) y burn-in ASS del export
+- **MoviePy**: Probes de duración / pista de vídeo (helpers de media; no path de encode)
+- **FFmpeg**: Preview y export en un pase (escala/color + ASS)
 - **Librosa**: Análisis de audio y waveforms
 - **PyQtGraph**: Visualización de waveforms
 - **NumPy/SciPy**: Cálculos matemáticos

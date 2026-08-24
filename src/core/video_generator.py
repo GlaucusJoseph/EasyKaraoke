@@ -1,8 +1,7 @@
 """Video generation module for EasyKaraoke application.
 
-Preview: one-pass FFmpeg (scale + ASS burn-in), no MoviePy re-encode.
-Export: MoviePy base video, then FFmpeg ASS burn-in.
-Subtitles are never rendered via TextClip.
+Preview and export: one-pass FFmpeg (scale/color + optional ASS burn-in).
+No MoviePy encode path. Subtitles are never rendered via TextClip.
 """
 
 from __future__ import annotations
@@ -21,29 +20,6 @@ from src.core.encode_status import EncodeStatus
 
 if TYPE_CHECKING:
     from src.models import LyricsModel
-
-# MoviePy imports with version compatibility
-try:
-    # MoviePy 2.x uses different import path
-    from moviepy import (
-        AudioFileClip,
-        ColorClip,
-        VideoFileClip,
-    )
-
-    MOVIEPY_AVAILABLE = True
-except ImportError:
-    # Fallback for MoviePy 1.x
-    try:
-        from moviepy.editor import (  # pyright: ignore[reportMissingImports]
-            AudioFileClip,
-            ColorClip,
-            VideoFileClip,
-        )
-
-        MOVIEPY_AVAILABLE = True
-    except ImportError:
-        MOVIEPY_AVAILABLE = False
 
 # Configure logging
 logger = logging.getLogger(__name__)
@@ -95,11 +71,6 @@ class VideoGenerator:
         Args:
             lyrics_model: LyricsModel containing blocks with timings and styles
         """
-        if not MOVIEPY_AVAILABLE:
-            raise VideoGenerationError(
-                "MoviePy is not installed. Please install it to generate videos."
-            )
-
         self.lyrics_model = lyrics_model
         self._cancel_event = threading.Event()
         self._ffmpeg_process: Optional[subprocess.Popen] = None
@@ -172,39 +143,29 @@ class VideoGenerator:
         project_dir: Optional[Path] = None,
         ass_file_path: Optional[str] = None,
     ) -> None:
-        """Generate karaoke video.
-
-        Preview with ASS: one FFmpeg pass (scale + burn-in), no MoviePy encode.
-        Export: MoviePy base video, then optional FFmpeg ASS burn-in.
+        """Generate karaoke video via one-pass FFmpeg (preview and export).
 
         Args:
             media_file_path: Path to the original audio/video file
             output_path: Path where the output video will be saved
-            video_size: Optional video size (width, height). If None, uses original size
-                       or default size for audio files
-            fps: Optional frames per second for the output video. If None, uses original FPS
-            video_bitrate: Optional video bitrate (e.g., "5000k"). If None, uses original or estimates
-            encoding_preset: Optional encoding preset (e.g., "medium", "slow"). If None, uses defaults
-            progress_callback: Optional callback function(progress: float, status: str)
-                             where progress is 0.0 to 1.0
-            is_preview: If True, generate a lower quality preview video
-            project_dir: Optional project directory. Required if is_preview=True and
-                        output_path is not provided
-            ass_file_path: Optional path to ASS subtitles. Preview: one FFmpeg pass
-                           (scale + burn-in). Export: burn in after MoviePy base video.
-                           When omitted, output has no subtitles.
+            video_size: Optional video size (width, height). If None, keeps source
+                       size for video or uses default size for audio files
+            fps: Optional frames per second. If None, uses source FPS or default
+            video_bitrate: Optional video bitrate (e.g., "5000k")
+            encoding_preset: Optional encoding preset (e.g., "medium", "slow")
+            progress_callback: Optional callback ``(progress 0..1, status)``
+            is_preview: If True, use preview quality settings and ``preview.mp4``
+            project_dir: Optional project directory (preview output location)
+            ass_file_path: Optional ASS path burned in the same FFmpeg pass
 
         Raises:
             VideoGenerationError: If video generation fails
         """
         try:
-            # Handle preview mode: adjust output path and settings
             if is_preview:
                 if project_dir:
                     output_path = str(Path(project_dir) / "preview.mp4")
                 else:
-                    # If no project_dir provided, use output_path as-is
-                    # but log a warning
                     logger.warning(
                         "is_preview=True but project_dir not provided, "
                         "using provided output_path"
@@ -219,314 +180,345 @@ class VideoGenerator:
                     )
                     return
 
-            self._report_progress(
-                progress_callback, self.PROGRESS_LOAD, EncodeStatus.LOADING_MEDIA
+            self._generate_ffmpeg_video(
+                media_file_path=media_file_path,
+                output_path=output_path,
+                video_size=video_size,
+                fps=fps,
+                video_bitrate=video_bitrate,
+                encoding_preset=encoding_preset,
+                ass_file_path=ass_file_path,
+                is_preview=is_preview,
+                progress_callback=progress_callback,
             )
-
-            # Load media file
-            media_file = Path(media_file_path)
-            if not media_file.exists():
-                raise VideoGenerationError(f"Media file not found: {media_file_path}")
-
-            # Determine if it's audio or video
-            is_video = self._is_video_file(media_file_path)
-
-            # Load media file first to get original size, FPS, and bitrate if needed
-            original_fps = None
-            original_bitrate = None
-            if is_video:
-                base_clip = VideoFileClip(media_file_path)
-                duration = base_clip.duration
-                original_size = base_clip.size
-                original_fps = base_clip.fps if hasattr(base_clip, "fps") else None
-                # Try to get original bitrate from video metadata
-                # Note: MoviePy doesn't directly expose bitrate, so we'll estimate if needed
-                try:
-                    # Estimate bitrate from file size and duration
-                    file_size_bytes = Path(media_file_path).stat().st_size
-                    duration_seconds = duration
-                    if duration_seconds > 0:
-                        # Rough estimate: assume 80% video, 20% audio
-                        estimated_total_bitrate = (file_size_bytes * 8) / (
-                            duration_seconds * 1000
-                        )  # kbps
-                        # Estimate video bitrate (subtract ~192k for audio)
-                        original_bitrate = max(
-                            1000, int(estimated_total_bitrate * 0.8 - 192)
-                        )
-                        original_bitrate = f"{original_bitrate}k"
-                except Exception:
-                    pass
-            else:
-                audio_clip = AudioFileClip(media_file_path)
-                duration = audio_clip.duration
-                original_size = None
-
-            # Determine video size and fps based on preview mode
-            if is_preview:
-                # For preview, use lower resolution and FPS for speed
-                size = self.PREVIEW_VIDEO_SIZE
-                output_fps = self.PREVIEW_FPS
-            else:
-                # Normal mode: use provided size or original/default
-                if is_video:
-                    size = video_size or original_size
-                    # Use provided fps, or original fps, or default
-                    output_fps = (
-                        fps
-                        if fps is not None
-                        else (original_fps if original_fps else self.DEFAULT_FPS)
-                    )
-                else:
-                    size = video_size or self.DEFAULT_VIDEO_SIZE
-                    output_fps = fps if fps is not None else self.DEFAULT_FPS
-
-            # Apply size adjustments
-            if is_video:
-                # Resize video if needed (preview mode or explicit size change)
-                if is_preview or (video_size and original_size != video_size):
-                    if size and original_size != size:
-                        base_clip = base_clip.resized(size)
-                        logger.info(f"Resized video from {original_size} to {size}")
-                else:
-                    size = original_size
-            else:
-                # For audio files, create a black video background
-                # audio_clip already loaded above
-                # size already determined above
-
-                # Create black background video
-                base_clip = ColorClip(
-                    size=size,
-                    color=self.DEFAULT_BACKGROUND_COLOR,
-                    duration=duration,
-                )
-                base_clip = base_clip.with_audio(audio_clip)
-
-            # Base video only; ASS burn-in happens after write_videofile when ass_file_path is set
-            burn_ass = False
-            if ass_file_path:
-                ass_file = Path(ass_file_path)
-                if not ass_file.exists():
-                    raise VideoGenerationError(
-                        f"ASS subtitle file not found: {ass_file_path}"
-                    )
-                burn_ass = True
-                logger.info(
-                    "Generating base video; ASS subtitles will be burned in with FFmpeg"
-                )
-            else:
-                logger.warning(
-                    "No ASS file provided — generating video without subtitles"
-                )
-
-            final_clip = base_clip
-            logger.info(
-                f"Base video ready. Duration: {final_clip.duration:.2f}s."
-            )
-
-            encode_end = (
-                self.PROGRESS_ENCODE_END_WITH_ASS
-                if burn_ass
-                else self.PROGRESS_ENCODE_END_NO_ASS
-            )
-            self._report_progress(
-                progress_callback,
-                self.PROGRESS_ENCODE_START,
-                EncodeStatus.ENCODING_BASE,
-            )
-
-            # Write output video
-            output_file = Path(output_path)
-            output_file.parent.mkdir(parents=True, exist_ok=True)
-
-            # Get video duration for progress estimation
-            video_duration = (
-                final_clip.duration if hasattr(final_clip, "duration") else None
-            )
-
-            # Configure codec and quality based on preview mode
-            codec = "libx264"
-            audio_codec = "aac"
-
-            if is_preview:
-                # Lower quality settings for preview
-                bitrate = self.PREVIEW_VIDEO_BITRATE
-                audio_bitrate = self.PREVIEW_AUDIO_BITRATE
-                preset = self.PREVIEW_ENCODING_PRESET
-                logger.info(
-                    f"Using preview settings: size={size}, fps={output_fps}, "
-                    f"bitrate={bitrate}, audio_bitrate={audio_bitrate}, "
-                    f"preset={preset}"
-                )
-            else:
-                # Normal quality settings (use provided values, original, or defaults)
-                if video_bitrate:
-                    bitrate = video_bitrate
-                elif original_bitrate:
-                    bitrate = original_bitrate
-                    logger.info(f"Using original video bitrate: {bitrate}")
-                else:
-                    # Estimate bitrate based on resolution
-                    if size:
-                        width, height = size
-                        pixels = width * height
-                        # Rough estimate: ~0.1 bits per pixel per frame at 30fps
-                        estimated_bitrate = int((pixels * 0.1 * output_fps) / 1000)
-                        bitrate = f"{max(2000, min(8000, estimated_bitrate))}k"
-                        logger.info(f"Estimated bitrate based on resolution: {bitrate}")
-                    else:
-                        bitrate = "5000k"
-
-                audio_bitrate = "192k"
-                preset = encoding_preset if encoding_preset else "medium"
-                logger.info(
-                    f"Using export settings: size={size}, fps={output_fps}, "
-                    f"bitrate={bitrate}, preset={preset}"
-                )
-
-            # Write to a temp file when we still need an FFmpeg ASS burn-in pass
-            if burn_ass:
-                temp_output = (
-                    output_file.parent / f"{output_file.stem}_temp{output_file.suffix}"
-                )
-                temp_output_path = str(temp_output)
-            else:
-                temp_output = None
-                temp_output_path = str(output_file)
-
-            # Additional FFmpeg parameters for better compatibility
-            ffmpeg_params = []
-            if is_preview:
-                # For preview: add parameters to improve AAC compatibility
-                ffmpeg_params.extend(
-                    [
-                        "-strict",
-                        "-2",  # Allow experimental codecs (needed for some AAC features)
-                        "-aac_coder",
-                        "twoloop",  # Use two-loop AAC encoder for better compatibility
-                    ]
-                )
-            else:
-                # For final export: ensure high quality AAC
-                ffmpeg_params.extend(
-                    [
-                        "-strict",
-                        "-2",
-                        "-aac_coder",
-                        "twoloop",
-                    ]
-                )
-
-            # Best-effort cancel before long MoviePy encode (no reliable mid-write kill).
-            self._raise_if_cancelled()
-
-            # Monitor write_videofile progress in a separate thread.
-            # MoviePy has no progress callback; use elapsed time vs a duration-based
-            # estimate and approach encode_end asymptotically (never claim ~95% early).
-            import threading
-
-            progress_monitor_active = threading.Event()
-            progress_monitor_active.set()
-            encode_started_at = time.time()
-            # Preview encodes faster; final export slower — rough but monotonic.
-            encode_factor = 0.35 if is_preview else 0.55
-            estimated_encode_secs = max(
-                8.0, float(video_duration or 60.0) * encode_factor
-            )
-
-            def monitor_write_progress():
-                """Estimate encode progress from elapsed time (never past encode_end)."""
-                last_progress_report = 0.0
-                while progress_monitor_active.is_set():
-                    try:
-                        elapsed = time.time() - encode_started_at
-                        # Soft asymptote: approaches ~97% of the encode band
-                        local = 1.0 - math.exp(-elapsed / estimated_encode_secs)
-                        local = min(0.97, local)
-                        last_progress_value = self._lerp_progress(
-                            local,
-                            self.PROGRESS_ENCODE_START,
-                            encode_end,
-                        )
-                        now = time.time()
-                        if now - last_progress_report > 0.4:
-                            self._report_progress(
-                                progress_callback,
-                                last_progress_value,
-                                EncodeStatus.ENCODING_BASE,
-                            )
-                            last_progress_report = now
-                    except Exception:
-                        pass
-                    time.sleep(0.25)
-
-            # Start progress monitor thread
-            monitor_thread = threading.Thread(
-                target=monitor_write_progress, daemon=True
-            )
-            monitor_thread.start()
-
-            try:
-                final_clip.write_videofile(
-                    temp_output_path,
-                    fps=output_fps,
-                    codec=codec,
-                    audio_codec=audio_codec,
-                    bitrate=bitrate,
-                    audio_bitrate=audio_bitrate,
-                    preset=preset,
-                    threads=4,
-                    logger=None,  # Suppress MoviePy progress bar
-                    ffmpeg_params=ffmpeg_params if ffmpeg_params else None,
-                )
-            finally:
-                # Stop progress monitor
-                progress_monitor_active.clear()
-                monitor_thread.join(timeout=1.0)
-
-            # Clean up
-            final_clip.close()
-            base_clip.close()
-
-            # If user cancelled during MoviePy write, stop before ASS burn-in.
-            self._raise_if_cancelled()
-
-            # Burn ASS subtitles with FFmpeg when requested
-            if burn_ass:
-                self._report_progress(
-                    progress_callback,
-                    encode_end,
-                    EncodeStatus.BURNING_ASS,
-                )
-                self.insert_subtitles_with_ffmpeg(
-                    video_path=temp_output_path,
-                    ass_file_path=ass_file_path,
-                    output_path=str(output_file),
-                    progress_callback=progress_callback,
-                    progress_start=encode_end,
-                    progress_end=self.PROGRESS_ASS_END,
-                )
-                try:
-                    if temp_output is not None:
-                        temp_output.unlink()
-                        logger.debug(f"Removed temporary file: {temp_output_path}")
-                except Exception as e:
-                    logger.warning(f"Could not remove temporary file: {e}")
-            else:
-                self._report_progress(
-                    progress_callback, encode_end, EncodeStatus.BASE_ENCODE_DONE
-                )
-
-            self._report_progress(
-                progress_callback, 1.0, EncodeStatus.VIDEO_DONE
-            )
-
         except VideoGenerationError:
             raise
         except Exception as e:
             logger.exception("Error generating video")
             raise VideoGenerationError(f"Failed to generate video: {e}") from e
+
+    def _generate_ffmpeg_video(
+        self,
+        media_file_path: str,
+        output_path: str,
+        *,
+        video_size: Optional[tuple[int, int]],
+        fps: Optional[int],
+        video_bitrate: Optional[str],
+        encoding_preset: Optional[str],
+        ass_file_path: Optional[str],
+        is_preview: bool,
+        progress_callback: Optional[Callable[[float, str], None]],
+    ) -> None:
+        """One-pass FFmpeg encode for export (and preview without ASS)."""
+        media_file = Path(media_file_path)
+        if not media_file.exists():
+            raise VideoGenerationError(f"Media file not found: {media_file_path}")
+
+        burn_ass = False
+        if ass_file_path:
+            ass_file = Path(ass_file_path)
+            if not ass_file.exists():
+                raise VideoGenerationError(
+                    f"ASS subtitle file not found: {ass_file_path}"
+                )
+            burn_ass = True
+        else:
+            logger.warning(
+                "No ASS file provided — generating video without subtitles"
+            )
+
+        if not self._check_ffmpeg_available():
+            raise VideoGenerationError(
+                "FFmpeg is not available. Please install FFmpeg to generate videos.\n"
+                "Download from: https://ffmpeg.org/download.html"
+            )
+        ffmpeg_path = self._find_ffmpeg_executable()
+        if not ffmpeg_path:
+            raise VideoGenerationError("Could not find FFmpeg executable")
+
+        Path(output_path).parent.mkdir(parents=True, exist_ok=True)
+
+        self._report_progress(
+            progress_callback, self.PROGRESS_LOAD, EncodeStatus.LOADING_MEDIA
+        )
+
+        from src.core.media import get_media_duration
+
+        duration = get_media_duration(media_file_path)
+        is_video = self._is_video_file(media_file_path)
+        if not is_video and (duration is None or duration <= 0):
+            raise VideoGenerationError(
+                "Could not determine audio duration for video export."
+            )
+
+        if is_preview:
+            size = self.PREVIEW_VIDEO_SIZE
+            output_fps = self.PREVIEW_FPS
+            bitrate = self.PREVIEW_VIDEO_BITRATE
+            audio_bitrate = self.PREVIEW_AUDIO_BITRATE
+            preset = self.PREVIEW_ENCODING_PRESET
+            do_scale = True
+        else:
+            audio_bitrate = "192k"
+            preset = encoding_preset if encoding_preset else "medium"
+            if is_video:
+                probed = self._probe_video_stream(ffmpeg_path, media_file_path)
+                size = video_size or probed.get("size") or self.DEFAULT_VIDEO_SIZE
+                output_fps = (
+                    fps
+                    if fps is not None
+                    else (probed.get("fps") or self.DEFAULT_FPS)
+                )
+                do_scale = video_size is not None
+                if video_bitrate:
+                    bitrate = video_bitrate
+                else:
+                    bitrate = self._estimate_video_bitrate(size, output_fps)
+            else:
+                size = video_size or self.DEFAULT_VIDEO_SIZE
+                output_fps = fps if fps is not None else self.DEFAULT_FPS
+                do_scale = True
+                bitrate = video_bitrate or self._estimate_video_bitrate(
+                    size, output_fps
+                )
+
+        logger.info(
+            "FFmpeg export settings: size=%s fps=%s bitrate=%s preset=%s "
+            "scale=%s ass=%s",
+            size,
+            output_fps,
+            bitrate,
+            preset,
+            do_scale,
+            burn_ass,
+        )
+
+        encode_end = (
+            self.PROGRESS_ASS_END if burn_ass else self.PROGRESS_ENCODE_END_NO_ASS
+        )
+        status = (
+            EncodeStatus.GENERATING_PREVIEW
+            if is_preview
+            else EncodeStatus.ENCODING_BASE
+        )
+        self._report_progress(
+            progress_callback, self.PROGRESS_ENCODE_START, status
+        )
+
+        cmd = self._build_ffmpeg_video_command(
+            ffmpeg_path,
+            media_file_path,
+            output_path,
+            is_video=is_video,
+            duration=duration,
+            size=size,
+            fps=int(output_fps),
+            video_bitrate=bitrate,
+            audio_bitrate=audio_bitrate,
+            encoding_preset=preset,
+            ass_file_path=ass_file_path if burn_ass else None,
+            scale=do_scale if is_video else True,
+        )
+        logger.info("One-pass FFmpeg video encode (no MoviePy)")
+        logger.debug("Running FFmpeg command: %s", " ".join(cmd))
+
+        self._run_ffmpeg_with_progress(
+            cmd,
+            duration=duration,
+            progress_callback=progress_callback,
+            progress_start=self.PROGRESS_ENCODE_START,
+            progress_end=encode_end,
+            status=status,
+            output_path=output_path,
+            ffmpeg_path=ffmpeg_path,
+        )
+        self._report_progress(progress_callback, 1.0, EncodeStatus.VIDEO_DONE)
+
+    @staticmethod
+    def _estimate_video_bitrate(size: tuple[int, int], fps: float) -> str:
+        width, height = size
+        pixels = width * height
+        estimated = int((pixels * 0.1 * max(1.0, float(fps))) / 1000)
+        return f"{max(2000, min(8000, estimated))}k"
+
+    def _find_ffprobe_executable(self, ffmpeg_path: str) -> Optional[str]:
+        """Resolve ffprobe next to ffmpeg, then PATH."""
+        ffmpeg_file = Path(ffmpeg_path)
+        if ffmpeg_file.is_file():
+            sibling = ffmpeg_file.with_name(
+                "ffprobe.exe" if sys.platform == "win32" else "ffprobe"
+            )
+            if sibling.exists():
+                return str(sibling)
+
+        project_root = Path(__file__).parent.parent.parent
+        bundled = project_root / "ffmpeg" / (
+            "ffprobe.exe" if sys.platform == "win32" else "ffprobe"
+        )
+        if bundled.exists():
+            return str(bundled)
+
+        try:
+            result = subprocess.run(
+                ["ffprobe", "-version"],
+                capture_output=True,
+                timeout=5,
+                check=False,
+            )
+            if result.returncode == 0:
+                return "ffprobe"
+        except (subprocess.TimeoutExpired, FileNotFoundError, OSError):
+            pass
+        return None
+
+    def _probe_video_stream(
+        self, ffmpeg_path: str, media_file_path: str
+    ) -> dict:
+        """Best-effort ``{size: (w,h), fps: float}`` via ffprobe."""
+        ffprobe = self._find_ffprobe_executable(ffmpeg_path)
+        if not ffprobe:
+            return {}
+        try:
+            result = subprocess.run(
+                [
+                    ffprobe,
+                    "-v",
+                    "error",
+                    "-select_streams",
+                    "v:0",
+                    "-show_entries",
+                    "stream=width,height,r_frame_rate",
+                    "-of",
+                    "csv=p=0",
+                    str(Path(media_file_path).absolute()),
+                ],
+                capture_output=True,
+                text=True,
+                timeout=15,
+                check=False,
+            )
+        except (subprocess.TimeoutExpired, FileNotFoundError, OSError) as e:
+            logger.debug("ffprobe failed: %s", e)
+            return {}
+
+        if result.returncode != 0 or not result.stdout.strip():
+            return {}
+
+        # Expected: "1920,1080,30/1"
+        parts = result.stdout.strip().split(",")
+        out: dict = {}
+        try:
+            if len(parts) >= 2 and parts[0] and parts[1]:
+                out["size"] = (int(parts[0]), int(parts[1]))
+            if len(parts) >= 3 and parts[2]:
+                rate = parts[2]
+                if "/" in rate:
+                    num, den = rate.split("/", 1)
+                    den_f = float(den) if float(den) else 1.0
+                    out["fps"] = float(num) / den_f
+                else:
+                    out["fps"] = float(rate)
+        except (ValueError, ZeroDivisionError) as e:
+            logger.debug("Could not parse ffprobe output %r: %s", result.stdout, e)
+            return {}
+        return out
+
+    def _build_ffmpeg_video_command(
+        self,
+        ffmpeg_path: str,
+        media_file_path: str,
+        output_path: str,
+        *,
+        is_video: bool,
+        duration: Optional[float],
+        size: tuple[int, int],
+        fps: int,
+        video_bitrate: str,
+        audio_bitrate: str,
+        encoding_preset: str,
+        ass_file_path: Optional[str],
+        scale: bool,
+    ) -> list[str]:
+        """Build one-pass FFmpeg argv for export/preview encode."""
+        width, height = size
+        media_abs = str(Path(media_file_path).absolute())
+        output_abs = str(Path(output_path).absolute())
+
+        vf_parts: list[str] = []
+        if is_video and scale:
+            vf_parts.append(f"scale={width}:{height}")
+        if ass_file_path:
+            vf_parts.append(self._ass_vf_filter(ass_file_path))
+
+        encode_tail = [
+            "-c:v",
+            "libx264",
+            "-preset",
+            encoding_preset,
+            "-b:v",
+            video_bitrate,
+            "-pix_fmt",
+            "yuv420p",
+            "-r",
+            str(fps),
+            "-c:a",
+            "aac",
+            "-b:a",
+            audio_bitrate,
+            "-strict",
+            "-2",
+            "-aac_coder",
+            "twoloop",
+            "-flags",
+            "+global_header",
+            "-threads",
+            "4",
+            "-y",
+            "-progress",
+            "pipe:1",
+            "-nostats",
+            output_abs,
+        ]
+
+        common_head = [
+            ffmpeg_path,
+            "-loglevel",
+            "error",
+            "-hide_banner",
+            "-err_detect",
+            "ignore_err",
+            "-fflags",
+            "+genpts+igndts",
+        ]
+
+        if is_video:
+            cmd = [*common_head, "-i", media_abs]
+            if vf_parts:
+                cmd.extend(["-vf", ",".join(vf_parts)])
+            cmd.extend(encode_tail)
+            return cmd
+
+        if duration is None or duration <= 0:
+            raise VideoGenerationError(
+                "Could not determine audio duration for video export."
+            )
+        color_src = (
+            f"color=c=black:s={width}x{height}:r={fps}:d={duration:.3f}"
+        )
+        cmd = [
+            *common_head,
+            "-f",
+            "lavfi",
+            "-i",
+            color_src,
+            "-i",
+            media_abs,
+        ]
+        if vf_parts:
+            cmd.extend(["-vf", ",".join(vf_parts)])
+        cmd.extend(["-shortest", *encode_tail])
+        return cmd
 
     def _find_ffmpeg_executable(self) -> Optional[str]:
         """Find FFmpeg executable path.
@@ -1158,9 +1150,9 @@ class VideoGenerator:
 
         duration = None
         try:
-            clip = VideoFileClip(video_path)
-            duration = clip.duration
-            clip.close()
+            from src.core.media import get_media_duration
+
+            duration = get_media_duration(video_path)
         except Exception:
             pass
 
