@@ -236,7 +236,7 @@ class TestVideoExportWorker(unittest.TestCase):
         self.assertEqual(worker.export_mode, "video")
 
     def test_worker_cancellation(self):
-        """Test worker cancellation."""
+        """Test worker cancellation propagates to VideoGenerator.request_cancel."""
         mock_generator = Mock()
 
         worker = VideoExportWorker(
@@ -247,14 +247,12 @@ class TestVideoExportWorker(unittest.TestCase):
             fps=30,
         )
 
-        # Initially not cancelled
         self.assertFalse(worker._cancelled)
 
-        # Cancel worker
         worker.cancel()
 
-        # Should be marked as cancelled
         self.assertTrue(worker._cancelled)
+        mock_generator.request_cancel.assert_called_once_with()
 
     def test_worker_ass_mode_copies_generated_file(self):
         import tempfile
