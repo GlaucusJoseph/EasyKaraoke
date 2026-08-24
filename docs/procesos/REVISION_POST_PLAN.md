@@ -49,7 +49,7 @@ Misma disciplina que el plan anterior:
 | 2026-08-23 | 14.3 | `[x]` | Regla techo UI ≤800 LOC nuevos + cursor rule | `265edcf` | Docs |
 | 2026-08-23 | 15.1 | `[x]` | Ruff: añadir I (isort); F401 limpios; UP/E501 diferidos | `6174543` | Suite 210/0/1 |
 | 2026-08-23 | 15.2 | `[x]` | Tests cancel: workers → request_cancel (+ VG 12.2) | `0357c30` | Suite 213/0/1 |
-| 2026-08-23 | 15.3 | `[x]` | debug_export → build_tools/; stub soundwave vacío | *(tras commit)* | Suite 213/0/1 |
+| 2026-08-23 | 15.3 | `[x]` | debug_export → build_tools/; stub soundwave vacío | `70a63af` | Suite 213/0/1 |
 | | 12 | | | | |
 | | 13 | | | | |
 | | 14 | | | | |
