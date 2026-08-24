@@ -176,7 +176,7 @@ No meter en el mismo commit una subtarea siguiente “porque ya estaba”.
 | 2026-08-24 | 3.2 | `[x]` | Generate Preview opcional (tooltip + keep live) | `e70e2c7` | → 4.1 |
 | 2026-08-24 | 4.1 | `[x]` | Letterbox + fix sync; humo resize OK (usuario) | `1b95fef` | → 4.2 |
 | 2026-08-24 | 4.2 | `[x]` | PlayRes map + quantize + geom tests; H4.2 OK (micro-delta OK) | `34a289d` | → 5.1 |
-| | 5.1 | `[ ]` | | | |
+| 2026-08-24 | 5.1 | `[~]` | Hash ASS live≡export≡preview job + PlayRes FFmpeg | — | Suite |
 | | 5.2 | `[ ]` | | | |
 | | 5.3 | `[ ]` | | | |
 
@@ -812,19 +812,31 @@ Siguiente: Fase 5
 
 # FASE 5 — Paridad, tests densos, packaging final, docs
 
-**Estado:** `[ ]`  
+**Estado:** `[~]` (5.1 en curso)  
 **Dependencias:** Fases 1–4  
 
-### 5.1 Paridad ASS preview ↔ export — `[ ]`
+### 5.1 Paridad ASS preview ↔ export — `[~]`
 
-1. Test: mismo `LyricsModel` → mismo contenido ASS usado por live y por job de export (hash/golden).  
-2. Documentar: export puede diferir en **resolución de vídeo**; **no** en timings/estilos ASS.  
-3. Regresión builders FFmpeg export/preview burn (si el burn sigue existiendo).
+#### Revisión previa 5.1
 
-| ID | Qué |
-|----|-----|
-| T5.1.a | Hash ASS idéntico caminos live/export |
-| T5.1.b | Suite |
+| # | Pregunta | Respuesta |
+|---|----------|-----------|
+| 1 | ¿Problema? | Live y export deben compartir el mismo ASS (no otro builder). |
+| 2 | ¿Solución? | Misma API `ensure_project_ass` / `generate_ass_file` + test hash. |
+| 6 | Decisión | **GO** |
+
+#### Hecho
+
+1. `tests/test_ass_parity.py` — hash live ≡ export settings ≡ preview job.  
+2. FFmpeg `original_size` = `ASS_PLAYRES_SIZE`.  
+3. Docs: `ASS_LIVE_DEV.md` — vídeo puede diferir en res.; ASS no.
+
+#### Tests
+
+| ID | Estado |
+|----|--------|
+| T5.1.a | `[x]` |
+| T5.1.b Suite | pendiente usuario |
 
 ---
 

@@ -17,7 +17,18 @@ venv/Scripts/pip.exe install -r build_tools/ass_live_spike/requirements-spike.tx
 | `LIBASSLITE_LIBRARY` | Explicit path to `ass-9.dll` / `.so` |
 | `LIBASSLITE_BUNDLE=0` | Do not use `libasslite-bundle` discovery |
 
-## Factory
+## ASS parity (plan 5.1)
+
+Live preview, optional Generate Preview (burn), and export all generate ASS
+through ``src.services.subtitles`` (`ensure_project_ass` /
+`generate_ass_file`) from the same `LyricsModel` + subtitle settings.
+
+- **Identical:** ASS timings, styles, PlayRes 1920×1080, karaoke `\kf`.
+- **May differ:** output *video* resolution (preview 854×480 vs export 1080p,
+  etc.). Soft-subs and burn scale the same ASS via PlayRes → frame.
+
+Do not maintain a second ASS builder for preview.
+
 
 ```python
 from src.services import create_ass_live_renderer
