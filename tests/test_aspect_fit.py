@@ -49,16 +49,28 @@ class TestFitRectKeepAspect(unittest.TestCase):
             self.assertLessEqual(h, ch + 1e-9)
 
     def test_t4_1_h_wider_window_grows_pillarbox_not_stretch(self) -> None:
-        """Wider container → side bars grow; fitted aspect stays 16:9."""
+        """Wider container (same height) → side bars grow; frame size unchanged."""
         src_w, src_h = 1920.0, 1080.0
         _x1, _y1, w1, h1 = fit_rect_keep_aspect(1280, 720, src_w, src_h)
         x2, y2, w2, h2 = fit_rect_keep_aspect(2000, 720, src_w, src_h)
         self.assertAlmostEqual(h1, 720.0)
         self.assertAlmostEqual(h2, 720.0)
+        self.assertAlmostEqual(w1, 1280.0)
+        self.assertAlmostEqual(w2, 1280.0)  # height-limited: frame does not stretch
         self.assertAlmostEqual(w2 / h2, src_w / src_h, places=9)
-        self.assertGreater(x2, 0.0)  # pillarbox appears
+        self.assertGreater(x2, 0.0)  # pillarbox absorbs the extra width
         self.assertAlmostEqual(y2, 0.0)
-        self.assertGreater(w2, w1)  # on-screen video still scales up
+        self.assertAlmostEqual(x2 * 2 + w2, 2000.0)
+
+    def test_t4_1_j_larger_same_aspect_scales_frame_up(self) -> None:
+        """Bigger container with same aspect → fitted frame grows, still 16:9."""
+        src_w, src_h = 1920.0, 1080.0
+        _x1, _y1, w1, h1 = fit_rect_keep_aspect(640, 360, src_w, src_h)
+        _x2, _y2, w2, h2 = fit_rect_keep_aspect(1920, 1080, src_w, src_h)
+        self.assertGreater(w2, w1)
+        self.assertGreater(h2, h1)
+        self.assertAlmostEqual(w1 / h1, src_w / src_h, places=9)
+        self.assertAlmostEqual(w2 / h2, src_w / src_h, places=9)
 
     def test_t4_1_i_relative_anchor_stable_across_sizes(self) -> None:
         """Normalized point (0.5, 0.9) stays at that fraction of the fitted frame."""
