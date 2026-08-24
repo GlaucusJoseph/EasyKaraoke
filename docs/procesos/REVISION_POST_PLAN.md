@@ -48,6 +48,7 @@ Misma disciplina que el plan anterior:
 | 2026-08-23 | 14.2 | `[x]` | StylePanel UI por modo (global/group/individual) | `aa8b492` | Suite 210/0/1 |
 | 2026-08-23 | 14.3 | `[x]` | Regla techo UI ≤800 LOC nuevos + cursor rule | `265edcf` | Docs |
 | 2026-08-23 | 15.1 | `[x]` | Ruff: añadir I (isort); F401 limpios; UP/E501 diferidos | `6174543` | Suite 210/0/1 |
+| 2026-08-23 | 15.2 | `[x]` | Tests cancel: workers → request_cancel (+ VG 12.2) | `0357c30` | Suite 213/0/1 |
 | | 12 | | | | |
 | | 13 | | | | |
 | | 14 | | | | |
@@ -479,7 +480,7 @@ Contexto siguiente: Fase 15 barra de calidad (ruff / cancel tests / higiene).
 
 Subconjuntos I/UP/E501 cuando no rompa el tree.
 
-### 15.2 Tests de cancel encode — `[ ]`
+### 15.2 Tests de cancel encode — `[x]`
 
 Cubrir el contrato de 12.2.
 
@@ -495,7 +496,7 @@ Decisión de producto: eliminar MoviePy del path de export. Alto ROI en tamaño 
 ## Criterio de hecho
 
 - [x] Ruff más estricto en CI sin ruido masivo. *(15.1 — I; UP/E501 pendientes)*  
-- [ ] Test(s) de cancel.  
+- [x] Test(s) de cancel. *(15.2 + test_video_generator_cancel de 12.2)*  
 - [ ] Sin `debug_export.py` suelto en raíz (o documentado en `docs/` / `build_tools/`).
 
 ## Revisión previa / Resultado al cerrar
@@ -516,6 +517,21 @@ Desvíos: UP (Optional→|, etc.) y E501 diferidos (ruido).
 Validación: ruff check . OK; bash test.sh → 210 passed / 1 skipped.
 Deja para después: 15.2 cancel tests; 15.3 higiene; UP/E501.
 Contexto siguiente: ruff I en CI; verificar cobertura cancel 12.2.
+
+Revisión previa 15.2 (2026-08-23):
+1. Problema parcial: VG cancel ya testeado en 12.2; workers no afirmaban request_cancel.
+2. Solución: test_encode_cancel_workers + endurecer export cancel assert.
+3. Alcance: tests only.
+4. Impacto: +3 tests; sin código prod.
+5. Hecho: preview/export cancel → request_cancel verificado.
+6. GO.
+
+Resultado al cerrar 15.2:
+Fecha / commit: 2026-08-23 `0357c30`
+Hecho: tests/test_encode_cancel_workers.py; export test_worker_cancellation aserta request_cancel.
+Validación: bash test.sh → 213 passed / 1 skipped.
+Deja para después: 15.3 higiene debug_export; 15.4 opcional GO producto.
+Contexto siguiente: contrato cancel cubierto en VG + workers.
 ```
 
 ---
