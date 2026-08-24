@@ -29,6 +29,10 @@ from PyQt6.QtWidgets import (
 
 _SPIKE = Path(__file__).resolve().parent
 _REPO_ROOT = _SPIKE.parents[1]
+if getattr(sys, "frozen", False):
+    # One-folder: writable out/ next to the .exe (not inside _internal).
+    _SPIKE = Path(sys.executable).resolve().parent
+    _REPO_ROOT = _SPIKE
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 

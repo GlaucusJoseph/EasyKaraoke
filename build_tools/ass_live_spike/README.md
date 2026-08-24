@@ -56,5 +56,6 @@ Checklist (copiar resultado al plan):
 - Recarga ASS = **nuevo** `AssRenderer(bytes)` (no API in-place); latencia medida en smoke/GUI.
 - Composición de capas: `ass_compose.py` — alpha libass **invertido**
   (`opacity = 255 - (color & 0xFF)`); bitmap = máscara × color `0xRRGGBBAA`.
-- Si el overlay se veía todo negro en un humo anterior: era este bug (ya corregido).
-  Re-ejecutar `smoke_headless.py` y `harness_gui.py`.
+- Packaging spike (0.3): ver [PACKAGING_SPIKE.md](PACKAGING_SPIKE.md).
+- Si el overlay se veía todo negro en un humo anterior: era compose y/o
+  `QVideoWidget` HWND (ya corregidos). Re-ejecutar GUI si hace falta.

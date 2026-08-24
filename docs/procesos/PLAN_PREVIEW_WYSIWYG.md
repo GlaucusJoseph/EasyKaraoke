@@ -165,9 +165,8 @@ No meter en el mismo commit una subtarea siguiente “porque ya estaba”.
 | 2026-08-24 | R0 | `[x]` | Plan rev.2 live ASS | — | — |
 | 2026-08-24 | R0b | `[x]` | Rev.3: modo autónomo (verify+test+commit+doc por subtarea) | — | Agente puede encadenar desde **0.1** |
 | 2026-08-24 | 0.1 | `[x]` | Inventario: primaria libasslite+libass; fallback mpv LGPL | `d6cf236` | Spike 0.2 con A |
-| 2026-08-24 | 0.2 | `[~]` | Harness OK; compose alpha fix; smoke PASS; re-humo GUI | `55d99cb` | **PAUSA** re-humo GUI |
-| | 0.3 | `[ ]` | | | |
-| | 0.3 | `[ ]` | | | |
+| 2026-08-24 | 0.2 | `[x]` | Harness libasslite: karaoke visible; reload ~35 ms; bastante rápido | `4fa7a13` | → 0.3 |
+| 2026-08-24 | 0.3 | `[~]` | Packaging spike PyInstaller one-folder AssLiveSpike | — | **PAUSA** H0.3 usuario |
 | | 1.1 | `[ ]` | | | |
 | | 1.2 | `[ ]` | | | |
 | | 2.1 | `[ ]` | | | |
@@ -214,7 +213,7 @@ No meter en el mismo commit una subtarea siguiente “porque ya estaba”.
 
 # FASE 0 — Spike: ¿podemos pintar ASS en vivo y empaquetarlo?
 
-**Estado:** `[~]` (0.1 `[x]`; 0.2–0.3 pendientes)  
+**Estado:** `[~]` (0.1–0.2 `[x]`; 0.3 en curso)  
 **Dependencias:** Ninguna  
 **Objetivo:** Decidir **GO** (Plan A) o **NO-GO** (Plan B) con evidencia, **antes** de tocar el preview de producción.
 
@@ -318,7 +317,7 @@ Descartes explícitos para el spike: **D** (Qt/WMF); **C** como primaria (solo �
 
 ---
 
-### 0.2 Prototipo mínimo fuera de la app (o harness aislado) — `[~]`
+### 0.2 Prototipo mínimo fuera de la app (o harness aislado) — `[x]`
 
 #### Revisión previa 0.2
 
@@ -342,87 +341,91 @@ Descartes explícitos para el spike: **D** (Qt/WMF); **C** como primaria (solo �
 
 | ID | Qué | Notas |
 |----|-----|------|
-| T0.2.a | `smoke_headless.py` exit 0 (o SKIP 0 sin lib) | Comandos en README del spike |
+| T0.2.a | `smoke_headless.py` exit 0 (o SKIP 0 sin lib) | **PASS** (reload ~8.5 ms headless) |
 | T0.2.b | Comandos exactos documentados | `build_tools/ass_live_spike/README.md` `[x]` |
 
-#### Humo manual 0.2 — **PAUSA usuario** (reintento tras fix compose)
-
-**2º intento (usuario):** `layers=7`, reload ~35 ms, canvas **sigue negro**.  
-**Causa:** `QVideoWidget` (HWND nativo Windows) tapa el `QLabel` overlay hermano.  
-**Fix:** GUI sin vídeo nativo — canvas `QLabel` opaco + `QMediaPlayer` solo clock/audio.
+#### Humo manual 0.2 — `[x]` (usuario 2026-08-24)
 
 ```
-[ ] Reproducir tramo con word timings → fill karaoke visible (no solo color de palabra entera tipo QPainter)
-[ ] Seek adelante/atrás → subtítulo correcto
-[ ] Cambiar temporalmente color/posición en el ASS (o regenerar) → se refleja sin encode FFmpeg a MP4
-[ ] Anotar latencia percibida: ___ s  (1er/2º: “rápido” / ~35 ms; reconfirmar con texto visible)
-[ ] Anotar OS / GPU / backend de vídeo usado
-[ ] ¿Bastante rápido? Sí / No
+[x] Play → texto “Hola mundo cruel” / “Segunda linea” + karaoke usable
+[x] Seek / reproducción actualiza subtítulo
+[x] Reload ASS (recolor) mientras reproduce → color cambia, sin encode FFmpeg
+[x] Latencia: ~35 ms reload (status); sensación “bastante rápido”
+[x] OS: Windows 10/11 (MINGW64); Qt Multimedia FFmpeg 7.1.2 LGPL
+[x] ¿Bastante rápido? Sí
 ```
 
-**Re-ejecutar GUI (sin QVideoWidget):**
-
-```bash
-venv/Scripts/python.exe build_tools/ass_live_spike/harness_gui.py
-```
-
-Esperado: fondo azul oscuro + texto blanco abajo; **Reload** → rosa.
+Desvíos durante humo (resueltos): (1) alpha libass invertido en compose; (2) `QVideoWidget` HWND tapaba overlay → canvas QLabel.
 
 #### Criterio de hecho 0.2
 
-- [ ] Harness demuestra fidelidad karaoke usable. *(pendiente humo)*  
-- [ ] Latencia anotada. *(pendiente humo)*  
-- [ ] Usuario confirma si la sensación es “bastante rápida”. *(PAUSA)*
+- [x] Harness demuestra fidelidad karaoke usable.  
+- [x] Latencia anotada (~8–35 ms).  
+- [x] Usuario confirma “bastante rápida”.
 
-#### Resultado al cerrar 0.2 (parcial — espera re-humo GUI)
+#### Resultado al cerrar 0.2
 
 ```
-Fecha / commit: 2026-08-24 / `9f967f3` + commit fix compose
+Fecha / commit: 2026-08-24 / `4fa7a13` (GUI canvas; ver también `55d99cb` compose)
 Revisión previa: GO
 Hecho:
-- Harness aislado; smoke PASS tras corregir alpha invertido libass.
-- 1er humo GUI: rápido pero negro (compose bug); latencia percibida OK.
+- Spike libasslite: smoke + GUI; karaoke visible; reload sin burn.
 Desvíos:
-- Compose inicial incorrecto (documentado + corregido).
+- Compose alpha; QVideoWidget HWND (documentados + corregidos).
 Validación:
-- smoke_headless → T0.2.a PASS (reload ~8.5 ms)
+- smoke_headless → T0.2.a PASS
 - ruff spike → OK
-- humo GUI → PAUSA reintento (texto debe verse)
-Criterio de hecho 0.2: incompleto (PAUSA)
-Decisión: PAUSA hasta re-humo GUI; no 0.3
-Bitácora: 0.2 [~]
-Contexto siguiente: PAUSA humo 0.2
+- humo GUI → OK (usuario)
+Criterio de hecho 0.2: [x]
+Decisión: continuar autónomo → 0.3
+Bitácora: 0.2 [x]
+Contexto siguiente: 0.3 packaging
 ```
 
 ---
 
-### 0.3 Packaging spike (Windows + PyInstaller) — `[ ]`
+### 0.3 Packaging spike (Windows + PyInstaller) — `[~]`
+
+#### Revisión previa 0.3
+
+| # | Pregunta | Respuesta |
+|---|----------|-----------|
+| 1 | ¿Problema sigue? | **Sí.** 0.2 prueba venv; falta exe empaquetado + lista binarios/licencias. |
+| 2 | ¿Solución correcta? | Spec **mínimo** del harness (`spike.spec`), no rebuild completo con torch. Luego anotar deltas para `easykaraoke.spec`. |
+| 3 | Alcance / riesgos | Solo spike one-folder `dist/ass_live_spike/`. Riesgo: DLLs no encontradas en frozen. Rollback: borrar dist/spec. |
+| 4 | Impacto | Docs packaging; no tocar `publish.sh` aún. Licencias NOTICE documentadas. |
+| 5 | Criterio | T0.3.a comandos; T0.3.b lista; H0.3 exe pinta ASS → decisión GO/NO-GO. |
+| 6 | Decisión | **GO** (implementar spec + docs; PAUSA humo exe) |
 
 #### Pasos detallados
 
-1. Incluir las DLLs/binarios necesarios en un build de prueba (spec mínimo o one-folder).  
-2. Ejecutar el **ejecutable empaquetado** (no solo venv) con el harness o una ventana mínima.  
-3. Verificar: play + ASS en la máquina de build; idealmente segunda máquina limpia si hay.  
-4. Documentar en Resultado:
-   - archivos a añadir al spec,  
-   - variables de entorno / rutas de plugins,  
-   - tamaño aproximado añadido,  
-   - obligaciones de licencia (avisos, LGPL, etc.).  
-5. **Decisión formal:**
-
-```text
-GO Plan A  → continuar Fase 1
-NO-GO      → no Fase 1–5 Plan A; GO explícito a Plan B (apéndice)
-AJUSTAR    → otra candidata (volver 0.1/0.2)
-```
+1. Spec mínimo + `PACKAGING_SPIKE.md` (lista DLLs ~5 MiB, licencias, deltas spec).  
+2–3. Usuario ejecuta pyinstaller + `AssLiveSpike.exe`.  
+4. Documentar Resultado tras H0.3.  
+5. Decisión formal GO / NO-GO / AJUSTAR.
 
 #### Tests / checklist 0.3
 
-| ID | Qué |
-|----|-----|
-| T0.3.a | Build de prueba documentado (comandos; el usuario los ejecuta) |
-| T0.3.b | Lista de binarios/datos a empaquetar |
-| H0.3 | Humo: exe empaquetado pinta ASS |
+| ID | Qué | Estado |
+|----|-----|--------|
+| T0.3.a | Build documentado | `[x]` comandos abajo / PACKAGING_SPIKE.md |
+| T0.3.b | Lista binarios/datos | `[x]` en PACKAGING_SPIKE.md (~5 MiB `.libs`) |
+| H0.3 | Humo exe pinta ASS | **PAUSA usuario** |
+
+#### Humo H0.3 — comandos exactos
+
+```bash
+venv/Scripts/pyinstaller.exe build_tools/ass_live_spike/spike.spec --noconfirm --clean
+./dist/ass_live_spike/AssLiveSpike.exe
+```
+
+```
+[ ] Arranca sin traceback
+[ ] Texto ASS visible
+[ ] Play/seek OK
+[ ] Reload ASS → recolor
+[ ] Tamaño carpeta dist/ass_live_spike ≈ ___ MB
+```
 
 #### Criterio de hecho Fase 0
 
@@ -431,8 +434,8 @@ AJUSTAR    → otra candidata (volver 0.1/0.2)
 - [ ] Si NO-GO: Plan B referenciado; no empezar integración live ASS.
 
 ```
-Revisión previa 0.x: …
-Resultado al cerrar 0.3:
+Revisión previa 0.3: GO (spec mínimo)
+Resultado al cerrar 0.3: (pendiente H0.3)
 Fecha:
 Decisión: GO Plan A | NO-GO → Plan B | AJUSTAR
 Evidencia: fidelidad / latencia / packaging / licencia

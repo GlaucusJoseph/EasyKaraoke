@@ -9,14 +9,18 @@ import sys
 from pathlib import Path
 
 # Allow `python -m` / direct run from repo root or this folder.
-_REPO_ROOT = Path(__file__).resolve().parents[2]
+_SPIKE_DIR = Path(__file__).resolve().parent
+_REPO_ROOT = _SPIKE_DIR.parents[1]
+if getattr(sys, "frozen", False):
+    _SPIKE_DIR = Path(sys.executable).resolve().parent
+    _REPO_ROOT = _SPIKE_DIR
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
 from src.core.subtitle_generator import SubtitleGenerator
 from src.models import LyricsModel, WordTiming
 
-SPIKE_DIR = Path(__file__).resolve().parent
+SPIKE_DIR = _SPIKE_DIR
 OUT_DIR = SPIKE_DIR / "out"
 
 
@@ -72,6 +76,10 @@ def write_ass(out_dir: Path, *, primary: str = "#FFFFFF", force: bool = True) ->
 
 
 def find_ffmpeg() -> str | None:
+    if getattr(sys, "frozen", False):
+        beside = Path(sys.executable).resolve().parent / "ffmpeg.exe"
+        if beside.is_file():
+            return str(beside)
     bundled = _REPO_ROOT / "ffmpeg" / "ffmpeg.exe"
     if bundled.is_file():
         return str(bundled)
