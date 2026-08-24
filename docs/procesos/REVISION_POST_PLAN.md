@@ -45,6 +45,7 @@ Misma disciplina que el plan anterior:
 | 2026-08-23 | 13.2 | `[x]` | FileLoader/WaveformLoader → src/workers | `86a8ac5` | Suite 206/0/1 |
 | 2026-08-23 | 13.3 | `[x]` | MainWindow.refresh_project_state(); main.py sin privado | `51dc5d1` | Suite 206/0/1 |
 | 2026-08-23 | 14.1 | `[x]` | Timeline: un solo path mouse (drawing widget) | `aee5764` | Suite 206/0/1 |
+| 2026-08-23 | 14.2 | `[x]` | StylePanel UI por modo (global/group/individual) | `aa8b492` | Suite 210/0/1 |
 | | 12 | | | | |
 | | 13 | | | | |
 | | 14 | | | | |
@@ -89,7 +90,7 @@ La arquitectura **no está “terminada”**: la UI sigue siendo ~63 % del LOC
 
 | ~LOC | Archivo |
 |-----:|---------|
-| 2157 | `src/ui/components/style_panel/style_panel.py` |
+| 1949 | `src/ui/components/style_panel/style_panel.py` |
 | 1858 | `src/ui/components/timeline_widget/timeline_widget.py` |
 | 1735 | `src/ui/dialogs/manual_sync_dialog.py` |
 | 1226 | `src/core/video_generator.py` |
@@ -386,7 +387,7 @@ Bajar presión de los peores archivos **sin** reescritura total.
 
 Eliminar path duplicado parent vs drawing widget.
 
-### 14.2 Partir style_panel por modo — `[ ]`
+### 14.2 Partir style_panel por modo — `[x]`
 
 Módulos global/group/individual; handlers pueden quedar al principio.
 
@@ -396,14 +397,47 @@ Ningún archivo UI **nuevo** >800 LOC sin plan de extracción. Meta intermedia: 
 
 ## Criterio de hecho
 
-- [ ] Timeline: un solo camino de mouse documentado.  
-- [ ] style_panel LOC baja de forma medible o partido en ≥2 módulos.  
+- [x] Timeline: un solo camino de mouse documentado. *(14.1)*  
+- [x] style_panel LOC baja de forma medible o partido en ≥2 módulos. *(14.2)*  
 - [ ] Regla de techo anotada y respetada en PRs siguientes.
 
 ## Revisión previa / Resultado al cerrar
 
 ```
-(Fecha / decisión / notas — rellenar al trabajar)
+Revisión previa 14.1 (2026-08-23):
+1. Duplicación existe: sí — parent mouse* muerto vs drawing handlers vivos.
+2. Solución: eliminar mouse*/wheelEvent del parent; documentar path único.
+3. Riesgo bajo (path muerto).
+4. Impacto: LOC timeline baja; smoke seek/drag/zoom.
+5. Hecho: un solo path documentado.
+6. GO.
+
+Resultado al cerrar 14.1:
+Fecha / commit: 2026-08-23 (hash en bitácora)
+Hecho: eliminados mousePress/Move/Release/wheel del TimelineWidget parent (~330 LOC).
+Path vivo: TimelineDrawingWidget → _handle_drawing_widget_*.
+Validación: bash test.sh → 206 passed / 1 skipped (+ humo manual recomendado).
+Deja para después: 14.2 partir style_panel; 14.3 techo LOC.
+Contexto siguiente: mouse unificado; style_panel sigue monolito.
+
+Revisión previa 14.2 (2026-08-23):
+1. Problema sigue: sí — style_panel.py ~2157 LOC monolito.
+2. Solución: builders mode_global/mode_group/mode_individual; handlers quedan.
+3. Alcance: solo construcción UI + smoke tests; sin unificar handlers.
+4. Impacto: tests/test_style_panel_modes.py; sin i18n/packaging.
+5. Hecho: LOC medible ↓ y ≥2 módulos por modo.
+6. GO.
+
+Resultado al cerrar 14.2:
+Fecha / commit: 2026-08-23 `aa8b492`
+Hecho:
+- mode_global.py, mode_group.py, mode_individual.py.
+- style_panel.py 2157 → 1949 LOC; cablea builders + señales.
+- tests/test_style_panel_modes.py (4).
+Desvíos: handlers triplicados siguen en style_panel (previsto).
+Validación: bash test.sh → 210 passed / 1 skipped.
+Deja para después: 14.3 regla de techo; unificar handlers (YAGNI).
+Contexto siguiente: style_panel partido por modo; falta anotar techo LOC.
 ```
 
 ---
