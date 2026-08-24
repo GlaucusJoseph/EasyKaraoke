@@ -21,7 +21,7 @@ class TestPreviewService(unittest.TestCase):
         self.model = LyricsModel()
         self.model.add_block("Hello", 0.0, 1.0)
 
-    @patch("src.services.preview.generate_ass_from_project_settings")
+    @patch("src.services.preview.ensure_project_ass")
     def test_prepare_preview_job_returns_job(self, mock_ass):
         mock_ass.return_value = Path("proj/subs.ass")
         job = prepare_preview_job(
@@ -32,13 +32,13 @@ class TestPreviewService(unittest.TestCase):
         self.assertEqual(job.media_file_path, "song.mp3")
         mock_ass.assert_called_once()
 
-    @patch("src.services.preview.generate_ass_from_project_settings")
+    @patch("src.services.preview.ensure_project_ass")
     def test_prepare_preview_job_none_on_ass_failure(self, mock_ass):
         mock_ass.return_value = None
         job = prepare_preview_job(self.model, "song.mp3", "proj", {})
         self.assertIsNone(job)
 
-    @patch("src.services.preview.generate_ass_from_project_settings")
+    @patch("src.services.preview.ensure_project_ass")
     def test_build_preview_worker_returns_worker(self, mock_ass):
         mock_ass.return_value = Path("proj/subs.ass")
         worker = build_preview_worker(

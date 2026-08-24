@@ -16,7 +16,7 @@ from PyQt6.QtWidgets import (
 
 from src.core.project_manager import ProjectManager
 from src.services.subtitles import (
-    generate_ass_from_project_settings,
+    ensure_project_ass,
     subtitle_settings_from_project,
 )
 from src.ui.components import (
@@ -535,10 +535,11 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
             project_dir = self.project_manager.get_project_path()
             if project_dir:
                 try:
-                    generate_ass_from_project_settings(
+                    ensure_project_ass(
                         blocks_model,
                         project_dir,
                         self.project_manager.get_project_data(),
+                        force=True,
                     )
                     logger.info("ASS file updated after style change")
                 except Exception as e:
@@ -603,7 +604,7 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         project_dir = self.project_manager.get_project_path()
         if blocks_model and project_dir:
             try:
-                generate_ass_from_project_settings(
+                ensure_project_ass(
                     blocks_model,
                     project_dir,
                     self.project_manager.get_project_data(),

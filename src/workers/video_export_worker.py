@@ -9,12 +9,12 @@ from typing import Any, Optional
 
 from PyQt6.QtCore import QThread, pyqtSignal
 
-from src.core.subtitle_generator import SubtitleGenerator
 from src.core.video_generator import (
     VideoGenerationCancelled,
     VideoGenerationError,
     VideoGenerator,
 )
+from src.services.subtitles import generate_ass_file
 from src.workers.export_status import ExportStatus
 
 logger = logging.getLogger(__name__)
@@ -149,15 +149,16 @@ class VideoExportWorker(QThread):
 
         self.progress_updated.emit(0.0, ExportStatus.GENERATING_ASS)
         logger.info("Generating ASS subtitle file...")
-        subtitle_generator = SubtitleGenerator(
+        ass_path = generate_ass_file(
             self.lyrics_model,
             Path(self.project_dir),
             timing_offset_seconds=self.subtitle_timing_offset_seconds,
             uppercase=self.subtitle_uppercase,
+            force=True,
         )
-        if not subtitle_generator.generate_ass_file(force=True):
+        if not ass_path:
             raise VideoGenerationError("Failed to generate ASS subtitle file.")
-        path = str(subtitle_generator.get_ass_file_path())
+        path = str(ass_path)
         logger.info("ASS file generated: %s", path)
         return path
 

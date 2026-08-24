@@ -1,11 +1,14 @@
 """Tests for subtitle service helpers."""
 
+import hashlib
+import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 from src.models import LyricsModel
 from src.services.subtitles import (
+    ensure_project_ass,
     estimate_preview_encode_seconds,
     generate_ass_from_project_settings,
     subtitle_settings_from_project,
@@ -57,6 +60,59 @@ class TestGenerateAssFromProjectSettings(unittest.TestCase):
         mock_gen.generate_ass_file.return_value = False
         mock_gen_cls.return_value = mock_gen
         self.assertIsNone(generate_ass_from_project_settings(LyricsModel(), "/proj", {}))
+
+
+class TestEnsureProjectAss(unittest.TestCase):
+    """Plan T1.2.a–d: ensure_project_ass integration on real tmpdir."""
+
+    def setUp(self):
+        self._tmpdir = tempfile.TemporaryDirectory()
+        self.project_dir = Path(self._tmpdir.name)
+        self.model = LyricsModel()
+        self.model.add_block("Hola mundo", 1.0, 3.0)
+
+    def tearDown(self):
+        self._tmpdir.cleanup()
+
+    def test_t1_2_a_writes_nonempty_ass(self):
+        path = ensure_project_ass(self.model, self.project_dir, {}, force=True)
+        self.assertIsNotNone(path)
+        assert path is not None
+        self.assertTrue(path.is_file())
+        content = path.read_text(encoding="utf-8")
+        self.assertIn("[Script Info]", content)
+        self.assertGreater(len(content), 50)
+
+    def test_t1_2_b_stable_hash_between_force_calls(self):
+        p1 = ensure_project_ass(self.model, self.project_dir, {}, force=True)
+        assert p1 is not None
+        h1 = hashlib.sha256(p1.read_bytes()).hexdigest()
+        p2 = ensure_project_ass(self.model, self.project_dir, {}, force=True)
+        assert p2 is not None
+        h2 = hashlib.sha256(p2.read_bytes()).hexdigest()
+        self.assertEqual(p1, p2)
+        self.assertEqual(h1, h2)
+
+    def test_t1_2_c_force_false_skips_rewrite_when_cache_ok(self):
+        first = ensure_project_ass(self.model, self.project_dir, {}, force=True)
+        assert first is not None
+        mtime1 = first.stat().st_mtime_ns
+        content1 = first.read_bytes()
+        second = ensure_project_ass(self.model, self.project_dir, {}, force=False)
+        assert second is not None
+        self.assertEqual(first, second)
+        self.assertEqual(second.read_bytes(), content1)
+        # Cache hit should not rewrite the file (mtime unchanged).
+        self.assertEqual(second.stat().st_mtime_ns, mtime1)
+
+    def test_t1_2_d_generator_failure_returns_none(self):
+        with patch(
+            "src.services.subtitles.generate_ass_from_project_settings",
+            return_value=None,
+        ):
+            self.assertIsNone(
+                ensure_project_ass(self.model, self.project_dir, {}, force=True)
+            )
 
 
 class TestEstimatePreviewEncode(unittest.TestCase):

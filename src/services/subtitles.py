@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import time
 from pathlib import Path
 from typing import Any, Optional, Union
 
@@ -39,6 +40,7 @@ def generate_ass_file(
     """Generate (or refresh) the project ASS file.
 
     Returns the ASS path on success, ``None`` on failure.
+    Does **not** trigger FFmpeg burn / preview encode.
     """
     subtitle_generator = SubtitleGenerator(
         blocks_model,
@@ -72,6 +74,47 @@ def generate_ass_from_project_settings(
         uppercase=settings["uppercase_subtitles"],
         force=force,
     )
+
+
+def ensure_project_ass(
+    lyrics_model: LyricsModel,
+    project_dir: ProjectDir,
+    project_data: Optional[dict],
+    *,
+    force: bool = False,
+) -> Optional[Path]:
+    """Ensure the project ``subtitles.ass`` is present and up to date.
+
+    Single entry point for live-preview refresh and for callers that share the
+    same project settings (styles / blocks / subtitle settings). Never starts
+    an FFmpeg burn.
+
+    Policy:
+    - Style / block / settings changes → call with ``force=True``.
+    - ``force=False`` may skip rewrite when SubtitleGenerator cache hash matches.
+
+    Returns:
+        Path to the ASS file, or ``None`` if generation failed.
+    """
+    t0 = time.perf_counter()
+    path = generate_ass_from_project_settings(
+        lyrics_model, project_dir, project_data, force=force
+    )
+    elapsed_ms = (time.perf_counter() - t0) * 1000.0
+    if path is None:
+        logger.debug(
+            "ensure_project_ass failed force=%s duration_ms=%.1f",
+            force,
+            elapsed_ms,
+        )
+        return None
+    logger.debug(
+        "ensure_project_ass ok path=%s force=%s duration_ms=%.1f",
+        path,
+        force,
+        elapsed_ms,
+    )
+    return path
 
 
 def estimate_preview_encode_seconds(media_file_path: str) -> Optional[float]:

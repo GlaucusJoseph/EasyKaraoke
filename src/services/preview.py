@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Optional
 
 from src.models import LyricsModel
-from src.services.subtitles import generate_ass_from_project_settings
+from src.services.subtitles import ensure_project_ass
 from src.workers.preview_worker import PreviewGenerationWorker
 
 logger = logging.getLogger(__name__)
@@ -37,7 +37,7 @@ def prepare_preview_job(
     Returns ``None`` if ASS generation fails.
     """
     project_dir = Path(project_dir)
-    ass_path = generate_ass_from_project_settings(
+    ass_path = ensure_project_ass(
         lyrics_model, project_dir, project_data, force=force_ass
     )
     if not ass_path:

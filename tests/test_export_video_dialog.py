@@ -265,15 +265,11 @@ class TestVideoExportWorker(unittest.TestCase):
             tmp_path = Path(tmp)
             out = tmp_path / "song.ass"
             with patch(
-                "src.workers.video_export_worker.SubtitleGenerator"
-            ) as mock_gen_cls, patch(
+                "src.workers.video_export_worker.generate_ass_file",
+                return_value=tmp_path / "subtitles.ass",
+            ), patch(
                 "src.workers.video_export_worker.shutil.copy2"
             ) as mock_copy:
-                mock_gen = Mock()
-                mock_gen.generate_ass_file.return_value = True
-                mock_gen.get_ass_file_path.return_value = tmp_path / "subtitles.ass"
-                mock_gen_cls.return_value = mock_gen
-
                 worker = VideoExportWorker(
                     video_generator=mock_generator,
                     media_file_path="/test/media.mp4",

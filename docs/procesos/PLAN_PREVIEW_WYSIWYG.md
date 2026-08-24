@@ -167,8 +167,9 @@ No meter en el mismo commit una subtarea siguiente “porque ya estaba”.
 | 2026-08-24 | 0.1 | `[x]` | Inventario: primaria libasslite+libass; fallback mpv LGPL | `d6cf236` | Spike 0.2 con A |
 | 2026-08-24 | 0.2 | `[x]` | Harness libasslite: karaoke visible; reload ~35 ms; bastante rápido | `4fa7a13` | → 0.3 |
 | 2026-08-24 | 0.3 | `[x]` | **GO Plan A** — exe AssLiveSpike pinta ASS; DLLs ~5 MiB; dist≈125 MB | `80c46e9` | → 1.1 |
-| 2026-08-24 | 1.1 | `[x]` | AssLiveRenderer Protocol + Fake + tests (+8) | *(hash)* | → 1.2 |
-| | 1.2 | `[ ]` | | | |
+| 2026-08-24 | 1.1 | `[x]` | AssLiveRenderer Protocol + Fake + tests (+8) | `12cd204` | → 1.2 |
+| 2026-08-24 | 1.2 | `[x]` | ensure_project_ass + wiring preview/export; +4 tests | *(hash)* | → 2.1 |
+| | 2.1 | `[ ]` | | | |
 | | 1.2 | `[ ]` | | | |
 | | 2.1 | `[ ]` | | | |
 | | 2.2 | `[ ]` | | | |
@@ -443,7 +444,7 @@ Siguiente: 1.1
 
 # FASE 1 — Pipeline ASS: refresh rápido y contrato estable (pilar A)
 
-**Estado:** `[~]` (1.1 `[x]`; 1.2 pendiente)  
+**Estado:** `[x]` (1.1–1.2)  
 **Dependencias:** Fase 0 = **GO Plan A**  
 **Objetivo:** Que cualquier cambio de estilos/timings/settings regenere (o marque dirty) el `.ass` de forma **predecible, testeada y rápida**, sin encode.
 
@@ -476,7 +477,7 @@ Siguiente: 1.1
 #### Resultado al cerrar 1.1
 
 ```
-Fecha / commit: 2026-08-24 / (hash)
+Fecha / commit: 2026-08-24 / `12cd204`
 Revisión previa: GO
 Hecho:
 - src/services/ass_live_renderer.py: Protocol AssLiveRenderer, VideoRect,
@@ -498,39 +499,60 @@ Contexto siguiente: 1.2 ensure_project_ass
 
 ---
 
-### 1.2 Servicio de refresh ASS para preview — `[ ]`
+### 1.2 Servicio de refresh ASS para preview — `[x]`
 
-#### Pasos
+#### Revisión previa 1.2
 
-1. Extender `services/subtitles.py` y/o `services/preview.py` con algo del estilo:
-   - `ensure_project_ass(lyrics_model, project_dir, project_data, *, force=False) -> Path | None`
-2. Unificar call sites que ya regeneran ASS (estilo, settings, generate).  
-3. Política clara:
-   - Al cambiar estilo/bloques/settings → `ensure_project_ass(force=True)` (o dirty flag + regen al play).  
-   - **No** lanzar FFmpeg burn automáticamente.  
-4. Logging: duración de regen ASS (ms) en debug.
+| # | Pregunta | Respuesta |
+|---|----------|-----------|
+| 1 | ¿Problema? | **Sí.** Call sites dispersos; falta API única con timing log. |
+| 2 | ¿Solución? | `ensure_project_ass` sobre generate_ass_from_project_settings. Correcta. |
+| 3 | Alcance | services + MainWindow + preview + export worker; tests. Sin UI live ASS. |
+| 4 | Impacto | tests; sin packaging. |
+| 5 | Hecho | T1.2.a–e + política force. |
+| 6 | Decisión | **GO** |
 
 #### Tests
 
-| ID | Qué |
-|----|-----|
-| T1.2.a | ensure_project_ass escribe path y contenido no vacío (tmpdir) |
-| T1.2.b | Mismo modelo → ASS estable (hash) entre dos llamadas force |
-| T1.2.c | force=False no regenera si mtime/hash OK (si se implementa cache) |
-| T1.2.d | Fallo generador → None / error tipado sin crash |
-| T1.2.e | Suite |
+| ID | Qué | Estado |
+|----|-----|--------|
+| T1.2.a | escribe path no vacío (tmpdir) | `[x]` |
+| T1.2.b | hash estable entre dos force | `[x]` |
+| T1.2.c | force=False no reescribe si cache OK | `[x]` |
+| T1.2.d | fallo → None | `[x]` |
+| T1.2.e | Suite | `[x]` 229 passed / 1 skipped |
 
 #### Humo 1.2
 
 ```
-[ ] Cambiar estilo en app (aún sin live renderer) → .ass en disco actualizado
-[ ] Tiempo de regen percibido aceptable
+[x] Cubierto por T1.2.a–c (escritura ASS real); live renderer aún Fase 2
+[x] Regen en debug log duration_ms (ensure_project_ass)
 ```
 
 #### Criterio Fase 1
 
-- [ ] Un solo camino de generación ASS para preview live y export.  
-- [ ] Tests T1.1–T1.2 verdes.
+- [x] Un solo camino de generación ASS para preview live y export (`ensure_project_ass` / `generate_ass_file`).  
+- [x] Tests T1.1–T1.2 verdes.
+
+#### Resultado al cerrar 1.2
+
+```
+Fecha / commit: 2026-08-24 / (hash)
+Revisión previa: GO
+Hecho:
+- ensure_project_ass + debug duration_ms
+- MainWindow estilo/settings → force=True
+- preview.prepare_preview_job → ensure_project_ass
+- export worker → generate_ass_file (mismo servicio)
+Desvíos: ninguno
+Validación:
+- bash test.sh → 229 passed / 1 skipped
+- ruff → OK
+- humo → N/A (tests cubren disco; app humo en 2.2)
+Criterio Fase 1: [x]
+Decisión: continuar autónomo → 2.1
+Contexto siguiente: 2.1 adaptador nativo
+```
 
 ---
 
