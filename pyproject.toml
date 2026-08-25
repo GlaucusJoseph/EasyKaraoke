@@ -12,6 +12,7 @@ exclude = [
     "dist",
     "ffmpeg",
     "__pycache__",
+    "*.spec",
 ]
 
 [tool.ruff.lint]

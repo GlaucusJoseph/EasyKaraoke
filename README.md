@@ -106,6 +106,12 @@ Si ejecutas `download_ffmpeg.py` una vez, FFmpeg queda en `ffmpeg/` y todos los 
 - **Librerías:** `whisper` y `torch` se incluyen en el build vía `hiddenimports` en `easykaraoke.spec`.
 - **Modelos Whisper (base, small, medium):** No se empaquetan en el instalable. Se **descargan en runtime** la primera vez que el usuario usa Auto-sync (se guardan en la carpeta de caché de Whisper, p. ej. `~/.cache/whisper/`). Así el instalable sigue siendo razonablemente pequeño. Si en el futuro se quisiera incluir un modelo en el build (p. ej. `base`), habría que añadirlo a `datas` y ajustar la ruta de carga en el código.
 
+### Preview ASS en vivo y PyInstaller
+- **Preview oficial:** soft-subs ASS (libass) regenerados al editar — mismo archivo conceptual que el export. **Generate Preview** (MP4 quemado) es opcional.
+- **Nativos:** `libasslite` + `libasslite_bundle` se empaquetan con `collect_all` en `easykaraoke.spec` (~+5 MiB DLLs). Si faltan en runtime, la UI degrada a overlay aproximado + aviso (sin crash).
+- **Licencias de terceros:** ver [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+- Detalle de desarrollo: [docs/procesos/ASS_LIVE_DEV.md](docs/procesos/ASS_LIVE_DEV.md).
+
 ### Troubleshooting Build
 - **"Module not found":** Agregar a `hiddenimports` en `easykaraoke.spec`
 - **Ejecutable grande:** Agregar módulos no usados a `excludes` en `easykaraoke.spec`
@@ -117,7 +123,8 @@ Si ejecutas `download_ffmpeg.py` una vez, FFmpeg queda en `ffmpeg/` y todos los 
 - **Python 3.12+**: Lenguaje principal
 - **PyQt6**: Framework de UI
 - **MoviePy**: Probes de duración / pista de vídeo (helpers de media; no path de encode)
-- **FFmpeg**: Preview y export en un pase (escala/color + ASS)
+- **Libass (libasslite)**: Preview oficial = soft-subs ASS en vivo (mismo ASS que export)
+- **FFmpeg**: Export / Generate Preview opcional (escala/color + burn ASS)
 - **Librosa**: Análisis de audio y waveforms
 - **PyQtGraph**: Visualización de waveforms
 - **NumPy/SciPy**: Cálculos matemáticos
@@ -130,6 +137,8 @@ Si ejecutas `download_ffmpeg.py` una vez, FFmpeg queda en `ffmpeg/` y todos los 
 ## 📝 Licencia
 
 MIT License — código abierto. Cualquiera puede usar, modificar y distribuir el software, también con fines comerciales. Ver [LICENSE](LICENSE).
+
+Avisos de bibliotecas nativas del preview ASS (libass y deps): [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## 💝 Donaciones
 

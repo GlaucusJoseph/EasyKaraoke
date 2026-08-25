@@ -5,6 +5,10 @@ PyInstaller spec file for EasyKaraoke application.
 This file configures how PyInstaller should build the executable for EasyKaraoke.
 It includes all necessary resources, data files, and dependencies.
 
+Live ASS preview (plan 5.3): bundles ``libasslite`` + ``libasslite_bundle``
+(DLLs ~5 MiB) via ``collect_all``, same pattern as the 0.3 spike
+(``build_tools/ass_live_spike/spike.spec``).
+
 Usage:
     pyinstaller easykaraoke.spec
 
@@ -15,37 +19,24 @@ License: MIT
 import sys
 from pathlib import Path
 
+from PyInstaller.utils.hooks import collect_all
+
 block_cipher = None
 
 # Project root directory
 project_root = Path.cwd()
 
-# Collect data files (translations, styles, etc.)
+# Collect data files (translations, styles, third-party notices, etc.)
 datas = [
     (str(project_root / 'resources' / 'translations' / '*.qm'), 'resources/translations'),
     (str(project_root / 'resources' / 'styles' / '*.qss'), 'resources/styles'),
     (str(project_root / 'resources' / '__init__.py'), 'resources'),
     (str(project_root / 'resources' / 'styles' / '__init__.py'), 'resources/styles'),
     (str(project_root / 'resources' / 'translations' / '__init__.py'), 'resources/translations'),
+    (str(project_root / 'THIRD_PARTY_NOTICES.md'), '.'),
 ]
 
-# Add FFmpeg binaries if they exist in the project
-ffmpeg_dir = project_root / 'ffmpeg'
-if ffmpeg_dir.exists():
-    if sys.platform == 'win32':
-        ffmpeg_binaries = [
-            (str(ffmpeg_dir / 'ffmpeg.exe'), 'ffmpeg'),
-            (str(ffmpeg_dir / 'ffprobe.exe'), 'ffmpeg'),
-        ]
-    else:  # Linux/Mac
-        ffmpeg_binaries = [
-            (str(ffmpeg_dir / 'ffmpeg'), 'ffmpeg'),
-            (str(ffmpeg_dir / 'ffprobe'), 'ffmpeg'),
-        ]
-    # Only add existing files
-    for src, dest in ffmpeg_binaries:
-        if Path(src).exists():
-            datas.append((src, dest))
+binaries = []
 
 # Hidden imports that PyInstaller might miss
 # Note: Whisper models (base/small/medium) are NOT bundled; they download at
@@ -73,12 +64,47 @@ hiddenimports = [
     # Auto-sync (Whisper)
     'whisper',
     'torch',
+    # Live ASS preview (plan 2.1 / 5.3)
+    'libasslite',
+    'libasslite_bundle',
+    'src.services.ass_live_renderer',
+    'src.services.libass_live_renderer',
 ]
+
+# Live ASS (libass) — same collect_all pattern as spike 0.3 (~5 MiB DLLs).
+# No LIBASSLITE_LIBRARY needed when the bundle ships native-manifest.json.
+for pkg in ('libasslite', 'libasslite_bundle'):
+    try:
+        pkg_datas, pkg_binaries, pkg_hidden = collect_all(pkg)
+    except Exception as exc:  # noqa: BLE001 — degrade build notes if wheel missing
+        print(f'WARNING: collect_all({pkg!r}) failed: {exc}')
+        continue
+    datas += pkg_datas
+    binaries += pkg_binaries
+    hiddenimports += pkg_hidden
+
+# Add FFmpeg binaries if they exist in the project
+ffmpeg_dir = project_root / 'ffmpeg'
+if ffmpeg_dir.exists():
+    if sys.platform == 'win32':
+        ffmpeg_binaries = [
+            (str(ffmpeg_dir / 'ffmpeg.exe'), 'ffmpeg'),
+            (str(ffmpeg_dir / 'ffprobe.exe'), 'ffmpeg'),
+        ]
+    else:  # Linux/Mac
+        ffmpeg_binaries = [
+            (str(ffmpeg_dir / 'ffmpeg'), 'ffmpeg'),
+            (str(ffmpeg_dir / 'ffprobe'), 'ffmpeg'),
+        ]
+    # Only add existing files
+    for src, dest in ffmpeg_binaries:
+        if Path(src).exists():
+            datas.append((src, dest))
 
 a = Analysis(
     [str(project_root / 'src' / 'main.py')],
     pathex=[str(project_root)],
-    binaries=[],
+    binaries=binaries,
     datas=datas,
     hiddenimports=hiddenimports,
     hookspath=[str(project_root / 'build_tools' / 'hooks')],

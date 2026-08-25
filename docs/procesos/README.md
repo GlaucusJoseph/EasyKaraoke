@@ -6,7 +6,9 @@ Planes, revisiones y bitácoras de mejora del proyecto EasyKaraoke.
 
 | Documento | Descripción |
 |-----------|-------------|
-| [PLAN_PREVIEW_WYSIWYG.md](PLAN_PREVIEW_WYSIWYG.md) | Plan activo (modo autónomo): ASS en vivo + proporciones; verify/test/commit/doc por subtarea |
+| [PLAN_PREVIEW_WYSIWYG.md](PLAN_PREVIEW_WYSIWYG.md) | Plan activo (modo autónomo): ASS en vivo + proporciones; Fases 0–4 `[x]`; Fase 5 packaging/humo final |
+| [ASS_LIVE_DEV.md](ASS_LIVE_DEV.md) | Notas de desarrollo live ASS (env, CI marker, packaging) |
+| [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md) | Avisos libass / fribidi / etc. en el instalable |
 
 ## Finalizados
 

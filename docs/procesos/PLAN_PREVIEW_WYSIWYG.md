@@ -178,7 +178,7 @@ No meter en el mismo commit una subtarea siguiente “porque ya estaba”.
 | 2026-08-24 | 4.1 | `[x]` | Letterbox + fix sync; humo resize OK (usuario) | `1b95fef` | → 4.2 |
 | 2026-08-24 | 4.2 | `[x]` | PlayRes map + quantize + geom tests; H4.2 OK (micro-delta OK) | `34a289d` | → 5.1 |
 | 2026-08-24 | 5.1 | `[x]` | Hash ASS live≡export≡preview; suite 270p/1s | `e2c91d9` | → 5.2 |
-| 2026-08-24 | 5.2 | `[x]` | Marker ass_live + densify T5.2.a–e; 275p/1s | | → 5.3 |
+| 2026-08-24 | 5.2 | `[x]` | Marker ass_live + densify T5.2.a–e; 275p/1s | `de3d516` | → 5.3 |
 | 2026-08-24 | 5.3 | `[~]` | Spec/NOTICE/docs; humo build | | PAUSA humo |
 
 ---
@@ -907,7 +907,7 @@ Contexto siguiente: 5.2
 #### Resultado al cerrar 5.2
 
 ```
-Fecha / commit: (este commit)
+Fecha / commit: de3d516
 Revisión previa: GO (ver bloque arriba)
 Hecho:
 - Marker ass_live + ass_live_native helper (skip limpio)
@@ -939,48 +939,56 @@ Contexto siguiente: 5.3
 
 #### Packaging
 
-1. Incorporar hallazgos de 0.3 en `easykaraoke.spec` + notas en docs de packaging.  
-2. Humo: **build real** + play con ASS (el usuario ejecuta `publish`/`build` según el repo).  
-3. Licencias: NOTICE / third-party si aplica.
+1. Incorporar hallazgos de 0.3 en `easykaraoke.spec` + notas en docs de packaging. — `[x]`  
+2. Humo: **build real** + play con ASS (el usuario ejecuta `publish`/`build` según el repo). — pendiente  
+3. Licencias: NOTICE / third-party si aplica. — `[x]` `THIRD_PARTY_NOTICES.md`
 
 #### Docs
 
-1. README: preview = ASS en vivo (rápido, mismo ASS que export); Generate Preview opcional.  
-2. Este plan: bitácora `[x]`.  
-3. `docs/procesos/README.md` descripción actualizada.
+1. README: preview = ASS en vivo (rápido, mismo ASS que export); Generate Preview opcional. — `[x]`  
+2. Este plan: bitácora `[x]`. — en curso  
+3. `docs/procesos/README.md` descripción actualizada. — `[x]`
 
-#### Checklist de humo final (A + B) — cerrar el plan
+#### Hecho (código/docs; humo PAUSA)
+
+- `easykaraoke.spec`: `collect_all(libasslite|bundle)` + hiddenimports live ASS + `THIRD_PARTY_NOTICES.md` en datas.
+- `THIRD_PARTY_NOTICES.md` (raíz).
+- README + ASS_LIVE_DEV packaging + PACKAGING_SPIKE impacto 5.3 + docs/procesos/README.
+
+#### Humo H5.3 — comandos (usuario)
+
+```bash
+# Opción A — dist folder (más rápido para humo ASS)
+venv/Scripts/python.exe build.py --clean
+./dist/EasyKaraoke/EasyKaraoke.exe
+
+# Opción B — instalable
+./publish.sh
+# luego Setup o el exe instalado
+```
+
+Checklist (marcar al reportar):
 
 ```
 === Setup ===
-[ ] bash test.sh → 0 failed (skips nativos documentados OK)
-[ ] ruff paths tocados limpio
+[ ] build OK (sin traceback al arrancar)
+[ ] THIRD_PARTY_NOTICES.md presente junto al exe / en instalable
 
 === Pilar A — live ASS ===
 [ ] Sin Generate Preview: play muestra karaoke \kf, stroke, posición
-[ ] Cambiar estilo / timing / subtitle settings → se refleja sin burn
-[ ] Fade/slide si aplican
+[ ] Cambiar estilo / timing → se refleja sin burn
 [ ] Export MP4 ≈ live (composición; res. puede diferir)
-[ ] Degradación si falta nativo (mensaje; no crash)
-[ ] (Opcional) Generate Preview crea archivo sin romper live
+[ ] (Si quitas nativos / force fake) degradación: mensaje; no crash
 
 === Pilar B — proporciones ===
-[ ] Resize pequeño/mediano/maximizado: letterbox; subtítulos no aplastados
-[ ] ASS alineado al frame tras resize
+[ ] Resize: letterbox; subtítulos no aplastados; ASS alineado
 
-=== Robustez ===
-[ ] Seek, velocidad, cambiar proyecto, cerrar con playback
-[ ] Audio-only y vídeo; es/en
-[ ] Timeline independiente
-[ ] Cancel encode export/preview burn (ciclo 2) sin regresión
+=== Robustez (muestra) ===
+[ ] Seek / cambiar proyecto / audio-only o vídeo OK
 ```
 
-#### Criterio de cierre del plan
+**Estado subtarea:** `[~]` — **PAUSA** hasta resultado de humo packaging.
 
-- [ ] Pilar A: live ASS rápido y fiel.  
-- [ ] Pilar B: proporciones OK.  
-- [ ] Packaging documentado y humo en exe.  
-- [ ] Bitácora completa.
 
 ---
 

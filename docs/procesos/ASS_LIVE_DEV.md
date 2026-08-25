@@ -41,6 +41,27 @@ renderer = handle.renderer
 Clock: software (`seek` / `play`); UI keeps `QMediaPlayer` as master and
 calls `seek(position_s)` + `render_frame_rgba(w, h)` each frame (wired in 2.2).
 
+## Packaging producto (plan 5.3)
+
+`easykaraoke.spec` mirrors the spike:
+
+- `collect_all('libasslite')` + `collect_all('libasslite_bundle')`
+- Hidden imports for `src.services.ass_live_renderer` /
+  `src.services.libass_live_renderer`
+- Ships `THIRD_PARTY_NOTICES.md` next to the app
+
+Build / installer (usuario):
+
+```bash
+# Carpeta dist (rápido para humo)
+venv/Scripts/python.exe build.py --clean
+# o instalable Windows:
+./publish.sh
+```
+
+Humo: abrir `dist/EasyKaraoke/EasyKaraoke.exe` (o el Setup), play con ASS
+en vivo sin Generate Preview.
+
 ## CI / tests (plan 5.2)
 
 - Marker: `@pytest.mark.ass_live` (registered in `pyproject.toml`).

@@ -45,7 +45,20 @@ Lista DLL (Windows x64, bundle 0.1.3 / libass 0.17.5):
 `ass-9.dll`, `freetype.dll`, `fribidi-0.dll`, `harfbuzz*.dll`, `libpng16.dll`,
 `brotli*.dll`, `bz2.dll`, `z.dll`
 
-## Impacto futuro en `easykaraoke.spec`
+## Impacto en `easykaraoke.spec` (plan 5.3 — hecho)
+
+Incorporado en el spec de producto:
+
+1. `pip` deps: `libasslite` + `libasslite_bundle` (en `requirements.txt`).
+2. Spec: `collect_all('libasslite')` + `collect_all('libasslite_bundle')`.
+3. `hiddenimports` para adaptadores live ASS + packages.
+4. **No** hace falta `LIBASSLITE_LIBRARY` si el bundle se importa (auto `library_path()`).
+5. Avisos: raíz `THIRD_PARTY_NOTICES.md` (también en `datas` del COLLECT).
+
+`publish.sh` no cambia de flujo; el instalable crece ~+5 MiB nativos libass
+(además del overhead PyQt/torch ya existente).
+
+## Impacto futuro en `easykaraoke.spec` (histórico 0.3)
 
 Añadir (cuando Fase 5 / GO Plan A):
 
