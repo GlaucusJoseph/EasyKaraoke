@@ -1,0 +1,130 @@
+{
+  "id": "es_mix_synthetic",
+  "language": "es",
+  "audio": "audio/es_mix_synthetic.wav",
+  "audio_note": "Synthetic edge-tts es-ES-ElviraNeural + silence gaps; mono 16kHz. Not copyrighted music.",
+  "duration_s": 11.496,
+  "tts_voice": "es-ES-ElviraNeural",
+  "phrase_ref_quality": "exact_from_concat",
+  "word_ref_quality": "equal_split_approx_within_phrase (weak; phrase MAE is primary)",
+  "blocks": [
+    {
+      "text": "Hola amigos del karaoke",
+      "ref_start": 0.0,
+      "ref_end": 2.568,
+      "ref_words": [
+        {
+          "word": "Hola",
+          "start": 0.0,
+          "end": 0.642
+        },
+        {
+          "word": "amigos",
+          "start": 0.642,
+          "end": 1.284
+        },
+        {
+          "word": "del",
+          "start": 1.284,
+          "end": 1.926
+        },
+        {
+          "word": "karaoke",
+          "start": 1.926,
+          "end": 2.568
+        }
+      ]
+    },
+    {
+      "text": "Cantemos juntos esta noche",
+      "ref_start": 2.968,
+      "ref_end": 5.68,
+      "ref_words": [
+        {
+          "word": "Cantemos",
+          "start": 2.968,
+          "end": 3.646
+        },
+        {
+          "word": "juntos",
+          "start": 3.646,
+          "end": 4.324
+        },
+        {
+          "word": "esta",
+          "start": 4.324,
+          "end": 5.002
+        },
+        {
+          "word": "noche",
+          "start": 5.002,
+          "end": 5.68
+        }
+      ]
+    },
+    {
+      "text": "La musica suena fuerte",
+      "ref_start": 6.08,
+      "ref_end": 8.576,
+      "ref_words": [
+        {
+          "word": "La",
+          "start": 6.08,
+          "end": 6.704
+        },
+        {
+          "word": "musica",
+          "start": 6.704,
+          "end": 7.328
+        },
+        {
+          "word": "suena",
+          "start": 7.328,
+          "end": 7.952
+        },
+        {
+          "word": "fuerte",
+          "start": 7.952,
+          "end": 8.576
+        }
+      ]
+    },
+    {
+      "text": "Y el ritmo no se detiene",
+      "ref_start": 8.976,
+      "ref_end": 11.496,
+      "ref_words": [
+        {
+          "word": "Y",
+          "start": 8.976,
+          "end": 9.396
+        },
+        {
+          "word": "el",
+          "start": 9.396,
+          "end": 9.816
+        },
+        {
+          "word": "ritmo",
+          "start": 9.816,
+          "end": 10.236
+        },
+        {
+          "word": "no",
+          "start": 10.236,
+          "end": 10.656
+        },
+        {
+          "word": "se",
+          "start": 10.656,
+          "end": 11.076
+        },
+        {
+          "word": "detiene",
+          "start": 11.076,
+          "end": 11.496
+        }
+      ]
+    }
+  ]
+}

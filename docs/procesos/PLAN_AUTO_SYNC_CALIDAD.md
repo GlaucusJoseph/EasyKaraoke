@@ -91,7 +91,7 @@ Fecha/commit · Hecho · Desvíos · Validación · Deja para después · Contex
 |-------|------|--------|-------------------|-------------|-------------|
 | 2026-08-25 | — | `[x]` | Plan inicial (multi-candidato) | plan only | — |
 | 2026-08-25 | dec | `[x]` | Camino 100% WhisperX; sin vocals; sin híbrido | plan edit | Este documento |
-| | 0 | | | | |
+| 2026-08-25 | 0 | `[x]` | Baseline legacy + fixture ES edge-tts; métricas medium | (commit Fase 0) | Spike Fase 1 |
 | | 1 | | | | |
 | | 2 | | | | |
 | | 3 | | | | |
@@ -160,7 +160,18 @@ Orden: **0 → 1 → 2 → … → 8** sin caminos paralelos de motor.
 
 # FASE 0 — Baseline, fixtures y reglas
 
-**Estado:** `[ ]`
+**Estado:** `[x]`
+
+### Revisión previa
+
+| # | Pregunta | Respuesta |
+|---|----------|-----------|
+| 1 | ¿El problema sigue existiendo? | Sí: matching guloso + ASR inventa letra; UI aún prioriza vocals |
+| 2 | ¿La solución es la correcta / hay más simple? | Sí (WhisperX letra fija). Baseline necesario antes del spike |
+| 3 | ¿Qué pulir? | Fixture sintético ES usable (no SAPI EN); métricas frase exactas |
+| 4 | ¿Impacta tests / packaging / i18n? | No producto; solo `build_tools/auto_sync_spike/` + gitignore audio |
+| 5 | ¿Criterio de hecho verificable? | Sí: números baseline + fixture README |
+| 6 | **GO** / **AJUSTAR** / **POSPONER** | **GO** |
 
 ## Objetivo
 
@@ -179,14 +190,50 @@ Fotografiar el Auto-sync **actual** (solo como baseline) y definir cómo medir q
 
 ## Criterio de hecho
 
-- [ ] Suite baseline anotada.
-- [ ] Métricas + ≥1 fixture documentado.
-- [ ] Bitácora + Resultado al cerrar.
+- [x] Suite baseline anotada.
+- [x] Métricas + ≥1 fixture documentado.
+- [x] Bitácora + Resultado al cerrar.
 
 ## Resultado al cerrar
 
 ```
-(pendiente)
+Fecha: 2026-08-25
+Hecho:
+  - Entorno: Windows 10/11, Python 3.13.3, venv torch 2.10.0+cpu (CUDA driver GPU RTX 4060 Ti
+    presente pero torch del venv es CPU-only), openai-whisper 20250625.
+  - bash test.sh: 278 passed, 1 skipped.
+  - Inventario path actual:
+      src/core/auto_sync.py (transcribe + matching guloso)
+      src/workers/auto_sync_worker.py + auto_sync_status.py
+      src/ui/main_window.py (_on_auto_sync_*; aún prioriza vocals)
+      src/ui/.../control_panel.py, manage_files_dialog.py ("para Auto-sync")
+      src/ui/.../preferences_dialog.py (whisper_model / language)
+      src/utils/config.py (get/save_whisper_*)
+      tests/test_auto_sync.py, test_auto_sync_cancel.py
+  - Fixture: build_tools/auto_sync_spike/fixtures/es_mix_synthetic.*
+      audio local (gitignored): .../fixtures/audio/es_mix_synthetic.wav
+      regenerar: pip install edge-tts && python .../make_synthetic_fixture.py
+      frase ref = exact_from_concat; palabra = equal_split approx (débil)
+  - Métricas helpers: metrics.py; runner: run_baseline_legacy.py
+  - Baseline a batir (motor viejo, language=es, audio mezcla sintética):
+
+    | model  | positioned | phrase MAE/med (ms) | word MAE/med (ms)* | wall (s) |
+    |--------|------------|---------------------|--------------------|----------|
+    | base   | 4/4 100%   | 1056 / 1378         | 618 / 500          | 3.9      |
+    | medium | 4/4 100%   | 536 / 518           | 412 / 296          | 67.9     |
+
+    * word ref débil → frase MAE es la métrica primaria vs WhisperX.
+
+Desvíos:
+  - Primer intento SAPI EN→ES: Whisper almost silencio; descartado. Fixture final = edge-tts
+    es-ES-ElviraNeural (dep solo spike, no producto).
+  - torch venv CPU-only pese a GPU física (anotar para spike packaging).
+
+Validación: baseline JSON locales; suite verde.
+
+Deja para después: canciones reales copyright fuera de repo; word refs manuales/ideales.
+
+Contexto Fase 1: batir medium phrase MAE ~536 ms con WhisperX forced align letra fija.
 ```
 
 ---
