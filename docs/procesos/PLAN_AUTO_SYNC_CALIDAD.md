@@ -91,8 +91,8 @@ Fecha/commit · Hecho · Desvíos · Validación · Deja para después · Contex
 |-------|------|--------|-------------------|-------------|-------------|
 | 2026-08-25 | — | `[x]` | Plan inicial (multi-candidato) | plan only | — |
 | 2026-08-25 | dec | `[x]` | Camino 100% WhisperX; sin vocals; sin híbrido | plan edit | Este documento |
-| 2026-08-25 | 0 | `[x]` | Baseline legacy + fixture ES edge-tts; métricas medium | (commit Fase 0) | Spike Fase 1 |
-| | 1 | | | | |
+| 2026-08-25 | 0 | `[x]` | Baseline legacy + fixture ES edge-tts; métricas medium | 17e0621 | Spike Fase 1 |
+| 2026-08-25 | 1 | `[x]` | Spike WhisperX OK; phrase MAE 242 vs 536 medium; GO | (commit Fase 1) | Core Fase 2 |
 | | 2 | | | | |
 | | 3 | | | | |
 | | 4 | | | | |
@@ -240,7 +240,18 @@ Contexto Fase 1: batir medium phrase MAE ~536 ms con WhisperX forced align letra
 
 # FASE 1 — Spike WhisperX (único candidato)
 
-**Estado:** `[ ]`
+**Estado:** `[x]`
+
+### Revisión previa
+
+| # | Pregunta | Respuesta |
+|---|----------|-----------|
+| 1 | ¿El problema sigue existiendo? | Sí: baseline medium phrase MAE ~536 ms; path ASR+match |
+| 2 | ¿La solución es la correcta / hay más simple? | WhisperX ya fijado; spike valida viabilidad en este entorno |
+| 3 | ¿Qué pulir? | Venv spike aislado; align letra fija sin diarization |
+| 4 | ¿Impacta tests / packaging / i18n? | Solo spike; packaging en papel; no tocar requirements canónicos |
+| 5 | ¿Criterio de hecho verificable? | Script produce word timings; métricas vs medium; notas licencia |
+| 6 | **GO** / **AJUSTAR** / **POSPONER** | **GO** |
 
 ## Objetivo
 
@@ -288,15 +299,44 @@ Escribir Resultado al cerrar. Si OK → Fase 2. Si bloqueo → STOP.
 
 ## Criterio de hecho
 
-- [ ] Script spike produce word timings desde letra fija + audio mezcla.
-- [ ] Métricas anotadas vs baseline Fase 0.
-- [ ] Notas de packaging/licencia.
-- [ ] GO implícito (continuar) o STOP documentado.
+- [x] Script spike produce word timings desde letra fija + audio mezcla.
+- [x] Métricas anotadas vs baseline Fase 0.
+- [x] Notas de packaging/licencia.
+- [x] GO implícito (continuar) o STOP documentado.
 
 ## Resultado al cerrar
 
 ```
-(pendiente)
+Fecha: 2026-08-25
+Hecho:
+  - Venv spike: build_tools/auto_sync_spike/.venv_spike/ (gitignored)
+  - whisperx 3.8.6 + torch 2.8.0+cpu; align model ES wav2vec2_voxpopuli (~360MB)
+  - API: load_audio → load_align_model(es) → align(segments, …) SIN diarization
+  - Script: run_whisperx_spike.py (--mode naive|oracle)
+  - Métricas vs baseline medium (phrase MAE primario):
+
+    | engine                         | phrase MAE/med | word MAE/med* | wall (s) | pos |
+    |--------------------------------|----------------|---------------|----------|-----|
+    | legacy medium (Fase 0)         | 536 / 518      | 412 / 296     | 67.9     | 100%|
+    | whisperx.align naive           | 242 / 228      | 360 / 295     | 23.8     | 100%|
+    | whisperx.align oracle          | 236 / …        | …             | ~10      | 100%|
+
+    naive ≈ oracle → equal-split windows son viables sin ASR para clips cortos.
+    * word ref débil (equal-split en fixture).
+
+  - Packaging/licencia: PACKAGING_NOTES.md — sin STOP; torch 2.8 pin a reconciliar en Fase 7;
+    pyannote/faster-whisper transitivos no usados en path letra fija.
+
+Desvíos:
+  - No CUDA en spike (torch CPU); GPU física existe pero no bloquea.
+  - Print Unicode arrow rompió cp1252 una vez; arreglado a ASCII "->".
+
+Validación: IMPROVED vs medium en phrase MAE; 0 failed blocks.
+
+Decisión: GO implícito → Fase 2 (no STOP).
+
+Contexto Fase 2: sustituir sync_lyrics_to_audio por WhisperX align + mapping;
+  ventanas iniciales = equal-split (o refinamiento); tests con mock.
 ```
 
 ---
