@@ -1,4 +1,4 @@
-"""Tests for libass AssLiveRenderer adapter + factory (plan 2.1)."""
+"""Tests for libass AssLiveRenderer adapter + factory (plan 2.1 / 5.2)."""
 
 from __future__ import annotations
 
@@ -15,6 +15,7 @@ from src.services.ass_live_renderer import (
     create_ass_live_renderer,
 )
 from src.services.libass_live_renderer import LibassAssLiveRenderer
+from tests.ass_live_native import ass_live, create_or_skip_ass_live_native
 
 
 class TestCreateAssLiveRendererFactory(unittest.TestCase):
@@ -109,16 +110,11 @@ class TestLibassAssLiveRendererMock(unittest.TestCase):
 
 
 
+@ass_live
 class TestLibassIntegrationOptional(unittest.TestCase):
-    """T2.1.c — real libasslite when installed; skip otherwise."""
+    """T2.1.c — real libasslite when installed; skip otherwise (plan 5.2)."""
 
     def test_t2_1_c_integration_render_if_available(self) -> None:
-        try:
-            import libasslite  # noqa: F401
-            import libasslite_bundle  # noqa: F401
-        except ImportError:
-            self.skipTest("libasslite not installed (CI without native OK)")
-
         from src.core.subtitle_generator import SubtitleGenerator
         from src.models import LyricsModel, WordTiming
 
@@ -131,7 +127,7 @@ class TestLibassIntegrationOptional(unittest.TestCase):
             self.assertTrue(gen.generate_ass_file(force=True))
             ass = Path(gen.get_ass_file_path())
 
-            handle = create_ass_live_renderer(force_libass=True)
+            handle = create_or_skip_ass_live_native()
             self.assertEqual(handle.backend, "libass")
             r = handle.renderer
             r.load_ass(ass)

@@ -1,4 +1,4 @@
-"""PlayRes → display mapping (plan 4.2)."""
+"""PlayRes → display mapping (plan 4.2 / 5.2)."""
 
 from __future__ import annotations
 
@@ -12,6 +12,7 @@ from src.utils.ass_playres import (
     quantize_letterbox,
     rgba_ink_bbox,
 )
+from tests.ass_live_native import ass_live, create_or_skip_ass_live_native
 
 
 class TestAssPlayresMap(unittest.TestCase):
@@ -66,22 +67,16 @@ class TestAssPlayresMap(unittest.TestCase):
         self.assertEqual(rgba_ink_bbox(bytes(rgba), 4, 4), (2, 3, 2, 3))
 
 
+@ass_live
 class TestAssPlayresLibassGeometry(unittest.TestCase):
     """Geometric tolerance vs PlayRes — not pixel-perfect FFmpeg (flaky/overkill)."""
 
     def test_t4_2_g_bottom_text_ink_in_lower_band(self) -> None:
-        try:
-            import libasslite  # noqa: F401
-            import libasslite_bundle  # noqa: F401
-        except ImportError:
-            self.skipTest("libasslite not installed")
-
         import tempfile
         from pathlib import Path
 
         from src.core.subtitle_generator import SubtitleGenerator
         from src.models import LyricsModel, WordTiming
-        from src.services.ass_live_renderer import create_ass_live_renderer
 
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -92,7 +87,7 @@ class TestAssPlayresLibassGeometry(unittest.TestCase):
             self.assertTrue(gen.generate_ass_file(force=True))
             ass = Path(gen.get_ass_file_path())
 
-            handle = create_ass_live_renderer(force_libass=True)
+            handle = create_or_skip_ass_live_native()
             self.assertEqual(handle.backend, "libass")
             r = handle.renderer
             r.load_ass(ass)

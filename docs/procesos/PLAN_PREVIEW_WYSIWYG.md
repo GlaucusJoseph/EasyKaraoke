@@ -77,11 +77,12 @@ Para **cada** subtarea `X.Y` el agente debe, en orden:
 2. **Marcar** en este archivo la subtarea como `[~]` (en curso) y guardar el cambio.  
 3. **Revisión previa** — rellenar la tabla del ritual **dentro de este archivo** (sección de la subtarea o bloque bajo bitácora). Decisión típica: **GO** (auto).  
 4. **Implementar** solo el alcance de `X.Y` (sin mezclar la siguiente).  
-5. **Verificar automáticamente** (el agente ejecuta):
+5. **Verificar automáticamente** (el agente ejecuta, salvo que el usuario diga lo contrario):
    - `bash test.sh` (o el comando de suite del repo) tras cambios de código/tests.  
-   - `ruff check` en paths tocados (o `ruff check .` si el cambio es amplio).  
+   - `ruff check` en paths tocados (o `ruff check .` si el cambio es amplio). En Windows: `venv/Scripts/ruff.exe check …`.  
    - Tests nuevos de la subtarea en verde.  
    - Criterios de hecho de `X.Y` comprobados uno a uno.  
+   - **Nota:** el usuario puede autorizar de forma permanente en el chat (“puedes correr los tests”); no hace falta volver a pedir permiso cada subtarea.  
 6. **Humo:**
    - Si es **automatizable** → el agente lo corre y anota salida.  
    - Si es **visual / GUI / exe empaquetado** → el agente deja checklist + comandos exactos, pide al usuario el resultado **una vez**, y **pausa el plan** hasta respuesta (no inventar “humo OK”). Tras respuesta, documenta y continúa.  
@@ -177,8 +178,8 @@ No meter en el mismo commit una subtarea siguiente “porque ya estaba”.
 | 2026-08-24 | 4.1 | `[x]` | Letterbox + fix sync; humo resize OK (usuario) | `1b95fef` | → 4.2 |
 | 2026-08-24 | 4.2 | `[x]` | PlayRes map + quantize + geom tests; H4.2 OK (micro-delta OK) | `34a289d` | → 5.1 |
 | 2026-08-24 | 5.1 | `[x]` | Hash ASS live≡export≡preview; suite 270p/1s | `e2c91d9` | → 5.2 |
-| 2026-08-24 | 5.2 | `[~]` | Marker ass_live + skips nativos + inventario | | Suite |
-| | 5.3 | `[ ]` | | | |
+| 2026-08-24 | 5.2 | `[x]` | Marker ass_live + densify T5.2.a–e; 275p/1s | | → 5.3 |
+| 2026-08-24 | 5.3 | `[~]` | Spec/NOTICE/docs; humo build | | PAUSA humo |
 
 ---
 
@@ -812,7 +813,7 @@ Siguiente: Fase 5
 
 # FASE 5 — Paridad, tests densos, packaging final, docs
 
-**Estado:** `[~]` (5.2 en curso)  
+**Estado:** `[~]` (5.3 en curso; 5.2 cerrado)  
 **Dependencias:** Fases 1–4  
 
 ### 5.1 Paridad ASS preview ↔ export — `[x]`
@@ -858,7 +859,7 @@ Contexto siguiente: 5.2
 
 ---
 
-### 5.2 Batería de regresión + CI — `[~]`
+### 5.2 Batería de regresión + CI — `[x]`
 
 #### Revisión previa 5.2
 
@@ -877,8 +878,9 @@ Contexto siguiente: 5.2
 | Refresh ASS | `tests/test_services_subtitles.py` / preview |
 | Wiring UI (mocks) | `tests/test_preview_live_ass_wiring.py` |
 | Aspect | `tests/test_aspect_fit.py` |
-| Cancel encode | existentes (no regresión) |
-| Nativo (opcional) | `ass_live` marker + `tests/ass_live_native.py` |
+| Cancel encode | existentes + `test_t5_2_e` |
+| Cross-pillar densify | `tests/test_ass_live_regression.py` (+5) |
+| Nativo (opcional) | marker `ass_live` + `tests/ass_live_native.py` |
 
 **Reglas CI:**
 
@@ -887,9 +889,53 @@ Contexto siguiente: 5.2
 - Objetivo orientativo: **≥10** casos nuevos en este plan.  
 - `bash test.sh` + `ruff check` en tocados.
 
+#### Hecho
+
+1. `pyproject.toml`: marker `ass_live`.  
+2. `tests/ass_live_native.py`: skip por import/probe + factory.  
+3. T2.1.c / T4.2.g usan helper + marker (no deselect).  
+4. `tests/test_ass_live_regression.py`: T5.2.a–e (letterbox, PlayRes, refresh edges, cancel API).  
+5. `ASS_LIVE_DEV.md` + nota en `ci_known_failures.txt`.  
+6. Inventario plan (orientativo, ≫10): fake renderer, ensure_project_ass, wiring, degrade, libass factory/mocks, official path, aspect, playres, parity, regression densify.
+
+| ID | Estado |
+|----|--------|
+| T5.2 marker/skip | `[x]` |
+| T5.2 densify +5 | `[x]` |
+| T5.2 Suite | `[x]` 275 passed, 1 skipped; ruff OK |
+
+#### Resultado al cerrar 5.2
+
+```
+Fecha / commit: (este commit)
+Revisión previa: GO (ver bloque arriba)
+Hecho:
+- Marker ass_live + ass_live_native helper (skip limpio)
+- Densify T5.2.a–e; inventario ≫10 del plan
+- ci_known_failures sin nodeids nativos; ASS_LIVE_DEV CI notes
+Validación:
+- bash test.sh → 275 passed / 0 failed / 1 skipped
+- ruff → OK (venv/Scripts/ruff.exe)
+- humo → N/A
+Criterio de hecho 5.2: [x]
+Decisión: continuar autónomo → 5.3
+Contexto siguiente: 5.3
+```
+
 ---
 
-### 5.3 Spec / publish / README / humo final — `[ ]`
+### 5.3 Spec / publish / README / humo final — `[~]`
+
+#### Revisión previa 5.3
+
+| # | Pregunta | Respuesta |
+|---|----------|-----------|
+| 1 | ¿Problema? | Sí: app spec aún no incluye libass; falta NOTICE; humo exe pendiente. |
+| 2 | ¿Solución? | collect_all libasslite(+bundle) en easykaraoke.spec + NOTICE + docs; humo usuario. |
+| 3 | Alcance / riesgos | Packaging + docs; no cambiar path live. Humo build es gate. |
+| 4 | Impacta | spec, NOTICE, README, docs/procesos; publish.sh sin cambio de flujo. |
+| 5 | Criterio | Spec/NOTICE/docs listos; humo build+play OK usuario; checklist A+B. |
+| 6 | Decisión | **GO** (parar en humo packaging) |
 
 #### Packaging
 
@@ -1047,11 +1093,16 @@ Resumen de fases (detalle a expandir en bitácora si se activa):
 ```bash
 # Desde la raíz del repo, con el venv del proyecto
 bash test.sh
-ruff check src/ tests/
+# Windows:
+venv/Scripts/ruff.exe check src/ tests/
 # o ruff solo sobre paths tocados si el árbol es grande
 ```
 
 Anotar en Resultado al cerrar: passed / failed / skipped y fallos relevantes.
+
+**Permiso de suite:** si el usuario autoriza en el chat (“puedes correr los tests”),
+el agente ejecuta `bash test.sh` y ruff sin volver a pedir permiso en cada subtarea.
+El humo visual / packaging **sigue** pidiendo al usuario.
 
 ### Lo pide al usuario (humo visual / packaging) — y pausa
 

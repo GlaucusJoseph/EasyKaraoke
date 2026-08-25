@@ -29,6 +29,7 @@ through ``src.services.subtitles`` (`ensure_project_ass` /
 
 Do not maintain a second ASS builder for preview.
 
+## ASS live API
 
 ```python
 from src.services import create_ass_live_renderer
@@ -39,6 +40,21 @@ renderer = handle.renderer
 
 Clock: software (`seek` / `play`); UI keeps `QMediaPlayer` as master and
 calls `seek(position_s)` + `render_frame_rgba(w, h)` each frame (wired in 2.2).
+
+## CI / tests (plan 5.2)
+
+- Marker: `@pytest.mark.ass_live` (registered in `pyproject.toml`).
+- Helper: `tests/ass_live_native.py` — `require_ass_live_native` /
+  `create_or_skip_ass_live_native` skip when import or probe fails.
+- Prefer **SkipTest** over entries in `tests/ci_known_failures.txt`.
+- Pure-Python battery (fake renderer, wiring, aspect, parity, cancel) runs
+  without native DLL on Linux CI.
+
+Run only native-gated tests locally (when DLLs present):
+
+```bash
+python -m pytest tests/ -m ass_live -v
+```
 
 ## Degradation (plan 2.3)
 

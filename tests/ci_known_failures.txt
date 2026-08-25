@@ -2,3 +2,6 @@
 # Local `bash test.sh` still runs the full suite without deselect.
 # Keep this file empty of nodeids when the suite is aligned with production
 # contracts. Add a pytest nodeid per line only if a temporary deselect is needed.
+#
+# Plan 5.2: missing libass natives must use SkipTest / marker `ass_live`
+# (see tests/ass_live_native.py) — do NOT deselect those here.
