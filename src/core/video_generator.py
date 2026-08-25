@@ -25,6 +25,18 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
+def hidden_subprocess_kwargs() -> dict:
+    """Kwargs so FFmpeg/ffprobe do not flash a console window on Windows.
+
+    No-op on non-Windows. Safe to merge into ``subprocess.run`` / ``Popen``.
+    """
+    if sys.platform != "win32":
+        return {}
+    # Available on Windows since Python 3.7; hardcode fallback if missing.
+    flags = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
+    return {"creationflags": flags}
+
+
 class VideoGenerationError(Exception):
     """Exception raised when video generation fails."""
 
@@ -365,6 +377,7 @@ class VideoGenerator:
                 capture_output=True,
                 timeout=5,
                 check=False,
+                **hidden_subprocess_kwargs(),
             )
             if result.returncode == 0:
                 return "ffprobe"
@@ -397,6 +410,7 @@ class VideoGenerator:
                 text=True,
                 timeout=15,
                 check=False,
+                **hidden_subprocess_kwargs(),
             )
         except (subprocess.TimeoutExpired, FileNotFoundError, OSError) as e:
             logger.debug("ffprobe failed: %s", e)
@@ -550,6 +564,7 @@ class VideoGenerator:
                 capture_output=True,
                 timeout=5,
                 check=False,
+                **hidden_subprocess_kwargs(),
             )
             if result.returncode == 0:
                 logger.debug("Found FFmpeg in system PATH")
@@ -573,6 +588,7 @@ class VideoGenerator:
                     capture_output=True,
                     timeout=5,
                     check=False,
+                    **hidden_subprocess_kwargs(),
                 )
                 return result.returncode == 0
             except (subprocess.TimeoutExpired, FileNotFoundError, OSError):
@@ -774,6 +790,7 @@ class VideoGenerator:
                 stderr=subprocess.PIPE,
                 universal_newlines=True,
                 bufsize=1,
+                **hidden_subprocess_kwargs(),
             )
             with self._ffmpeg_lock:
                 self._ffmpeg_process = process

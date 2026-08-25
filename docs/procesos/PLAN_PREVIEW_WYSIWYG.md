@@ -968,7 +968,8 @@ Contexto siguiente: 5.3
 [x] Export produce salida correcta
 ```
 
-**Deuda (fuera de cierre del plan):** al export, FFmpeg abre muchas ventanas de terminal que se cierran solas (molesto en Windows). Seguir: `CREATE_NO_WINDOW` / `STARTUPINFO` en `VideoGenerator` subprocess.
+**Deuda (cerrada aparte):** al export, FFmpeg abría consolas en Windows →
+silenciado con ``CREATE_NO_WINDOW`` (`hidden_subprocess_kwargs`).
 
 #### Criterio de cierre del plan
 
@@ -991,7 +992,7 @@ Validación:
 Criterio de hecho 5.3: [x]
 Decisión: Plan A CERRADO
 Deja para después:
-- Silenciar consolas FFmpeg en export/preview burn (Windows)
+- _(consolas FFmpeg: resuelto con CREATE_NO_WINDOW)_
 Contexto siguiente: — (plan completo)
 ```
 
