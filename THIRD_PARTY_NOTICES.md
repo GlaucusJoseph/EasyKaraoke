@@ -33,8 +33,9 @@ Exact DLL/SO filenames and versions depend on the installed
 | FFmpeg (if shipped under `ffmpeg/`) | Typically LGPL build; see FFmpeg legal |
 | OpenAI Whisper + PyTorch | Separately licensed; models download at runtime |
 
-## Spike / packaging reference
+## Packaging reference
 
-- `build_tools/ass_live_spike/PACKAGING_SPIKE.md` (gate 0.3)
 - `easykaraoke.spec` — `collect_all('libasslite')` + `collect_all('libasslite_bundle')`
 - Dev notes: `docs/procesos/ASS_LIVE_DEV.md`
+- Historical spike notes: see closed plan
+  `docs/procesos/finalizados/PLAN_PREVIEW_WYSIWYG.md` (Fase 0)

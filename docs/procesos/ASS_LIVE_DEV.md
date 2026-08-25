@@ -4,8 +4,6 @@
 
 ```bash
 venv/Scripts/pip.exe install -r requirements.txt
-# or spike-only:
-venv/Scripts/pip.exe install -r build_tools/ass_live_spike/requirements-spike.txt
 ```
 
 ## Environment
@@ -43,7 +41,7 @@ calls `seek(position_s)` + `render_frame_rgba(w, h)` each frame (wired in 2.2).
 
 ## Packaging producto (plan 5.3)
 
-`easykaraoke.spec` mirrors the spike:
+`easykaraoke.spec` bundles libass for the live preview:
 
 - `collect_all('libasslite')` + `collect_all('libasslite_bundle')`
 - Hidden imports for `src.services.ass_live_renderer` /

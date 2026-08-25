@@ -6,8 +6,7 @@ This file configures how PyInstaller should build the executable for EasyKaraoke
 It includes all necessary resources, data files, and dependencies.
 
 Live ASS preview (plan 5.3): bundles ``libasslite`` + ``libasslite_bundle``
-(DLLs ~5 MiB) via ``collect_all``, same pattern as the 0.3 spike
-(``build_tools/ass_live_spike/spike.spec``).
+(DLLs ~5 MiB) via ``collect_all``.
 
 Usage:
     pyinstaller easykaraoke.spec
@@ -71,7 +70,7 @@ hiddenimports = [
     'src.services.libass_live_renderer',
 ]
 
-# Live ASS (libass) — same collect_all pattern as spike 0.3 (~5 MiB DLLs).
+# Live ASS (libass) — collect_all pattern (~5 MiB DLLs).
 # No LIBASSLITE_LIBRARY needed when the bundle ships native-manifest.json.
 for pkg in ('libasslite', 'libasslite_bundle'):
     try:
