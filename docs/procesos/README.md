@@ -4,7 +4,9 @@ Planes, revisiones y bitácoras de mejora del proyecto EasyKaraoke.
 
 ## En curso
 
-_(ninguno)_
+| Documento | Descripción |
+|-----------|-------------|
+| [PLAN_AUTO_SYNC_CALIDAD.md](PLAN_AUTO_SYNC_CALIDAD.md) | Ciclo Auto-sync: **solo WhisperX** (letra fija); sin híbrido ni vocals |
 
 ## Guías vivas (no son planes)
 

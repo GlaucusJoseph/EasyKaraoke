@@ -1,0 +1,594 @@
+# Plan — Auto-sync WhisperX (forced alignment)
+
+Documento operativo para **reemplazar** el Auto-sync actual (Whisper ASR + matching guloso) por **un solo camino**: **WhisperX alineando la letra fija del usuario** al audio del proyecto.
+
+Prioridad: **exactitud de frases y palabras**. Velocidad secundaria (5–10 minutos por canción es aceptable).
+
+Nace del análisis de `src/core/auto_sync.py` + worker/UI (ago 2026) y de la decisión de producto: calidad máxima, sin híbridos, sin pista vocals.
+
+**Documentos relacionados**
+
+| Documento | Rol |
+|-----------|------|
+| **PLAN_AUTO_SYNC_CALIDAD.md** (este) | Checklist ejecutable del ciclo |
+| [PLAN_TRABAJO_MEJORAS.md](finalizados/PLAN_TRABAJO_MEJORAS.md) | Ciclo 1 (cerrado) |
+| [REVISION_POST_PLAN.md](finalizados/REVISION_POST_PLAN.md) | Ciclo 2 (cerrado) |
+| [README.md](../../README.md) | Setup / packaging actual |
+| Código actual | `src/core/auto_sync.py`, `src/workers/auto_sync_worker.py`, prefs Whisper, UI Auto-sync |
+
+---
+
+## Camino único (fijado)
+
+```
+Letra del usuario (bloques / get_words)  =  VERDAD (texto)
+Audio del proyecto (mezcla, sin vocals) =  SEÑAL
+WhisperX align (wav2vec2)               =  solo TIEMPOS
+→ LyricBlock.start/end + WordTiming
+→ repair / overlaps / quality report
+```
+
+| Qué | Decisión |
+|-----|----------|
+| Motor | **WhisperX** únicamente |
+| Texto a alinear | Letra exacta del usuario (por bloques/líneas). **No** usar la transcripción ASR como verdad |
+| Relación con `openai-whisper` | **Sustituir** en Auto-sync. No es un plugin encima de `whisper.load_model()`. WhisperX es otro ecosistema (típicamente faster-whisper + modelo de align). Quitar `openai-whisper` del path de sync cuando WhisperX esté integrado |
+| Híbrido / dual-engine / legacy mejorado como arquitectura | **No.** El matching guloso actual se **elimina** del producto al cerrar el ciclo |
+| stable-ts / MFA | **Fuera de alcance.** No spikes comparativos; no plan B en paralelo |
+| Vocals-only | **Nunca.** Siempre el archivo principal (mezcla) |
+| Fallback si WhisperX no puede correr | Error claro al usuario (deps/OOM/audio). **No** reactivar el matching viejo salvo STOP + GO explícito del usuario ante bloqueo grave |
+
+### Expectativa sin vocals
+
+El techo baja frente a una pista solo-voz (música compite). Mitigaciones del camino: idioma fijado, modelo grande, repair, quality report. Aun así este camino supera de forma clara al ASR+match actual sobre el mismo mix.
+
+---
+
+## Cómo usar este documento (autonomía del agente)
+
+### Qué puede hacer el agente sin preguntar
+
+- Ejecutar `bash test.sh`, pytest focalizados, ruff, scripts de spike WhisperX.
+- Crear/editar código, tests, docs de este ciclo.
+- Hacer **commits lógicos** por subtarea/fase.
+- **Avanzar a la siguiente fase** cuando el criterio de hecho esté cumplido y Resultado al cerrar + Bitácora estén rellenados.
+- Actualizar este plan (`[x]` / `[~]` / `[-]`, bitácora, desvíos).
+
+### Cuándo **debe detenerse** (DECISIÓN BLOQUEANTE)
+
+1. Spike WhisperX: **no importa**, OOM sistemático, o calidad en fixtures **peor** que baseline sin fix obvio.
+2. Packaging: instalable crece de forma absurda / dependencia nativa incompatible / licencia incompatible.
+3. Cambio de producto no anticipado (renombrar feature, cambiar defaults de modelo de forma agresiva sin GO en Fase 5, etc.).
+4. Cualquier ítem marcado **DECISIÓN BLOQUEANTE** en una fase.
+5. Tentación de reintroducir legacy/híbrido/otro motor → **STOP**; no implementar sin GO del usuario.
+
+Si no es bloqueante: decidir, documentar desvío, seguir.
+
+### Ritual — Revisión previa
+
+| # | Pregunta | Respuesta |
+|---|----------|-----------|
+| 1 | ¿El problema sigue existiendo? | Sí / No / Parcial |
+| 2 | ¿La solución es la correcta / hay más simple? | … |
+| 3 | ¿Qué pulir? | … |
+| 4 | ¿Impacta tests / packaging / i18n? | … |
+| 5 | ¿Criterio de hecho verificable? | … |
+| 6 | **GO** / **AJUSTAR** / **POSPONER** | … |
+
+### Ritual — Resultado al cerrar
+
+Fecha/commit · Hecho · Desvíos · Validación · Deja para después · Contexto para la siguiente.
+
+### Leyenda
+
+`[ ]` Pendiente · `[~]` En curso · `[x]` Hecho · `[-]` Cancelado
+
+---
+
+## Bitácora
+
+| Fecha | Fase | Estado | Resumen (1 línea) | Commit / PR | Seguimiento |
+|-------|------|--------|-------------------|-------------|-------------|
+| 2026-08-25 | — | `[x]` | Plan inicial (multi-candidato) | plan only | — |
+| 2026-08-25 | dec | `[x]` | Camino 100% WhisperX; sin vocals; sin híbrido | plan edit | Este documento |
+| | 0 | | | | |
+| | 1 | | | | |
+| | 2 | | | | |
+| | 3 | | | | |
+| | 4 | | | | |
+| | 5 | | | | |
+| | 6 | | | | |
+| | 7 | | | | |
+| | 8 | | | | |
+
+---
+
+## Diagnóstico (estado actual → qué cambia)
+
+### Conservar
+
+- Letras = verdad de texto; solo cambian tiempos.
+- `AutoSyncWorker`: clone, cancel = discard, apply en GUI.
+- `_repair_word_timings` y lógica de overlaps (adaptar al output WhisperX).
+- `AutoSyncStatus` + `tr` en UI.
+- Tests de cancel contract.
+
+### Eliminar al cerrar el ciclo (no parchear como producto)
+
+- `_assign_blocks_phase1` matching guloso / `SequenceMatcher` / `_MAX_SKIP` / `_MIN_WORD_SIMILARITY`.
+- `initial_prompt` + `model.transcribe` de `openai-whisper` como motor de sync.
+- Interpolación “si count mismatch tire todos los timestamps” como estrategia principal (solo reparación local de huecos residuales tras align, si aplica).
+- UI/docs que presenten vocals-only como camino a calidad.
+- Dependencia productiva de Auto-sync en `openai-whisper` (tras integrar WhisperX).
+
+### Norte de arquitectura
+
+```
+UI (prefs WhisperX + progress + quality report)
+  → AutoSyncWorker (clone; cancel=discard)
+    → services/auto_sync.py   (opcional; orquestación)
+      → core/auto_sync.py
+           1. audio_path = archivo principal del proyecto
+           2. build align transcript from LyricBlock texts / get_words()
+           3. whisperx load models + align(audio, text, language)
+           4. map → block times + WordTiming (texto = get_words())
+           5. repair + resolve overlaps
+           6. quality_report
+```
+
+---
+
+## Mapa de fases
+
+| Fase | Sección | Tipo | Notas |
+|------|---------|------|-------|
+| 0 | Baseline + fixtures | Proceso | Medir el motor **viejo** solo como referencia |
+| 1 | Spike WhisperX | Spike | Validar import/align/packaging; STOP si bloquea |
+| 2 | Core WhisperX + mapping | Feature | Sustituye `sync_lyrics_to_audio` |
+| 3 | Worker / UI / cancel | Integración | Progreso ALIGNING; sin path legacy |
+| 4 | Prefs calidad + modelos | Producto | Default orientado a calidad |
+| 5 | Quality report + ir a dudosos | UX | |
+| 6 | Tests + eval vs baseline | Calidad | CI sin GPU; eval local opcional |
+| 7 | Packaging + docs + borrar legacy | Infra | Quitar matching/`openai-whisper` del sync |
+| 8 | Humo final + archivar plan | Cierre | |
+
+**Cancelado a propósito (no reabrir sin GO):** quick wins del matching viejo, DTW legacy, dual-engine, spikes stable-ts/MFA, vocals-only.
+
+Orden: **0 → 1 → 2 → … → 8** sin caminos paralelos de motor.
+
+---
+
+# FASE 0 — Baseline, fixtures y reglas
+
+**Estado:** `[ ]`
+
+## Objetivo
+
+Fotografiar el Auto-sync **actual** (solo como baseline) y definir cómo medir que WhisperX mejora frase/palabra.
+
+## Instrucciones
+
+1. Entorno: Python, OS, GPU sí/no; resultado `bash test.sh`.
+2. Inventario: `auto_sync.py`, worker, status, prefs, MainWindow Auto-sync, manage_files (vocals UI legacy), tests.
+3. Fixtures (audio fuera de git si copyright; documentar ruta local):
+   - ≥1–2 clips/canciones con letra en bloques EasyKaraoke.
+   - Referencia al menos a nivel **frase**; ideal **palabra** en un tramo.
+4. Métricas: % bloques posicionados; MAE/mediana onset palabra (ms); conteo failed; tiempo wall-clock.
+5. Correr motor **actual** una vez (`medium` si cabe) y anotar números (baseline a batir).
+6. Commits por subtarea; no mezclar packaging gordo con mapping en el mismo commit.
+
+## Criterio de hecho
+
+- [ ] Suite baseline anotada.
+- [ ] Métricas + ≥1 fixture documentado.
+- [ ] Bitácora + Resultado al cerrar.
+
+## Resultado al cerrar
+
+```
+(pendiente)
+```
+
+---
+
+# FASE 1 — Spike WhisperX (único candidato)
+
+**Estado:** `[ ]`
+
+## Objetivo
+
+Probar que **WhisperX** puede alinear **letra fija** al audio mezclado en este entorno, con calidad usable y deps razonables.
+
+## DECISIÓN BLOQUEANTE
+
+El stack **ya está elegido (WhisperX)**. El agente **se detiene** solo si:
+
+- no se puede instalar/importar de forma viable, o
+- align con letra fija falla de forma sistemática, o
+- en el fixture la calidad es **peor** que el baseline de Fase 0 sin arreglo claro, o
+- el impacto de packaging/licencia es inaceptable.
+
+En ese caso: informe + preguntar al usuario (no cambiar de motor por cuenta propia).
+
+Si el spike es OK: anotar versiones, API usada, tiempos, y **continuar a Fase 2 sin pedir otro GO de stack**.
+
+## Instrucciones
+
+### 1.1 Entorno de spike
+
+1. Carpeta `build_tools/auto_sync_spike/` (scripts; **no** cablear producto aún).
+2. Instalar WhisperX en venv de prueba / extras temporales (aún no congelar en requirements canónicos hasta Fase 7, salvo que haga falta antes).
+3. **No** instalar ni evaluar stable-ts/MFA.
+
+### 1.2 Align con letra fija
+
+1. Entrada: `audio_path` (mezcla) + texto = líneas/bloques del fixture (letra usuario).
+2. Idioma fijado (p. ej. `es`).
+3. Evitar diarization (no aporta a karaoke monolínea típico).
+4. Salida: word-level `start`/`end`; mapear mentalmente a `get_words()`.
+5. Medir vs fixture: MAE palabra, wall-clock, fallos.
+
+### 1.3 Checklist packaging (papel)
+
+- Modelos: download runtime (como hoy) vs bundle.
+- Deps: torch/torchaudio/faster-whisper/whisperx; conflictos con lock actual.
+- Licencias vs MIT del proyecto.
+- Riesgos PyInstaller / `easykaraoke.spec`.
+
+### 1.4 Cierre spike
+
+Escribir Resultado al cerrar. Si OK → Fase 2. Si bloqueo → STOP.
+
+## Criterio de hecho
+
+- [ ] Script spike produce word timings desde letra fija + audio mezcla.
+- [ ] Métricas anotadas vs baseline Fase 0.
+- [ ] Notas de packaging/licencia.
+- [ ] GO implícito (continuar) o STOP documentado.
+
+## Resultado al cerrar
+
+```
+(pendiente)
+```
+
+---
+
+# FASE 2 — Core: WhisperX → LyricsModel
+
+**Estado:** `[ ]`
+
+## Objetivo
+
+API pura en `core` (sin Qt): letra fija + audio → bloques/tiempos vía WhisperX. El matching guloso **deja de ser** el motor de `sync_lyrics_to_audio`.
+
+## Instrucciones
+
+### 2.1 API
+
+```text
+sync_lyrics_to_audio(lyrics_model, audio_path, *, language, model_name, quality_mode=...)
+  → muta el LyricsModel clonado (tiempos + word_timings)
+  → opcionalmente rellena quality metadata si se define en esta fase o Fase 5
+```
+
+Internamente:
+
+1. Construir texto/segmentos desde bloques (`text` / palabras).
+2. Cargar modelos WhisperX (caché usuario; no bundlear pesos grandes salvo decisión explícita).
+3. **Align** del texto conocido al `audio_path` (archivo principal).
+4. Mapear a cada `LyricBlock`: `start_time`, `end_time`, `word_timings` con `word=` desde `get_words()` (nunca reescribir letra).
+5. `_repair_word_timings` + resolve overlaps (mejorar overlaps: no borrar bloque entero si se puede repartir solape).
+
+### 2.2 Normalización
+
+- Display: `get_words()` (`\S+`) intacto.
+- Align interno: normalización documentada (lower, punct) solo para emparejar tokens del alineador → tokens display.
+- Tests ES: `¡Hola,` / `mundo!`.
+
+### 2.3 Errores
+
+Fallos WhisperX/deps/OOM/audio → excepción tipada o código `AutoSyncStatus`; **sin** caer al matching viejo.
+
+### 2.4 Código legacy en esta fase
+
+- Dejar de llamar a `whisper.transcribe` + `_assign_blocks_phase1` en el path productivo.
+- Se puede dejar código viejo muerto temporalmente si acorta el diff; **obligatorio borrarlo en Fase 7**.
+
+## Criterio de hecho
+
+- [ ] Path productivo = WhisperX align + mapping.
+- [ ] Tests unitarios con WhisperX **mockeado** (CI sin modelos).
+- [ ] Test integración skippable si no hay modelo.
+- [ ] Commit(s); `bash test.sh` OK.
+
+## Resultado al cerrar
+
+```
+(pendiente)
+```
+
+---
+
+# FASE 3 — Worker, UI, progreso, cancel
+
+**Estado:** `[ ]`
+
+## Objetivo
+
+Cablear el core WhisperX al producto; un solo flujo; cancel = discard.
+
+## Instrucciones
+
+### 3.1 Worker
+
+1. `clone_for_sync()`; no mutar modelo UI off-thread.
+2. Progress codes, p. ej. `LOADING_MODEL` → `ALIGNING` → `MAPPING` (ampliar `AutoSyncStatus`; UI traduce).
+3. Cancel = discard al terminar (contrato actual). Abort real mid-flight = backlog, no bloquea.
+4. Emitir `blocks_data`; preparar hueco para quality report (Fase 5).
+
+### 3.2 MainWindow / ControlPanel
+
+1. Progress i18n.
+2. Audio sync = **siempre** archivo principal (ignorar vocals path para Auto-sync; no priorizarlo).
+3. Tooltips: “alineación WhisperX de tu letra al audio”; sin promesa vocals.
+4. Mensaje éxito breve; detalle rico en Fase 5.
+
+### 3.3 Servicio opcional
+
+Si `main_window` crece: `services/auto_sync.py` (techo UI ≤800 LOC módulos nuevos).
+
+## Criterio de hecho
+
+- [ ] UI end-to-end con WhisperX.
+- [ ] Cancel discard (test adaptado).
+- [ ] i18n códigos nuevos.
+- [ ] Commit(s).
+
+## Resultado al cerrar
+
+```
+(pendiente)
+```
+
+---
+
+# FASE 4 — Preferencias de calidad (WhisperX)
+
+**Estado:** `[ ]`
+
+## Objetivo
+
+Defaults orientados a calidad; modos rápidos opcionales; sin vocals.
+
+## DECISIÓN BLOQUEANTE
+
+Cambiar el **default** de modelo a uno grande (p. ej. `large-v3`) o tiempos/UX muy distintos: anotar GO del usuario en Resultado al cerrar si no está ya acordado.
+
+## Instrucciones
+
+### 4.1 Modos
+
+| Modo | Orientación |
+|------|-------------|
+| Rápido | Modelo pequeño; borrador |
+| Equilibrado | Default razonable post-spike |
+| Máxima calidad | Modelo grande; 5–10 min OK |
+
+Persistir en `config.py` (renombrar claves de “whisper_*” a nombres claros si ayuda; migrar defaults con cuidado).
+
+### 4.2 Modelos
+
+Lista alineada a lo que WhisperX/faster-whisper exponga tras el spike. Documentar descarga en primer uso y tamaño aprox.
+
+### 4.3 Idioma
+
+Recomendar idioma **fijado** (no Auto) en tooltip/UI para máxima exactitud.
+
+### 4.4 Vocals UI
+
+No promocionar. Retirar o degradar textos “para Auto-sync” en manage_files (completo en Fase 7 si se prefiere).
+
+## Criterio de hecho
+
+- [ ] Prefs + persistencia + i18n + tests config.
+- [ ] README parcial o nota en Resultado (README final en Fase 7).
+- [ ] Commit(s).
+
+## Resultado al cerrar
+
+```
+(pendiente)
+```
+
+---
+
+# FASE 5 — Informe de calidad y revisión guiada
+
+**Estado:** `[ ]`
+
+## Objetivo
+
+Tras sync, saber qué bloques quedaron dudosos y saltar a corregir a mano.
+
+## Instrucciones
+
+### 5.1 Report
+
+Por bloque: `exact` | `partial` | `failed` (u ontología simple post-WhisperX).  
+Global: conteos + lista de `block_id` dudosos.
+
+### 5.2 UI
+
+Diálogo/resumen post-sync; “Ir al primer bloque dudoso” → timeline / sync manual. i18n es/en.
+
+### 5.3 Fallo total
+
+0 bloques posicionados → error, no “completada”.
+
+## Criterio de hecho
+
+- [ ] Report + UI + tests del agregador.
+- [ ] Commit(s).
+
+## Resultado al cerrar
+
+```
+(pendiente)
+```
+
+---
+
+# FASE 6 — Tests y métricas vs baseline
+
+**Estado:** `[ ]`
+
+## Objetivo
+
+CI protege contratos sin GPU; eval local demuestra mejora vs Fase 0.
+
+## Instrucciones
+
+### 6.1 Unitarios (CI)
+
+- Mapping align mock → `WordTiming` / bloques.
+- Repair + overlaps.
+- Cancel discard.
+- Quality report.
+- Config prefs.
+
+**No** tests que perpetúen el matching guloso como comportamiento deseado (borrar o reescribir los de `_assign_blocks_phase1`).
+
+### 6.2 Integración local
+
+- Marker/skip si no hay modelos.
+- `build_tools/auto_sync_eval.py`: MAE vs fixture (WhisperX real).
+
+### 6.3 Comparar baseline
+
+Re-medir fixture(s). Si WhisperX no mejora → **STOP bloqueante**.
+
+## Criterio de hecho
+
+- [ ] CI verde sin modelos grandes.
+- [ ] Eval documentado; números baseline → WhisperX en el plan.
+- [ ] Commit(s).
+
+## Resultado al cerrar
+
+```
+(pendiente)
+```
+
+---
+
+# FASE 7 — Packaging, docs, borrado del path viejo
+
+**Estado:** `[ ]`
+
+## Objetivo
+
+Un solo motor en deps, código y docs. Sin restos productivos de ASR+match / `openai-whisper` en Auto-sync.
+
+## DECISIÓN BLOQUEANTE
+
+Crecimiento absurdo del instalable o licencia incompatible → STOP.
+
+## Instrucciones
+
+### 7.1 Deps
+
+1. Añadir WhisperX (+ transitivas necesarias) a `requirements.txt` / `requirements-autosync.txt` / lock.
+2. **Quitar** `openai-whisper` si ya no lo usa nada más del repo (grep antes).
+3. `pre_build_check`, `build.py`, `easykaraoke.spec` (`hiddenimports`, etc.).
+4. Modelos: runtime download; documentar.
+
+### 7.2 Borrar legacy de sync
+
+1. Eliminar matching guloso, extract/transcribe path viejo, tests obsoletos.
+2. Eliminar o vaciar spike si ya no aporta.
+3. UI: no mencionar vocals como mejora de Auto-sync; limpiar tooltips/manage_files.
+4. Strings: no “Whisper inventa la letra”; sí “WhisperX alinea tu letra”.
+
+### 7.3 Docs
+
+1. README: Auto-sync = WhisperX forced align; audio del proyecto; modos; 5–10 min; sin vocals-only.
+2. `THIRD_PARTY_NOTICES.md` si aplica.
+3. Actualizar menciones en docs/procesos si hace falta.
+
+## Criterio de hecho
+
+- [ ] Grep: no queda path productivo ASR+match.
+- [ ] Build/docs OK.
+- [ ] Commit(s).
+
+## Resultado al cerrar
+
+```
+(pendiente)
+```
+
+---
+
+# FASE 8 — Humo final y archivo del plan
+
+**Estado:** `[ ]`
+
+## Objetivo
+
+Validar producto real y cerrar el ciclo.
+
+## Instrucciones
+
+1. Humo: Auto-sync en venv (y empaquetado si es viable) sobre mix real.
+2. Cancel discard una vez.
+3. Preview/export con `word_timings` generados.
+4. Bitácora final; mover este archivo a `docs/procesos/finalizados/`; actualizar índices README.
+5. Commit de cierre del plan.
+
+## Criterio de hecho
+
+- [ ] Humo OK.
+- [ ] Plan archivado + índices.
+- [ ] Commit final.
+
+## Resultado al cerrar
+
+```
+(pendiente)
+```
+
+---
+
+## Backlog (fuera de este ciclo)
+
+- UVR / separación vocals (producto no la usará para Auto-sync).
+- Cancel mid-flight real (kill proceso).
+- Diarization / multi-cantante.
+- MFA / stable-ts (explícitamente rechazados como camino).
+- Sync solo bloques seleccionados.
+- Reintroducir dual-engine (requiere GO nuevo).
+
+---
+
+## Checklist decisiones → fase
+
+| Decisión / trabajo | Fase |
+|--------------------|------|
+| Camino 100% WhisperX, letra fija | todo el doc |
+| Sin vocals-only | 3, 4, 7 |
+| Sin híbrido / sin legacy como producto | 2, 7 (`[-]` quick wins / DTW) |
+| Spike solo WhisperX | 1 |
+| Core align + mapping | 2 |
+| Worker / UI | 3 |
+| Prefs calidad | 4 |
+| Quality report | 5 |
+| Tests + MAE vs baseline | 0, 6 |
+| Packaging + borrar `openai-whisper` sync | 7 |
+| Archivar plan | 8 |
+
+---
+
+## Cierre del ciclo
+
+Éxito = en fixtures, WhisperX **mejora** frase/palabra vs baseline; un solo motor en código/deps/docs; cancel/thread-safety intactos; sin vocals ni híbrido.
