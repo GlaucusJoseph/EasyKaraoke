@@ -12,7 +12,7 @@ Software de escritorio para crear videos de karaoke con sincronización manual, 
 - 📦 Export ampliado: vídeo MP4, subtítulos ASS o solo audio (M4A), con perfiles de calidad
 - 🎚️ Reproducción en múltiples velocidades
 - 🖱️ Sincronización manual de timings con timeline interactiva
-- 🤖 **Auto-sync (Whisper)**: sincronización automática de letras con el audio por transcripción
+- 🤖 **Auto-sync (WhisperX)**: alinea **tu letra** al audio del proyecto (tiempos palabra/frase; no inventa texto)
 - 🎨 Efectos de texto (fade, slide, highlight, colores, posiciones)
 - 👁️ Preview en vivo con **ASS soft-subs** (libass; mismo archivo que el export). Si libass no está disponible, overlay aproximado + opción Generate Preview. El MP4 quemado sigue siendo opcional.
 
@@ -21,7 +21,7 @@ Software de escritorio para crear videos de karaoke con sincronización manual, 
 ### Requisitos
 - Python 3.13+
 - FFmpeg (opcional, se descarga automáticamente)
-- **Auto-sync:** `openai-whisper` y `torch` (incluidos en `requirements.txt`). Los modelos Whisper (base, small, medium) se **descargan automáticamente la primera vez** que usas el botón Auto-sync.
+- **Auto-sync:** `whisperx` y `torch` (en `requirements.txt` / `requirements-autosync.txt`). Usa el **archivo principal** del proyecto (mezcla). El modelo de alineación wav2vec2 del idioma se **descarga la primera vez** (~360 MB en español). Modos de calidad: Rápido / Equilibrado (default) / Máxima calidad (varios minutos OK). No uses pista vocals-only para Auto-sync.
 
 ### Instalación desde Código
 ```bash
@@ -41,7 +41,7 @@ bash run.sh --reload # Con hot reload
 |---------|-----|
 | `requirements.txt` | Desarrollo normal (lista canónica, sin pines rígidos) |
 | `requirements-lock.txt` | Entorno reproducible / CI (`pip install -r requirements-lock.txt`) |
-| `requirements-autosync.txt` | Solo Whisper+torch si el resto ya está instalado a mano |
+| `requirements-autosync.txt` | Solo WhisperX+torch si el resto ya está instalado a mano |
 
 Qt del proyecto: **PyQt6 únicamente** (no PySide6). `vosk` no se usa.
 
@@ -102,10 +102,11 @@ Si ejecutas `download_ffmpeg.py` una vez, FFmpeg queda en `ffmpeg/` y todos los 
 - **Versión:** Actualizar en `build.py`, `build_tools/installer_windows.iss`, `build_tools/create_deb.sh`
 - **Configuración:** Editar `easykaraoke.spec` (imports, archivos, compresión)
 
-### Auto-sync (Whisper) y PyInstaller
-- **Librerías:** `whisper` y `torch` se incluyen en el build vía `hiddenimports` en `easykaraoke.spec`.
-- **Modelos Whisper (base, small, medium):** No se empaquetan en el instalable. Se **descargan en runtime** la primera vez que el usuario usa Auto-sync (se guardan en la carpeta de caché de Whisper, p. ej. `~/.cache/whisper/`). Así el instalable sigue siendo razonablemente pequeño. Si en el futuro se quisiera incluir un modelo en el build (p. ej. `base`), habría que añadirlo a `datas` y ajustar la ruta de carga en el código.
-
+### Auto-sync (WhisperX) y PyInstaller
+- **Librerías:** `whisperx` y `torch` vía `hiddenimports` en `easykaraoke.spec`.
+- **Modelos de alineación (wav2vec2 por idioma):** No se empaquetan. Se **descargan en runtime** la primera vez (caché torch hub, p. ej. `~/.cache/torch/hub/checkpoints/`). El instalable no incluye pesos grandes.
+- **Nota de tamaño:** WhisperX arrastra un árbol pesado (torchaudio, transformers, …). CI usa `requirements-lock.txt` **sin** pinear whisperx (los tests mockean Auto-sync). Instala `requirements.txt` o `-autosync` para usar Auto-sync en local/build.
+- **Audio:** siempre el archivo principal del proyecto; la letra del usuario es la verdad de texto.
 ### Preview ASS en vivo y PyInstaller
 - **Preview oficial:** soft-subs ASS (libass) regenerados al editar — mismo archivo conceptual que el export. **Generate Preview** (MP4 quemado) es opcional.
 - **Nativos:** `libasslite` + `libasslite_bundle` se empaquetan con `collect_all` en `easykaraoke.spec` (~+5 MiB DLLs). Si faltan en runtime, la UI degrada a overlay aproximado + aviso (sin crash).
@@ -128,7 +129,7 @@ Si ejecutas `download_ffmpeg.py` una vez, FFmpeg queda en `ffmpeg/` y todos los 
 - **Librosa**: Análisis de audio y waveforms
 - **PyQtGraph**: Visualización de waveforms
 - **NumPy/SciPy**: Cálculos matemáticos
-- **OpenAI Whisper + PyTorch**: Auto-sync (transcripción y alineación de letras con el audio)
+- **WhisperX + PyTorch**: Auto-sync (forced alignment de tu letra al audio)
 
 ## 📖 Documentación
 

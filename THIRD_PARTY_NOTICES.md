@@ -32,6 +32,8 @@ Exact DLL/SO filenames and versions depend on the installed
 | PyQt6 | LGPL/commercial — see Riverbank / Qt terms |
 | FFmpeg (if shipped under `ffmpeg/`) | Typically LGPL build; see FFmpeg legal |
 | OpenAI Whisper + PyTorch | Separately licensed; models download at runtime |
+| WhisperX + PyTorch + wav2vec2 align models | BSD/Apache-family upstreams; models download at runtime (not bundled) |
+| pyannote / faster-whisper (transitive) | Pulled by WhisperX; diarization **not used** by EasyKaraoke Auto-sync |
 
 ## Packaging reference
 

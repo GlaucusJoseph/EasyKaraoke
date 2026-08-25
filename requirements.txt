@@ -31,8 +31,9 @@ soundfile
 numpy
 scipy
 
-# Auto-sync (Whisper) — también listado en requirements-autosync.txt
-openai-whisper
+# Auto-sync (WhisperX forced alignment) — también en requirements-autosync.txt
+# Nota: whisperx arrastra torch~=2.8 y un árbol grande; modelos align en runtime.
+whisperx
 torch
 
 # Visualización

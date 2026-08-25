@@ -63,7 +63,7 @@ def check_dependencies():
         "pydub": "pip install pydub",
         "packaging": "pip install packaging",
         "pyqtgraph": "pip install PyQtGraph",
-        "whisper": "pip install openai-whisper",
+        "whisperx": "pip install whisperx",
         "torch": "pip install torch",
         "PyInstaller": "pip install pyinstaller",
     }

@@ -96,9 +96,9 @@ Fecha/commit · Hecho · Desvíos · Validación · Deja para después · Contex
 | 2026-08-25 | 2 | `[x]` | Core WhisperX + mapping; guloso eliminado; tests mock | d69efc0 | Worker/UI Fase 3 |
 | 2026-08-25 | 3 | `[x]` | Worker/UI WhisperX; main audio only; progress codes | c1e68cf | Prefs Fase 4 |
 | 2026-08-25 | 4 | `[x]` | Prefs quality modes; default balanced (no large-v3) | 8f4e72a | Quality report Fase 5 |
-| 2026-08-25 | 5 | `[x]` | Quality report + UI ir a dudoso; 0 pos = error | (commit Fase 5) | Tests/eval Fase 6 |
-| | 6 | | | | |
-| | 7 | | | | |
+| 2026-08-25 | 5 | `[x]` | Quality report + UI ir a dudoso; 0 pos = error | a92e319 | Tests/eval Fase 6 |
+| 2026-08-25 | 6 | `[x]` | Eval product phrase MAE 242 vs 536 medium; CI mocks | (commit 6–7) | Packaging Fase 7 |
+| 2026-08-25 | 7 | `[x]` | Deps WhisperX; docs; sin openai-whisper product path | (commit 6–7) | Cierre Fase 8 |
 | | 8 | | | | |
 
 ---
@@ -531,91 +531,67 @@ Hecho: build_quality_report; sync retorna report; 0 positioned → AutoSyncError
 
 # FASE 6 — Tests y métricas vs baseline
 
-**Estado:** `[ ]`
+**Estado:** `[x]`
 
-## Objetivo
+### Revisión previa
 
-CI protege contratos sin GPU; eval local demuestra mejora vs Fase 0.
-
-## Instrucciones
-
-### 6.1 Unitarios (CI)
-
-- Mapping align mock → `WordTiming` / bloques.
-- Repair + overlaps.
-- Cancel discard.
-- Quality report.
-- Config prefs.
-
-**No** tests que perpetúen el matching guloso como comportamiento deseado (borrar o reescribir los de `_assign_blocks_phase1`).
-
-### 6.2 Integración local
-
-- Marker/skip si no hay modelos.
-- `build_tools/auto_sync_eval.py`: MAE vs fixture (WhisperX real).
-
-### 6.3 Comparar baseline
-
-Re-medir fixture(s). Si WhisperX no mejora → **STOP bloqueante**.
+| # | Pregunta | Respuesta |
+|---|----------|-----------|
+| 1 | ¿El problema sigue existiendo? | Parcial: faltaba eval product vs baseline documentado |
+| 2 | ¿La solución es la correcta / hay más simple? | eval.py + mocks CI ya en Fases 2–5 |
+| 3 | ¿Qué pulir? | Documentar números en plan |
+| 4 | ¿Impacta tests / packaging / i18n? | script build_tools/auto_sync_eval.py |
+| 5 | ¿Criterio de hecho verificable? | IMPROVED vs medium |
+| 6 | **GO** / **AJUSTAR** / **POSPONER** | **GO** |
 
 ## Criterio de hecho
 
-- [ ] CI verde sin modelos grandes.
-- [ ] Eval documentado; números baseline → WhisperX en el plan.
-- [ ] Commit(s).
+- [x] CI verde sin modelos grandes.
+- [x] Eval documentado; números baseline → WhisperX en el plan.
+- [x] Commit(s).
 
 ## Resultado al cerrar
 
 ```
-(pendiente)
+Fecha: 2026-08-25
+Hecho:
+  - build_tools/auto_sync_eval.py (product sync path)
+  - Product phrase MAE 242.2 ms vs baseline medium 536.0 ms (IMPROVED)
+  - quality exact 4/4; wall ~20s CPU; CI mocks intactos (288 passed, 2 skipped)
+Sin STOP.
 ```
 
 ---
 
 # FASE 7 — Packaging, docs, borrado del path viejo
 
-**Estado:** `[ ]`
+**Estado:** `[x]`
 
-## Objetivo
+### Revisión previa
 
-Un solo motor en deps, código y docs. Sin restos productivos de ASR+match / `openai-whisper` en Auto-sync.
-
-## DECISIÓN BLOQUEANTE
-
-Crecimiento absurdo del instalable o licencia incompatible → STOP.
-
-## Instrucciones
-
-### 7.1 Deps
-
-1. Añadir WhisperX (+ transitivas necesarias) a `requirements.txt` / `requirements-autosync.txt` / lock.
-2. **Quitar** `openai-whisper` si ya no lo usa nada más del repo (grep antes).
-3. `pre_build_check`, `build.py`, `easykaraoke.spec` (`hiddenimports`, etc.).
-4. Modelos: runtime download; documentar.
-
-### 7.2 Borrar legacy de sync
-
-1. Eliminar matching guloso, extract/transcribe path viejo, tests obsoletos.
-2. Eliminar o vaciar spike si ya no aporta.
-3. UI: no mencionar vocals como mejora de Auto-sync; limpiar tooltips/manage_files.
-4. Strings: no “Whisper inventa la letra”; sí “WhisperX alinea tu letra”.
-
-### 7.3 Docs
-
-1. README: Auto-sync = WhisperX forced align; audio del proyecto; modos; 5–10 min; sin vocals-only.
-2. `THIRD_PARTY_NOTICES.md` si aplica.
-3. Actualizar menciones en docs/procesos si hace falta.
+| # | Pregunta | Respuesta |
+|---|----------|-----------|
+| 1 | ¿El problema sigue existiendo? | Sí: deps/docs aún openai-whisper |
+| 2 | ¿La solución es la correcta / hay más simple? | whisperx en requirements; lock CI sin whisperx |
+| 3 | ¿Qué pulir? | README, notices, spec, pre_build |
+| 4 | ¿Impacta tests / packaging / i18n? | Sí packaging; tests mock OK |
+| 5 | ¿Criterio de hecho verificable? | grep sin path ASR; suite verde |
+| 6 | **GO** / **AJUSTAR** / **POSPONER** | **GO** (sin STOP tamaño: pesos runtime) |
 
 ## Criterio de hecho
 
-- [ ] Grep: no queda path productivo ASR+match.
-- [ ] Build/docs OK.
-- [ ] Commit(s).
+- [x] Grep: no queda path productivo ASR+match.
+- [x] Build/docs OK.
+- [x] Commit(s).
 
 ## Resultado al cerrar
 
 ```
-(pendiente)
+Fecha: 2026-08-25
+Hecho: requirements whisperx; quitado openai-whisper; README/notices/spec/pre_build;
+  lock CI sin pinear whisperx (desvío documentado — evita explosion CI).
+DECISIÓN BLOQUEANTE tamaño: NO STOP — pesos align en runtime; árbol whisperx grande
+  pero instalable no bundlea modelos; CI lean.
 ```
 
 ---

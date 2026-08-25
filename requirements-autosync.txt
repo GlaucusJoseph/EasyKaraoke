@@ -1,10 +1,14 @@
-# Subconjunto opcional: solo Auto-sync (Whisper + torch).
+# Subconjunto opcional: solo Auto-sync (WhisperX + torch).
 #
 # Si ya instalaste requirements.txt, NO hace falta este fichero
-# (whisper y torch ya están ahí).
+# (whisperx y torch ya están ahí).
 #
 # Uso típico: entorno mínimo de la app + Auto-sync después:
 #   pip install -r requirements-autosync.txt
 #
-openai-whisper
+# Nota: WhisperX fija torch~=2.8 y arrastra deps grandes (torchaudio,
+# faster-whisper, transformers, …). Los pesos wav2vec2 se descargan
+# en el primer Auto-sync (~360 MB ES). Diarization/pyannote no se usan.
+#
+whisperx
 torch

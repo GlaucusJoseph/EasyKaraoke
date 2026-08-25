@@ -38,8 +38,8 @@ datas = [
 binaries = []
 
 # Hidden imports that PyInstaller might miss
-# Note: Whisper models (base/small/medium) are NOT bundled; they download at
-# first Auto-sync use to keep the installer size down. See README "Auto-sync y PyInstaller".
+# Note: WhisperX align models (wav2vec2 per language) are NOT bundled; they
+# download at first Auto-sync use to keep the installer size down. See README.
 hiddenimports = [
     'PyQt6',
     'PyQt6.QtCore',
@@ -60,9 +60,12 @@ hiddenimports = [
     'numpy',
     'pydub',
     'PyQtGraph',
-    # Auto-sync (Whisper)
-    'whisper',
+    # Auto-sync (WhisperX)
+    'whisperx',
+    'whisperx.alignment',
+    'whisperx.audio',
     'torch',
+    'torchaudio',
     # Live ASS preview (plan 2.1 / 5.3)
     'libasslite',
     'libasslite_bundle',
