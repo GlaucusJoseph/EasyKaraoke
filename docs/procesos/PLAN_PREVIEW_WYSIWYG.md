@@ -179,7 +179,7 @@ No meter en el mismo commit una subtarea siguiente “porque ya estaba”.
 | 2026-08-24 | 4.2 | `[x]` | PlayRes map + quantize + geom tests; H4.2 OK (micro-delta OK) | `34a289d` | → 5.1 |
 | 2026-08-24 | 5.1 | `[x]` | Hash ASS live≡export≡preview; suite 270p/1s | `e2c91d9` | → 5.2 |
 | 2026-08-24 | 5.2 | `[x]` | Marker ass_live + densify T5.2.a–e; 275p/1s | `de3d516` | → 5.3 |
-| 2026-08-24 | 5.3 | `[~]` | Spec/NOTICE/docs; humo build | | PAUSA humo |
+| 2026-08-24 | 5.3 | `[~]` | Spec/NOTICE/docs; humo build | `5700296` | **PAUSA** humo |
 
 ---
 
