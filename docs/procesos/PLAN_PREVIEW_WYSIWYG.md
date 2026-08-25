@@ -176,8 +176,8 @@ No meter en el mismo commit una subtarea siguiente “porque ya estaba”.
 | 2026-08-24 | 3.2 | `[x]` | Generate Preview opcional (tooltip + keep live) | `e70e2c7` | → 4.1 |
 | 2026-08-24 | 4.1 | `[x]` | Letterbox + fix sync; humo resize OK (usuario) | `1b95fef` | → 4.2 |
 | 2026-08-24 | 4.2 | `[x]` | PlayRes map + quantize + geom tests; H4.2 OK (micro-delta OK) | `34a289d` | → 5.1 |
-| 2026-08-24 | 5.1 | `[~]` | Hash ASS live≡export≡preview job + PlayRes FFmpeg | `e2c91d9` | Suite |
-| | 5.2 | `[ ]` | | | |
+| 2026-08-24 | 5.1 | `[x]` | Hash ASS live≡export≡preview; suite 270p/1s | `e2c91d9` | → 5.2 |
+| 2026-08-24 | 5.2 | `[~]` | Marker ass_live + skips nativos + inventario | | Suite |
 | | 5.3 | `[ ]` | | | |
 
 ---
@@ -812,10 +812,10 @@ Siguiente: Fase 5
 
 # FASE 5 — Paridad, tests densos, packaging final, docs
 
-**Estado:** `[~]` (5.1 en curso)  
+**Estado:** `[~]` (5.2 en curso)  
 **Dependencias:** Fases 1–4  
 
-### 5.1 Paridad ASS preview ↔ export — `[~]`
+### 5.1 Paridad ASS preview ↔ export — `[x]`
 
 #### Revisión previa 5.1
 
@@ -836,23 +836,53 @@ Siguiente: Fase 5
 | ID | Estado |
 |----|--------|
 | T5.1.a | `[x]` |
-| T5.1.b Suite | pendiente usuario |
+| T5.1.b Suite | `[x]` 270 passed, 1 skipped; ruff OK |
+
+#### Resultado al cerrar 5.1
+
+```
+Fecha / commit: e2c91d9 (+ bitácora cierre)
+Revisión previa: GO (ver bloque arriba)
+Hecho:
+- test_ass_parity: hash live ≡ export ≡ preview job
+- FFmpeg ASS filter PlayRes = ASS_PLAYRES_SIZE
+- ASS_LIVE_DEV.md: vídeo puede diferir; ASS no
+Validación:
+- bash test.sh → 270 passed / 0 failed / 1 skipped
+- ruff check tests/test_ass_parity.py → OK
+- humo → N/A (solo tests)
+Criterio de hecho 5.1: [x]
+Decisión: continuar autónomo → 5.2
+Contexto siguiente: 5.2
+```
 
 ---
 
-### 5.2 Batería de regresión + CI — `[ ]`
+### 5.2 Batería de regresión + CI — `[~]`
 
-| Área | Archivo sugerido |
-|------|------------------|
+#### Revisión previa 5.2
+
+| # | Pregunta | Respuesta |
+|---|----------|-----------|
+| 1 | ¿Problema? | Sí: formalizar marker/skip nativo y inventario ≥10; CI sin DLL no debe fallar. |
+| 2 | ¿Solución? | Marker `ass_live` + helper skip por probe; no deselect en ci_known_failures. |
+| 3 | Alcance / riesgos | Solo tests/CI docs; no cambiar path de producto. Rollback: revert commit. |
+| 4 | Impacta | tests, pyproject pytest markers, ASS_LIVE_DEV; no packaging/i18n. |
+| 5 | Criterio hecho | Marker + skips limpios; inventario ≥10; suite verde; ruff OK. |
+| 6 | Decisión | **GO** |
+
+| Área | Archivo |
+|------|---------|
 | Contrato renderer | `tests/test_ass_live_renderer.py` |
 | Refresh ASS | `tests/test_services_subtitles.py` / preview |
 | Wiring UI (mocks) | `tests/test_preview_live_ass_wiring.py` |
 | Aspect | `tests/test_aspect_fit.py` |
 | Cancel encode | existentes (no regresión) |
+| Nativo (opcional) | `ass_live` marker + `tests/ass_live_native.py` |
 
 **Reglas CI:**
 
-- No exigir DLL nativa en Linux CI si no está: `pytest.importorskip` / marker `ass_live`.  
+- No exigir DLL nativa en Linux CI si no está: helper `require_ass_live_native` + marker `ass_live`.  
 - Documentar en `tests/ci_known_failures.txt` **solo** si es inevitable (preferir skip limpio).  
 - Objetivo orientativo: **≥10** casos nuevos en este plan.  
 - `bash test.sh` + `ruff check` en tocados.
