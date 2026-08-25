@@ -179,7 +179,7 @@ No meter en el mismo commit una subtarea siguiente “porque ya estaba”.
 | 2026-08-24 | 4.2 | `[x]` | PlayRes map + quantize + geom tests; H4.2 OK (micro-delta OK) | `34a289d` | → 5.1 |
 | 2026-08-24 | 5.1 | `[x]` | Hash ASS live≡export≡preview; suite 270p/1s | `e2c91d9` | → 5.2 |
 | 2026-08-24 | 5.2 | `[x]` | Marker ass_live + densify T5.2.a–e; 275p/1s | `de3d516` | → 5.3 |
-| 2026-08-24 | 5.3 | `[~]` | Spec/NOTICE/docs; humo build | `5700296` | **PAUSA** humo |
+| 2026-08-24 | 5.3 | `[x]` | Spec+NOTICE+publish; humo exe OK (deuda: consolas FFmpeg) | `5700296` | **Plan cerrado** |
 
 ---
 
@@ -813,7 +813,7 @@ Siguiente: Fase 5
 
 # FASE 5 — Paridad, tests densos, packaging final, docs
 
-**Estado:** `[~]` (5.3 en curso; 5.2 cerrado)  
+**Estado:** `[x]` — Plan A cerrado (humo H5.3 OK)  
 **Dependencias:** Fases 1–4  
 
 ### 5.1 Paridad ASS preview ↔ export — `[x]`
@@ -924,7 +924,7 @@ Contexto siguiente: 5.3
 
 ---
 
-### 5.3 Spec / publish / README / humo final — `[~]`
+### 5.3 Spec / publish / README / humo final — `[x]`
 
 #### Revisión previa 5.3
 
@@ -940,55 +940,60 @@ Contexto siguiente: 5.3
 #### Packaging
 
 1. Incorporar hallazgos de 0.3 en `easykaraoke.spec` + notas en docs de packaging. — `[x]`  
-2. Humo: **build real** + play con ASS (el usuario ejecuta `publish`/`build` según el repo). — pendiente  
-3. Licencias: NOTICE / third-party si aplica. — `[x]` `THIRD_PARTY_NOTICES.md`
+2. Humo: **build real** + play con ASS. — `[x]` `publish.sh` → Setup 1.0.0 (~252 MB); dist con libass + NOTICE  
+3. Licencias: NOTICE / third-party. — `[x]` `THIRD_PARTY_NOTICES.md`
 
 #### Docs
 
-1. README: preview = ASS en vivo (rápido, mismo ASS que export); Generate Preview opcional. — `[x]`  
-2. Este plan: bitácora `[x]`. — en curso  
+1. README: preview = ASS en vivo; Generate Preview opcional. — `[x]`  
+2. Este plan: bitácora `[x]`. — `[x]`  
 3. `docs/procesos/README.md` descripción actualizada. — `[x]`
 
-#### Hecho (código/docs; humo PAUSA)
-
-- `easykaraoke.spec`: `collect_all(libasslite|bundle)` + hiddenimports live ASS + `THIRD_PARTY_NOTICES.md` en datas.
-- `THIRD_PARTY_NOTICES.md` (raíz).
-- README + ASS_LIVE_DEV packaging + PACKAGING_SPIKE impacto 5.3 + docs/procesos/README.
-
-#### Humo H5.3 — comandos (usuario)
-
-```bash
-# Opción A — dist folder (más rápido para humo ASS)
-venv/Scripts/python.exe build.py --clean
-./dist/EasyKaraoke/EasyKaraoke.exe
-
-# Opción B — instalable
-./publish.sh
-# luego Setup o el exe instalado
-```
-
-Checklist (marcar al reportar):
+#### Humo H5.3 — resultado usuario (2026-08-24)
 
 ```
 === Setup ===
-[ ] build OK (sin traceback al arrancar)
-[ ] THIRD_PARTY_NOTICES.md presente junto al exe / en instalable
+[x] build OK (publish.sh; Setup + dist/EasyKaraoke)
+[x] THIRD_PARTY_NOTICES.md en _internal; ass-9.dll / libasslite empaquetados
 
 === Pilar A — live ASS ===
-[ ] Sin Generate Preview: play muestra karaoke \kf, stroke, posición
-[ ] Cambiar estilo / timing → se refleja sin burn
-[ ] Export MP4 ≈ live (composición; res. puede diferir)
-[ ] (Si quitas nativos / force fake) degradación: mensaje; no crash
+[x] Play: karaoke visible; cambio de color inmediato (sin burn)
+[x] Export ≈ live (composición OK)
+[~] Degradación force-fake: no re-probado en este humo (cubierto en 2.3)
 
 === Pilar B — proporciones ===
-[ ] Resize: letterbox; subtítulos no aplastados; ASS alineado
+[x] Resize: corre bien; subtítulos no aplastados
 
-=== Robustez (muestra) ===
-[ ] Seek / cambiar proyecto / audio-only o vídeo OK
+=== Robustez ===
+[x] Export produce salida correcta
 ```
 
-**Estado subtarea:** `[~]` — **PAUSA** hasta resultado de humo packaging.
+**Deuda (fuera de cierre del plan):** al export, FFmpeg abre muchas ventanas de terminal que se cierran solas (molesto en Windows). Seguir: `CREATE_NO_WINDOW` / `STARTUPINFO` en `VideoGenerator` subprocess.
 
+#### Criterio de cierre del plan
+
+- [x] Pilar A: live ASS rápido y fiel.  
+- [x] Pilar B: proporciones OK.  
+- [x] Packaging documentado y humo en exe.  
+- [x] Bitácora completa.
+
+#### Resultado al cerrar 5.3 / Plan A
+
+```
+Fecha / commit packaging: 5700296 (+ cierre bitácora)
+Revisión previa: GO
+Hecho:
+- easykaraoke.spec collect_all libass; THIRD_PARTY_NOTICES; README/docs
+- publish.sh OK; humo play: color live inmediato; resize OK; export fiel
+Validación:
+- Suite previa 5.2: 275 passed / 1 skipped
+- humo H5.3 → OK (deuda consolas FFmpeg)
+Criterio de hecho 5.3: [x]
+Decisión: Plan A CERRADO
+Deja para después:
+- Silenciar consolas FFmpeg en export/preview burn (Windows)
+Contexto siguiente: — (plan completo)
+```
 
 ---
 
