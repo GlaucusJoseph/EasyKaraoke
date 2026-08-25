@@ -92,8 +92,8 @@ Fecha/commit · Hecho · Desvíos · Validación · Deja para después · Contex
 | 2026-08-25 | — | `[x]` | Plan inicial (multi-candidato) | plan only | — |
 | 2026-08-25 | dec | `[x]` | Camino 100% WhisperX; sin vocals; sin híbrido | plan edit | Este documento |
 | 2026-08-25 | 0 | `[x]` | Baseline legacy + fixture ES edge-tts; métricas medium | 17e0621 | Spike Fase 1 |
-| 2026-08-25 | 1 | `[x]` | Spike WhisperX OK; phrase MAE 242 vs 536 medium; GO | (commit Fase 1) | Core Fase 2 |
-| | 2 | | | | |
+| 2026-08-25 | 1 | `[x]` | Spike WhisperX OK; phrase MAE 242 vs 536 medium; GO | f3d52b8 | Core Fase 2 |
+| 2026-08-25 | 2 | `[x]` | Core WhisperX + mapping; guloso eliminado; tests mock | (commit Fase 2) | Worker/UI Fase 3 |
 | | 3 | | | | |
 | | 4 | | | | |
 | | 5 | | | | |
@@ -343,7 +343,18 @@ Contexto Fase 2: sustituir sync_lyrics_to_audio por WhisperX align + mapping;
 
 # FASE 2 — Core: WhisperX → LyricsModel
 
-**Estado:** `[ ]`
+**Estado:** `[x]`
+
+### Revisión previa
+
+| # | Pregunta | Respuesta |
+|---|----------|-----------|
+| 1 | ¿El problema sigue existiendo? | Sí: path productivo aún es ASR+match |
+| 2 | ¿La solución es la correcta / hay más simple? | Sí: spike confirmó align letra fija + naive windows |
+| 3 | ¿Qué pulir? | Mapping display↔align; repair; errores tipados; mock tests |
+| 4 | ¿Impacta tests / packaging / i18n? | Reescribir tests auto_sync; whisperx opcional hasta Fase 7 |
+| 5 | ¿Criterio de hecho verificable? | Path productivo WhisperX; test.sh verde; mock CI |
+| 6 | **GO** / **AJUSTAR** / **POSPONER** | **GO** |
 
 ## Objetivo
 
@@ -384,15 +395,30 @@ Fallos WhisperX/deps/OOM/audio → excepción tipada o código `AutoSyncStatus`;
 
 ## Criterio de hecho
 
-- [ ] Path productivo = WhisperX align + mapping.
-- [ ] Tests unitarios con WhisperX **mockeado** (CI sin modelos).
-- [ ] Test integración skippable si no hay modelo.
-- [ ] Commit(s); `bash test.sh` OK.
+- [x] Path productivo = WhisperX align + mapping.
+- [x] Tests unitarios con WhisperX **mockeado** (CI sin modelos).
+- [x] Test integración skippable si no hay modelo.
+- [x] Commit(s); `bash test.sh` OK.
 
 ## Resultado al cerrar
 
 ```
-(pendiente)
+Fecha: 2026-08-25
+Hecho:
+  - src/core/auto_sync.py reescrito: WhisperX align + equal-split windows +
+    map display words + repair + midpoint overlap split.
+  - AutoSyncError tipado; sin fallback al matching guloso (código guloso eliminado).
+  - tests/test_auto_sync.py: mocks + ES ¡Hola,/mundo!; integración skippable.
+  - bash test.sh: 282 passed, 2 skipped.
+
+Desvíos:
+  - Legacy guloso borrado ya (no dejado muerto); adelanta Fase 7 parcial.
+  - model_name/quality_mode reservados (Fase 4); align model = language wav2vec2.
+  - whisperx aún no en requirements canónicos (Fase 7); ImportError → AutoSyncError.
+
+Validación: suite verde CI-friendly.
+
+Contexto Fase 3: worker progress ALIGNING/MAPPING; UI sin vocals path; i18n.
 ```
 
 ---

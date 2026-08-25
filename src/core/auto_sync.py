@@ -1,48 +1,33 @@
-"""Auto-sync lyrics to audio using Whisper transcription.
+"""Auto-sync lyrics to audio using WhisperX forced alignment.
 
-Transcribes audio with word-level timestamps guided by the provided lyrics,
-then assigns word timings to LyricsModel blocks. The lyrics are always the
-source of truth for word text and count; Whisper provides the timestamps.
+The user's lyric text is the source of truth. WhisperX (wav2vec2 align)
+supplies only timestamps. There is no ASR transcription and no greedy
+matching in the productive path.
 """
 
-import re
-from difflib import SequenceMatcher
-from typing import List, Optional
+from __future__ import annotations
 
+import logging
+import os
+import re
+from typing import List, Optional, Sequence
+
+from src.core.media import get_media_duration
 from src.models import LyricBlock, LyricsModel, WordTiming
 
-# Max Whisper words to skip when looking for a match for the current block word.
-_MAX_SKIP_WHISPER_WORDS = 6
-# Min similarity (0–1) to accept a Whisper word for a block word.
-_MIN_WORD_SIMILARITY = 0.4
+logger = logging.getLogger(__name__)
+
+# Sample rate used by whisperx.load_audio
+_WHISPERX_SR = 16000
 
 
-def _extract_word_timestamps(whisper_result: dict) -> List[dict]:
-    """Build a flat list of words with start/end from Whisper result.
-
-    Each item is {"word": str, "start": float, "end": float}.
-    """
-    words: List[dict] = []
-    segments = whisper_result.get("segments") or []
-    for segment in segments:
-        segment_words = segment.get("words")
-        if not segment_words:
-            continue
-        for w in segment_words:
-            word = (w.get("word") or "").strip()
-            words.append(
-                {
-                    "word": word,
-                    "start": float(w.get("start", 0.0)),
-                    "end": float(w.get("end", 0.0)),
-                }
-            )
-    return words
+class AutoSyncError(Exception):
+    """WhisperX auto-sync failed (deps, OOM, audio, or align)."""
 
 
 def _normalize_for_match(word: str) -> str:
-    """Normalize word for similarity comparison: lowercase, strip punctuation."""
-    return re.sub(r"[^\w]", "", (word or "").lower())
+    """Normalize for token pairing only (never written back to lyrics)."""
+    return re.sub(r"[^\w]", "", (word or "").lower(), flags=re.UNICODE)
 
 
 def _interpolate_word_timings(
@@ -50,12 +35,7 @@ def _interpolate_word_timings(
     block_start: float,
     block_end: float,
 ) -> List[WordTiming]:
-    """Distribute word timings proportionally across block duration.
-
-    Used as fallback when Whisper's word count doesn't match the lyrics.
-    The block start/end times come from the Whisper matching, so the overall
-    block position is correct; only the per-word split is estimated.
-    """
+    """Distribute display words evenly across a block span (local gap repair)."""
     if not lyrics_words or block_end <= block_start:
         return []
     n = len(lyrics_words)
@@ -76,26 +56,20 @@ def _repair_word_timings(
     block_start: float,
     block_end: float,
 ) -> List[WordTiming]:
-    """Fix common timing issues from Whisper output.
-
-    1. Clamp each word's start/end to the block range.
-    2. Resolve overlaps between consecutive words by splitting at midpoint.
-    3. Ensure every word has at least 20ms duration.
-    """
+    """Clamp, fix consecutive overlaps, and enforce a minimum word duration."""
     if not word_timings:
         return word_timings
 
-    MIN_DURATION = 0.02  # 20ms minimum per word
+    min_duration = 0.02  # 20ms
 
     repaired = []
     for wt in word_timings:
         start = max(wt.start_time, block_start)
         end = min(wt.end_time, block_end)
-        if end - start < MIN_DURATION:
-            end = min(start + MIN_DURATION, block_end)
+        if end - start < min_duration:
+            end = min(start + min_duration, block_end)
         repaired.append(WordTiming(word=wt.word, start_time=start, end_time=end))
 
-    # Fix overlaps between consecutive words
     for i in range(len(repaired) - 1):
         cur = repaired[i]
         nxt = repaired[i + 1]
@@ -111,59 +85,12 @@ def _repair_word_timings(
     return repaired
 
 
-def _assign_blocks_phase1(
-    blocks: List[LyricBlock],
-    word_timestamps: List[dict],
-) -> List[List[dict]]:
-    """Match Whisper words to lyric blocks by sequential order.
-
-    Sets block.start_time / block.end_time from the matched Whisper words.
-    Returns, per block, the list of matched Whisper word dicts so phase 2
-    can build word-level timings.
-    """
-    result: List[List[dict]] = []
-    wi = 0  # current position in the Whisper word list
-
-    for block in blocks:
-        block_words = block.get_words()
-        assigned: List[dict] = []
-
-        for expected in block_words:
-            matched: Optional[dict] = None
-            for _ in range(_MAX_SKIP_WHISPER_WORDS + 1):
-                if wi >= len(word_timestamps):
-                    break
-                candidate = word_timestamps[wi]
-                cand_word = (candidate.get("word") or "").strip()
-                ratio = SequenceMatcher(
-                    None,
-                    _normalize_for_match(expected),
-                    _normalize_for_match(cand_word),
-                ).ratio()
-                if ratio >= _MIN_WORD_SIMILARITY:
-                    matched = candidate
-                    wi += 1
-                    break
-                wi += 1
-            if matched is not None:
-                assigned.append(matched)
-
-        if assigned:
-            block.start_time = assigned[0]["start"]
-            block.end_time = assigned[-1]["end"]
-
-        result.append(assigned)
-
-    return result
-
-
 def _resolve_block_overlaps(blocks: List[LyricBlock]) -> None:
-    """Trim blocks so no two consecutive positioned blocks overlap in time.
+    """Split overlaps between consecutive positioned blocks at the midpoint.
 
-    Processes blocks in lyric order (which is the intended playback order).
-    When block[i] ends after block[i+1] starts, block[i].end_time is clamped
-    to block[i+1].start_time.  If that makes block[i] degenerate (end <= start)
-    it is marked as unpositioned so phase 2 skips it.
+    Prefer redistributing the shared window over clearing a whole block.
+    Only mark a block unpositioned if the midpoint split still yields a
+    degenerate interval.
     """
     positioned_indices = [i for i, b in enumerate(blocks) if b.is_positioned()]
 
@@ -173,52 +100,173 @@ def _resolve_block_overlaps(blocks: List[LyricBlock]) -> None:
         cur = blocks[idx_cur]
         nxt = blocks[idx_nxt]
 
-        if cur.end_time > nxt.start_time:
-            cur.end_time = nxt.start_time
-            # Mark degenerate block as unpositioned so it gets no word timings
-            if cur.end_time <= cur.start_time:
-                cur.start_time = 0.0
-                cur.end_time = 0.0
-
-
-def _apply_word_timings_phase2(
-    blocks: List[LyricBlock],
-    assigned_per_block: List[List[dict]],
-) -> None:
-    """Set block.word_timings for every positioned block.
-
-    Strategy (lyrics are always the source of truth for word text):
-    - Perfect Whisper match (count matches): use Whisper timestamps directly,
-      repair overlaps/clamping issues.
-    - Partial Whisper match (some words matched, block is positioned): distribute
-      the lyrics words proportionally across the block's start/end time.
-    - Block not positioned (no Whisper words at all): leave word_timings empty.
-    """
-    for block, assigned in zip(blocks, assigned_per_block):
-        lyrics_words = block.get_words()
-
-        if not lyrics_words or not block.is_positioned():
-            block.word_timings = []
+        if cur.end_time <= nxt.start_time:
             continue
 
-        if len(assigned) == len(lyrics_words):
-            # Perfect match: use Whisper timestamps, keyed to lyrics words
-            raw_timings = [
-                WordTiming(
-                    word=lyrics_words[i],
-                    start_time=assigned[i]["start"],
-                    end_time=assigned[i]["end"],
-                )
-                for i in range(len(lyrics_words))
-            ]
-            block.word_timings = _repair_word_timings(
-                raw_timings, block.start_time, block.end_time
+        mid = (cur.start_time + nxt.end_time) / 2.0
+        # Keep mid inside the overlap region when possible
+        mid = min(max(mid, nxt.start_time), cur.end_time)
+        mid = max(mid, cur.start_time + 0.01)
+        mid = min(mid, nxt.end_time - 0.01)
+
+        cur.end_time = mid
+        nxt.start_time = mid
+
+        if cur.end_time <= cur.start_time:
+            cur.start_time = 0.0
+            cur.end_time = 0.0
+            cur.word_timings = []
+        if nxt.end_time <= nxt.start_time:
+            nxt.start_time = 0.0
+            nxt.end_time = 0.0
+            nxt.word_timings = []
+
+
+def _build_equal_split_segments(
+    blocks: Sequence[LyricBlock],
+    duration: float,
+) -> List[dict]:
+    """Rough windows for WhisperX align: equal split of audio among blocks."""
+    usable = [b for b in blocks if (b.text or "").strip()]
+    if not usable or duration <= 0:
+        return []
+    n = len(usable)
+    slot = duration / n
+    segments = []
+    for i, block in enumerate(usable):
+        segments.append(
+            {
+                "text": block.text.strip(),
+                "start": i * slot,
+                "end": (i + 1) * slot,
+                "_block_id": block.id,
+            }
+        )
+    return segments
+
+
+def _map_align_words_to_display(
+    display_words: List[str],
+    align_words: Sequence[dict],
+    block_start: float,
+    block_end: float,
+) -> List[WordTiming]:
+    """Pair align timings with display tokens; never rewrite lyric text."""
+    timed = [
+        w
+        for w in align_words
+        if w.get("start") is not None and w.get("end") is not None
+    ]
+    if not display_words:
+        return []
+    if not timed:
+        return _interpolate_word_timings(display_words, block_start, block_end)
+
+    if len(timed) == len(display_words):
+        raw = [
+            WordTiming(
+                word=display_words[i],
+                start_time=float(timed[i]["start"]),
+                end_time=float(timed[i]["end"]),
             )
+            for i in range(len(display_words))
+        ]
+        return _repair_word_timings(raw, block_start, block_end)
+
+    # Count mismatch: keep block span from align endpoints, interpolate words
+    span_start = float(timed[0]["start"])
+    span_end = float(timed[-1]["end"])
+    if span_end <= span_start:
+        span_start, span_end = block_start, block_end
+    return _interpolate_word_timings(display_words, span_start, span_end)
+
+
+def _apply_align_result_to_blocks(
+    blocks: List[LyricBlock],
+    align_result: dict,
+    segments_in: List[dict],
+) -> None:
+    """Write WhisperX align segments onto LyricBlocks (text unchanged)."""
+    by_id = {b.id: b for b in blocks}
+    out_segments = align_result.get("segments") or []
+
+    for i, seg_in in enumerate(segments_in):
+        block_id = seg_in.get("_block_id")
+        block = by_id.get(block_id) if block_id is not None else None
+        if block is None and i < len(blocks):
+            block = blocks[i]
+        if block is None:
+            continue
+
+        display_words = block.get_words()
+        if i >= len(out_segments):
+            continue
+
+        seg = out_segments[i]
+        align_words = seg.get("words") or []
+        timed = [
+            w
+            for w in align_words
+            if w.get("start") is not None and w.get("end") is not None
+        ]
+        if timed:
+            block.start_time = float(timed[0]["start"])
+            block.end_time = float(timed[-1]["end"])
         else:
-            # Partial or zero match — block timing is set, distribute proportionally
-            block.word_timings = _interpolate_word_timings(
-                lyrics_words, block.start_time, block.end_time
-            )
+            start = seg.get("start")
+            end = seg.get("end")
+            if start is not None and end is not None and float(end) > float(start):
+                block.start_time = float(start)
+                block.end_time = float(end)
+            else:
+                continue
+
+        block.word_timings = _map_align_words_to_display(
+            display_words, align_words, block.start_time, block.end_time
+        )
+
+
+def _import_whisperx():
+    try:
+        import whisperx
+    except ImportError as exc:
+        raise AutoSyncError(
+            "WhisperX no está instalado. Instala las dependencias de Auto-sync "
+            "(whisperx) e inténtalo de nuevo."
+        ) from exc
+    return whisperx
+
+
+def _run_whisperx_align(
+    audio_path: str,
+    segments: List[dict],
+    *,
+    language: str,
+    device: str,
+) -> dict:
+    """Load audio + align model and run forced alignment (no ASR text)."""
+    whisperx = _import_whisperx()
+    try:
+        audio = whisperx.load_audio(audio_path)
+        model_a, metadata = whisperx.load_align_model(
+            language_code=language, device=device
+        )
+        # Strip internal keys before calling WhisperX
+        clean = [
+            {"text": s["text"], "start": s["start"], "end": s["end"]} for s in segments
+        ]
+        return whisperx.align(
+            clean,
+            model_a,
+            metadata,
+            audio,
+            device,
+            return_char_alignments=False,
+        )
+    except AutoSyncError:
+        raise
+    except Exception as exc:  # noqa: BLE001 — surface as typed sync failure
+        raise AutoSyncError(f"WhisperX align falló: {exc}") from exc
 
 
 def sync_lyrics_to_audio(
@@ -226,43 +274,67 @@ def sync_lyrics_to_audio(
     audio_path: str,
     language: Optional[str] = None,
     model_name: str = "base",
+    *,
+    quality_mode: Optional[str] = None,
+    device: Optional[str] = None,
 ) -> None:
-    """Transcribe audio with Whisper guided by the provided lyrics.
+    """Align fixed user lyrics to ``audio_path`` with WhisperX.
 
-    Passes the full lyrics text as ``initial_prompt`` to Whisper so it biases
-    its transcription towards the exact words the user supplied.  Word-level
-    timestamps are then aligned to the lyric blocks:
+    Mutates ``lyrics_model`` in place (caller should pass a clone).
+    ``model_name`` / ``quality_mode`` are reserved for prefs (Fase 4);
+    alignment uses the language-specific wav2vec2 model from WhisperX.
 
-    * Phase 1 – assign Whisper words to blocks, set block start/end times.
-    * Phase 3 – resolve overlapping block time ranges so no two consecutive
-      blocks share the same time window.
-    * Phase 2 – build per-word ``WordTiming`` entries for every positioned block,
-      using proportional interpolation as a fallback when Whisper's word count
-      doesn't match the lyrics.
+    Raises:
+        AutoSyncError: missing deps, bad audio, OOM, or align failure.
     """
-    import whisper
+    del model_name, quality_mode  # reserved; align model is language-driven
+
+    if not audio_path or not os.path.isfile(audio_path):
+        raise AutoSyncError(f"Archivo de audio no encontrado: {audio_path!r}")
+
+    lang = (language or "es").strip().lower()
+    if lang in ("", "auto"):
+        # Forced align needs a concrete language code for the wav2vec2 model.
+        lang = "es"
+        logger.info("Auto-sync: language auto/empty → using %s for align", lang)
 
     blocks = lyrics_model.get_blocks()
+    if not blocks or not any((b.text or "").strip() for b in blocks):
+        raise AutoSyncError("No hay bloques de letra para alinear.")
 
-    # Build initial_prompt from all lyrics so Whisper biases towards the
-    # exact words the user provided.  Whisper silently truncates if too long.
-    initial_prompt = " ".join(
-        word for block in blocks for word in block.get_words()
+    duration = get_media_duration(audio_path)
+    if duration is None or duration <= 0:
+        # Fallback: let whisperx load and infer length
+        whisperx = _import_whisperx()
+        try:
+            audio = whisperx.load_audio(audio_path)
+            duration = float(len(audio) / _WHISPERX_SR)
+        except Exception as exc:  # noqa: BLE001
+            raise AutoSyncError(
+                f"No se pudo obtener la duración del audio: {exc}"
+            ) from exc
+
+    segments = _build_equal_split_segments(blocks, float(duration))
+    if not segments:
+        raise AutoSyncError("No hay texto usable en los bloques.")
+
+    if device is None:
+        try:
+            import torch
+
+            device = "cuda" if torch.cuda.is_available() else "cpu"
+        except ImportError:
+            device = "cpu"
+
+    align_result = _run_whisperx_align(
+        audio_path, segments, language=lang, device=device
     )
-
-    model = whisper.load_model(model_name)
-    transcribe_kwargs: dict = {"word_timestamps": True}
-    if language is not None:
-        transcribe_kwargs["language"] = language
-    if initial_prompt:
-        transcribe_kwargs["initial_prompt"] = initial_prompt
-
-    result = model.transcribe(audio_path, **transcribe_kwargs)
-    word_timestamps = _extract_word_timestamps(result)
-
-    # Phase 1: match Whisper words → blocks, set block start/end times.
-    assigned_per_block = _assign_blocks_phase1(blocks, word_timestamps)
-    # Phase 3: ensure no two consecutive blocks overlap in time.
+    _apply_align_result_to_blocks(blocks, align_result, segments)
     _resolve_block_overlaps(blocks)
-    # Phase 2: build word_timings for every positioned block.
-    _apply_word_timings_phase2(blocks, assigned_per_block)
+
+    # Re-repair word timings after block boundary edits
+    for block in blocks:
+        if block.is_positioned() and block.word_timings:
+            block.word_timings = _repair_word_timings(
+                block.word_timings, block.start_time, block.end_time
+            )

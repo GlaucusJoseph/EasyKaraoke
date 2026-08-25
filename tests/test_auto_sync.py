@@ -1,161 +1,204 @@
-"""Unit tests for auto-sync matching logic (no Whisper calls)."""
+"""Unit tests for WhisperX auto-sync mapping (no real models)."""
+
+from __future__ import annotations
 
 import unittest
+from unittest.mock import patch
 
 from src.core.auto_sync import (
-    _apply_word_timings_phase2,
-    _assign_blocks_phase1,
-    _extract_word_timestamps,
+    AutoSyncError,
+    _apply_align_result_to_blocks,
+    _build_equal_split_segments,
+    _map_align_words_to_display,
+    _normalize_for_match,
+    _repair_word_timings,
+    _resolve_block_overlaps,
+    sync_lyrics_to_audio,
 )
-from src.models import LyricsModel
+from src.models import LyricBlock, LyricsModel, WordTiming
 
 
-def _w(word: str, start: float, end: float) -> dict:
-    """Helper: one word timestamp dict."""
-    return {"word": word, "start": start, "end": end}
+class TestNormalizeAndRepair(unittest.TestCase):
+    def test_normalize_strips_spanish_punct(self):
+        self.assertEqual(_normalize_for_match("¡Hola,"), "hola")
+        self.assertEqual(_normalize_for_match("mundo!"), "mundo")
 
-
-class TestAutoSyncMatching(unittest.TestCase):
-    """Test that matching assigns start_time, end_time and word_timings correctly."""
-
-    def test_assign_blocks_phase1_sets_block_times(self):
-        """Phase 1 sets block start_time and end_time from assigned words."""
-        model = LyricsModel()
-        model.add_block("Hello world", 0.0, 0.0)  # unpositioned
-        model.add_block("Foo bar", 0.0, 0.0)
-        blocks = model.get_blocks()
-
-        word_timestamps = [
-            _w("Hello", 0.0, 0.5),
-            _w("world", 0.5, 1.0),
-            _w("Foo", 1.0, 1.2),
-            _w("bar", 1.2, 1.5),
+    def test_repair_clamps_and_splits_overlap(self):
+        raw = [
+            WordTiming("a", 0.0, 0.6),
+            WordTiming("b", 0.5, 1.0),
         ]
-        assigned = _assign_blocks_phase1(blocks, word_timestamps)
+        repaired = _repair_word_timings(raw, 0.0, 1.0)
+        self.assertEqual(len(repaired), 2)
+        self.assertLessEqual(repaired[0].end_time, repaired[1].start_time + 1e-9)
+        self.assertGreater(repaired[0].end_time, repaired[0].start_time)
 
-        self.assertEqual(len(assigned), 2)
-        self.assertEqual(len(assigned[0]), 2)
-        self.assertEqual(len(assigned[1]), 2)
 
-        self.assertEqual(blocks[0].start_time, 0.0)
-        self.assertEqual(blocks[0].end_time, 1.0)
-        self.assertEqual(blocks[1].start_time, 1.0)
-        self.assertEqual(blocks[1].end_time, 1.5)
+class TestEqualSplitAndMapping(unittest.TestCase):
+    def test_equal_split_segments(self):
+        model = LyricsModel()
+        model.add_block("Uno dos", 0.0, 0.0)
+        model.add_block("Tres", 0.0, 0.0)
+        segs = _build_equal_split_segments(model.get_blocks(), 10.0)
+        self.assertEqual(len(segs), 2)
+        self.assertEqual(segs[0]["start"], 0.0)
+        self.assertEqual(segs[0]["end"], 5.0)
+        self.assertEqual(segs[1]["start"], 5.0)
+        self.assertEqual(segs[1]["end"], 10.0)
+        self.assertEqual(segs[0]["text"], "Uno dos")
 
-    def test_apply_word_timings_phase2_fills_word_timings(self):
-        """Phase 2 fills block.word_timings when counts match."""
+    def test_map_preserves_display_words_with_punct(self):
+        display = ["¡Hola,", "mundo!"]
+        align = [
+            {"word": "Hola", "start": 0.1, "end": 0.4},
+            {"word": "mundo", "start": 0.45, "end": 0.9},
+        ]
+        wts = _map_align_words_to_display(display, align, 0.0, 1.0)
+        self.assertEqual([w.word for w in wts], display)
+        self.assertAlmostEqual(wts[0].start_time, 0.1)
+        self.assertAlmostEqual(wts[1].end_time, 0.9)
+
+    def test_map_interpolates_on_count_mismatch(self):
+        display = ["Uno", "dos", "tres"]
+        align = [
+            {"word": "Uno", "start": 0.0, "end": 0.3},
+            {"word": "tres", "start": 0.6, "end": 0.9},
+        ]
+        wts = _map_align_words_to_display(display, align, 0.0, 1.0)
+        self.assertEqual(len(wts), 3)
+        self.assertEqual(wts[0].word, "Uno")
+        self.assertEqual(wts[-1].word, "tres")
+        self.assertAlmostEqual(wts[0].start_time, 0.0)
+        self.assertAlmostEqual(wts[-1].end_time, 0.9)
+
+
+class TestApplyAlignAndOverlaps(unittest.TestCase):
+    def test_apply_align_sets_block_times_and_words(self):
         model = LyricsModel()
         model.add_block("Hello world", 0.0, 0.0)
         model.add_block("Foo bar", 0.0, 0.0)
         blocks = model.get_blocks()
-
-        word_timestamps = [
-            _w("Hello", 0.0, 0.5),
-            _w("world", 0.5, 1.0),
-            _w("Foo", 1.0, 1.2),
-            _w("bar", 1.2, 1.5),
+        segments_in = [
+            {"text": "Hello world", "start": 0.0, "end": 1.0, "_block_id": blocks[0].id},
+            {"text": "Foo bar", "start": 1.0, "end": 2.0, "_block_id": blocks[1].id},
         ]
-        assigned = _assign_blocks_phase1(blocks, word_timestamps)
-        _apply_word_timings_phase2(blocks, assigned)
-
-        self.assertEqual(len(blocks[0].word_timings), 2)
-        self.assertEqual(blocks[0].word_timings[0].word, "Hello")
-        self.assertEqual(blocks[0].word_timings[0].start_time, 0.0)
-        self.assertEqual(blocks[0].word_timings[0].end_time, 0.5)
-        self.assertEqual(blocks[0].word_timings[1].word, "world")
-        self.assertEqual(blocks[0].word_timings[1].start_time, 0.5)
-        self.assertEqual(blocks[0].word_timings[1].end_time, 1.0)
-
-        self.assertEqual(len(blocks[1].word_timings), 2)
-        self.assertEqual(blocks[1].word_timings[0].word, "Foo")
-        self.assertEqual(blocks[1].word_timings[0].start_time, 1.0)
-        self.assertEqual(blocks[1].word_timings[1].word, "bar")
-        self.assertEqual(blocks[1].word_timings[1].end_time, 1.5)
-
-        valid, err = blocks[0].validate_word_timings()
-        self.assertTrue(valid, msg=err)
-        valid, err = blocks[1].validate_word_timings()
-        self.assertTrue(valid, msg=err)
-
-    def test_phase2_interpolates_when_count_mismatch(self):
-        """When assigned count != lyrics count, phase2 interpolates across block span."""
-        model = LyricsModel()
-        model.add_block("One two three", 0.0, 0.0)
-        blocks = model.get_blocks()
-
-        # Only two words from Whisper for a three-word block
-        word_timestamps = [_w("One", 0.0, 0.3), _w("two", 0.3, 0.6)]
-        assigned = _assign_blocks_phase1(blocks, word_timestamps)
-        _apply_word_timings_phase2(blocks, assigned)
-
-        self.assertEqual(len(assigned[0]), 2)
-        self.assertEqual(len(blocks[0].get_words()), 3)
-        self.assertEqual(len(blocks[0].word_timings), 3)
-        self.assertEqual(blocks[0].word_timings[0].word, "One")
-        self.assertEqual(blocks[0].word_timings[0].start_time, blocks[0].start_time)
-        self.assertEqual(blocks[0].word_timings[-1].end_time, blocks[0].end_time)
-        valid, err = blocks[0].validate_word_timings()
-        self.assertTrue(valid, msg=err)
-
-    def test_phase1_skips_non_matching_whisper_words(self):
-        """Phase 1 skips Whisper words that don't match (e.g. filler) and assigns next."""
-        model = LyricsModel()
-        model.add_block("Hello world", 0.0, 0.0)
-        blocks = model.get_blocks()
-
-        # Whisper says "um" then "Hello" then "world"
-        word_timestamps = [
-            _w("um", 0.0, 0.1),
-            _w("Hello", 0.1, 0.5),
-            _w("world", 0.5, 1.0),
-        ]
-        assigned = _assign_blocks_phase1(blocks, word_timestamps)
-
-        self.assertEqual(len(assigned[0]), 2)
-        self.assertEqual(blocks[0].start_time, 0.1)
-        self.assertEqual(blocks[0].end_time, 1.0)
-
-    def test_extract_word_timestamps_from_fake_whisper_result(self):
-        """_extract_word_timestamps builds flat list from fake Whisper result."""
-        fake_result = {
+        align_result = {
             "segments": [
                 {
+                    "start": 0.05,
+                    "end": 0.95,
                     "words": [
-                        {"word": "Hello ", "start": 0.0, "end": 0.5},
-                        {"word": "world", "start": 0.5, "end": 1.0},
-                    ]
+                        {"word": "Hello", "start": 0.05, "end": 0.4},
+                        {"word": "world", "start": 0.45, "end": 0.95},
+                    ],
                 },
                 {
+                    "start": 1.1,
+                    "end": 1.8,
                     "words": [
-                        {"word": "Foo", "start": 1.0, "end": 1.2},
-                        {"word": " bar ", "start": 1.2, "end": 1.5},
-                    ]
+                        {"word": "Foo", "start": 1.1, "end": 1.4},
+                        {"word": "bar", "start": 1.45, "end": 1.8},
+                    ],
                 },
             ]
         }
-        words = _extract_word_timestamps(fake_result)
-        self.assertEqual(len(words), 4)
-        self.assertEqual(words[0], {"word": "Hello", "start": 0.0, "end": 0.5})
-        self.assertEqual(words[1], {"word": "world", "start": 0.5, "end": 1.0})
-        self.assertEqual(words[2], {"word": "Foo", "start": 1.0, "end": 1.2})
-        self.assertEqual(words[3], {"word": "bar", "start": 1.2, "end": 1.5})
+        _apply_align_result_to_blocks(blocks, align_result, segments_in)
+        self.assertTrue(blocks[0].is_positioned())
+        self.assertEqual(blocks[0].word_timings[0].word, "Hello")
+        self.assertEqual(len(blocks[1].word_timings), 2)
+        valid, err = blocks[0].validate_word_timings()
+        self.assertTrue(valid, msg=err)
 
-    def test_block_with_no_assigned_words_stays_unpositioned(self):
-        """Block that gets no matching words keeps original (unpositioned) times."""
+    def test_resolve_overlaps_splits_midpoint(self):
+        a = LyricBlock(id=1, text="A", start_time=0.0, end_time=1.5)
+        b = LyricBlock(id=2, text="B", start_time=1.0, end_time=2.0)
+        _resolve_block_overlaps([a, b])
+        self.assertTrue(a.is_positioned())
+        self.assertTrue(b.is_positioned())
+        self.assertLessEqual(a.end_time, b.start_time + 1e-9)
+        self.assertAlmostEqual(a.end_time, b.start_time)
+
+
+class TestSyncLyricsToAudioMocked(unittest.TestCase):
+    def test_missing_audio_raises(self):
         model = LyricsModel()
-        model.add_block("Hello world", 0.0, 0.0)
-        model.add_block("xyz", 0.0, 0.0)  # no Whisper words for this
+        model.add_block("Hola", 0.0, 0.0)
+        with self.assertRaises(AutoSyncError):
+            sync_lyrics_to_audio(model, "C:/no/such/file.wav", language="es")
+
+    @patch("src.core.auto_sync._run_whisperx_align")
+    @patch("src.core.auto_sync.get_media_duration", return_value=4.0)
+    def test_sync_maps_mocked_align(self, _dur, run_align):
+        model = LyricsModel()
+        model.add_block("¡Hola,", 0.0, 0.0)
+        model.add_block("mundo!", 0.0, 0.0)
         blocks = model.get_blocks()
+        run_align.return_value = {
+            "segments": [
+                {
+                    "words": [{"word": "Hola", "start": 0.2, "end": 0.8}],
+                },
+                {
+                    "words": [{"word": "mundo", "start": 2.1, "end": 3.5}],
+                },
+            ]
+        }
+        with patch("src.core.auto_sync.os.path.isfile", return_value=True):
+            sync_lyrics_to_audio(model, "fake.wav", language="es", device="cpu")
 
-        word_timestamps = [
-            _w("Hello", 0.0, 0.5),
-            _w("world", 0.5, 1.0),
-            # no words for "xyz"
-        ]
-        assigned = _assign_blocks_phase1(blocks, word_timestamps)
+        self.assertTrue(blocks[0].is_positioned())
+        self.assertEqual(blocks[0].word_timings[0].word, "¡Hola,")
+        self.assertEqual(blocks[1].word_timings[0].word, "mundo!")
+        run_align.assert_called_once()
+        _args, kwargs = run_align.call_args
+        self.assertEqual(kwargs["language"], "es")
 
-        self.assertEqual(blocks[0].start_time, 0.0)
-        self.assertEqual(blocks[0].end_time, 1.0)
-        self.assertEqual(len(assigned[1]), 0)
-        self.assertEqual(blocks[1].start_time, 0.0)
-        self.assertEqual(blocks[1].end_time, 0.0)
+    @patch("src.core.auto_sync._import_whisperx")
+    def test_import_error_becomes_auto_sync_error(self, import_wx):
+        import_wx.side_effect = AutoSyncError("WhisperX no está instalado.")
+        model = LyricsModel()
+        model.add_block("Hola", 0.0, 0.0)
+        with patch("src.core.auto_sync.os.path.isfile", return_value=True):
+            with patch("src.core.auto_sync.get_media_duration", return_value=1.0):
+                with self.assertRaises(AutoSyncError):
+                    sync_lyrics_to_audio(model, "fake.wav", language="es")
+
+
+class TestWhisperXIntegrationOptional(unittest.TestCase):
+    """Real WhisperX align; skipped when package/models unavailable."""
+
+    def test_fixture_align_if_available(self):
+        try:
+            import whisperx  # noqa: F401
+        except ImportError:
+            self.skipTest("whisperx not installed")
+
+        from pathlib import Path
+
+        audio = (
+            Path(__file__).resolve().parents[1]
+            / "build_tools"
+            / "auto_sync_spike"
+            / "fixtures"
+            / "audio"
+            / "es_mix_synthetic.wav"
+        )
+        if not audio.is_file():
+            self.skipTest("synthetic fixture audio missing")
+
+        model = LyricsModel()
+        for line in (
+            "Hola amigos del karaoke",
+            "Cantemos juntos esta noche",
+            "La musica suena fuerte",
+            "Y el ritmo no se detiene",
+        ):
+            model.add_block(line, 0.0, 0.0)
+
+        sync_lyrics_to_audio(model, str(audio), language="es", device="cpu")
+        positioned = sum(1 for b in model.get_blocks() if b.is_positioned())
+        self.assertGreaterEqual(positioned, 3)
+
+
+if __name__ == "__main__":
+    unittest.main()
