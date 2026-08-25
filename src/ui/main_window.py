@@ -456,12 +456,63 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
             )
             dialog.setCancelButton(None)
 
+    def _show_auto_sync_quality_summary(self, quality_report: object) -> None:
+        """Show post-sync quality counts; optionally jump to first dubious block."""
+        counts = {"exact": 0, "partial": 0, "failed": 0}
+        dubious: list = []
+        if isinstance(quality_report, dict):
+            counts = quality_report.get("counts") or counts
+            dubious = list(quality_report.get("dubious_block_ids") or [])
+
+        msg = self.tr(
+            "Alineación completada.\n\n"
+            "Exactos: {exact}\n"
+            "Parciales: {partial}\n"
+            "Fallidos: {failed}\n\n"
+            "Puedes refinar con sincronización manual."
+        ).format(
+            exact=counts.get("exact", 0),
+            partial=counts.get("partial", 0),
+            failed=counts.get("failed", 0),
+        )
+
+        if dubious:
+            box = QMessageBox(self)
+            box.setWindowTitle(self.tr("Auto-sync"))
+            box.setIcon(QMessageBox.Icon.Information)
+            box.setText(msg)
+            go_btn = box.addButton(
+                self.tr("Ir al primer bloque dudoso"),
+                QMessageBox.ButtonRole.AcceptRole,
+            )
+            box.addButton(QMessageBox.StandardButton.Ok)
+            box.exec()
+            if box.clickedButton() is go_btn:
+                self.timeline_widget.select_block(dubious[0])
+                block = None
+                model = self.timeline_widget.get_blocks_model()
+                if model:
+                    for b in model.get_blocks():
+                        if b.id == dubious[0]:
+                            block = b
+                            break
+                if block and block.is_positioned():
+                    # Best-effort seek via video preview if available
+                    try:
+                        if hasattr(self, "video_preview") and self.video_preview:
+                            self.video_preview.seek(block.start_time)
+                    except Exception:  # noqa: BLE001
+                        pass
+        else:
+            QMessageBox.information(self, self.tr("Auto-sync"), msg)
+
     def _on_auto_sync_finished(
         self, success: bool, message: str, blocks_data: object = None
     ):
         """Handle auto-sync worker completion; apply result on the GUI thread."""
         worker = self._auto_sync_worker
         discarded = bool(worker and worker.was_cancelled)
+        quality_report = worker.quality_report if worker is not None else None
 
         dialog = self._auto_sync_progress_dialog
         if dialog is not None:
@@ -488,13 +539,7 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
                 apply_project_styles_to_lyrics_model(blocks_model, project_data)
                 self.timeline_widget.update_blocks(blocks_model)
                 self.style_panel.set_blocks_model(blocks_model)
-            QMessageBox.information(
-                self,
-                self.tr("Auto-sync"),
-                self.tr(
-                    "Alineación completada. Puedes refinar con sincronización manual."
-                ),
-            )
+            self._show_auto_sync_quality_summary(quality_report)
         elif discarded or message == AutoSyncStatus.CANCELLED:
             QMessageBox.information(
                 self,

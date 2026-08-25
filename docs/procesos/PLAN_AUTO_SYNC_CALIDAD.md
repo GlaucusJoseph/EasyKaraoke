@@ -95,8 +95,8 @@ Fecha/commit · Hecho · Desvíos · Validación · Deja para después · Contex
 | 2026-08-25 | 1 | `[x]` | Spike WhisperX OK; phrase MAE 242 vs 536 medium; GO | f3d52b8 | Core Fase 2 |
 | 2026-08-25 | 2 | `[x]` | Core WhisperX + mapping; guloso eliminado; tests mock | d69efc0 | Worker/UI Fase 3 |
 | 2026-08-25 | 3 | `[x]` | Worker/UI WhisperX; main audio only; progress codes | c1e68cf | Prefs Fase 4 |
-| 2026-08-25 | 4 | `[x]` | Prefs quality modes; default balanced (no large-v3) | (commit Fase 4) | Quality report Fase 5 |
-| | 5 | | | | |
+| 2026-08-25 | 4 | `[x]` | Prefs quality modes; default balanced (no large-v3) | 8f4e72a | Quality report Fase 5 |
+| 2026-08-25 | 5 | `[x]` | Quality report + UI ir a dudoso; 0 pos = error | (commit Fase 5) | Tests/eval Fase 6 |
 | | 6 | | | | |
 | | 7 | | | | |
 | | 8 | | | | |
@@ -501,36 +501,30 @@ Desvíos: modos orientan UX/tiempos; knobs de modelo ASR ya no aplican al path a
 
 # FASE 5 — Informe de calidad y revisión guiada
 
-**Estado:** `[ ]`
+**Estado:** `[x]`
 
-## Objetivo
+### Revisión previa
 
-Tras sync, saber qué bloques quedaron dudosos y saltar a corregir a mano.
-
-## Instrucciones
-
-### 5.1 Report
-
-Por bloque: `exact` | `partial` | `failed` (u ontología simple post-WhisperX).  
-Global: conteos + lista de `block_id` dudosos.
-
-### 5.2 UI
-
-Diálogo/resumen post-sync; “Ir al primer bloque dudoso” → timeline / sync manual. i18n es/en.
-
-### 5.3 Fallo total
-
-0 bloques posicionados → error, no “completada”.
+| # | Pregunta | Respuesta |
+|---|----------|-----------|
+| 1 | ¿El problema sigue existiendo? | Sí: éxito opaco sin saber bloques dudosos |
+| 2 | ¿La solución es la correcta / hay más simple? | Report exact/partial/failed + salto a dudoso |
+| 3 | ¿Qué pulir? | 0 posicionados = error |
+| 4 | ¿Impacta tests / packaging / i18n? | Tests agregador + dialog tr() |
+| 5 | ¿Criterio de hecho verificable? | Suite + UI summary |
+| 6 | **GO** / **AJUSTAR** / **POSPONER** | **GO** |
 
 ## Criterio de hecho
 
-- [ ] Report + UI + tests del agregador.
-- [ ] Commit(s).
+- [x] Report + UI + tests del agregador.
+- [x] Commit(s).
 
 ## Resultado al cerrar
 
 ```
-(pendiente)
+Fecha: 2026-08-25
+Hecho: build_quality_report; sync retorna report; 0 positioned → AutoSyncError;
+  diálogo post-sync con Ir al primer bloque dudoso.
 ```
 
 ---

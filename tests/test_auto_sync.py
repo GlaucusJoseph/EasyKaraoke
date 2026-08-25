@@ -13,6 +13,7 @@ from src.core.auto_sync import (
     _normalize_for_match,
     _repair_word_timings,
     _resolve_block_overlaps,
+    build_quality_report,
     sync_lyrics_to_audio,
 )
 from src.models import LyricBlock, LyricsModel, WordTiming
@@ -144,11 +145,15 @@ class TestSyncLyricsToAudioMocked(unittest.TestCase):
             ]
         }
         with patch("src.core.auto_sync.os.path.isfile", return_value=True):
-            sync_lyrics_to_audio(model, "fake.wav", language="es", device="cpu")
+            report = sync_lyrics_to_audio(
+                model, "fake.wav", language="es", device="cpu"
+            )
 
         self.assertTrue(blocks[0].is_positioned())
         self.assertEqual(blocks[0].word_timings[0].word, "¡Hola,")
         self.assertEqual(blocks[1].word_timings[0].word, "mundo!")
+        self.assertEqual(report["positioned"], 2)
+        self.assertEqual(report["counts"]["exact"], 2)
         run_align.assert_called_once()
         _args, kwargs = run_align.call_args
         self.assertEqual(kwargs["language"], "es")
@@ -162,6 +167,35 @@ class TestSyncLyricsToAudioMocked(unittest.TestCase):
             with patch("src.core.auto_sync.get_media_duration", return_value=1.0):
                 with self.assertRaises(AutoSyncError):
                     sync_lyrics_to_audio(model, "fake.wav", language="es")
+
+
+class TestQualityReport(unittest.TestCase):
+    def test_classifies_exact_partial_failed(self):
+        model = LyricsModel()
+        model.add_block("Hello world", 0.0, 1.0)
+        model.add_block("Partial only", 1.0, 2.0)
+        model.add_block("Failed", 0.0, 0.0)
+        blocks = model.get_blocks()
+        blocks[0].word_timings = [
+            WordTiming("Hello", 0.0, 0.5),
+            WordTiming("world", 0.5, 1.0),
+        ]
+        # positioned but no word timings → partial
+        report = build_quality_report(model)
+        self.assertEqual(report["counts"]["exact"], 1)
+        self.assertEqual(report["counts"]["partial"], 1)
+        self.assertEqual(report["counts"]["failed"], 1)
+        self.assertEqual(report["dubious_block_ids"], [blocks[1].id, blocks[2].id])
+
+    @patch("src.core.auto_sync._run_whisperx_align")
+    @patch("src.core.auto_sync.get_media_duration", return_value=2.0)
+    def test_zero_positioned_raises(self, _dur, run_align):
+        model = LyricsModel()
+        model.add_block("Hola", 0.0, 0.0)
+        run_align.return_value = {"segments": [{"words": []}]}
+        with patch("src.core.auto_sync.os.path.isfile", return_value=True):
+            with self.assertRaises(AutoSyncError):
+                sync_lyrics_to_audio(model, "fake.wav", language="es", device="cpu")
 
 
 class TestWhisperXIntegrationOptional(unittest.TestCase):

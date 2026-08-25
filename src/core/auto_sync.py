@@ -269,6 +269,45 @@ def _run_whisperx_align(
         raise AutoSyncError(f"WhisperX align falló: {exc}") from exc
 
 
+def build_quality_report(lyrics_model: LyricsModel) -> dict:
+    """Classify each block after sync: exact | partial | failed.
+
+    - failed: not positioned
+    - exact: positioned, word_timings count matches display words, validates
+    - partial: positioned but incomplete / interpolated / invalid word timings
+    """
+    blocks = lyrics_model.get_blocks()
+    per_block = []
+    counts = {"exact": 0, "partial": 0, "failed": 0}
+    dubious_ids: List[int] = []
+
+    for block in blocks:
+        if not (block.text or "").strip():
+            continue
+        if not block.is_positioned():
+            status = "failed"
+        else:
+            words = block.get_words()
+            wts = block.word_timings or []
+            valid, _ = block.validate_word_timings()
+            if words and len(wts) == len(words) and valid:
+                status = "exact"
+            else:
+                status = "partial"
+        counts[status] += 1
+        per_block.append({"block_id": block.id, "status": status, "text": block.text})
+        if status != "exact":
+            dubious_ids.append(block.id)
+
+    return {
+        "counts": counts,
+        "blocks": per_block,
+        "dubious_block_ids": dubious_ids,
+        "positioned": counts["exact"] + counts["partial"],
+        "total_text_blocks": counts["exact"] + counts["partial"] + counts["failed"],
+    }
+
+
 def sync_lyrics_to_audio(
     lyrics_model: LyricsModel,
     audio_path: str,
@@ -277,15 +316,19 @@ def sync_lyrics_to_audio(
     *,
     quality_mode: Optional[str] = None,
     device: Optional[str] = None,
-) -> None:
+) -> dict:
     """Align fixed user lyrics to ``audio_path`` with WhisperX.
 
     Mutates ``lyrics_model`` in place (caller should pass a clone).
     ``model_name`` / ``quality_mode`` are reserved for prefs (Fase 4);
     alignment uses the language-specific wav2vec2 model from WhisperX.
 
+    Returns:
+        Quality report dict from :func:`build_quality_report`.
+
     Raises:
-        AutoSyncError: missing deps, bad audio, OOM, or align failure.
+        AutoSyncError: missing deps, bad audio, OOM, align failure, or
+            zero positioned blocks.
     """
     del model_name, quality_mode  # reserved; align model is language-driven
 
@@ -338,3 +381,11 @@ def sync_lyrics_to_audio(
             block.word_timings = _repair_word_timings(
                 block.word_timings, block.start_time, block.end_time
             )
+
+    report = build_quality_report(lyrics_model)
+    if report["positioned"] == 0:
+        raise AutoSyncError(
+            "Ningún bloque pudo alinearse al audio. "
+            "Comprueba el idioma, el archivo principal y que la letra coincida."
+        )
+    return report

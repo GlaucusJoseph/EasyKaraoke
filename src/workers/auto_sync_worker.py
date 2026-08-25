@@ -72,7 +72,7 @@ class AutoSyncWorker(QThread):
                 self.sync_finished.emit(False, AutoSyncStatus.CANCELLED, None)
                 return
             self.progress_updated.emit(AutoSyncStatus.ALIGNING)
-            sync_lyrics_to_audio(
+            report = sync_lyrics_to_audio(
                 self._lyrics_model,
                 self.audio_path,
                 language=self.language,
@@ -83,8 +83,7 @@ class AutoSyncWorker(QThread):
                 self.sync_finished.emit(False, AutoSyncStatus.CANCELLED, None)
                 return
             self.progress_updated.emit(AutoSyncStatus.MAPPING)
-            # Mapping already done inside sync; hook reserved for quality report (Fase 5).
-            self._quality_report = None
+            self._quality_report = report
             if self._cancelled:
                 self.sync_finished.emit(False, AutoSyncStatus.CANCELLED, None)
                 return
