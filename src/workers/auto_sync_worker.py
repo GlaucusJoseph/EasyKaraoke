@@ -1,4 +1,4 @@
-"""Whisper auto-sync worker."""
+"""WhisperX auto-sync worker."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ logger = logging.getLogger(__name__)
 
 
 class AutoSyncWorker(QThread):
-    """Worker thread for Whisper auto-sync (sync_lyrics_to_audio).
+    """Worker thread for WhisperX auto-sync (sync_lyrics_to_audio).
 
     Works on a cloned LyricsModel so the UI model is never mutated off-thread.
     On success, emits serialized blocks for the GUI to apply.
@@ -25,6 +25,7 @@ class AutoSyncWorker(QThread):
 
     progress_updated = pyqtSignal(str)  # AutoSyncStatus progress code
     # success, status_code (or failed:detail), blocks_data (list[dict] | None)
+    # Optional 4th channel reserved: quality_report dict | None (Fase 5)
     sync_finished = pyqtSignal(bool, str, object)
 
     def __init__(
@@ -41,9 +42,10 @@ class AutoSyncWorker(QThread):
         self.language = language
         self.model_name = model_name
         self._cancelled = False
+        self._quality_report: Optional[dict] = None
 
     def cancel(self):
-        """Request discard of result when Whisper finishes (cannot abort mid-run)."""
+        """Request discard of result when align finishes (cannot abort mid-run)."""
         self._cancelled = True
 
     @property
@@ -51,18 +53,23 @@ class AutoSyncWorker(QThread):
         """True if cancel/discard was requested (result must not be applied)."""
         return self._cancelled
 
+    @property
+    def quality_report(self) -> Optional[dict]:
+        """Optional quality metadata filled in Fase 5; None until then."""
+        return self._quality_report
+
     def run(self):
         try:
             if self._cancelled:
                 self.sync_finished.emit(False, AutoSyncStatus.CANCELLED, None)
                 return
-            self.progress_updated.emit(AutoSyncStatus.LOADING_WHISPER)
+            self.progress_updated.emit(AutoSyncStatus.LOADING_MODEL)
             from src.core.auto_sync import sync_lyrics_to_audio
 
             if self._cancelled:
                 self.sync_finished.emit(False, AutoSyncStatus.CANCELLED, None)
                 return
-            self.progress_updated.emit(AutoSyncStatus.TRANSCRIBING)
+            self.progress_updated.emit(AutoSyncStatus.ALIGNING)
             sync_lyrics_to_audio(
                 self._lyrics_model,
                 self.audio_path,
@@ -70,7 +77,12 @@ class AutoSyncWorker(QThread):
                 model_name=self.model_name,
             )
             if self._cancelled:
-                # Contrato 2.2: cancel tras Whisper → no entregar datos a la UI.
+                self.sync_finished.emit(False, AutoSyncStatus.CANCELLED, None)
+                return
+            self.progress_updated.emit(AutoSyncStatus.MAPPING)
+            # Mapping already done inside sync; hook reserved for quality report (Fase 5).
+            self._quality_report = None
+            if self._cancelled:
                 self.sync_finished.emit(False, AutoSyncStatus.CANCELLED, None)
                 return
             self.sync_finished.emit(

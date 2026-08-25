@@ -379,13 +379,10 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
             )
             return
 
-        using_vocals = bool(self.control_panel.get_vocals_file_path())
-        sync_label = (
-            self.tr("Sincronizando con Whisper (usando archivo de vocales)...")
-            if using_vocals
-            else self.tr("Sincronizando con Whisper (usando archivo principal)...")
+        sync_label = self.tr(
+            "Alineando tu letra con WhisperX (archivo principal)..."
         )
-        # Cancel = discard result when Whisper finishes (lib has no mid-run abort).
+        # Cancel = discard result when align finishes (lib has no mid-run abort).
         self._auto_sync_progress_dialog = QProgressDialog(
             sync_label,
             self.tr("Descartar al terminar"),
@@ -405,9 +402,8 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
             flags & ~Qt.WindowType.WindowCloseButtonHint
         )
 
-        # Prefer vocals-only file for better Whisper accuracy; fall back to main file
-        vocals_file = self.control_panel.get_vocals_file_path()
-        sync_audio = vocals_file if vocals_file else audio_file
+        # Always the project main file (never vocals-only for Auto-sync).
+        sync_audio = audio_file
 
         whisper_lang = get_whisper_audio_language()
         if whisper_lang in (None, "auto", ""):
@@ -432,20 +428,24 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         if dialog is None:
             return
         labels = {
-            AutoSyncStatus.LOADING_WHISPER: self.tr("Loading Whisper model..."),
-            AutoSyncStatus.TRANSCRIBING: self.tr("Transcribing audio..."),
+            AutoSyncStatus.LOADING_MODEL: self.tr("Cargando modelo WhisperX..."),
+            AutoSyncStatus.ALIGNING: self.tr("Alineando letra al audio..."),
+            AutoSyncStatus.MAPPING: self.tr("Aplicando tiempos a los bloques..."),
+            # Legacy aliases (same tokens as LOADING_MODEL / ALIGNING)
+            AutoSyncStatus.LOADING_WHISPER: self.tr("Cargando modelo WhisperX..."),
+            AutoSyncStatus.TRANSCRIBING: self.tr("Alineando letra al audio..."),
         }
         dialog.setLabelText(labels.get(status_code, status_code))
 
     def _on_auto_sync_cancel_requested(self):
-        """User asked to discard the sync result; Whisper may still finish running."""
+        """User asked to discard the sync result; align may still finish running."""
         if self._auto_sync_worker:
             self._auto_sync_worker.cancel()
         dialog = self._auto_sync_progress_dialog
         if dialog is not None:
             dialog.setLabelText(
                 self.tr(
-                    "Descartando resultado… Whisper no se puede interrumpir; "
+                    "Descartando resultado… WhisperX no se puede interrumpir; "
                     "cuando termine, no se aplicarán cambios."
                 )
             )
@@ -487,7 +487,7 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
                 self,
                 self.tr("Auto-sync"),
                 self.tr(
-                    "Sincronización completada. Puedes refinar con sincronización manual."
+                    "Alineación completada. Puedes refinar con sincronización manual."
                 ),
             )
         elif discarded or message == AutoSyncStatus.CANCELLED:
@@ -496,7 +496,7 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
                 self.tr("Auto-sync"),
                 self.tr(
                     "Sincronización cancelada. No se aplicaron cambios.\n\n"
-                    "Nota: Whisper no permite cancelar a mitad de la transcripción; "
+                    "Nota: WhisperX no permite cancelar a mitad del alineado; "
                     "solo se descarta el resultado al terminar."
                 ),
             )

@@ -6,11 +6,16 @@ from __future__ import annotations
 class AutoSyncStatus:
     """Stable tokens emitted on progress / finished signals."""
 
-    LOADING_WHISPER = "loading_whisper"
-    TRANSCRIBING = "transcribing"
+    LOADING_MODEL = "loading_model"
+    ALIGNING = "aligning"
+    MAPPING = "mapping"
     CANCELLED = "cancelled"
     OK = "ok"
     FAILED = "failed"
+
+    # Backward-compatible aliases (old Whisper ASR progress codes)
+    LOADING_WHISPER = LOADING_MODEL
+    TRANSCRIBING = ALIGNING
 
     @staticmethod
     def failed_message(exc: BaseException) -> str:

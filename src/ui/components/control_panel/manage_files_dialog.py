@@ -69,7 +69,7 @@ class ManageFilesDialog(QDialog):
         layout.addWidget(main_group)
 
         # --- Vocals only ---
-        vocals_group = QGroupBox(self.tr("Solo vocales  (para Auto-sync)"))
+        vocals_group = QGroupBox(self.tr("Solo vocales (opcional)"))
         vocals_fl = QFormLayout(vocals_group)
         self._vocals_label = QLabel(self._filename(self._vocals_file))
         self._vocals_label.setWordWrap(True)
@@ -83,9 +83,9 @@ class ManageFilesDialog(QDialog):
         vocals_fl.addRow("", vocals_clear)
         tip2 = QLabel(
             self.tr(
-                "Opcional. Audio con únicamente la voz (sin música), p. ej. obtenido con UVR. "
-                "Si se proporciona, Auto-sync lo usa en lugar del archivo principal para "
-                "mejorar la precisión de la transcripción con Whisper."
+                "Opcional. Auto-sync usa siempre el archivo principal del proyecto "
+                "(alineación WhisperX de tu letra). Esta pista de vocales no mejora "
+                "el Auto-sync."
             )
         )
         tip2.setWordWrap(True)

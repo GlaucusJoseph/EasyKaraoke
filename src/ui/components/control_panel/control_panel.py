@@ -29,7 +29,7 @@ class ControlPanel(QWidget):
     # Signal emitted when manual synchronization is requested
     manual_sync_requested = pyqtSignal()
 
-    # Signal emitted when auto-sync (Whisper) is requested
+    # Signal emitted when auto-sync (WhisperX) is requested
     auto_sync_requested = pyqtSignal()
 
     # Signal emitted when export video is requested
@@ -72,8 +72,8 @@ class ControlPanel(QWidget):
         self.load_button.setToolTip(
             self.tr(
                 "Manage project media files:\n"
-                "• Main file (video/audio) — used for preview and export\n"
-                "• Vocals only — used for Auto-sync with Whisper\n"
+                "• Main file (video/audio) — used for preview, export, and Auto-sync\n"
+                "• Vocals only — optional; not used by Auto-sync\n"
                 "• Music only — reserved for future use"
             )
         )
@@ -96,7 +96,7 @@ class ControlPanel(QWidget):
 
         # Buttons order:
         # 1) Sincronización manual
-        # 2) Auto-sync (Whisper)
+        # 2) Auto-sync (WhisperX)
         # 3) Configuración
         # 4) Aplicar estilos (masivo)
         # 5) Calibrar posiciones
@@ -116,17 +116,17 @@ class ControlPanel(QWidget):
         )
         layout.addWidget(self.manual_sync_button)
 
-        # Auto-sync button (Whisper, initially hidden)
+        # Auto-sync button (WhisperX, initially hidden)
         self.auto_sync_button = QPushButton(self.tr("Auto-sync"))
         self.auto_sync_button.clicked.connect(self._on_auto_sync_clicked)
         self.auto_sync_button.setVisible(False)
         self.auto_sync_button.setToolTip(
             self.tr(
-                "Automatically synchronize lyrics with audio using Whisper.\n"
-                "Requires blocks with text and a loaded audio/video file.\n"
-                "You can refine the result with Manual Sync.\n"
-                "Cancel discards the result when Whisper finishes "
-                "(cannot interrupt transcription mid-run)."
+                "Align your lyrics to the project audio with WhisperX.\n"
+                "Your lyric text stays unchanged; only timings are set.\n"
+                "Requires blocks with text and a loaded main audio/video file.\n"
+                "Cancel discards the result when alignment finishes "
+                "(cannot interrupt mid-run)."
             )
         )
         layout.addWidget(self.auto_sync_button)
@@ -616,8 +616,8 @@ class ControlPanel(QWidget):
         self.load_button.setToolTip(
             self.tr(
                 "Manage project media files:\n"
-                "• Main file (video/audio) — used for preview and export\n"
-                "• Vocals only — used for Auto-sync with Whisper\n"
+                "• Main file (video/audio) — used for preview, export, and Auto-sync\n"
+                "• Vocals only — optional; not used by Auto-sync\n"
                 "• Music only — reserved for future use"
             )
         )
@@ -634,11 +634,11 @@ class ControlPanel(QWidget):
             self.auto_sync_button.setText(self.tr("Auto-sync"))
             self.auto_sync_button.setToolTip(
                 self.tr(
-                    "Automatically synchronize lyrics with audio using Whisper.\n"
-                    "Requires blocks with text and a loaded audio/video file.\n"
-                    "You can refine the result with Manual Sync.\n"
-                    "Cancel discards the result when Whisper finishes "
-                    "(transcription cannot be interrupted mid-run)."
+                    "Align your lyrics to the project audio with WhisperX.\n"
+                    "Your lyric text stays unchanged; only timings are set.\n"
+                    "Requires blocks with text and a loaded main audio/video file.\n"
+                    "Cancel discards the result when alignment finishes "
+                    "(cannot interrupt mid-run)."
                 )
             )
         if hasattr(self, "generate_preview_button"):
@@ -713,7 +713,7 @@ class ControlPanel(QWidget):
             self.manual_sync_requested.emit()
 
     def _on_auto_sync_clicked(self):
-        """Handle auto-sync button click; emit signal for main window to run Whisper."""
+        """Handle auto-sync button click; emit signal for main window to run WhisperX."""
         self.auto_sync_requested.emit()
 
     def _on_generate_preview_clicked(self):

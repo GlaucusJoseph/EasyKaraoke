@@ -50,6 +50,20 @@ class TestAutoSyncCancelContract(unittest.TestCase):
         self.assertEqual(model.get_blocks()[0].start_time, 0.0)
         self.assertEqual(model.get_blocks()[0].end_time, 0.0)
 
+    def test_progress_codes_are_whisperx_stages(self):
+        model = LyricsModel()
+        model.add_block("Hello", 0.0, 0.0)
+        worker = AutoSyncWorker(model, audio_path="fake.wav")
+        codes = []
+        worker.progress_updated.connect(codes.append)
+
+        with patch("src.core.auto_sync.sync_lyrics_to_audio"):
+            worker.run()
+
+        self.assertIn(AutoSyncStatus.LOADING_MODEL, codes)
+        self.assertIn(AutoSyncStatus.ALIGNING, codes)
+        self.assertIn(AutoSyncStatus.MAPPING, codes)
+
     def test_success_emits_blocks_when_not_cancelled(self):
         model = LyricsModel()
         model.add_block("Hello world", 0.0, 0.0)

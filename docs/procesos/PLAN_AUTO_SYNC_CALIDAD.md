@@ -93,8 +93,8 @@ Fecha/commit · Hecho · Desvíos · Validación · Deja para después · Contex
 | 2026-08-25 | dec | `[x]` | Camino 100% WhisperX; sin vocals; sin híbrido | plan edit | Este documento |
 | 2026-08-25 | 0 | `[x]` | Baseline legacy + fixture ES edge-tts; métricas medium | 17e0621 | Spike Fase 1 |
 | 2026-08-25 | 1 | `[x]` | Spike WhisperX OK; phrase MAE 242 vs 536 medium; GO | f3d52b8 | Core Fase 2 |
-| 2026-08-25 | 2 | `[x]` | Core WhisperX + mapping; guloso eliminado; tests mock | (commit Fase 2) | Worker/UI Fase 3 |
-| | 3 | | | | |
+| 2026-08-25 | 2 | `[x]` | Core WhisperX + mapping; guloso eliminado; tests mock | d69efc0 | Worker/UI Fase 3 |
+| 2026-08-25 | 3 | `[x]` | Worker/UI WhisperX; main audio only; progress codes | (commit Fase 3) | Prefs Fase 4 |
 | | 4 | | | | |
 | | 5 | | | | |
 | | 6 | | | | |
@@ -425,43 +425,43 @@ Contexto Fase 3: worker progress ALIGNING/MAPPING; UI sin vocals path; i18n.
 
 # FASE 3 — Worker, UI, progreso, cancel
 
-**Estado:** `[ ]`
+**Estado:** `[x]`
+
+### Revisión previa
+
+| # | Pregunta | Respuesta |
+|---|----------|-----------|
+| 1 | ¿El problema sigue existiendo? | Sí: UI/worker aún hablaban de Whisper ASR y vocals |
+| 2 | ¿La solución es la correcta / hay más simple? | Cablear core; un flujo; cancel discard |
+| 3 | ¿Qué pulir? | Status ALIGNING/MAPPING; tooltips; main audio only |
+| 4 | ¿Impacta tests / packaging / i18n? | Cancel test + progress codes; strings tr() |
+| 5 | ¿Criterio de hecho verificable? | test.sh + cancel discard |
+| 6 | **GO** / **AJUSTAR** / **POSPONER** | **GO** |
 
 ## Objetivo
 
 Cablear el core WhisperX al producto; un solo flujo; cancel = discard.
 
-## Instrucciones
-
-### 3.1 Worker
-
-1. `clone_for_sync()`; no mutar modelo UI off-thread.
-2. Progress codes, p. ej. `LOADING_MODEL` → `ALIGNING` → `MAPPING` (ampliar `AutoSyncStatus`; UI traduce).
-3. Cancel = discard al terminar (contrato actual). Abort real mid-flight = backlog, no bloquea.
-4. Emitir `blocks_data`; preparar hueco para quality report (Fase 5).
-
-### 3.2 MainWindow / ControlPanel
-
-1. Progress i18n.
-2. Audio sync = **siempre** archivo principal (ignorar vocals path para Auto-sync; no priorizarlo).
-3. Tooltips: “alineación WhisperX de tu letra al audio”; sin promesa vocals.
-4. Mensaje éxito breve; detalle rico en Fase 5.
-
-### 3.3 Servicio opcional
-
-Si `main_window` crece: `services/auto_sync.py` (techo UI ≤800 LOC módulos nuevos).
-
 ## Criterio de hecho
 
-- [ ] UI end-to-end con WhisperX.
-- [ ] Cancel discard (test adaptado).
-- [ ] i18n códigos nuevos.
-- [ ] Commit(s).
+- [x] UI end-to-end con WhisperX.
+- [x] Cancel discard (test adaptado).
+- [x] i18n códigos nuevos.
+- [x] Commit(s).
 
 ## Resultado al cerrar
 
 ```
-(pendiente)
+Fecha: 2026-08-25
+Hecho:
+  - AutoSyncStatus: LOADING_MODEL / ALIGNING / MAPPING (+ aliases legacy).
+  - Worker emite etapas; hueco quality_report; cancel=discard intacto.
+  - MainWindow: siempre archivo principal; textos WhisperX; progreso i18n.
+  - ControlPanel + manage_files: sin promesa vocals-for-autosync.
+  - test progreso + cancel; suite verde.
+
+Desvíos: sin services/auto_sync.py (main_window cambio acotado).
+Contexto Fase 4: prefs calidad / modos.
 ```
 
 ---
