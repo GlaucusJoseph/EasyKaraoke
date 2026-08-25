@@ -34,6 +34,7 @@ class AutoSyncWorker(QThread):
         audio_path: str,
         language: Optional[str] = None,
         model_name: str = "base",
+        quality_mode: str = "balanced",
     ):
         super().__init__()
         # Snapshot on the caller (GUI) thread before start(); never hold UI model.
@@ -41,6 +42,7 @@ class AutoSyncWorker(QThread):
         self.audio_path = audio_path
         self.language = language
         self.model_name = model_name
+        self.quality_mode = quality_mode
         self._cancelled = False
         self._quality_report: Optional[dict] = None
 
@@ -75,6 +77,7 @@ class AutoSyncWorker(QThread):
                 self.audio_path,
                 language=self.language,
                 model_name=self.model_name,
+                quality_mode=self.quality_mode,
             )
             if self._cancelled:
                 self.sync_finished.emit(False, AutoSyncStatus.CANCELLED, None)

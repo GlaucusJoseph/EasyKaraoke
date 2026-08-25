@@ -13,12 +13,12 @@ from PyQt6.QtWidgets import (
 
 from src.core.project_manager import ProjectManager
 from src.utils.config import (
+    get_auto_sync_quality_mode,
     get_language,
     get_whisper_audio_language,
-    get_whisper_model,
+    save_auto_sync_quality_mode,
     save_language,
     save_whisper_audio_language,
-    save_whisper_model,
 )
 from src.utils.translator import TranslationManager
 
@@ -88,8 +88,8 @@ class PreferencesDialog(QDialog):
         )
         form_layout.addRow(self.tr("Idioma:"), self.language_combo)
 
-        # Auto-sync (Whisper) section
-        whisper_label = QLabel(self.tr("Auto-sync (Whisper)"))
+        # Auto-sync (WhisperX) section
+        whisper_label = QLabel(self.tr("Auto-sync (WhisperX)"))
         whisper_label.setProperty("subheading", True)
         whisper_label.setAlignment(Qt.AlignmentFlag.AlignLeft)
         form_layout.addRow(whisper_label)
@@ -101,26 +101,29 @@ class PreferencesDialog(QDialog):
             )  # code is None for "Auto"
         self.whisper_audio_language_combo.setToolTip(
             self.tr(
-                "Idioma del audio para la transcripción con Whisper. "
-                "'Auto' deja que Whisper lo detecte."
+                "Idioma del audio para alinear con WhisperX. "
+                "Recomendado: fijar el idioma (p. ej. Español) para máxima exactitud; "
+                "'Auto' se trata como Español en el alineador."
             )
         )
         form_layout.addRow(
             self.tr("Idioma del audio:"), self.whisper_audio_language_combo
         )
 
-        self.whisper_model_combo = QComboBox()
-        self.whisper_model_combo.addItem("base", "base")
-        self.whisper_model_combo.addItem("small", "small")
-        self.whisper_model_combo.addItem("medium", "medium")
-        self.whisper_model_combo.setToolTip(
+        self.quality_mode_combo = QComboBox()
+        self.quality_mode_combo.addItem(self.tr("Rápido (borrador)"), "fast")
+        self.quality_mode_combo.addItem(self.tr("Equilibrado"), "balanced")
+        self.quality_mode_combo.addItem(
+            self.tr("Máxima calidad (5–10 min OK)"), "max"
+        )
+        self.quality_mode_combo.setToolTip(
             self.tr(
-                "Modelo Whisper: base (rápido), small, medium (más preciso, más lento)."
+                "Orientación de calidad. WhisperX alinea tu letra con un modelo "
+                "wav2vec2 por idioma (descarga en el primer uso). "
+                "Máxima calidad acepta varios minutos por canción."
             )
         )
-        form_layout.addRow(
-            self.tr("Modelo Whisper:"), self.whisper_model_combo
-        )
+        form_layout.addRow(self.tr("Modo de calidad:"), self.quality_mode_combo)
 
         # Add form to main layout
         layout.addWidget(form_widget)
@@ -148,21 +151,26 @@ class PreferencesDialog(QDialog):
             # Default to first item (Español)
             self.language_combo.setCurrentIndex(0)
 
-        # Whisper audio language (None = auto)
+        # Whisper audio language (None = auto → core uses es)
         whisper_lang = get_whisper_audio_language()
         idx = self.whisper_audio_language_combo.findData(whisper_lang)
         if idx >= 0:
             self.whisper_audio_language_combo.setCurrentIndex(idx)
         else:
-            self.whisper_audio_language_combo.setCurrentIndex(0)  # Auto
+            # Prefer fixed Spanish over Auto for accuracy when unset
+            es_idx = self.whisper_audio_language_combo.findData("es")
+            self.whisper_audio_language_combo.setCurrentIndex(
+                es_idx if es_idx >= 0 else 0
+            )
 
-        # Whisper model
-        whisper_model = get_whisper_model()
-        idx = self.whisper_model_combo.findData(whisper_model)
+        quality = get_auto_sync_quality_mode()
+        idx = self.quality_mode_combo.findData(quality)
         if idx >= 0:
-            self.whisper_model_combo.setCurrentIndex(idx)
+            self.quality_mode_combo.setCurrentIndex(idx)
         else:
-            self.whisper_model_combo.setCurrentIndex(0)  # base
+            self.quality_mode_combo.setCurrentIndex(
+                self.quality_mode_combo.findData("balanced")
+            )
 
     def _save_and_accept(self):
         """Save settings and accept the dialog."""
@@ -170,7 +178,7 @@ class PreferencesDialog(QDialog):
         save_whisper_audio_language(
             self.whisper_audio_language_combo.currentData()
         )
-        save_whisper_model(self.whisper_model_combo.currentData())
+        save_auto_sync_quality_mode(self.quality_mode_combo.currentData())
 
         # Save language setting
         selected_language = self.language_combo.currentData()

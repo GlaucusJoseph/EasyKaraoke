@@ -89,11 +89,15 @@ class TestConfigWithTempDir(unittest.TestCase):
 
     def test_whisper_model_default_base(self):
         config.save_config({})
-        self.assertEqual(config.get_whisper_model(), "base")
+        # Legacy getter maps default quality (balanced) → small
+        self.assertEqual(config.get_whisper_model(), "small")
 
     def test_save_and_get_whisper_model(self):
         config.save_whisper_model("small")
         self.assertEqual(config.get_whisper_model(), "small")
+        config.save_whisper_model("medium")
+        self.assertEqual(config.get_whisper_model(), "medium")
+        self.assertEqual(config.get_auto_sync_quality_mode(), "max")
 
     def test_whisper_audio_language(self):
         config.save_config({})
@@ -128,12 +132,47 @@ class TestConfigDir(unittest.TestCase):
 
 
 class TestWhisperConstants(unittest.TestCase):
-    """Test Whisper-related constants."""
+    """Test WhisperX / quality-mode prefs."""
 
     def test_whisper_models_tuple(self):
         self.assertIn("base", config.WHISPER_MODELS)
         self.assertIn("small", config.WHISPER_MODELS)
         self.assertIn("medium", config.WHISPER_MODELS)
+
+    def test_quality_modes(self):
+        self.assertEqual(
+            set(config.AUTO_SYNC_QUALITY_MODES), {"fast", "balanced", "max"}
+        )
+
+    def test_quality_mode_default_and_legacy_migration(self):
+        with patch.object(config, "load_config", return_value={}):
+            self.assertEqual(config.get_auto_sync_quality_mode(), "balanced")
+        with patch.object(
+            config, "load_config", return_value={"whisper_model": "medium"}
+        ):
+            self.assertEqual(config.get_auto_sync_quality_mode(), "max")
+        with patch.object(
+            config, "load_config", return_value={"auto_sync_quality_mode": "fast"}
+        ):
+            self.assertEqual(config.get_auto_sync_quality_mode(), "fast")
+
+    def test_save_quality_mode_persists(self):
+        stored = {}
+
+        def fake_load():
+            return dict(stored)
+
+        def fake_save(cfg):
+            stored.clear()
+            stored.update(cfg)
+
+        with patch.object(config, "load_config", side_effect=fake_load), patch.object(
+            config, "save_config", side_effect=fake_save
+        ):
+            config.save_auto_sync_quality_mode("max")
+            self.assertEqual(stored.get("auto_sync_quality_mode"), "max")
+            config.save_auto_sync_quality_mode("nope")
+            self.assertEqual(stored.get("auto_sync_quality_mode"), "balanced")
 
 
 if __name__ == "__main__":

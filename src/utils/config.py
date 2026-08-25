@@ -110,32 +110,68 @@ def save_language(language_code: str) -> None:
 
 
 
-# --- Auto-sync (Whisper) preferences ---
+# --- Auto-sync (WhisperX) preferences ---
 
+# Legacy ASR model names (migrated → quality_mode). Kept for old configs.
 WHISPER_MODELS = ("base", "small", "medium")
+
+AUTO_SYNC_QUALITY_MODES = ("fast", "balanced", "max")
+_DEFAULT_QUALITY_MODE = "balanced"
+
+# Map legacy openai-whisper model preference → quality mode.
+_LEGACY_MODEL_TO_QUALITY = {
+    "base": "fast",
+    "small": "balanced",
+    "medium": "max",
+    "large": "max",
+    "large-v2": "max",
+    "large-v3": "max",
+}
 
 
 def get_whisper_audio_language() -> Optional[str]:
-    """Get Whisper audio language code; None or 'auto' means auto-detect."""
+    """Get audio language for WhisperX align; None/'auto' → core defaults to es."""
     config = load_config()
     return config.get("whisper_audio_language")
 
 
 def save_whisper_audio_language(language_code: Optional[str]) -> None:
-    """Save Whisper audio language (None or 'auto' for auto-detect)."""
+    """Save audio language (None or 'auto' for auto → treated as es in core)."""
     config = load_config()
     config["whisper_audio_language"] = language_code
     save_config(config)
 
 
-def get_whisper_model() -> str:
-    """Get Whisper model name; default 'base' for speed."""
+def get_auto_sync_quality_mode() -> str:
+    """Return fast|balanced|max; default balanced (not a large Whisper ASR model)."""
     config = load_config()
-    return config.get("whisper_model", "base")
+    mode = config.get("auto_sync_quality_mode")
+    if mode in AUTO_SYNC_QUALITY_MODES:
+        return mode
+    # Migrate from legacy whisper_model if present
+    legacy = config.get("whisper_model")
+    if legacy in _LEGACY_MODEL_TO_QUALITY:
+        return _LEGACY_MODEL_TO_QUALITY[legacy]
+    return _DEFAULT_QUALITY_MODE
+
+
+def save_auto_sync_quality_mode(mode: str) -> None:
+    """Persist quality mode; invalid values fall back to balanced."""
+    if mode not in AUTO_SYNC_QUALITY_MODES:
+        mode = _DEFAULT_QUALITY_MODE
+    config = load_config()
+    config["auto_sync_quality_mode"] = mode
+    save_config(config)
+
+
+def get_whisper_model() -> str:
+    """Deprecated alias: map quality mode back to a legacy label for old callers."""
+    mode = get_auto_sync_quality_mode()
+    return {"fast": "base", "balanced": "small", "max": "medium"}.get(mode, "small")
 
 
 def save_whisper_model(model_name: str) -> None:
-    """Save Whisper model name (base, small, medium)."""
-    config = load_config()
-    config["whisper_model"] = model_name
-    save_config(config)
+    """Deprecated: store as quality_mode via legacy mapping."""
+    save_auto_sync_quality_mode(
+        _LEGACY_MODEL_TO_QUALITY.get(model_name, _DEFAULT_QUALITY_MODE)
+    )

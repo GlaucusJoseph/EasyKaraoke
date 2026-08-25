@@ -94,8 +94,8 @@ Fecha/commit · Hecho · Desvíos · Validación · Deja para después · Contex
 | 2026-08-25 | 0 | `[x]` | Baseline legacy + fixture ES edge-tts; métricas medium | 17e0621 | Spike Fase 1 |
 | 2026-08-25 | 1 | `[x]` | Spike WhisperX OK; phrase MAE 242 vs 536 medium; GO | f3d52b8 | Core Fase 2 |
 | 2026-08-25 | 2 | `[x]` | Core WhisperX + mapping; guloso eliminado; tests mock | d69efc0 | Worker/UI Fase 3 |
-| 2026-08-25 | 3 | `[x]` | Worker/UI WhisperX; main audio only; progress codes | (commit Fase 3) | Prefs Fase 4 |
-| | 4 | | | | |
+| 2026-08-25 | 3 | `[x]` | Worker/UI WhisperX; main audio only; progress codes | c1e68cf | Prefs Fase 4 |
+| 2026-08-25 | 4 | `[x]` | Prefs quality modes; default balanced (no large-v3) | (commit Fase 4) | Quality report Fase 5 |
 | | 5 | | | | |
 | | 6 | | | | |
 | | 7 | | | | |
@@ -468,50 +468,33 @@ Contexto Fase 4: prefs calidad / modos.
 
 # FASE 4 — Preferencias de calidad (WhisperX)
 
-**Estado:** `[ ]`
+**Estado:** `[x]`
 
-## Objetivo
+### Revisión previa
 
-Defaults orientados a calidad; modos rápidos opcionales; sin vocals.
-
-## DECISIÓN BLOQUEANTE
-
-Cambiar el **default** de modelo a uno grande (p. ej. `large-v3`) o tiempos/UX muy distintos: anotar GO del usuario en Resultado al cerrar si no está ya acordado.
-
-## Instrucciones
-
-### 4.1 Modos
-
-| Modo | Orientación |
-|------|-------------|
-| Rápido | Modelo pequeño; borrador |
-| Equilibrado | Default razonable post-spike |
-| Máxima calidad | Modelo grande; 5–10 min OK |
-
-Persistir en `config.py` (renombrar claves de “whisper_*” a nombres claros si ayuda; migrar defaults con cuidado).
-
-### 4.2 Modelos
-
-Lista alineada a lo que WhisperX/faster-whisper exponga tras el spike. Documentar descarga en primer uso y tamaño aprox.
-
-### 4.3 Idioma
-
-Recomendar idioma **fijado** (no Auto) en tooltip/UI para máxima exactitud.
-
-### 4.4 Vocals UI
-
-No promocionar. Retirar o degradar textos “para Auto-sync” en manage_files (completo en Fase 7 si se prefiere).
+| # | Pregunta | Respuesta |
+|---|----------|-----------|
+| 1 | ¿El problema sigue existiendo? | Sí: prefs aún eran modelos Whisper ASR |
+| 2 | ¿La solución es la correcta / hay más simple? | Modos fast/balanced/max; idioma fijado recomendado |
+| 3 | ¿Qué pulir? | Migrar whisper_model → quality_mode |
+| 4 | ¿Impacta tests / packaging / i18n? | config tests + dialog tr() |
+| 5 | ¿Criterio de hecho verificable? | Persistencia + suite |
+| 6 | **GO** / **AJUSTAR** / **POSPONER** | **GO** (sin default large-v3) |
 
 ## Criterio de hecho
 
-- [ ] Prefs + persistencia + i18n + tests config.
-- [ ] README parcial o nota en Resultado (README final en Fase 7).
-- [ ] Commit(s).
+- [x] Prefs + persistencia + i18n + tests config.
+- [x] README parcial o nota en Resultado (README final en Fase 7).
+- [x] Commit(s).
 
 ## Resultado al cerrar
 
 ```
-(pendiente)
+Fecha: 2026-08-25
+Hecho: auto_sync_quality_mode fast|balanced|max (default balanced);
+  migración desde whisper_model; UI WhisperX; idioma fijado recomendado.
+DECISIÓN BLOQUEANTE: NO se cambió default a large-v3 (align = wav2vec2 por idioma).
+Desvíos: modos orientan UX/tiempos; knobs de modelo ASR ya no aplican al path align.
 ```
 
 ---

@@ -38,7 +38,11 @@ from src.ui.dialogs.export_video_dialog import ExportVideoDialog
 from src.ui.dialogs.subtitle_settings_dialog import SubtitleSettingsDialog
 from src.ui.main_window_preview import PreviewGenerationMixin
 from src.ui.project_error_messages import format_project_error
-from src.utils.config import get_whisper_audio_language, get_whisper_model
+from src.utils.config import (
+    get_auto_sync_quality_mode,
+    get_whisper_audio_language,
+    get_whisper_model,
+)
 from src.utils.translator import TranslationManager
 from src.workers import AutoSyncWorker, PreviewGenerationWorker
 from src.workers.auto_sync_status import AutoSyncStatus
@@ -413,6 +417,7 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
             audio_path=sync_audio,
             language=whisper_lang,
             model_name=get_whisper_model() or "base",
+            quality_mode=get_auto_sync_quality_mode(),
         )
         self._auto_sync_worker.progress_updated.connect(self._on_auto_sync_progress)
         self._auto_sync_worker.sync_finished.connect(self._on_auto_sync_finished)

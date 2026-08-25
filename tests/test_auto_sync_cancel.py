@@ -29,7 +29,7 @@ class TestAutoSyncCancelContract(unittest.TestCase):
 
         worker.sync_finished.connect(on_finished)
 
-        def fake_sync(lyrics_model, audio_path, language=None, model_name="base"):
+        def fake_sync(lyrics_model, audio_path, language=None, model_name="base", **kwargs):
             lyrics_model.get_blocks()[0].start_time = 1.5
             lyrics_model.get_blocks()[0].end_time = 2.5
             worker.cancel()
@@ -71,7 +71,7 @@ class TestAutoSyncCancelContract(unittest.TestCase):
         results = []
         worker.sync_finished.connect(lambda *a: results.append(a))
 
-        def fake_sync(lyrics_model, audio_path, language=None, model_name="base"):
+        def fake_sync(lyrics_model, audio_path, language=None, model_name="base", **kwargs):
             lyrics_model.get_blocks()[0].start_time = 1.0
             lyrics_model.get_blocks()[0].end_time = 2.0
 
