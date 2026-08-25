@@ -19,7 +19,7 @@ Software de escritorio para crear videos de karaoke con sincronización manual, 
 ## 🚀 Desarrollo
 
 ### Requisitos
-- Python 3.12+
+- Python 3.13+
 - FFmpeg (opcional, se descarga automáticamente)
 - **Auto-sync:** `openai-whisper` y `torch` (incluidos en `requirements.txt`). Los modelos Whisper (base, small, medium) se **descargan automáticamente la primera vez** que usas el botón Auto-sync.
 
@@ -120,7 +120,7 @@ Si ejecutas `download_ffmpeg.py` una vez, FFmpeg queda en `ffmpeg/` y todos los 
 
 ## 🛠️ Stack Tecnológico
 
-- **Python 3.12+**: Lenguaje principal
+- **Python 3.13+**: Lenguaje principal
 - **PyQt6**: Framework de UI
 - **MoviePy**: Probes de duración / pista de vídeo (helpers de media; no path de encode)
 - **Libass (libasslite)**: Preview oficial = soft-subs ASS en vivo (mismo ASS que export)

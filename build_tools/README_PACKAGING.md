@@ -5,7 +5,7 @@ This directory contains scripts and configuration files for packaging and distri
 ## 📋 Prerequisites
 
 ### All Platforms
-- Python 3.12 or higher
+- Python 3.13 or higher
 - All project dependencies installed: `pip install -r requirements.txt`
 - PyInstaller installed: `pip install pyinstaller`
 
