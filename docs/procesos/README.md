@@ -4,9 +4,7 @@ Planes, revisiones y bitácoras de mejora del proyecto EasyKaraoke.
 
 ## En curso
 
-| Documento | Descripción |
-|-----------|-------------|
-| [PLAN_AUTO_SYNC_CALIDAD.md](PLAN_AUTO_SYNC_CALIDAD.md) | Ciclo Auto-sync: **solo WhisperX** (letra fija); sin híbrido ni vocals |
+_(ninguno)_
 
 ## Guías vivas (no son planes)
 
@@ -21,6 +19,7 @@ Planes cerrados → [finalizados/](finalizados/).
 
 | Documento | Descripción |
 |-----------|-------------|
+| [PLAN_AUTO_SYNC_CALIDAD.md](finalizados/PLAN_AUTO_SYNC_CALIDAD.md) | Auto-sync WhisperX letra fija (cerrado ago 2026); sin híbrido ni vocals |
 | [PLAN_PREVIEW_WYSIWYG.md](finalizados/PLAN_PREVIEW_WYSIWYG.md) | Preview ASS en vivo + proporciones (Plan A; cerrado ago 2026) |
 | [PLAN_TRABAJO_MEJORAS.md](finalizados/PLAN_TRABAJO_MEJORAS.md) | Ciclo 1 (cerrado ago 2026): fases 0–11 |
 | [REVISION_POST_PLAN.md](finalizados/REVISION_POST_PLAN.md) | Ciclo 2 (cerrado ago 2026): fases 12–15; regla de techo UI (14.3) |

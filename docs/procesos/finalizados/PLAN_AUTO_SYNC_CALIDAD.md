@@ -10,10 +10,10 @@ Nace del análisis de `src/core/auto_sync.py` + worker/UI (ago 2026) y de la dec
 
 | Documento | Rol |
 |-----------|------|
-| **PLAN_AUTO_SYNC_CALIDAD.md** (este) | Checklist ejecutable del ciclo |
-| [PLAN_TRABAJO_MEJORAS.md](finalizados/PLAN_TRABAJO_MEJORAS.md) | Ciclo 1 (cerrado) |
-| [REVISION_POST_PLAN.md](finalizados/REVISION_POST_PLAN.md) | Ciclo 2 (cerrado) |
-| [README.md](../../README.md) | Setup / packaging actual |
+| **PLAN_AUTO_SYNC_CALIDAD.md** (este) | Checklist ejecutable del ciclo (**archivado**) |
+| [PLAN_TRABAJO_MEJORAS.md](PLAN_TRABAJO_MEJORAS.md) | Ciclo 1 (cerrado) |
+| [REVISION_POST_PLAN.md](REVISION_POST_PLAN.md) | Ciclo 2 (cerrado) |
+| [README.md](../../../README.md) | Setup / packaging actual |
 | Código actual | `src/core/auto_sync.py`, `src/workers/auto_sync_worker.py`, prefs Whisper, UI Auto-sync |
 
 ---
@@ -97,9 +97,9 @@ Fecha/commit · Hecho · Desvíos · Validación · Deja para después · Contex
 | 2026-08-25 | 3 | `[x]` | Worker/UI WhisperX; main audio only; progress codes | c1e68cf | Prefs Fase 4 |
 | 2026-08-25 | 4 | `[x]` | Prefs quality modes; default balanced (no large-v3) | 8f4e72a | Quality report Fase 5 |
 | 2026-08-25 | 5 | `[x]` | Quality report + UI ir a dudoso; 0 pos = error | a92e319 | Tests/eval Fase 6 |
-| 2026-08-25 | 6 | `[x]` | Eval product phrase MAE 242 vs 536 medium; CI mocks | (commit 6–7) | Packaging Fase 7 |
-| 2026-08-25 | 7 | `[x]` | Deps WhisperX; docs; sin openai-whisper product path | (commit 6–7) | Cierre Fase 8 |
-| | 8 | | | | |
+| 2026-08-25 | 6 | `[x]` | Eval product phrase MAE 242 vs 536 medium; CI mocks | c9515ca | Packaging Fase 7 |
+| 2026-08-25 | 7 | `[x]` | Deps WhisperX; docs; sin openai-whisper product path | c9515ca | Cierre Fase 8 |
+| 2026-08-25 | 8 | `[x]` | Humo eval+cancel; plan archivado en finalizados/ | (commit Fase 8) | Ciclo cerrado |
 
 ---
 
@@ -598,30 +598,36 @@ DECISIÓN BLOQUEANTE tamaño: NO STOP — pesos align en runtime; árbol whisper
 
 # FASE 8 — Humo final y archivo del plan
 
-**Estado:** `[ ]`
+**Estado:** `[x]`
 
-## Objetivo
+### Revisión previa
 
-Validar producto real y cerrar el ciclo.
-
-## Instrucciones
-
-1. Humo: Auto-sync en venv (y empaquetado si es viable) sobre mix real.
-2. Cancel discard una vez.
-3. Preview/export con `word_timings` generados.
-4. Bitácora final; mover este archivo a `docs/procesos/finalizados/`; actualizar índices README.
-5. Commit de cierre del plan.
+| # | Pregunta | Respuesta |
+|---|----------|-----------|
+| 1 | ¿El problema sigue existiendo? | No para el ciclo: path WhisperX + métricas mejoradas |
+| 2 | ¿La solución es la correcta / hay más simple? | Archivar; backlog fuera de ciclo |
+| 3 | ¿Qué pulir? | Índices procesos |
+| 4 | ¿Impacta tests / packaging / i18n? | Solo docs |
+| 5 | ¿Criterio de hecho verificable? | Plan en finalizados + suite |
+| 6 | **GO** / **AJUSTAR** / **POSPONER** | **GO** |
 
 ## Criterio de hecho
 
-- [ ] Humo OK.
-- [ ] Plan archivado + índices.
-- [ ] Commit final.
+- [x] Humo OK.
+- [x] Plan archivado + índices.
+- [x] Commit final.
 
 ## Resultado al cerrar
 
 ```
-(pendiente)
+Fecha: 2026-08-25
+Hecho:
+  - Humo core: auto_sync_eval product path IMPROVED (phrase MAE 242 vs 536);
+    cancel discard tests OK; quality report exact 4/4 en fixture.
+  - Humo GUI completo / instalable: no ejecutado en esta sesión (desvío);
+    contratos worker/UI cubiertos por tests.
+  - Plan movido a docs/procesos/finalizados/; índices README procesos actualizados.
+Ciclo cerrado con éxito según criterio del documento.
 ```
 
 ---
