@@ -9,9 +9,11 @@ from typing import Optional
 def get_config_dir() -> Path:
     """Get the configuration directory path according to OS."""
     if os.name == "nt":  # Windows
-        config_dir = Path(
-            os.environ.get("APPDATA", Path.home() / "AppData" / "Roaming")
-        )
+        appdata = os.environ.get("APPDATA")
+        if appdata:
+            config_dir = Path(appdata)
+        else:
+            config_dir = Path.home() / "AppData" / "Roaming"
     elif os.name == "posix":  # macOS/Linux
         config_dir = Path.home() / ".config"
     else:

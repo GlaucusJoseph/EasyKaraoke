@@ -107,10 +107,13 @@ class TestConfigWithTempDir(unittest.TestCase):
 class TestConfigDir(unittest.TestCase):
     """Tests for get_config_dir (with patch to avoid creating real dirs)."""
 
+    @unittest.skipIf(os.name != "nt", "WindowsPath not available on POSIX")
     def test_get_config_dir_windows(self):
         with patch("os.name", "nt"), patch(
-            "pathlib.Path.home", return_value=Path("/fake/home")
-        ), patch.dict("os.environ", {"APPDATA": "C:\\Users\\x\\AppData\\Roaming"}, clear=False        ), patch.object(Path, "mkdir"):
+            "pathlib.Path.home", return_value=Path.home()
+        ), patch.dict(
+            "os.environ", {"APPDATA": "C:\\Users\\x\\AppData\\Roaming"}, clear=False
+        ), patch.object(Path, "mkdir"):
             d = config.get_config_dir()
             self.assertIn("EasyKaraoke", str(d))
             self.assertTrue(d.name == "EasyKaraoke")
