@@ -139,7 +139,8 @@ Empezá por la primera fase pendiente (Fase 0) y continuá hasta cerrar el ciclo
 |-------|------|--------|-------------------|-------------|-------------|
 | 2026-08-25 | — | `[x]` | Plan creado tras diagnóstico intro≈0 + tests ciegos | plan only | Fase 0 |
 | 2026-08-25 | dec | `[x]` | GO: vocals preferente opcional; anclas A+; two-pass fuera | plan edit | Este documento |
-| 2026-08-25 | 0 | `[x]` | Fixture intro + baseline: block0 0s vs ref 10s; QR exact=4 | (este commit) | Fase 1 |
+| 2026-08-25 | 0 | `[x]` | Fixture intro + baseline: block0 0s vs ref 10s; QR exact=4 | cd3e81e | Fase 1 |
+| 2026-08-25 | 1 | `[x]` | Spike GO: intro block0 10s→220ms; corto sin regresión (wx 3.8.6) | (este commit) | Fase 2 |
 
 ---
 
@@ -266,7 +267,7 @@ Contexto siguiente: spike equal_split vs speech_clock en intro + corto; pin Whis
 
 # FASE 1 — Spike: speech-timeline + pin WhisperX
 
-**Estado:** `[ ]`
+**Estado:** `[x]`
 
 ### Revisión previa
 
@@ -299,14 +300,24 @@ Probar **fuera del path productivo** que:
 
 ## Criterio de hecho
 
-- [ ] Spike documentado con métricas intro + clip corto.
-- [ ] Decisión GO / STOP escrita en Resultado.
-- [ ] Commit(s) de scripts/notas.
+- [x] Spike documentado con métricas intro + clip corto.
+- [x] Decisión GO / STOP escrita en Resultado.
+- [x] Commit(s) de scripts/notas.
 
 ## Resultado al cerrar
 
 ```
-(pendiente)
+Fecha: 2026-08-25
+Hecho:
+  - run_speech_timeline_spike.py (equal_split | speech_clock | anchors_span).
+  - Intro: block0_err 10000 → 220 ms; phrase MAE 6445 → 236 ms.
+  - Corto: sin regresión (~242 ms ambos modos).
+  - Notas: SPIKE_SPEECH_TIMELINE.md
+Desvíos: validado con whisperx 3.8.6 (no downgrade a 3.8.2 en spike);
+  pin 3.8.2 diferido a Fase 3 (OOV). HF_HUB_DISABLE_SYMLINKS=1 en Windows.
+Validación: onset intro ≪ 1 s; corto estable.
+Decisión: **GO → Fase 2**
+Deja para después: pin deps + sanitize CTC (Fase 3).
 ```
 
 ---
