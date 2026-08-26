@@ -4,7 +4,9 @@ Planes, revisiones y bitácoras de mejora del proyecto EasyKaraoke.
 
 ## En curso
 
-_(ninguno)_
+| Documento | Descripción |
+|-----------|-------------|
+| [PLAN_SYNC_TIMELINE_UNIFICADA.md](PLAN_SYNC_TIMELINE_UNIFICADA.md) | Sync manual en el timeline principal: reloj único (preview), edición transaccional, undo, panel de palabras, retirada del modal |
 
 ## Guías vivas (no son planes)
 

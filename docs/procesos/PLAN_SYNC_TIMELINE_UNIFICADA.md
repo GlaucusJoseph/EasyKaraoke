@@ -1,0 +1,1972 @@
+# Plan — Sync en el timeline (un solo reloj, sin modal manual)
+
+Documento operativo para mover **toda la sincronización manual** al **timeline de la pantalla principal**, con el **preview como reloj maestro** (audio + ASS live), y **retirar** `ManualSyncDialog`.
+
+Prioridad: **correctitud de datos y UX predecible**. Reducir LOC es consecuencia, no objetivo.
+
+Nace de: auditoría ago 2026 (tres `QMediaPlayer` independientes; preview↔timeline desconectados a propósito; drag del timeline sin refresh ASS; colocación de bloques sin tiempos rota; sin undo global) + fricción post Auto-sync (anclas A+ y refinado fino dependen del modal).
+
+**Documentos relacionados**
+
+| Documento | Rol |
+|-----------|------|
+| **PLAN_SYNC_TIMELINE_UNIFICADA.md** (este) | Checklist ejecutable del ciclo (activo) |
+| [PLAN_PREVIEW_WYSIWYG.md](finalizados/PLAN_PREVIEW_WYSIWYG.md) | Preview = ASS live; edición de timings **fuera** del frame; “un solo master clock” |
+| [PLAN_AUTO_SYNC_CALIDAD.md](finalizados/PLAN_AUTO_SYNC_CALIDAD.md) | WhisperX letra fija; letra = verdad; no reescribir texto |
+| [PLAN_AUTO_SYNC_INTRO_VENTANAS.md](finalizados/PLAN_AUTO_SYNC_INTRO_VENTANAS.md) | Speech-timeline + anclas A+ (1ª/última frase) |
+| [PLAN_TRABAJO_MEJORAS.md](finalizados/PLAN_TRABAJO_MEJORAS.md) | Ciclo 1: API pública del timeline (Fase 3); extracciones 7.3/7.4 |
+| [REVISION_POST_PLAN.md](finalizados/REVISION_POST_PLAN.md) | Ciclo 2: regla de techo UI (14.3); handlers mouse unificados (14.1) |
+| [ASS_LIVE_DEV.md](ASS_LIVE_DEV.md) | Guía viva: renderer libass, env, CI marker |
+| `.cursor/rules/ui-loc-ceiling.mdc` | Techo LOC para archivos nuevos en `src/ui/` |
+
+---
+
+## Camino único (fijado)
+
+```text
+                 ┌───────────────────────────────┐
+                 │  PlaybackCoordinator (único)  │
+                 │  play / pause / seek / rate   │
+                 └───────────────┬───────────────┘
+                                 │  position_changed / duration_changed
+        ┌────────────────────────┼────────────────────────┐
+        ▼                        ▼                        ▼
+  VideoPreview            TimelineWidget           WordTimingsPanel
+  (audio + ASS live)      (vista + gestos)         (bloque enfocado)
+        ▲                        │
+        │                        │  seek_requested
+        │                        │  block_edit_started / _preview / _committed / _cancelled
+        │                        ▼
+        │                 timing_ops (core, sin Qt)
+        │                 mover / resize / colocar / fit words / validar
+        │                        │
+        │                        ▼
+        │                 QUndoStack (1 comando por gesto)
+        │                        │
+        │                        ▼
+        │                 ProjectManager.update_project_data({"blocks": ...})
+        │                        │
+        └──────── AssRefreshCoordinator (debounce 120 ms + flush) ──┘
+                  ensure_project_ass(force=True) → reload_ass_live()
+```
+
+| Qué | Decisión |
+|-----|----------|
+| Reloj maestro | **`PlaybackCoordinator`** envolviendo el `QMediaPlayer` del preview. **Un solo audio** en toda la app |
+| `QMediaPlayer` del timeline | **Se apaga** en la pantalla principal (`owns_audio=False`). El timeline conserva waveform + playhead + scrub |
+| Superficie de sync de frases | **Timeline principal**: drag (mover), resize (bordes), colocar (rail/playhead), nudge (↑/↓) |
+| Sync de palabras | **Panel no modal** `WordTimingsPanel` (QDockWidget inferior), abierto por click derecho / acción del bloque. **No** se pintan todas las palabras del proyecto en el timeline general |
+| Edición | **Transaccional**: `started` → `preview` (N veces) → `committed` (1 vez). Persistencia y undo **solo en commit** |
+| Undo/redo | **`QUndoStack`** con `Ctrl+Z` / `Ctrl+Y`. Un gesto = un comando |
+| ASS live | Debounce 120 ms durante drag; **flush obligatorio** en commit. La última revisión siempre gana |
+| Procedencia de timings | Campos nuevos `timing_source` (`none`/`auto`/`manual`/`unknown`) y `anchor` (bool) en `LyricBlock` |
+| Anclas A+ | **Explícitas** (`anchor=True`) con **fallback legacy** a 1ª/última posicionada. Bloques ancla no se retiman en Auto-sync |
+| `ManualSyncDialog` | **Se retira** (Fase 9), solo tras paridad verificada. Borrado de código con gate de humo |
+| Motor Auto-sync | **No se reescribe**. Solo cambios aditivos y testeados en `_resolve_anchor_span` + preservación de anclas |
+| Drag de texto dentro del frame de vídeo | **Fuera de alcance** (decisión de `PLAN_PREVIEW_WYSIWYG`) |
+
+### Qué **no** es este ciclo
+
+- No es reescribir `timeline_widget.py` entero (sí extraer módulos nuevos donde toque).
+- No es rediseño visual del timeline (colores, tema, waveform).
+- No es reintroducir matching guloso, MFA, stable-ts ni dual-engine.
+- No es cambiar el pipeline de export ni el generador ASS (solo se le llama).
+- No es un compositor tipo CapCut.
+
+---
+
+## Cómo usar este documento (autonomía del agente)
+
+### Qué puede hacer el agente sin preguntar
+
+- Crear/editar código, tests y docs **del alcance de la subtarea en curso**.
+- Ejecutar `bash test.sh`, pytest focalizados y `ruff` (ver «Ejecución de comandos»).
+- Hacer **commits lógicos** por subtarea.
+- Actualizar este archivo (`[ ]`/`[~]`/`[x]`/`[-]`, bitácora, desvíos, deuda).
+- **Avanzar solo** a la siguiente subtarea cuando el criterio de hecho esté cumplido y el Resultado al cerrar + bitácora estén escritos.
+
+### Ejecución de comandos (regla del usuario)
+
+La regla permanente del usuario es: *el agente no ejecuta comandos de terminal; los propone y el usuario los ejecuta*.
+
+**Autorización vigente para este ciclo (2026-08-26):** el usuario autorizó explícitamente que el agente ejecute **tests, ruff y commits** de forma automática, deteniéndose solo ante bloqueos. Por tanto:
+
+| Modo | Cuándo | Comportamiento |
+|------|--------|----------------|
+| **A — Autónomo (activo)** | Autorización 2026-08-26 | El agente ejecuta `bash test.sh`, `ruff check`, pytest focalizados y `git commit`. No hace `git push` |
+| **B — Propuesta** | Si el usuario dice «no ejecutes», «solo propone», o revoca la autorización | El agente escribe los comandos exactos en un bloque y **espera** que el usuario los ejecute y pegue el resultado |
+
+Reglas duras en ambos modos:
+
+- **Nunca** `git push`, `git reset --hard`, `git commit --amend`, `--no-verify`, ni cambios de `git config`.
+- **Nunca** instalar dependencias nuevas sin GO explícito del usuario.
+- **Nunca** ejecutar Auto-sync real (WhisperX) como parte de la validación automática: usar mocks/fixtures.
+- **Nunca** lanzar la GUI y afirmar «humo OK». El humo visual lo confirma el usuario.
+
+En Windows el binario de ruff suele ser `venv/Scripts/ruff.exe`; en Linux/WSL `ruff`.
+
+### Cuándo **debe detenerse** (DECISIÓN BLOQUEANTE)
+
+| # | Condición | Acción |
+|---|-----------|--------|
+| 1 | `bash test.sh` o `ruff` en rojo y no se arregla dentro del alcance de la subtarea | Parar. Documentar. **No** marcar `[x]`. **No** commitear verde falso |
+| 2 | Un test existente de `tests/test_auto_sync*.py`, `tests/test_ass_*.py` o `tests/test_preview_*.py` se rompe | Parar. Revertir el cambio que lo rompe. Preguntar antes de «adaptar» el test |
+| 3 | Humo visual bloqueante sin respuesta del usuario | Pausar el plan en esa subtarea |
+| 4 | La subtarea exige cambiar el schema del proyecto de forma **no** retrocompatible | Parar y preguntar |
+| 5 | Aparece la tentación de un segundo `QMediaPlayer`, un segundo camino de persistencia, o un modal nuevo | **STOP**. No implementar sin GO |
+| 6 | Borrar `manual_sync_dialog.py` sin humo confirmado (Fase 9.3) | **STOP** |
+| 7 | Un archivo **nuevo** en `src/ui/` superaría 800 LOC | Parar, extraer, y anotar el plan de extracción |
+| 8 | Ambigüedad de producto no cubierta por este documento | Parar y preguntar |
+
+### Ritual obligatorio por subtarea (no saltar pasos)
+
+Para **cada** subtarea `X.Y`, en orden:
+
+1. **Leer** el «Resultado al cerrar» de la subtarea anterior + su fila de bitácora.
+2. **Marcar** `X.Y` como `[~]` en este archivo y guardar.
+3. **Revisión previa**: rellenar la tabla de 6 preguntas dentro de la subtarea. En modo autónomo la decisión típica es **GO**, salvo gate.
+4. **Implementar** solo el alcance de `X.Y`. No mezclar `X.Y+1` «porque ya estaba».
+5. **Verificar**:
+   - Tests nuevos de la subtarea en verde.
+   - `bash test.sh` completo verde (anotar `N passed / M skipped / K failed`).
+   - `ruff check` sobre los paths tocados.
+   - Criterio de hecho comprobado uno a uno.
+6. **Humo**: automatizable → el agente lo corre y anota. Visual/GUI → el agente deja checklist con pasos exactos, pide resultado **una vez** y **pausa**.
+7. **Documentar** en este archivo antes del commit: estado, «Resultado al cerrar» completo, fila de bitácora, desvíos y deuda.
+8. **Commit** (código + tests + este plan actualizado).
+9. **Solo entonces** pasar a la siguiente subtarea.
+
+### Ritual — Revisión previa (plantilla)
+
+| # | Pregunta | Respuesta |
+|---|----------|-----------|
+| 1 | ¿El problema de esta subtarea sigue existiendo en el código? | Sí / No / Parcial |
+| 2 | ¿La solución es la correcta, o hay una más simple? | … |
+| 3 | ¿Alcance, riesgos, rollback? | … |
+| 4 | ¿Impacta tests / packaging / i18n / schema de proyecto? | … |
+| 5 | ¿Criterio de «hecho» verificable (tests + humo)? | … |
+| 6 | Decisión: **GO** / **AJUSTAR** / **POSPONER** / **NO-GO** | … |
+
+### Ritual — Resultado al cerrar (plantilla)
+
+| Campo | Qué poner |
+|-------|-----------|
+| Fecha / commit | Fecha y hash |
+| Hecho | 1–5 bullets; archivos clave |
+| Desvíos vs plan | Qué cambió, se pospuso o canceló, y por qué |
+| Validación | `bash test.sh` (N/M/K), ruff, tests nuevos, humo |
+| Deja para después | Deuda concreta |
+| Contexto para la siguiente | Una frase: qué debe asumir quien abra la siguiente subtarea |
+
+### Checklist de cierre de subtarea
+
+```text
+[ ] Revisión previa escrita en el plan
+[ ] Alcance X.Y no mezclado con X.Y+1
+[ ] Tests nuevos de la subtarea en verde
+[ ] bash test.sh verde (anotar N passed / M skipped / K failed)
+[ ] ruff OK en paths tocados
+[ ] Criterio de hecho marcado uno a uno
+[ ] Humo: hecho / skip justificado / pendiente usuario (si pendiente → PAUSA)
+[ ] Resultado al cerrar + bitácora actualizados en este archivo
+[ ] Commit creado; hash en bitácora
+[ ] Siguiente subtarea identificada
+```
+
+### Commits — convención
+
+Mensaje que diga el **porqué** y la subtarea:
+
+```text
+sync(plan 3.2): commit timings on mouse release instead of every move
+
+Drag no longer writes to the project on each mouse event; MainWindow now
+persists once per gesture and flushes the ASS refresh. Adds
+tests/test_timeline_transactions.py; updates plan bitácora.
+```
+
+### Leyenda
+
+`[ ]` Pendiente · `[~]` En curso · `[x]` Hecho · `[-]` Cancelado / no aplica
+
+### Numeración
+
+Fases **0–10** de este plan. Independiente de las fases 0–15 de los ciclos en `finalizados/`.
+
+---
+
+## Prompt de arranque (copiable)
+
+```text
+Trabaja con docs/procesos/PLAN_SYNC_TIMELINE_UNIFICADA.md.
+
+Lee el plan completo. Ejecuta la siguiente subtarea pendiente siguiendo el
+ritual obligatorio por subtarea (revisión previa → implementar → verificar →
+humo → documentar → commit). Modo A (autónomo) está activo: puedes correr
+bash test.sh, ruff y git commit; nunca git push.
+
+Detente solo ante las DECISIÓN BLOQUEANTE listadas en el plan.
+No mezcles alcance entre subtareas. Actualiza la bitácora y el Resultado al
+cerrar en el propio plan dentro del mismo commit.
+```
+
+---
+
+## Bitácora
+
+| Fecha | Fase | Estado | Resumen (1 línea) | Commit / PR | Seguimiento |
+|-------|------|--------|-------------------|-------------|-------------|
+| 2026-08-26 | — | `[x]` | Plan creado (reloj único + timeline transaccional + panel palabras + retirada modal) | plan only | → 0.1 |
+
+---
+
+## Diagnóstico (estado actual → qué cambia)
+
+### Hechos verificados en el código (2026-08-26)
+
+| # | Hecho | Evidencia |
+|---|-------|-----------|
+| D1 | Tres `QMediaPlayer` independientes | `video_preview.py` (~638), `timeline_widget.py` (~148–158), `manual_sync_dialog.py` |
+| D2 | Conexiones preview↔timeline eliminadas a propósito | `main_window.py` ~117–123 (comentario `[ELIMINADA]`) |
+| D3 | Drag/resize del timeline ya existe, con snap 10 ms | `timeline_widget.py` ~1227–1420 |
+| D4 | El drag persiste en **cada** `mouseMove` | `timeline_widget.py` ~1397–1398 (`_save_blocks_to_project`) |
+| D5 | `block_timing_changed` **no** está conectado en `MainWindow` → ASS no se refresca al editar timings | grep: solo `manual_sync_dialog.py` ~427 |
+| D6 | Arrastrar un bloque sin tiempos **no** lo posiciona (duración 0 → `end == start`) | `timeline_widget.py` ~1380–1383; `min_duration` solo se aplica en resize |
+| D7 | Los no posicionados se pintan todos al borde izquierdo con ancho falso ~2 s | `timeline_drawing.py` ~359–361 |
+| D8 | `is_positioned()` = `start >= 0 and end > start`; `(0,0)` **no** cuenta | `models/lyrics.py` ~93–95 |
+| D9 | Mover una frase **no** mueve sus `word_timings` (quedan atrás) | `timeline_widget.py` ~1385–1390 y `shift_selected_block_time` ~1111–1124 |
+| D10 | `LyricsModel.update_block` **no** acepta `word_timings` | `models/lyrics.py` ~217–245 |
+| D11 | Sin undo/redo global; el único «deshacer» es el botón *Back* del modal | `manual_sync_dialog.py` ~1315–1349; MenuBar sin acciones |
+| D12 | Anclas A+ = 1ª y última frase con texto **posicionadas**; tras Auto-sync todas lo están → ambigüedad | `core/auto_sync.py` ~175–190 |
+| D13 | «Ir al primer bloque dudoso» usa `self.video_preview` (atributo inexistente; el real es `self.preview`) → el seek nunca ocurre, silenciado por `except` | `main_window.py` ~530–536 |
+| D14 | Cobertura de timeline = solo layout de filas | `tests/test_timeline_drawing.py` |
+| D15 | ASS live sí se refresca en cambios de estilo/parse/settings | `main_window.py` ~624–635, ~647–651, ~739–755 |
+
+### Conservar (no tocar salvo indicación explícita)
+
+- Pipeline ASS: `ensure_project_ass` → `bind_ass_live` / `reload_ass_live` → `paint_at`.
+- Paridad ASS live ≡ preview burn ≡ export (`tests/test_ass_parity.py`).
+- Degradación libass → QPainter y su aviso one-shot.
+- Contrato de cancel de Auto-sync (`tests/test_auto_sync_cancel.py`).
+- Letra = verdad de texto: **ninguna** operación de este plan cambia `block.text`.
+- Workers mutan clones; la GUI aplica.
+- Handlers de mouse unificados en `TimelineDrawingWidget` (deuda 14.1 ya cerrada).
+
+### Cambiar
+
+- Reloj único (`PlaybackCoordinator`); timeline sin audio propio en la pantalla principal.
+- Edición transaccional + persistencia en commit.
+- `timing_ops` puro como única fuente de aritmética de tiempos en la UI.
+- Refresh ASS coordinado (debounce + flush).
+- Undo/redo real.
+- Procedencia de timings + anclas explícitas.
+- Rail de no colocados + gestos de colocación.
+- Panel de palabras no modal.
+
+### Eliminar al cerrar el ciclo
+
+- `ManualSyncDialog`, `WordSyncMixin` (UI) y `ManualSyncInfoDialog` del camino de usuario.
+- `ControlPanel.manual_sync_button` y `manual_sync_requested`.
+- `TimelineWidget.block_timing_changed` (alias de compatibilidad) una vez el modal desaparezca.
+- Persistencia por `mouseMove`.
+
+---
+
+## Mapa de fases
+
+| Fase | Tema | Tipo | Depende de | Riesgo |
+|------|------|------|-----------|--------|
+| **0** | Baseline, invariantes, humo H0 | Proceso | — | Bajo |
+| **1** | `PlaybackCoordinator` + reloj único | Arquitectura | 0 | **Alto** |
+| **2** | `core/timing_ops.py` (puro) | Core | 0 | Bajo |
+| **3** | Timeline transaccional (intents + commit) | UI | 1, 2 | Alto |
+| **4** | `AssRefreshCoordinator` (debounce + flush) | UI | 3 | Medio |
+| **5** | Undo / redo | UI | 3 | Medio |
+| **6** | Procedencia + anclas explícitas + Auto-sync A+ | Datos / Core | 2, 3 | Medio |
+| **7** | Rail de no colocados + gestos de colocación | UI | 3, 5 | Medio |
+| **8** | `WordTimingsPanel` (no modal) | UI | 1, 3, 4, 5 | Alto |
+| **9** | Retirada de `ManualSyncDialog` | Producto | 7, 8 | Medio |
+| **10** | Tests integración, i18n, humo final, archivar | Cierre | todas | Bajo |
+
+Orden estricto **0 → 10**. Ninguna fase se salta. Si una fase se parte en subtareas, cada subtarea cierra con su propio ritual y commit.
+
+---
+
+# FASE 0 — Baseline, invariantes y humo H0
+
+**Estado:** `[ ]`
+
+### Revisión previa
+
+| # | Pregunta | Respuesta |
+|---|----------|-----------|
+| 1 | | |
+| 2 | | |
+| 3 | | |
+| 4 | | |
+| 5 | | |
+| 6 | | |
+
+## 0.1 Medición de baseline — `[ ]`
+
+### Objetivo
+
+Fotografiar el estado antes de tocar nada, para poder demostrar mejora y detectar regresión.
+
+### Instrucciones
+
+1. Medir LOC de: `src/ui/main_window.py`, `src/ui/components/timeline_widget/timeline_widget.py`, `src/ui/components/timeline_widget/timeline_drawing.py`, `src/ui/components/video_preview/video_preview.py`, `src/ui/dialogs/manual_sync_dialog.py`, `src/ui/dialogs/manual_sync_word.py`.
+2. Ejecutar `bash test.sh` y anotar `N passed / M skipped / K failed` exactos.
+3. Ejecutar `ruff check .` y anotar el conteo de hallazgos (no arreglar nada aquí).
+4. Anotar en la tabla de abajo la lista de tests que **cubren** áreas que este plan va a tocar (auto-sync, ASS live, preview, timeline, word helpers). Esos tests son el **cinturón de seguridad**: si alguno se rompe en cualquier fase, es DECISIÓN BLOQUEANTE #2.
+
+### Tabla a rellenar
+
+| Archivo | LOC baseline | LOC al cerrar el ciclo |
+|---------|--------------|------------------------|
+| `main_window.py` | | |
+| `timeline_widget.py` | | |
+| `timeline_drawing.py` | | |
+| `video_preview.py` | | |
+| `manual_sync_dialog.py` | | (borrado en 9.3) |
+| `manual_sync_word.py` | | (borrado/movido en 8.1/9.3) |
+
+### Criterio de hecho
+
+- [ ] LOC baseline anotados.
+- [ ] Suite baseline anotada (`N/M/K`).
+- [ ] Lista de tests cinturón de seguridad escrita en el Resultado al cerrar.
+
+## 0.2 Contrato de invariantes — `[ ]`
+
+### Objetivo
+
+Escribir, en este documento, los invariantes que **ninguna** fase puede violar. Son la especificación de `timing_ops` (Fase 2) y los asserts de los tests.
+
+### Instrucciones
+
+1. Copiar la tabla de invariantes de abajo a un docstring de módulo en `src/core/timing_ops.py` cuando se cree en Fase 2 (referencia cruzada, no duplicar lógica).
+2. Revisar el código citado y **corregir la tabla** si algún invariante no coincide con la realidad. Anotar la discrepancia como desvío.
+
+### Invariantes (I1–I12)
+
+| # | Invariante | Referencia |
+|---|-----------|-----------|
+| **I1** | Un bloque está *posicionado* si `start_time >= 0` y `end_time > start_time`. `(0.0, 0.0)` **no** está posicionado | `models/lyrics.py` ~93–95 |
+| **I2** | Duración mínima de bloque: `0.1 s`. Ninguna operación produce un bloque posicionado más corto | `timeline_widget.py` ~1344 |
+| **I3** | Duración mínima de palabra: `0.02 s` | `core/auto_sync.py` ~69 |
+| **I4** | `len(block.word_timings)` es `0` **o** exactamente `len(block.get_words())` | `models/lyrics.py` ~122–159 |
+| **I5** | `word_timings[i].word == block.get_words()[i]` (mismo tokenizado `\S+`) | `models/lyrics.py` ~101–119 |
+| **I6** | Todo `word_timing` cumple `block.start_time <= start < end <= block.end_time` | nuevo (hoy no se garantiza) |
+| **I7** | `word_timings` en orden no decreciente por `start_time` | `models/lyrics.py` ~154–157 |
+| **I8** | Mover un bloque desplaza **todos** sus `word_timings` por el mismo delta | nuevo (hoy roto, D9) |
+| **I9** | Redimensionar un bloque re-encaja sus `word_timings` dentro del nuevo span sin cambiar su orden | nuevo |
+| **I10** | Ninguna operación de este plan modifica `block.text` | plan Auto-sync |
+| **I11** | Todo tiempo está dentro de `[0, duration]` del media cargado | `timeline_widget.py` `set_duration` |
+| **I12** | Si un bloque queda no posicionado, sus `word_timings` se vacían y su `timing_source` pasa a `"none"` | `core/auto_sync.py` ~121–128 + Fase 6 |
+
+Nota sobre solapes: los solapes **entre bloques** consecutivos se toleran durante la edición manual (el usuario puede querer cruces) y **no** se reparan automáticamente en el timeline. El generador ASS ya los soporta. Se añade solo un **aviso visual** (Fase 7.3), nunca una mutación silenciosa.
+
+### Criterio de hecho
+
+- [ ] Tabla I1–I12 revisada contra el código y corregida si hacía falta.
+- [ ] Discrepancias anotadas como desvíos.
+
+## 0.3 Checklist de humo H0 (línea base de UX) — `[ ]`
+
+### Objetivo
+
+Definir el humo que debe seguir funcionando **igual o mejor** al final del ciclo. Se ejecuta ahora con el flujo viejo (modal) para tener referencia.
+
+### Instrucciones
+
+1. Pedir al usuario que ejecute H0 sobre un proyecto real y anote el resultado.
+2. Guardar las respuestas en el Resultado al cerrar de 0.3. **Pausar** hasta tener respuesta.
+
+### Checklist H0
+
+```text
+[ ] Cargar proyecto con media + letra parseada
+[ ] Play/pause con Space suena una sola vez (hoy: ¿suenan dos audios?)
+[ ] Timeline: arrastrar un bloque ya posicionado → ¿el preview refleja el cambio?
+[ ] Timeline: arrastrar un bloque sin tiempos → ¿queda posicionado?
+[ ] Modal Manual Sync: marcar inicio/fin de una frase → guardar → ¿timeline y preview coinciden?
+[ ] Modal Manual Sync: modo palabras → sincronizar 3 palabras → guardar → ¿karaoke correcto en preview?
+[ ] Auto-sync con 1ª y última frase marcadas a mano → ¿intro/outro mejora?
+[ ] Cerrar y reabrir proyecto → ¿tiempos y word timings persisten?
+[ ] Ctrl+Z tras arrastrar un bloque → ¿existe?
+```
+
+### Criterio de hecho
+
+- [ ] H0 ejecutado por el usuario y respuestas anotadas.
+- [ ] Cada `[ ]` de H0 tiene resultado: OK / KO / N/A.
+
+### Resultado al cerrar (Fase 0)
+
+| Campo | Contenido |
+|-------|-----------|
+| Fecha / commit | |
+| Hecho | |
+| Desvíos vs plan | |
+| Validación | |
+| Deja para después | |
+| Contexto para la siguiente | |
+
+---
+
+# FASE 1 — `PlaybackCoordinator` + reloj único
+
+**Estado:** `[ ]`
+
+**Riesgo alto.** Esta fase toca el transporte de audio. Si el humo 1.3 falla, se revierte completa antes de seguir.
+
+### Revisión previa
+
+| # | Pregunta | Respuesta |
+|---|----------|-----------|
+| 1 | | |
+| 2 | | |
+| 3 | | |
+| 4 | | |
+| 5 | | |
+| 6 | | |
+
+## 1.1 Crear `PlaybackCoordinator` — `[ ]`
+
+### Archivos
+
+- **Nuevo:** `src/ui/playback_coordinator.py` (objetivo ≤ 200 LOC)
+- **Nuevo:** `tests/test_playback_coordinator.py`
+
+### Contrato de código
+
+```python
+"""Single source of truth for playback transport (plan 1.1).
+
+The preview owns the QMediaPlayer; every other widget is a view that asks this
+coordinator to seek/play/pause and listens to position_changed.
+"""
+
+class PlaybackCoordinator(QObject):
+    position_changed = pyqtSignal(float)   # seconds
+    duration_changed = pyqtSignal(float)   # seconds
+    playing_changed = pyqtSignal(bool)
+
+    def __init__(self, preview, parent=None) -> None: ...
+
+    # transport
+    def play(self) -> None: ...
+    def pause(self) -> None: ...
+    def toggle(self) -> None: ...
+    def stop(self) -> None: ...
+    def seek(self, seconds: float) -> None: ...
+
+    # state
+    def position(self) -> float: ...
+    def duration(self) -> float: ...
+    def is_playing(self) -> bool: ...
+    def has_media(self) -> bool: ...
+
+    # rate
+    def set_rate(self, rate: float) -> None: ...
+    def rate(self) -> float: ...
+```
+
+### Instrucciones
+
+1. `__init__` guarda `self._preview` y conecta `preview.position_changed` → re-emitir `position_changed`; `preview.duration_changed` → guardar duración y re-emitir `duration_changed`.
+2. `seek(seconds)`: clamp a `[0, duration()]` y llamar `self._preview.set_position(seconds)`. Si no hay media (`has_media()` False), no-op.
+3. `play()` / `pause()`: delegar a `preview.play()` / `preview.pause()` y emitir `playing_changed`. `toggle()` decide según `is_playing()`.
+4. `is_playing()`: leer `preview.media_player.playbackState() == QMediaPlayer.PlaybackState.PlayingState`, con guardas `None`.
+5. `has_media()`: `bool(getattr(preview, "current_file_path", None))`.
+6. `set_rate()` delega a `preview.set_playback_speed(rate)`.
+7. Todos los métodos deben tolerar `preview.media_player is None` sin lanzar.
+
+### Tests (`tests/test_playback_coordinator.py`)
+
+Patrón obligatorio: **no** crear `QApplication`. Usar un `FakePreview` (MagicMock o clase simple) con `set_position`, `play`, `pause`, `set_playback_speed`, `current_file_path`, `media_player`.
+
+| Test | Assert |
+|------|--------|
+| `test_seek_clamps_to_duration` | `seek(-5)` → `set_position(0.0)`; `seek(999)` con duración 10 → `set_position(10.0)` |
+| `test_seek_without_media_is_noop` | `current_file_path=None` → `set_position` no llamado |
+| `test_position_changed_is_reemitted` | emitir en el fake → coordinator emite el mismo valor |
+| `test_duration_changed_updates_duration` | tras la señal, `duration()` devuelve el valor |
+| `test_toggle_plays_when_paused_and_pauses_when_playing` | dos ramas |
+| `test_set_rate_delegates` | `set_playback_speed` llamado con el valor |
+
+### Criterio de hecho
+
+- [ ] `tests/test_playback_coordinator.py` verde.
+- [ ] `bash test.sh` verde.
+- [ ] `ruff check src/ui/playback_coordinator.py tests/test_playback_coordinator.py` OK.
+- [ ] Ningún otro archivo modificado en esta subtarea.
+
+## 1.2 Timeline sin audio propio (`owns_audio=False`) — `[ ]`
+
+### Archivos
+
+- `src/ui/components/timeline_widget/timeline_widget.py`
+- **Nuevo:** `tests/test_timeline_transport.py`
+
+### Instrucciones
+
+1. Añadir parámetro `owns_audio: bool = True` a `TimelineWidget.__init__` y guardarlo en `self._owns_audio`.
+2. En `_setup_ui`, crear `self.audio_output` / `self.media_player` **solo si** `self._owns_audio`. Si no, dejar ambos en `None` (el atributo debe existir).
+3. Añadir señales nuevas de transporte:
+
+```python
+transport_play_requested = pyqtSignal()
+transport_pause_requested = pyqtSignal()
+transport_stop_requested = pyqtSignal()
+transport_rate_requested = pyqtSignal(float)
+```
+
+4. `play()`, `pause()`, `stop()`, `set_playback_speed()`: si `not self._owns_audio`, **emitir** la señal correspondiente y actualizar solo el estado visual (`_is_playing`, texto del botón, label de velocidad). No tocar `media_player`.
+5. Añadir método público:
+
+```python
+def set_playhead_position(self, position: float) -> None:
+    """Move the playhead for display only (never seeks, never emits)."""
+```
+   Debe: clamp al rango efectivo, actualizar `_current_position`, llamar `_update_active_block`, `_update_time_label` y `_update_timeline_display`. **Nunca** emitir `seek_requested` ni tocar `media_player`.
+6. Refactorizar `set_position()` para que delegue en `set_playhead_position()` y **además** mueva el `media_player` solo si `self._owns_audio` (comportamiento actual preservado para el modal, que aún existe en esta fase).
+7. En `load_audio_file()`: si `not self._owns_audio`, cargar solo la waveform (`load_waveform`) y **no** tocar el media player. La duración llegará por `set_duration()`.
+8. En `_handle_drawing_widget_mouse_press`, donde hoy hay `if self._is_playing: self.pause()`, mantener la llamada a `self.pause()` (que ahora emite la señal cuando `owns_audio=False`).
+9. `_on_duration_changed` (del media player) queda solo para el modo `owns_audio=True`.
+
+### Tests (`tests/test_timeline_transport.py`)
+
+Patrón: instanciar sin GUI es difícil para `TimelineWidget` (crea widgets). Usar `TimelineWidget.__new__(TimelineWidget)` y asignar a mano los atributos mínimos que el método bajo prueba necesita, siguiendo el estilo de `tests/test_preview_live_ass_wiring.py`.
+
+| Test | Assert |
+|------|--------|
+| `test_set_playhead_position_does_not_emit_seek` | contador de `seek_requested` en 0 |
+| `test_set_playhead_position_clamps` | `-1` → `0.0`; `duration+5` → `duration` |
+| `test_play_emits_transport_when_not_owning_audio` | `transport_play_requested` emitida; `media_player` intacto |
+| `test_set_playhead_updates_active_block` | bloque que contiene la posición queda activo |
+
+### Criterio de hecho
+
+- [ ] `owns_audio=True` sigue siendo el comportamiento por defecto (el modal no cambia).
+- [ ] Tests nuevos verdes; `bash test.sh` verde; ruff OK.
+- [ ] Ningún `QMediaPlayer` creado cuando `owns_audio=False` (assert en test).
+
+## 1.3 Cablear el reloj en `MainWindow` — `[ ]`
+
+### Archivos
+
+- `src/ui/main_window.py`
+- **Nuevo:** `tests/test_main_window_transport_wiring.py`
+
+### Instrucciones
+
+1. En `_setup_ui`, construir el timeline con `TimelineWidget(project_manager=..., owns_audio=False)`.
+2. Tras crear `self.preview` y `self.timeline_widget`, crear `self.playback = PlaybackCoordinator(self.preview, parent=self)`.
+3. En `_connect_signals`, **sustituir** el bloque de comentarios `[ELIMINADA]` (líneas ~117–123) por el cableado real:
+
+```python
+# Reloj único (plan 1.3): el preview es el transporte; el timeline es una vista.
+self.playback.position_changed.connect(self.timeline_widget.set_playhead_position)
+self.playback.duration_changed.connect(self.timeline_widget.set_duration)
+self.timeline_widget.seek_requested.connect(self.playback.seek)
+self.timeline_widget.transport_play_requested.connect(self.playback.play)
+self.timeline_widget.transport_pause_requested.connect(self.playback.pause)
+self.timeline_widget.transport_stop_requested.connect(self.playback.stop)
+self.timeline_widget.transport_rate_requested.connect(self.playback.set_rate)
+```
+
+   Borrar los comentarios `VERIFICADO: ... [ELIMINADA]` y el comentario de independencia: ya no describen el código.
+4. `control_panel.file_loaded` → seguir conectado a `timeline_widget.load_audio_file` (ahora solo waveform) **y** a `_on_media_loaded_for_preview`. No añadir un tercer consumidor.
+5. Reescribir `_toggle_playback()` para delegar en `self.playback.toggle()`.
+6. Reescribir `_navigate_to_previous_block()` / `_navigate_to_next_block()` para usar `self.playback.seek(block.start_time)`.
+7. **Corregir D13**: en `_show_auto_sync_quality_summary`, reemplazar el bloque `try/except` con `self.video_preview.seek(...)` por `self.playback.seek(block.start_time)` sin `except` silencioso, y además `self.timeline_widget.select_block(dubious[0])` (ya está).
+8. `ManualSyncDialog` sigue con su propio player en esta fase: **no** tocarlo. Al abrirlo, pausar el transporte principal (`self.playback.pause()`) antes de `dialog.exec()` para evitar dos audios.
+
+### Tests (`tests/test_main_window_transport_wiring.py`)
+
+Patrón `MainWindow.__new__(MainWindow)` + MagicMock, como `tests/test_preview_live_ass_wiring.py`.
+
+| Test | Assert |
+|------|--------|
+| `test_toggle_playback_delegates_to_coordinator` | `playback.toggle` llamado |
+| `test_navigate_next_seeks_via_coordinator` | `playback.seek(block.start_time)` |
+| `test_dubious_jump_seeks_via_coordinator` | selección + `playback.seek` con el `start_time` del bloque dudoso |
+| `test_open_manual_sync_pauses_main_transport` | `playback.pause` llamado antes de `exec` |
+
+### Humo H1 (visual, requiere usuario) — **PAUSA**
+
+```text
+[ ] Cargar proyecto con media
+[ ] Space: suena UNA sola pista (antes podían sonar dos)
+[ ] Play en el preview: el playhead del timeline avanza en sincronía
+[ ] Click en el timeline: el preview salta a ese punto y el ASS se actualiza
+[ ] Arrastrar el indicador de posición del timeline: scrub fluido, sin doble audio
+[ ] Botones play/stop/velocidad del timeline: controlan el audio del preview
+[ ] ←/→: salta al bloque anterior/siguiente y el preview sigue
+[ ] Auto-sync (mockeado o real) → "Ir al primer bloque dudoso" → el preview salta de verdad
+```
+
+### Criterio de hecho
+
+- [ ] Sin comentarios `[ELIMINADA]` en `main_window.py`.
+- [ ] Un solo `QMediaPlayer` activo en la pantalla principal (el del preview).
+- [ ] Tests nuevos verdes; `bash test.sh` verde; ruff OK.
+- [ ] H1 confirmado por el usuario.
+
+### Rollback
+
+Si H1 falla: revertir 1.2 y 1.3 (mantener 1.1, que es inerte) y anotar el fallo antes de reintentar.
+
+### Resultado al cerrar (Fase 1)
+
+| Campo | Contenido |
+|-------|-----------|
+| Fecha / commit | |
+| Hecho | |
+| Desvíos vs plan | |
+| Validación | |
+| Deja para después | |
+| Contexto para la siguiente | |
+
+---
+
+# FASE 2 — `core/timing_ops.py` (aritmética pura de tiempos)
+
+**Estado:** `[ ]`
+
+Toda la aritmética de tiempos de la UI pasa por aquí. Sin Qt, 100% testeable.
+
+### Revisión previa
+
+| # | Pregunta | Respuesta |
+|---|----------|-----------|
+| 1 | | |
+| 2 | | |
+| 3 | | |
+| 4 | | |
+| 5 | | |
+| 6 | | |
+
+## 2.1 Implementar `timing_ops` — `[ ]`
+
+### Archivos
+
+- **Nuevo:** `src/core/timing_ops.py` (objetivo ≤ 300 LOC)
+- **Nuevo:** `tests/test_timing_ops.py`
+
+### Contrato de código
+
+```python
+"""Pure timing arithmetic for manual sync (plan 2.1).
+
+Implements invariants I1-I12 of docs/procesos/PLAN_SYNC_TIMELINE_UNIFICADA.md.
+No Qt, no I/O. Every function returns new values and never mutates its input.
+"""
+
+MIN_BLOCK_DURATION = 0.1
+MIN_WORD_DURATION = 0.02
+DEFAULT_PLACE_DURATION = 2.0
+
+
+@dataclass(frozen=True)
+class BlockTiming:
+    start_time: float
+    end_time: float
+    word_timings: tuple[WordTiming, ...] = ()
+
+    def is_positioned(self) -> bool: ...
+    def duration(self) -> float: ...
+
+
+def timing_from_block(block: LyricBlock) -> BlockTiming: ...
+def apply_timing(model: LyricsModel, block_id: int, timing: BlockTiming) -> bool:
+    """Write a BlockTiming onto a model block (start, end and word_timings)."""
+
+
+def move_block(timing: BlockTiming, *, delta: float, media_duration: float) -> BlockTiming:
+    """I8: shift start, end and every word timing by the same clamped delta."""
+
+def resize_block_start(timing: BlockTiming, *, new_start: float, media_duration: float) -> BlockTiming:
+    """Keep end_time; enforce MIN_BLOCK_DURATION; refit words (I9)."""
+
+def resize_block_end(timing: BlockTiming, *, new_end: float, media_duration: float) -> BlockTiming:
+    """Keep start_time; enforce MIN_BLOCK_DURATION; refit words (I9)."""
+
+def place_block(
+    *,
+    at: float,
+    media_duration: float,
+    words: Sequence[str] = (),
+    default_duration: float = DEFAULT_PLACE_DURATION,
+    max_end: float | None = None,
+) -> BlockTiming:
+    """First placement of an unpositioned block. Never returns a degenerate span."""
+
+def clear_timing() -> BlockTiming:
+    """I12: unpositioned timing with empty word timings."""
+
+def fit_word_timings(
+    word_timings: Sequence[WordTiming], *, start: float, end: float
+) -> tuple[WordTiming, ...]:
+    """Clamp into [start, end], split overlaps at midpoint, enforce MIN_WORD_DURATION."""
+
+def distribute_words_evenly(
+    words: Sequence[str], *, start: float, end: float
+) -> tuple[WordTiming, ...]:
+    """Equal split, used by the word panel 'distribute' action."""
+
+def validate_block_timing(
+    timing: BlockTiming, *, words: Sequence[str], media_duration: float | None = None
+) -> tuple[bool, str | None]:
+    """Check I1-I11. Returns (True, None) or (False, reason)."""
+```
+
+### Instrucciones
+
+1. `move_block`: calcular `delta` efectivo de forma que `start + delta >= 0` y `end + delta <= media_duration`; aplicar el **mismo** delta a `start`, `end` y a cada `WordTiming`. Si `media_duration <= 0`, tratar como sin límite superior.
+2. `resize_block_*`: aplicar `MIN_BLOCK_DURATION`, clamp a `[0, media_duration]`, y luego `fit_word_timings` sobre el nuevo span.
+3. `place_block`: `end = min(at + default_duration, media_duration or at + default_duration)`; si `max_end` viene, `end = min(end, max_end)`; si el resultado es < `MIN_BLOCK_DURATION`, empujar `start` hacia atrás para conservar la duración mínima; si aún no cabe, devolver el mayor span posible con `end > start`. Si `words` no está vacío, **no** generar word timings (se dejan vacíos; la distribución es una acción explícita del usuario).
+4. `fit_word_timings`: replicar la semántica de `core/auto_sync.py::_repair_word_timings` (clamp + split en el punto medio + `MIN_WORD_DURATION`) preservando el orden y la palabra.
+5. Escalado en resize: **no** escalar proporcionalmente las palabras. Solo re-encajar (clamp). Motivo: escalar introduce deriva acumulativa en resizes sucesivos y sorprende al usuario. Documentarlo en el docstring.
+6. `validate_block_timing` devuelve la primera violación encontrada, con mensaje en inglés (es core; la UI traduce).
+7. **No** importar nada de `src/ui` ni de PyQt en este módulo.
+
+### 2.1.b Deduplicar con Auto-sync (opcional, con gate)
+
+1. Hacer que `core/auto_sync.py::_repair_word_timings` delegue en `timing_ops.fit_word_timings`.
+2. Ejecutar `python -m pytest tests/test_auto_sync.py -v`.
+3. **Si algún test falla:** revertir la delegación, dejar ambas implementaciones y anotar la divergencia como deuda. **No** adaptar los tests de auto-sync (DECISIÓN BLOQUEANTE #2).
+
+### Tests (`tests/test_timing_ops.py`)
+
+| Test | Assert |
+|------|--------|
+| `test_move_block_shifts_words_by_same_delta` | I8: cada word timing desplazado exactamente `delta` |
+| `test_move_block_clamps_at_zero` | delta negativo grande → `start == 0.0`, duración preservada |
+| `test_move_block_clamps_at_media_end` | `end == media_duration`, duración preservada |
+| `test_resize_start_enforces_min_duration` | `new_start` > `end - 0.1` → `start == end - 0.1` |
+| `test_resize_end_refits_words_inside_span` | I6: ninguna palabra fuera del nuevo span |
+| `test_resize_does_not_scale_words` | palabras interiores conservan su duración cuando caben |
+| `test_place_block_makes_positioned` | `is_positioned()` True, duración `DEFAULT_PLACE_DURATION` |
+| `test_place_block_near_media_end_shrinks_or_shifts` | `end <= media_duration`, `end > start` |
+| `test_place_block_respects_max_end` | no pasa de `max_end` |
+| `test_clear_timing_empties_words` | I12 |
+| `test_fit_word_timings_splits_overlaps_at_midpoint` | igual que `_repair_word_timings` en 3 casos |
+| `test_fit_word_timings_enforces_min_word_duration` | I3 |
+| `test_distribute_words_evenly_covers_span` | primera empieza en `start`, última termina en `end`, sin huecos |
+| `test_validate_rejects_word_count_mismatch` | I4 |
+| `test_validate_rejects_word_outside_block` | I6 |
+| `test_validate_rejects_unordered_words` | I7 |
+| `test_validate_accepts_empty_word_timings` | I4 rama «0 palabras» |
+| `test_apply_timing_writes_words_into_model` | `LyricsModel` real; bloque queda con `word_timings` nuevos |
+
+### Criterio de hecho
+
+- [ ] `src/core/timing_ops.py` sin imports de Qt ni de `src.ui` (verificar con grep).
+- [ ] Todos los tests de la tabla existen y pasan.
+- [ ] `bash test.sh` verde; ruff OK.
+- [ ] 2.1.b resuelta: delegación aplicada **o** deuda anotada.
+
+### Resultado al cerrar (Fase 2)
+
+| Campo | Contenido |
+|-------|-----------|
+| Fecha / commit | |
+| Hecho | |
+| Desvíos vs plan | |
+| Validación | |
+| Deja para después | |
+| Contexto para la siguiente | |
+
+---
+
+# FASE 3 — Timeline transaccional
+
+**Estado:** `[ ]`
+
+### Revisión previa
+
+| # | Pregunta | Respuesta |
+|---|----------|-----------|
+| 1 | | |
+| 2 | | |
+| 3 | | |
+| 4 | | |
+| 5 | | |
+| 6 | | |
+
+## 3.1 Señales y estado de transacción — `[ ]`
+
+### Archivos
+
+- `src/ui/components/timeline_widget/timeline_widget.py`
+- **Nuevo:** `tests/test_timeline_transactions.py`
+
+### Contrato de señales
+
+```python
+# Nuevas (plan 3.1)
+block_edit_started = pyqtSignal(int)                    # block_id
+block_timing_preview = pyqtSignal(int, float, float)    # live, durante el gesto
+block_timing_committed = pyqtSignal(int, float, float)  # una vez por gesto
+block_edit_cancelled = pyqtSignal(int)                  # Escape / rollback
+
+# Existente: se mantiene como alias de compatibilidad hasta Fase 9.
+block_timing_changed = pyqtSignal(int, float, float)
+```
+
+### Instrucciones
+
+1. Añadir estado interno: `self._drag_original_timing: Optional[BlockTiming] = None`.
+2. En `_handle_drawing_widget_mouse_press`, al detectar drag/resize sobre un bloque: guardar `self._drag_original_timing = timing_from_block(block)` y emitir `block_edit_started.emit(block.id)`.
+3. En `_handle_drawing_widget_mouse_move`:
+   - Calcular la nueva `BlockTiming` con `timing_ops` (`move_block` / `resize_block_start` / `resize_block_end`) usando `self._duration` como `media_duration`. **Eliminar** la aritmética inline actual (`min_duration`, cálculo de delta, clamps).
+   - Aplicar con `timing_ops.apply_timing(self._blocks_model, block_id, new_timing)`.
+   - Emitir `block_timing_preview` **y** `block_timing_changed` (alias).
+   - **BORRAR la llamada a `self._save_blocks_to_project()`** de este handler. Este es el cambio central de la fase (D4).
+4. En `_handle_drawing_widget_mouse_release`: si había drag activo, emitir `block_timing_committed.emit(block_id, start, end)` y limpiar `_drag_original_timing`. No persistir aquí (lo hace `MainWindow`).
+5. Añadir `cancel_active_edit() -> bool`: si hay `_drag_original_timing`, restaurarlo con `apply_timing`, emitir `block_edit_cancelled`, limpiar estado, devolver `True`.
+6. Añadir `keyPressEvent` en `TimelineDrawingWidget` (o `TimelineWidget`) para que `Escape` llame a `cancel_active_edit()`. Si no había edición activa, no consumir el evento.
+7. Reescribir `shift_selected_block_time(delta)` para usar `timing_ops.move_block` (arregla I8/D9) y emitir `block_timing_committed` al final. Devuelve el bloque como hoy.
+8. Añadir métodos públicos:
+
+```python
+def get_playhead_position(self) -> float: ...
+def get_block_timing(self, block_id: int) -> Optional[BlockTiming]: ...
+def apply_block_timing(self, block_id: int, timing: BlockTiming, *, commit: bool = True) -> bool:
+    """Programmatic edit (undo/redo, word panel, placement)."""
+```
+
+9. **No** eliminar `_save_blocks_to_project`: se sigue usando desde `apply_block_timing` cuando el llamador no es `MainWindow`. Pero el camino normal de drag ya no lo llama.
+
+### Tests (`tests/test_timeline_transactions.py`)
+
+Patrón `TimelineWidget.__new__` + atributos mínimos + un `FakeEvent` con `position()`.
+
+| Test | Assert |
+|------|--------|
+| `test_press_emits_edit_started_and_snapshots` | señal emitida; `_drag_original_timing` guardado |
+| `test_move_emits_preview_not_committed` | N moves → N `block_timing_preview`, 0 `block_timing_committed` |
+| `test_move_does_not_persist_to_project` | `project_manager.update_project_data` **no** llamado durante moves |
+| `test_release_emits_committed_once` | exactamente 1 |
+| `test_escape_restores_original_timing` | start/end/word_timings vuelven al snapshot; `block_edit_cancelled` emitida |
+| `test_drag_moves_word_timings` | I8 sobre un bloque con 3 palabras |
+| `test_shift_selected_block_moves_words_and_commits` | I8 + `block_timing_committed` |
+| `test_resize_keeps_opposite_edge` | resize izquierdo no cambia `end_time` |
+
+### Criterio de hecho
+
+- [ ] `grep -n "_save_blocks_to_project" timeline_widget.py` **no** aparece en `_handle_drawing_widget_mouse_move`.
+- [ ] Toda la aritmética de drag/resize del widget llama a `timing_ops`.
+- [ ] Tests nuevos verdes; `bash test.sh` verde; ruff OK.
+- [ ] `ManualSyncDialog` sigue funcionando (alias `block_timing_changed` intacto).
+
+## 3.2 Persistencia por gesto en `MainWindow` — `[ ]`
+
+### Archivos
+
+- `src/ui/main_window.py`
+- **Nuevo:** `tests/test_main_window_sync_wiring.py`
+
+### Instrucciones
+
+1. Añadir handler:
+
+```python
+def _on_block_timing_committed(self, block_id: int, start_time: float, end_time: float) -> None:
+    """Persist one edit gesture: project data + ASS refresh + style panel."""
+```
+   Debe: obtener el modelo del timeline, persistir con `self.project_manager.update_project_data({"blocks": model.to_dict_list()})`, refrescar el panel de estilos si hace falta, y (a partir de Fase 4) hacer flush del refresh ASS. En Fase 3 llama directamente a `self._refresh_ass_live(force=True)` + `self._sync_preview_overlay()`.
+2. Añadir handler ligero para el preview en vivo:
+
+```python
+def _on_block_timing_preview(self, block_id: int, start_time: float, end_time: float) -> None:
+    """Live feedback during a drag (no persistence)."""
+```
+   En Fase 3: solo `self._sync_preview_overlay()` (barato). En Fase 4 pasará a `self._ass_refresh.request()`.
+3. Conectar en `_connect_signals`:
+
+```python
+self.timeline_widget.block_timing_preview.connect(self._on_block_timing_preview)
+self.timeline_widget.block_timing_committed.connect(self._on_block_timing_committed)
+```
+   **No** conectar `block_timing_changed` (evitar doble camino).
+4. `_adjust_selected_block_time` (↑/↓) ya llama a `shift_selected_block_time`, que ahora emite `block_timing_committed` → la persistencia deja de estar duplicada ahí. Revisar y eliminar la persistencia manual si existía.
+
+### Tests (`tests/test_main_window_sync_wiring.py`)
+
+| Test | Assert |
+|------|--------|
+| `test_committed_persists_blocks` | `update_project_data` llamado una vez con `{"blocks": [...]}` |
+| `test_committed_refreshes_ass` | `_refresh_ass_live` llamado con `force=True` |
+| `test_preview_does_not_persist` | `update_project_data` **no** llamado |
+| `test_preview_without_model_is_noop` | modelo `None` → sin excepción |
+
+### Humo H3 (visual) — **PAUSA**
+
+```text
+[ ] Arrastrar una frase: el bloque sigue al ratón fluido (sin tirones)
+[ ] Al soltar: el título muestra "Cambios sin guardar" UNA vez
+[ ] El preview muestra la frase en su nueva posición
+[ ] Arrastrar una frase que tenía karaoke por palabras: las palabras se mueven con ella
+[ ] Resize del borde derecho: el inicio no se mueve
+[ ] Escape a mitad del arrastre: el bloque vuelve a su sitio original
+[ ] ↑/↓ sobre un bloque seleccionado: mueve ±100 ms, con sus palabras
+```
+
+### Criterio de hecho
+
+- [ ] Un gesto de drag = una sola escritura en `project_data`.
+- [ ] Tests nuevos verdes; `bash test.sh` verde; ruff OK.
+- [ ] H3 confirmado por el usuario.
+
+### Resultado al cerrar (Fase 3)
+
+| Campo | Contenido |
+|-------|-----------|
+| Fecha / commit | |
+| Hecho | |
+| Desvíos vs plan | |
+| Validación | |
+| Deja para después | |
+| Contexto para la siguiente | |
+
+---
+
+# FASE 4 — `AssRefreshCoordinator` (debounce + flush)
+
+**Estado:** `[ ]`
+
+### Revisión previa
+
+| # | Pregunta | Respuesta |
+|---|----------|-----------|
+| 1 | | |
+| 2 | | |
+| 3 | | |
+| 4 | | |
+| 5 | | |
+| 6 | | |
+
+## 4.1 Coordinador de refresh — `[ ]`
+
+### Archivos
+
+- **Nuevo:** `src/ui/ass_refresh_coordinator.py` (objetivo ≤ 120 LOC)
+- **Nuevo:** `tests/test_ass_refresh_coordinator.py`
+
+### Contrato de código
+
+```python
+"""Debounced ASS regeneration for live editing (plan 4.1).
+
+Many drag events collapse into one ASS rebuild; a commit always flushes so the
+last edit wins. Never runs FFmpeg.
+"""
+
+class AssRefreshCoordinator(QObject):
+    def __init__(self, *, refresh_callable, debounce_ms: int = 120, parent=None) -> None: ...
+
+    def request(self) -> None:
+        """Schedule a refresh (trailing debounce; restarts the timer)."""
+
+    def flush(self) -> None:
+        """Run immediately if a refresh is pending; cancel the timer."""
+
+    def is_pending(self) -> bool: ...
+    def revision(self) -> int:
+        """Monotonic counter, incremented on every executed refresh."""
+```
+
+### Instrucciones
+
+1. Usar un `QTimer` `setSingleShot(True)`; `request()` hace `timer.start(debounce_ms)` (reiniciando si ya corría) y marca `_pending = True`.
+2. `flush()`: si `_pending`, `timer.stop()` y ejecutar `refresh_callable()` en el hilo GUI, incrementar `_revision`, `_pending = False`.
+3. El timeout del timer llama al mismo camino que `flush()`.
+4. Si `refresh_callable()` lanza, capturar, `logger.warning`, y **no** dejar `_pending` colgado.
+5. Permitir inyectar un timer falso en tests: aceptar `timer_factory=QTimer` como kwarg opcional, o exponer `_run_now()` para que los tests lo invoquen sin bucle de eventos. Preferir la segunda opción (más simple).
+
+### Tests (`tests/test_ass_refresh_coordinator.py`)
+
+| Test | Assert |
+|------|--------|
+| `test_request_marks_pending` | `is_pending()` True |
+| `test_flush_runs_once_and_clears_pending` | callable llamado 1 vez; `is_pending()` False |
+| `test_flush_without_pending_is_noop` | callable no llamado |
+| `test_many_requests_then_flush_runs_once` | 10 `request()` + 1 `flush()` → 1 llamada |
+| `test_revision_increments_on_each_run` | 2 ciclos → `revision() == 2` |
+| `test_callable_exception_clears_pending` | callable que lanza → sin excepción propagada, `is_pending()` False |
+
+## 4.2 Integrar en `MainWindow` + optimizar `_refresh_ass_live` — `[ ]`
+
+### Instrucciones
+
+1. En `MainWindow.__init__` (antes de `_connect_signals`):
+
+```python
+self._ass_refresh = AssRefreshCoordinator(
+    refresh_callable=lambda: self._refresh_ass_live(force=True),
+    debounce_ms=120,
+    parent=self,
+)
+```
+2. `_on_block_timing_preview` → `self._ass_refresh.request()` (+ `self._sync_preview_overlay()`).
+3. `_on_block_timing_committed` → persistir, luego `self._ass_refresh.flush()`.
+4. En `_refresh_ass_live`, evitar re-bind innecesario: si el `ass_path` resuelto es el mismo que ya está enlazado, llamar a `self.preview.reload_ass_live()` en lugar de `bind_ass_live(ass_path)`. Guardar el último path en `self._bound_ass_path`. Mantener `bind_ass_live(None)` en las ramas de error/sin posicionados (comportamiento actual).
+5. **No** cambiar las llamadas existentes a `_refresh_ass_live` de estilos/settings/parse: siguen siendo directas (`force=True`), no debounced.
+
+### Tests (añadir a `tests/test_main_window_sync_wiring.py`)
+
+| Test | Assert |
+|------|--------|
+| `test_preview_requests_debounced_refresh` | `_ass_refresh.request` llamado; `_refresh_ass_live` **no** |
+| `test_commit_flushes_refresh` | `_ass_refresh.flush` llamado |
+| `test_refresh_reloads_when_path_unchanged` | segunda llamada con el mismo path → `reload_ass_live` (no `bind_ass_live`) |
+| `test_refresh_binds_when_path_changes` | path distinto → `bind_ass_live` |
+
+### Humo H4 (visual) — **PAUSA**
+
+```text
+[ ] Arrastrar una frase con el preview en PAUSA: el subtítulo se mueve en pantalla
+[ ] Arrastrar una frase con el preview REPRODUCIENDO: no hay parpadeo ni caída de FPS
+[ ] Al soltar: el texto queda exactamente donde se soltó (no una posición vieja)
+[ ] Arrastres rápidos seguidos: el último gana; no hay estados intermedios pegados
+[ ] Con libass degradado (QPainter): no hay crash; el aviso one-shot sigue apareciendo una sola vez
+```
+
+### Criterio de hecho
+
+- [ ] Tests nuevos verdes; `bash test.sh` verde; ruff OK.
+- [ ] Ningún `ensure_project_ass` por cada `mouseMove` (verificable en el log DEBUG de `ensure_project_ass ok`).
+- [ ] H4 confirmado por el usuario.
+
+### Resultado al cerrar (Fase 4)
+
+| Campo | Contenido |
+|-------|-----------|
+| Fecha / commit | |
+| Hecho | |
+| Desvíos vs plan | |
+| Validación | |
+| Deja para después | |
+| Contexto para la siguiente | |
+
+---
+
+# FASE 5 — Undo / redo
+
+**Estado:** `[ ]`
+
+### Revisión previa
+
+| # | Pregunta | Respuesta |
+|---|----------|-----------|
+| 1 | | |
+| 2 | | |
+| 3 | | |
+| 4 | | |
+| 5 | | |
+| 6 | | |
+
+## 5.1 Comandos de edición — `[ ]`
+
+### Archivos
+
+- **Nuevo:** `src/ui/undo_commands.py` (objetivo ≤ 200 LOC)
+- **Nuevo:** `tests/test_undo_commands.py`
+
+### Contrato de código
+
+```python
+"""QUndoCommand wrappers for timing edits (plan 5.1).
+
+One user gesture = one command. Qt calls redo() once on push, so redo() must be
+idempotent with an already-applied state.
+"""
+
+class SetBlockTimingCommand(QUndoCommand):
+    def __init__(
+        self,
+        *,
+        model: LyricsModel,
+        block_id: int,
+        before: BlockTiming,
+        after: BlockTiming,
+        on_applied: Callable[[], None],
+        text: str,
+    ) -> None: ...
+
+    def undo(self) -> None: ...   # apply `before`, then on_applied()
+    def redo(self) -> None: ...   # apply `after`, then on_applied()
+
+
+class SetWordTimingsCommand(QUndoCommand):
+    """Word-level edit for a single block (used by the word panel, Fase 8)."""
+    def __init__(
+        self,
+        *,
+        model: LyricsModel,
+        block_id: int,
+        before: tuple[WordTiming, ...],
+        after: tuple[WordTiming, ...],
+        on_applied: Callable[[], None],
+        text: str,
+    ) -> None: ...
+```
+
+### Instrucciones
+
+1. Ambos comandos usan `timing_ops.apply_timing` (o escritura directa de `word_timings` para el segundo) y **nunca** persisten por sí mismos: la persistencia va en `on_applied`.
+2. `on_applied` en `MainWindow` será un método que: persiste blocks, hace `self._ass_refresh.flush()`, `self.timeline_widget.update()` (repaint, **no** `update_blocks`, para no perder la selección) y `self.style_panel.set_selected_block(...)` si aplica.
+3. Texto del comando: traducible desde el llamador (`self.tr("Mover frase")`, `self.tr("Ajustar palabras")`).
+
+### Tests (`tests/test_undo_commands.py`)
+
+Sin `QApplication`: `QUndoCommand` puede instanciarse sin app, pero para estar seguros, si algún test lo requiere, usar `QCoreApplication` compartida en un fixture de módulo. Si eso resulta frágil, testear en su lugar una función pura `_apply(model, block_id, timing)` extraída, y dejar el wrapper `QUndoCommand` cubierto por el test de wiring.
+
+| Test | Assert |
+|------|--------|
+| `test_undo_restores_before_timing` | start/end/words == `before` |
+| `test_redo_reapplies_after_timing` | == `after` |
+| `test_on_applied_called_on_undo_and_redo` | 2 llamadas |
+| `test_word_command_roundtrip` | `word_timings` restaurados exactamente |
+
+## 5.2 Pila de undo en `MainWindow` + menú Editar — `[ ]`
+
+### Archivos
+
+- `src/ui/main_window.py`
+- `src/ui/components/menu_bar/*` (añadir menú Editar)
+- `tests/test_main_window_sync_wiring.py` (ampliar)
+
+### Instrucciones
+
+1. En `MainWindow.__init__`: `self.undo_stack = QUndoStack(self)` y `self.undo_stack.setUndoLimit(100)`.
+2. Cambiar el flujo de commit para que **el comando** sea la única vía de aplicación:
+   - En `block_edit_started`, guardar `self._pending_edit_before = self.timeline_widget.get_block_timing(block_id)`.
+   - En `block_timing_committed`, construir `after = self.timeline_widget.get_block_timing(block_id)` y hacer `self.undo_stack.push(SetBlockTimingCommand(...))`. El `push` ejecuta `redo()` → aplica `after` (idempotente) y llama a `on_applied` → persiste + flush ASS.
+   - Quitar la persistencia directa de `_on_block_timing_committed` (ahora vive en `on_applied`).
+3. En `block_edit_cancelled`, descartar `_pending_edit_before` sin pushear nada.
+4. Añadir menú **Editar** en `MenuBar` con acciones creadas por `undo_stack.createUndoAction(...)` / `createRedoAction(...)`, con textos `self.tr("Deshacer")` / `self.tr("Rehacer")` y atajos `Ctrl+Z` / `Ctrl+Y`.
+5. En `MainWindow.keyPressEvent`, añadir `Ctrl+Z` → `undo_stack.undo()`, `Ctrl+Y` y `Ctrl+Shift+Z` → `undo_stack.redo()`. Colocarlos **antes** de la rama de `Ctrl+S` para evitar solapes.
+6. Marcar el proyecto como sucio también al deshacer (lo hace `on_applied` vía `update_project_data`).
+
+### Tests
+
+| Test | Assert |
+|------|--------|
+| `test_commit_pushes_single_command` | `undo_stack.push` llamado una vez por gesto |
+| `test_cancel_pushes_nothing` | `push` no llamado |
+| `test_undo_triggers_persist_and_ass_flush` | `update_project_data` + `flush` en el `on_applied` |
+
+### Humo H5 (visual) — **PAUSA**
+
+```text
+[ ] Arrastrar una frase → Ctrl+Z → vuelve al sitio anterior y el preview lo refleja
+[ ] Ctrl+Y → vuelve a la posición arrastrada
+[ ] Tres arrastres seguidos → tres Ctrl+Z los deshacen uno a uno (no todos de golpe)
+[ ] Escape a mitad de arrastre → Ctrl+Z NO deshace nada del gesto cancelado
+[ ] Menú Editar muestra Deshacer/Rehacer habilitados/deshabilitados correctamente
+[ ] ↑/↓ (nudge) también es deshacible
+```
+
+### Criterio de hecho
+
+- [ ] Un gesto = un `Ctrl+Z`.
+- [ ] Tests nuevos verdes; `bash test.sh` verde; ruff OK.
+- [ ] H5 confirmado por el usuario.
+
+### Resultado al cerrar (Fase 5)
+
+| Campo | Contenido |
+|-------|-----------|
+| Fecha / commit | |
+| Hecho | |
+| Desvíos vs plan | |
+| Validación | |
+| Deja para después | |
+| Contexto para la siguiente | |
+
+---
+
+# FASE 6 — Procedencia de timings y anclas explícitas
+
+**Estado:** `[ ]`
+
+Resuelve D12: hoy «ancla» = «primera/última posicionada», y tras Auto-sync todas lo están.
+
+### Revisión previa
+
+| # | Pregunta | Respuesta |
+|---|----------|-----------|
+| 1 | | |
+| 2 | | |
+| 3 | | |
+| 4 | | |
+| 5 | | |
+| 6 | | |
+
+## 6.1 Campos nuevos en `LyricBlock` — `[ ]`
+
+### Archivos
+
+- `src/models/lyrics.py`
+- **Nuevo:** `tests/test_timing_provenance.py`
+
+### Instrucciones
+
+1. Añadir a `LyricBlock`:
+
+```python
+timing_source: str = "none"   # "none" | "auto" | "manual" | "unknown"
+anchor: bool = False          # explicit A+ anchor for auto-sync
+```
+2. `to_dict()`: incluir ambas claves.
+3. `from_dict()`: retrocompatibilidad **sin** migración de versión de proyecto:
+   - Si la clave `timing_source` falta: `"unknown"` cuando el bloque resulta posicionado, `"none"` cuando no.
+   - Si la clave `anchor` falta: `False`.
+4. Añadir helper en `LyricBlock`:
+
+```python
+def mark_timing_source(self, source: str) -> None:
+    """Set provenance, forcing 'none' when the block is not positioned (I12)."""
+```
+5. Extender `LyricsModel.update_block(...)` con parámetros opcionales `word_timings`, `timing_source`, `anchor` (resuelve D10). Semántica: `None` = no cambiar; para vaciar `word_timings` pasar una lista/tupla vacía explícita.
+6. Añadir a `LyricsModel`:
+
+```python
+def get_anchor_blocks(self) -> List[LyricBlock]:
+    """Positioned blocks explicitly marked as anchors, in document order."""
+```
+7. **No** tocar `ProjectManager.CURRENT_VERSION`: los defaults de `from_dict` cubren proyectos viejos. Documentarlo en el docstring del modelo.
+
+### Tests (`tests/test_timing_provenance.py`)
+
+| Test | Assert |
+|------|--------|
+| `test_roundtrip_preserves_source_and_anchor` | `to_dict`→`from_dict` idempotente |
+| `test_legacy_positioned_block_gets_unknown_source` | dict sin la clave, con tiempos → `"unknown"` |
+| `test_legacy_unpositioned_block_gets_none_source` | dict sin la clave, sin tiempos → `"none"` |
+| `test_legacy_block_defaults_anchor_false` | `anchor is False` |
+| `test_mark_timing_source_forces_none_when_unpositioned` | I12 |
+| `test_update_block_can_set_word_timings` | D10 resuelto |
+| `test_update_block_can_clear_word_timings` | lista vacía explícita vacía la lista |
+| `test_get_anchor_blocks_only_positioned` | ancla no posicionada excluida |
+
+### Criterio de hecho
+
+- [ ] `tests/test_project_manager_roundtrip.py` y `tests/test_lyrics.py` siguen verdes sin cambios.
+- [ ] Tests nuevos verdes; `bash test.sh` verde; ruff OK.
+
+## 6.2 Marcar procedencia desde la UI — `[ ]`
+
+### Instrucciones
+
+1. En `_on_block_timing_committed` (vía `on_applied` del comando), marcar el bloque editado como `timing_source="manual"`.
+2. En `_on_auto_sync_finished`, tras `blocks_model.from_dict_list(blocks_data)`, marcar como `"auto"` todo bloque posicionado cuyo `timing_source` **no** sea `"manual"` con `anchor=True` (los anclas conservan su procedencia manual).
+3. En `timeline_drawing.py`, diferenciar visualmente:
+   - `manual` → borde sólido.
+   - `auto` → borde punteado (`Qt.PenStyle.DashLine`).
+   - `anchor=True` → marca de ancla (p. ej. triángulo pequeño o doble borde) + tooltip.
+   Mantener los colores existentes de grupo/estilo; solo cambia el trazo.
+4. Añadir al menú contextual del timeline (creado en 7.3) las acciones «Marcar como ancla» / «Quitar ancla».
+
+### Tests
+
+Añadir a `tests/test_main_window_sync_wiring.py`:
+
+| Test | Assert |
+|------|--------|
+| `test_manual_edit_marks_source_manual` | `timing_source == "manual"` |
+| `test_auto_sync_marks_source_auto` | bloques no ancla → `"auto"` |
+| `test_auto_sync_keeps_manual_anchor_source` | ancla manual → sigue `"manual"` |
+
+## 6.3 Auto-sync: anclas explícitas + preservación — `[ ]`
+
+**DECISIÓN BLOQUEANTE.** Si cualquier test de `tests/test_auto_sync.py` o `tests/test_auto_sync_cancel.py` se rompe y no se arregla sin tocar esos tests → parar y preguntar.
+
+### Archivos
+
+- `src/core/auto_sync.py`
+- **Nuevo:** `tests/test_auto_sync_anchors_explicit.py`
+
+### Instrucciones
+
+1. Modificar `_resolve_anchor_span(blocks)`:
+
+```python
+# 1. Preferir anclas explícitas: >= 2 bloques con anchor=True y posicionados.
+#    span = (primera.start_time, ultima.end_time)
+# 2. Si hay 0 o 1 ancla explícita → comportamiento legacy actual
+#    (primera y ultima frase con texto, ambas posicionadas).
+# 3. Mantener el requisito t1 > t0.
+```
+   Usar `getattr(b, "anchor", False)` para tolerar objetos sin el campo.
+2. Añadir, al final de `sync_lyrics_to_audio` (justo antes de construir el report), una **restauración de anclas**: para cada bloque con `anchor=True` que estaba posicionado a la entrada, restaurar su `start_time`, `end_time` y `word_timings` originales. Implementarlo con un snapshot tomado **antes** del mapeo, no leyendo del modelo mutado.
+3. Añadir al `report`: `"anchor_mode": "explicit" | "legacy" | "none"` y `"anchors_preserved": [block_ids]`.
+4. **No** cambiar nada más del pipeline (speech-timeline, WhisperX, repair, overlaps, cancel).
+
+### Tests (`tests/test_auto_sync_anchors_explicit.py`)
+
+Seguir el patrón de mocks de `tests/test_auto_sync.py` (parchear `_estimate_speech_intervals`, `_run_whisperx_align`, `get_media_duration`, `os.path.isfile`).
+
+| Test | Assert |
+|------|--------|
+| `test_explicit_anchors_define_span` | span == (primera ancla .start, última ancla .end); `anchor_mode == "explicit"` |
+| `test_single_explicit_anchor_falls_back_to_legacy` | `anchor_mode == "legacy"` |
+| `test_no_anchors_and_unpositioned_edges_gives_none` | `anchor_span is None`; `anchor_mode == "none"` |
+| `test_anchored_block_timings_are_preserved` | tiempos y `word_timings` del ancla idénticos a la entrada |
+| `test_non_anchored_blocks_are_retimed` | control negativo |
+
+### Criterio de hecho
+
+- [ ] `tests/test_auto_sync.py` y `tests/test_auto_sync_cancel.py` verdes **sin modificarlos**.
+- [ ] Tests nuevos verdes; `bash test.sh` verde; ruff OK.
+- [ ] Tooltip del botón Auto-sync actualizado para hablar de **anclas marcadas en el timeline**, no del modal (`control_panel.py` ~123–133 y `_retranslate_ui` ~628–645).
+
+### Resultado al cerrar (Fase 6)
+
+| Campo | Contenido |
+|-------|-----------|
+| Fecha / commit | |
+| Hecho | |
+| Desvíos vs plan | |
+| Validación | |
+| Deja para después | |
+| Contexto para la siguiente | |
+
+---
+
+# FASE 7 — Rail de no colocados + gestos de colocación
+
+**Estado:** `[ ]`
+
+Resuelve D6 y D7: hoy los bloques sin tiempos se apilan al borde izquierdo y arrastrarlos no los posiciona.
+
+### Revisión previa
+
+| # | Pregunta | Respuesta |
+|---|----------|-----------|
+| 1 | | |
+| 2 | | |
+| 3 | | |
+| 4 | | |
+| 5 | | |
+| 6 | | |
+
+## 7.1 Colocar en el playhead (camino principal) — `[ ]`
+
+### Archivos
+
+- `src/ui/components/timeline_widget/timeline_widget.py`
+- `src/ui/main_window.py`
+- **Nuevo:** `tests/test_timeline_placement.py`
+
+### Instrucciones
+
+1. Añadir a `TimelineWidget`:
+
+```python
+def place_selected_block_at(self, position: Optional[float] = None) -> Optional[LyricBlock]:
+    """Give the selected block a first span at `position` (default: playhead).
+
+    Uses timing_ops.place_block; clamps `max_end` to the next positioned
+    block's start_time when there is one. Emits block_timing_committed.
+    """
+
+def select_next_unpositioned_block(self) -> Optional[LyricBlock]:
+    """Select the first block (document order) without timings."""
+```
+2. `place_selected_block_at` debe funcionar tanto si el bloque estaba sin tiempos (colocación) como si ya los tenía (recolocación: mueve el span al playhead conservando duración → usar `move_block`).
+3. En `MainWindow.keyPressEvent`, añadir:
+   - `M` → `self.timeline_widget.place_selected_block_at()`.
+   - `N` → `select_next_unpositioned_block()` + `self.playback.seek(...)` si el bloque queda posicionado (si no, no mover el playhead).
+   Colocar estas ramas **después** de las de `Ctrl+…` y antes de `super().keyPressEvent`.
+4. Añadir al `ControlPanel` (o al propio timeline, decidir en la revisión previa y anotarlo) un botón **«Colocar aquí (M)»** visible solo cuando hay bloque seleccionado sin tiempos. Si se añade al ControlPanel, usar una señal nueva `place_block_requested` y conectarla en `MainWindow`; no llamar métodos privados entre componentes.
+5. Registrar `timing_source="manual"` en la colocación (vía el mismo camino de commit/undo de las fases 5 y 6).
+
+### Tests (`tests/test_timeline_placement.py`)
+
+| Test | Assert |
+|------|--------|
+| `test_place_makes_block_positioned` | `is_positioned()` True, duración `DEFAULT_PLACE_DURATION` |
+| `test_place_clamps_to_next_positioned_block` | `end <= siguiente.start_time` |
+| `test_place_at_media_end_still_valid` | `end <= duration`, `end > start` |
+| `test_place_emits_committed_once` | 1 emisión |
+| `test_place_on_positioned_block_moves_keeping_duration` | duración invariante |
+| `test_select_next_unpositioned_skips_positioned` | orden de documento |
+| `test_place_without_selection_returns_none` | sin excepción |
+
+## 7.2 Rail visual de bloques sin colocar — `[ ]`
+
+### Archivos
+
+- **Nuevo:** `src/ui/components/timeline_widget/timeline_rail.py` (objetivo ≤ 250 LOC; funciones puras + helper de pintado)
+- `src/ui/components/timeline_widget/timeline_drawing.py`
+- **Nuevo:** `tests/test_timeline_rail.py`
+
+### Instrucciones
+
+1. Crear en `timeline_rail.py` **funciones puras** de layout, testeables sin Qt:
+
+```python
+RAIL_HEIGHT = 26
+RAIL_CHIP_MAX = 8
+
+@dataclass(frozen=True)
+class RailChip:
+    block_id: int
+    label: str
+    x: int
+    width: int
+
+def layout_rail_chips(
+    blocks, *, rail_x: int, rail_width: int, max_chips: int = RAIL_CHIP_MAX
+) -> tuple[tuple[RailChip, ...], int]:
+    """Return (chips, overflow_count) for unpositioned blocks."""
+
+def chip_at(chips, x: int, y: int, *, rail_y: int, rail_height: int = RAIL_HEIGHT) -> Optional[RailChip]:
+    """Hit test."""
+```
+2. En `timeline_drawing.py`, dibujar el rail en una banda propia sobre la zona de bloques, con etiqueta `"Sin colocar (N)"` y los chips. **Eliminar** la rama actual que pinta los no posicionados al borde izquierdo con ancho falso (`~359–361`), de modo que un bloque sin tiempos aparezca **solo** en el rail.
+3. Ajustar `_update_minimum_height` y `_get_timeline_area` / offsets de filas para reservar `RAIL_HEIGHT` cuando hay al menos un bloque sin colocar. Cuando no hay ninguno, el rail no ocupa espacio.
+4. En `_find_block_at_position`, **excluir** los bloques no posicionados (ya no tienen cuerpo en el canvas) y delegar el hit-test del rail a `chip_at`.
+5. Click en un chip → `select_block(block_id)` (para poder usar `M` / el botón). Doble click en un chip → `place_selected_block_at()`.
+6. Drag de un chip al canvas (opcional, subtarea 7.2.b): al soltar dentro del área del timeline, colocar en el tiempo del punto de suelta. Si sale del área, cancelar. Si esto complica el diff, dejarlo como 7.2.b separada con su propio commit.
+
+### Tests (`tests/test_timeline_rail.py`)
+
+| Test | Assert |
+|------|--------|
+| `test_layout_returns_chip_per_unpositioned_block` | N bloques → N chips |
+| `test_layout_caps_chips_and_reports_overflow` | 12 bloques, max 8 → 8 chips + overflow 4 |
+| `test_layout_empty_when_all_positioned` | 0 chips, overflow 0 |
+| `test_chip_at_hits_inside_bounds` | hit correcto |
+| `test_chip_at_misses_outside_rail` | `None` fuera de la banda |
+| `test_labels_are_elided_source_text_unchanged` | I10: la etiqueta puede recortarse; `block.text` no cambia |
+
+## 7.3 Menú contextual del timeline — `[ ]`
+
+### Instrucciones
+
+1. Añadir `contextMenuEvent` en `TimelineDrawingWidget` que reenvíe a `TimelineWidget._handle_drawing_widget_context_menu(event)`.
+2. Construir el menú según lo que haya bajo el cursor:
+   - Sobre un bloque posicionado: «Colocar en el playhead», «Quitar tiempos», «Marcar como ancla» / «Quitar ancla», separador, «Detalle de palabras…» (habilitado solo si el bloque está posicionado; conecta con Fase 8).
+   - Sobre un chip del rail: «Colocar en el playhead».
+   - Sobre el fondo: «Ir al siguiente sin colocar».
+3. Cada acción emite una señal pública del timeline (`place_requested(int)`, `clear_timing_requested(int)`, `anchor_toggle_requested(int)`, `word_detail_requested(int)`, …) y `MainWindow` decide. **No** abrir diálogos desde el widget del timeline.
+4. «Quitar tiempos» usa `timing_ops.clear_timing()` (I12: vacía `word_timings`, `timing_source="none"`) y pasa por el commit/undo. Debe pedir confirmación si el bloque tenía `word_timings` (`QMessageBox.question` en `MainWindow`, no en el widget).
+5. Aviso de solape (no mutación): si tras un commit dos bloques posicionados se solapan, pintar su borde en ámbar y añadir tooltip «Solapa con la frase anterior/siguiente». Sin popups.
+
+### Tests
+
+Añadir a `tests/test_timeline_placement.py` / `tests/test_main_window_sync_wiring.py`:
+
+| Test | Assert |
+|------|--------|
+| `test_clear_timing_empties_words_and_source` | I12 |
+| `test_clear_timing_asks_confirmation_when_words_exist` | `QMessageBox.question` parcheado, llamado |
+| `test_anchor_toggle_flips_flag` | `anchor` True→False→True |
+| `test_overlap_detection_marks_blocks` | helper puro que devuelve los ids solapados |
+
+### Humo H7 (visual) — **PAUSA**
+
+```text
+[ ] Proyecto con letra parseada sin sincronizar: aparece el rail "Sin colocar (N)"
+[ ] Ningún bloque fantasma apilado al borde izquierdo del canvas
+[ ] Click en un chip + M: la frase aparece en el timeline en el playhead con ~2 s
+[ ] La frase colocada desaparece del rail y el contador baja
+[ ] Doble click en un chip: coloca directamente
+[ ] N: salta al siguiente sin colocar
+[ ] Click derecho en una frase: menú con Colocar / Quitar tiempos / Ancla / Detalle de palabras
+[ ] Quitar tiempos de una frase con karaoke: pide confirmación y vuelve al rail
+[ ] Marcar 1ª y última frase como ancla → Auto-sync → intro/outro respeta las anclas
+[ ] Ctrl+Z deshace una colocación
+```
+
+### Criterio de hecho
+
+- [ ] Ningún archivo nuevo en `src/ui/` supera 800 LOC.
+- [ ] Tests nuevos verdes; `bash test.sh` verde; ruff OK.
+- [ ] H7 confirmado por el usuario.
+
+### Resultado al cerrar (Fase 7)
+
+| Campo | Contenido |
+|-------|-----------|
+| Fecha / commit | |
+| Hecho | |
+| Desvíos vs plan | |
+| Validación | |
+| Deja para después | |
+| Contexto para la siguiente | |
+
+---
+
+# FASE 8 — `WordTimingsPanel` (no modal)
+
+**Estado:** `[ ]`
+
+Sustituye el modo palabra del modal. Un bloque a la vez, mismo reloj, sin máquina de estados SPACE.
+
+### Revisión previa
+
+| # | Pregunta | Respuesta |
+|---|----------|-----------|
+| 1 | | |
+| 2 | | |
+| 3 | | |
+| 4 | | |
+| 5 | | |
+| 6 | | |
+
+## 8.1 Extraer helpers puros a `core` — `[ ]`
+
+### Archivos
+
+- **Nuevo:** `src/core/word_blocks.py`
+- `src/ui/dialogs/manual_sync_word.py` (re-exportar para compatibilidad)
+- `tests/test_manual_sync_word.py` (dejar como está) + **nuevo** `tests/test_word_blocks.py`
+
+### Instrucciones
+
+1. Mover a `src/core/word_blocks.py` (sin Qt): `build_word_blocks_model`, `apply_timings_to_word_blocks_model`, `upsert_word_timing`.
+2. En `manual_sync_word.py`, importarlas y re-exportarlas para que `tests/test_manual_sync_word.py` siga pasando **sin cambios**. `highlight_word_in_block_html` se queda en la UI (contiene HTML/estilos).
+3. Añadir en `word_blocks.py`:
+
+```python
+def word_timings_from_block_model(word_blocks_model, words) -> tuple[WordTiming, ...]:
+    """Read a word-blocks model back into WordTiming objects, in order."""
+```
+   Es la operación inversa que hoy vive dispersa en `manual_sync_dialog._on_block_timing_changed` (~849–930). Debe validar el rango contra el bloque padre usando `timing_ops.fit_word_timings`.
+
+### Tests (`tests/test_word_blocks.py`)
+
+| Test | Assert |
+|------|--------|
+| `test_build_word_blocks_model_one_block_per_word` | `count() == len(words)` |
+| `test_build_uses_existing_timings_when_present` | respeta timings dados |
+| `test_build_distributes_when_no_timings` | spans dentro del bloque, sin huecos |
+| `test_word_timings_from_model_roundtrip` | build → read → mismos valores |
+| `test_word_timings_from_model_refits_out_of_range` | I6 aplicado |
+| `test_word_order_follows_get_words` | I5 |
+
+## 8.2 Panel widget — `[ ]`
+
+### Archivos
+
+- **Nuevo:** `src/ui/components/word_timings_panel/__init__.py`
+- **Nuevo:** `src/ui/components/word_timings_panel/word_timings_panel.py` (objetivo ≤ 400 LOC)
+- **Nuevo:** `tests/test_word_timings_panel.py`
+
+### Contrato de código
+
+```python
+class WordTimingsPanel(QWidget):
+    """Non-modal word-level editor for a single block (plan 8.2).
+
+    Shares the app PlaybackCoordinator; owns no media player. Emits an intent
+    signal and lets MainWindow persist through the undo stack.
+    """
+
+    word_timings_committed = pyqtSignal(int, object)  # block_id, tuple[WordTiming, ...]
+    closed = pyqtSignal()
+
+    def __init__(self, *, playback, parent=None) -> None: ...
+
+    def open_for_block(self, block: LyricBlock, *, media_duration: float) -> None: ...
+    def clear(self) -> None: ...
+    def current_block_id(self) -> Optional[int]: ...
+```
+
+### Instrucciones
+
+1. Layout:
+   - Cabecera: texto de la frase (elidido), rango `mm:ss.mmm – mm:ss.mmm`, contador `Palabras: k/n`.
+   - Centro: un `TimelineWidget(owns_audio=False, show_word_blocks=True, word_blocks_selectable=True)` en modo palabra:
+     - `set_word_sync_mode(enabled=True, show_word_blocks=True, word_blocks_selectable=True)`
+     - `set_restricted_time_range(block.start_time, block.end_time)`
+     - `zoom_to_time_range(block.start_time, block.end_time, padding=0.0)`
+     - `update_blocks(build_word_blocks_model(block, list(block.word_timings)))`
+   - Botones: «Distribuir uniformemente», «Restablecer (Auto-sync)» (solo habilitado si el bloque tiene `timing_source == "auto"` o hay snapshot), «Borrar timings de palabras», «Cerrar».
+2. Conectar el timeline interno al reloj compartido igual que en 1.3 (`playback.position_changed` → `set_playhead_position`; `seek_requested` → `playback.seek` **con clamp al rango del bloque**; transporte → `playback`).
+3. Al soltar un drag en el timeline interno (`block_timing_committed` del widget interno), recomputar los `WordTiming` con `word_timings_from_block_model` y emitir `word_timings_committed(block_id, timings)`. **No** persistir desde el panel.
+4. «Distribuir uniformemente» → `timing_ops.distribute_words_evenly` → misma señal.
+5. «Borrar timings de palabras» → emitir la señal con tupla vacía (pide confirmación en `MainWindow`).
+6. Al abrir, validar `I4` (`len(word_timings) in (0, len(words))`). Si el bloque tiene un desajuste (texto editado tras sincronizar), mostrar un aviso inline y ofrecer «Distribuir uniformemente» como reparación. **No** modificar `block.text`.
+7. El panel **no** debe crear `QMediaPlayer` ni `QTimer` de posición propios.
+
+### Tests (`tests/test_word_timings_panel.py`)
+
+Testear la lógica sin GUI cuando sea posible (extraer a funciones libres del módulo si hace falta): construcción de timings desde el modelo, distribución, validación de desajuste. Para el widget, usar `WordTimingsPanel.__new__` + MagicMock, igual que los otros tests de wiring.
+
+| Test | Assert |
+|------|--------|
+| `test_open_for_block_configures_restricted_range` | `set_restricted_time_range(start, end)` llamado |
+| `test_open_for_block_enables_word_mode` | `set_word_sync_mode(enabled=True, ...)` |
+| `test_internal_commit_emits_word_timings` | señal con tupla del tamaño de `get_words()` |
+| `test_distribute_emits_even_timings` | primera empieza en `start`, última acaba en `end` |
+| `test_clear_emits_empty_tuple` | `len == 0` |
+| `test_seek_is_clamped_to_block_range` | seek fuera del rango → clamp |
+| `test_panel_creates_no_media_player` | assert de ausencia de atributo/instancia |
+| `test_word_count_mismatch_shows_warning_without_touching_text` | I10 |
+
+## 8.3 Integrar el panel en `MainWindow` — `[ ]`
+
+### Instrucciones
+
+1. Crear un `QDockWidget` inferior (`Qt.DockWidgetArea.BottomDockWidgetArea`), título «Detalle de palabras», `setVisible(False)` por defecto, `setFeatures(Closable | Movable)`.
+2. Abrirlo desde `timeline_widget.word_detail_requested(block_id)` (Fase 7.3). Si el bloque no está posicionado, mostrar aviso y no abrir.
+3. `word_timings_committed(block_id, timings)` → `self.undo_stack.push(SetWordTimingsCommand(...))` con `on_applied` = persistir + `self._ass_refresh.flush()` + repaint del timeline principal.
+4. Al cerrar el dock: `panel.clear()`, y **no** parar el transporte (el usuario puede seguir escuchando).
+5. Cuando el bloque abierto en el panel se edita desde el timeline principal (drag/resize), refrescar el panel (`open_for_block` de nuevo) para no mostrar un rango obsoleto.
+6. Al abrir el panel, hacer `self.playback.seek(block.start_time)` una sola vez (comodidad), sin forzar play.
+
+### Tests (ampliar `tests/test_main_window_sync_wiring.py`)
+
+| Test | Assert |
+|------|--------|
+| `test_word_detail_opens_dock_for_positioned_block` | dock visible; `open_for_block` llamado |
+| `test_word_detail_refuses_unpositioned_block` | aviso mostrado; dock no visible |
+| `test_word_commit_pushes_word_command` | `undo_stack.push` con `SetWordTimingsCommand` |
+| `test_word_clear_asks_confirmation` | `QMessageBox.question` llamado |
+| `test_main_timeline_edit_refreshes_open_panel` | `open_for_block` re-llamado |
+
+### Humo H8 (visual) — **PAUSA**
+
+```text
+[ ] Click derecho en una frase posicionada → "Detalle de palabras…" abre el panel inferior
+[ ] El panel muestra solo las palabras de esa frase, con el rango de la frase
+[ ] Play: se oye UNA sola pista; el playhead del panel y el del timeline principal coinciden
+[ ] Arrastrar una palabra: el karaoke del preview cambia al soltar
+[ ] Redimensionar una palabra: no se sale de la frase
+[ ] "Distribuir uniformemente": reparte las palabras y el karaoke queda razonable
+[ ] "Borrar timings de palabras": pide confirmación; el preview vuelve a resaltado por frase
+[ ] Ctrl+Z deshace la edición de palabras completa
+[ ] Cerrar el panel: la reproducción continúa; nada se rompe
+[ ] Editar la frase en el timeline principal con el panel abierto: el panel se actualiza
+```
+
+### Criterio de hecho
+
+- [ ] `word_timings_panel.py` ≤ 800 LOC (objetivo ≤ 400).
+- [ ] `tests/test_manual_sync_word.py` sigue verde sin cambios.
+- [ ] Tests nuevos verdes; `bash test.sh` verde; ruff OK.
+- [ ] H8 confirmado por el usuario.
+
+### Resultado al cerrar (Fase 8)
+
+| Campo | Contenido |
+|-------|-----------|
+| Fecha / commit | |
+| Hecho | |
+| Desvíos vs plan | |
+| Validación | |
+| Deja para después | |
+| Contexto para la siguiente | |
+
+---
+
+# FASE 9 — Retirada de `ManualSyncDialog`
+
+**Estado:** `[ ]`
+
+### Revisión previa
+
+| # | Pregunta | Respuesta |
+|---|----------|-----------|
+| 1 | | |
+| 2 | | |
+| 3 | | |
+| 4 | | |
+| 5 | | |
+| 6 | | |
+
+## 9.1 Tabla de paridad — `[ ]`
+
+### Objetivo
+
+Demostrar, función por función, que el flujo nuevo cubre lo que hacía el modal. Sin esta tabla completa no se retira nada.
+
+### Instrucciones
+
+Rellenar y dejar en este documento:
+
+| Capacidad del modal | Sustituto en el flujo nuevo | ¿Verificado? |
+|---------------------|-----------------------------|--------------|
+| Marcar inicio de frase (SPACE) | Colocar en playhead (`M` / botón / menú) | |
+| Marcar fin de frase | Resize del borde derecho | |
+| Ajuste fino de una frase | Drag + resize + ↑/↓ | |
+| Siguiente frase sin sincronizar (Enter) | `N` + rail «Sin colocar» | |
+| Volver atrás (Back) | `Ctrl+Z` | |
+| Modo palabra por palabra | `WordTimingsPanel` | |
+| Velocidad 0.25× para palabras | Control de velocidad del transporte único | |
+| Rango restringido a la frase | `set_restricted_time_range` en el panel | |
+| Contador «X de Y sincronizados» | Contador del rail + `ControlPanel` | |
+| Tip de primer uso (`ManualSyncInfoDialog`) | Tip one-shot del flujo nuevo (9.2) | |
+| Guardar / Cancelar del modal | Commit por gesto + `Ctrl+Z` | |
+
+Si alguna fila queda sin sustituto verificado → **STOP**, volver a la fase correspondiente.
+
+### Criterio de hecho
+
+- [ ] Tabla completa, todas las filas «Verificado: sí».
+
+## 9.2 Ocultar el camino viejo — `[ ]`
+
+### Instrucciones
+
+1. `control_panel.py`: `_update_manual_sync_button_visibility` → siempre `False` (o borrar el botón y su señal `manual_sync_requested`, decidir en la revisión previa; preferir **borrar** para no dejar código muerto).
+2. `main_window.py`: borrar la conexión de `manual_sync_requested`, el método `_on_manual_sync_requested` y `_on_sync_completed`, y el import de `ManualSyncDialog`.
+3. Reemplazar `ManualSyncInfoDialog` por un tip one-shot del flujo nuevo (misma mecánica de «no mostrar de nuevo»), con texto: colocar 1ª y última frase como anclas → Auto-sync → refinar con drag → palabras con click derecho.
+4. Actualizar textos de UI que mencionen «sincronización manual» como modal:
+   - Tooltip de Auto-sync (`control_panel.py`).
+   - Mensaje post Auto-sync «Puedes refinar con sincronización manual» (`main_window.py` ~491) → «Puedes refinar arrastrando las frases en el timeline».
+5. `README.md`: actualizar el flujo de uso si describe el modal.
+
+### Criterio de hecho
+
+- [ ] `grep -rn "ManualSyncDialog\|manual_sync_requested" src/` solo aparece dentro de `src/ui/dialogs/` (código aún no borrado).
+- [ ] `bash test.sh` verde; ruff OK.
+
+## 9.3 Borrado de código — `[ ]`
+
+**DECISIÓN BLOQUEANTE:** no ejecutar sin confirmación explícita del usuario de que H8 y H9 pasaron.
+
+### Instrucciones
+
+1. Borrar: `src/ui/dialogs/manual_sync_dialog.py`, `src/ui/dialogs/manual_sync_word.py`, `src/ui/dialogs/manual_sync_info_dialog.py`.
+2. Actualizar `src/ui/dialogs/__init__.py` (quitar exports).
+3. Mover `tests/test_manual_sync_word.py` → `tests/test_word_blocks.py` (si no se hizo en 8.1) o borrarlo si queda redundante; conservar la cobertura de los helpers.
+4. Quitar `block_timing_changed` de `TimelineWidget` (ya sin consumidores) y su documentación.
+5. Quitar el parámetro `owns_audio=True` como default **solo si** ya no hay ningún consumidor con audio propio. Si el panel de palabras usa `owns_audio=False` y no queda nadie con `True`, simplificar: eliminar el media player del timeline por completo (`media_player`, `audio_output`, `position_timer`, `_playback_speed`, `_update_position`, `load_audio_file` → renombrar a `load_waveform_for_file`). Anotar el ahorro de LOC.
+6. Regenerar traducciones: revisar `resources/translations/easykaraoke_es.ts` / `_en.ts` y `compile_translations.py`. Eliminar cadenas huérfanas solo si el flujo del repo lo hace de forma reproducible; si no, anotarlo como deuda.
+
+### Criterio de hecho
+
+- [ ] `grep -rn "manual_sync" src/ tests/` sin resultados (salvo este plan y docs históricos).
+- [ ] `bash test.sh` verde; ruff OK.
+- [ ] LOC de `timeline_widget.py` y `main_window.py` anotados vs baseline de 0.1.
+
+### Humo H9 (visual) — **PAUSA**
+
+```text
+[ ] No existe botón "Manual Sync" en ningún estado del proyecto
+[ ] Proyecto nuevo: el tip del flujo nuevo aparece una vez y no vuelve
+[ ] Flujo completo end-to-end: cargar media → parsear letra → colocar 1ª y última como anclas →
+    Auto-sync → revisar dudosos → arrastrar 3 frases → editar palabras de 1 frase →
+    Ctrl+S → cerrar → reabrir → todo persiste
+[ ] Exportar vídeo: el karaoke coincide con lo visto en el preview
+```
+
+### Resultado al cerrar (Fase 9)
+
+| Campo | Contenido |
+|-------|-----------|
+| Fecha / commit | |
+| Hecho | |
+| Desvíos vs plan | |
+| Validación | |
+| Deja para después | |
+| Contexto para la siguiente | |
+
+---
+
+# FASE 10 — Cierre: integración, i18n, docs, archivar
+
+**Estado:** `[ ]`
+
+### Revisión previa
+
+| # | Pregunta | Respuesta |
+|---|----------|-----------|
+| 1 | | |
+| 2 | | |
+| 3 | | |
+| 4 | | |
+| 5 | | |
+| 6 | | |
+
+## 10.1 Test de integración del ciclo completo — `[ ]`
+
+### Archivos
+
+- **Nuevo:** `tests/test_sync_flow_integration.py`
+
+### Instrucciones
+
+Test de nivel «flujo» sin GUI real, con `MainWindow.__new__` + dobles, que recorra:
+
+1. Modelo con 3 bloques sin tiempos.
+2. Colocar bloque 1 y bloque 3 (`place_selected_block_at`) y marcarlos como ancla.
+3. Auto-sync mockeado (parchear `sync_lyrics_to_audio` para devolver timings) → aplicar.
+4. Verificar: anclas preservadas, resto `timing_source == "auto"`.
+5. Drag del bloque 2 → commit → persistencia una vez + ASS flush.
+6. Editar palabras del bloque 2 → commit → `word_timings` válidos (I4–I7).
+7. `Ctrl+Z` ×2 → estado previo exacto.
+8. Serializar y deserializar (`to_dict_list` / `from_dict_list`) → todo idéntico, incluidos `timing_source` y `anchor`.
+
+### Criterio de hecho
+
+- [ ] El test recorre los 8 pasos y todos los asserts pasan.
+
+## 10.2 i18n — `[ ]`
+
+### Instrucciones
+
+1. Verificar que **toda** cadena visible añadida en este ciclo está envuelta en `self.tr(...)`.
+2. Comprobar que los widgets nuevos implementan `changeEvent` + `_retranslate_ui` si tienen texto persistente (patrón de `ControlPanel` y `TimelineWidget`).
+3. Actualizar `resources/translations/easykaraoke_es.ts` y `_en.ts` siguiendo el procedimiento del repo (`compile_translations.py`); si el paso de `lupdate` no está automatizado, anotar los textos nuevos y dejar la deuda explícita.
+
+### Criterio de hecho
+
+- [ ] `grep` de cadenas nuevas sin `tr(` → sin resultados en los archivos tocados.
+- [ ] Cambio de idioma en caliente no deja textos en el idioma anterior en los widgets nuevos.
+
+## 10.3 Docs y archivado — `[ ]`
+
+### Instrucciones
+
+1. Actualizar `docs/procesos/README.md`: mover este plan de «En curso» a la tabla de «Finalizados».
+2. Añadir fila en `docs/procesos/finalizados/README.md`.
+3. Mover el archivo a `docs/procesos/finalizados/PLAN_SYNC_TIMELINE_UNIFICADA.md` y corregir los enlaces relativos internos (los `finalizados/...` pasan a ser hermanos; los `../../README.md` pasan a `../../../README.md`).
+4. Actualizar `README.md` raíz con el flujo nuevo (2–4 líneas).
+5. Si `ASS_LIVE_DEV.md` describe el clock, añadir una nota de que el master clock ahora es `PlaybackCoordinator`.
+6. Rellenar la tabla LOC de 0.1 (columna «al cerrar»).
+
+### Criterio de hecho
+
+- [ ] Ambos README actualizados; enlaces verificados.
+- [ ] Bitácora completa, todas las fases `[x]` o `[-]` con justificación.
+- [ ] `bash test.sh` verde; ruff `.` sin regresión vs baseline 0.1.
+
+### Resultado al cerrar (Fase 10)
+
+| Campo | Contenido |
+|-------|-----------|
+| Fecha / commit | |
+| Hecho | |
+| Desvíos vs plan | |
+| Validación | |
+| Deja para después | |
+| Contexto para la siguiente | |
+
+---
+
+## Definición de éxito del ciclo
+
+1. **Un solo audio** en toda la aplicación; el playhead del timeline y el preview nunca divergen.
+2. Toda la sync de frases se hace en el timeline principal: drag, resize, colocar, nudge.
+3. Colocar una frase sin tiempos funciona y es deshacible.
+4. El preview (ASS live) refleja cada edición: durante el gesto con debounce, exacto al soltar.
+5. Las palabras de una frase se editan en un panel no modal que comparte el reloj.
+6. Mover o redimensionar una frase **nunca** deja sus `word_timings` atrás (I8/I9).
+7. `Ctrl+Z` deshace cualquier edición de timing, un gesto a la vez.
+8. Las anclas A+ son explícitas, visibles y respetadas por Auto-sync.
+9. `ManualSyncDialog` y su botón no existen.
+10. `bash test.sh` verde; los tests cinturón de seguridad (auto-sync, ASS, preview) nunca se modificaron para pasar.
+11. Ningún archivo nuevo en `src/ui/` sobre 800 LOC; `timeline_widget.py` y `main_window.py` no crecen más de lo que este plan justifica.
+
+---
+
+## Fuera de alcance / backlog
+
+| Ítem | Por qué no aquí |
+|------|-----------------|
+| Drag del texto dentro del frame del vídeo | Excluido explícitamente en `PLAN_PREVIEW_WYSIWYG` |
+| Reescribir el motor de Auto-sync (WhisperX, speech-timeline) | Ciclo cerrado; solo cambios aditivos en anclas |
+| MFA / stable-ts / dual-engine / matching guloso | Prohibido por `PLAN_AUTO_SYNC_CALIDAD` |
+| Reparación automática de solapes entre frases en edición manual | Solo aviso visual; mutar sorprende al usuario |
+| Sincronizar palabras de todas las frases a la vez en el timeline principal | Ruido visual y hit-targets imposibles a zoom 1× |
+| Escalado proporcional de palabras al redimensionar una frase | Deriva acumulativa; decisión documentada en 2.1 |
+| Undo/redo de estilos, letra o proyecto | Solo timings en este ciclo |
+| Zoom/scroll vertical del timeline, tema visual | Fuera de alcance |
+| Partir `timeline_widget.py` en submódulos por completo | Deuda de `REVISION_POST_PLAN` 14.3; aquí solo lo que toque |
+
+---
+
+## Apéndice A — Comandos de validación
+
+```bash
+# Suite completa
+bash test.sh
+
+# Tests focalizados del ciclo
+python -m pytest tests/test_timing_ops.py tests/test_playback_coordinator.py -v
+python -m pytest tests/test_timeline_transactions.py tests/test_timeline_placement.py -v
+python -m pytest tests/test_ass_refresh_coordinator.py tests/test_undo_commands.py -v
+python -m pytest tests/test_timing_provenance.py tests/test_auto_sync_anchors_explicit.py -v
+python -m pytest tests/test_word_blocks.py tests/test_word_timings_panel.py -v
+python -m pytest tests/test_sync_flow_integration.py -v
+
+# Cinturón de seguridad (no debe romperse nunca)
+python -m pytest tests/test_auto_sync.py tests/test_auto_sync_cancel.py -v
+python -m pytest tests/test_ass_parity.py tests/test_ass_live_regression.py -v
+python -m pytest tests/test_preview_live_ass_wiring.py tests/test_ass_live_degradation.py -v
+
+# Lint (Linux/WSL)
+ruff check src/ tests/
+# Lint (Windows)
+venv/Scripts/ruff.exe check src/ tests/
+```
+
+## Apéndice B — Patrón de test sin GUI
+
+Los tests de este repo evitan `QApplication`. Patrón a seguir:
+
+```python
+from unittest.mock import MagicMock, patch
+
+def _stub_main_window():
+    from src.ui.main_window import MainWindow
+
+    win = MainWindow.__new__(MainWindow)          # no __init__, no widgets
+    win.preview = MagicMock()
+    win.timeline_widget = MagicMock()
+    win.project_manager = MagicMock()
+    win.playback = MagicMock()
+    win._ass_refresh = MagicMock()
+    win.undo_stack = MagicMock()
+    return win
+```
+
+Para widgets, la misma idea: `Widget.__new__(Widget)` + asignar solo los atributos que el método bajo prueba usa. Si un método necesita demasiado estado, **extraer una función pura** al módulo y testear esa.
+
+## Apéndice C — Mapa de archivos del ciclo
+
+| Archivo | Fase | Acción |
+|---------|------|--------|
+| `src/ui/playback_coordinator.py` | 1.1 | Nuevo |
+| `src/ui/components/timeline_widget/timeline_widget.py` | 1.2, 3.1, 7.1, 9.3 | Modificar |
+| `src/ui/main_window.py` | 1.3, 3.2, 4.2, 5.2, 7.1, 8.3, 9.2 | Modificar |
+| `src/core/timing_ops.py` | 2.1 | Nuevo |
+| `src/core/auto_sync.py` | 2.1.b, 6.3 | Modificar (aditivo) |
+| `src/ui/ass_refresh_coordinator.py` | 4.1 | Nuevo |
+| `src/ui/undo_commands.py` | 5.1 | Nuevo |
+| `src/models/lyrics.py` | 6.1 | Modificar |
+| `src/ui/components/timeline_widget/timeline_drawing.py` | 6.2, 7.2 | Modificar |
+| `src/ui/components/timeline_widget/timeline_rail.py` | 7.2 | Nuevo |
+| `src/core/word_blocks.py` | 8.1 | Nuevo |
+| `src/ui/components/word_timings_panel/` | 8.2 | Nuevo |
+| `src/ui/components/control_panel/control_panel.py` | 6.3, 7.1, 9.2 | Modificar |
+| `src/ui/components/menu_bar/` | 5.2 | Modificar |
+| `src/ui/dialogs/manual_sync_*.py` | 9.3 | Borrar |
+| `resources/translations/*.ts` | 10.2 | Actualizar |
+| `docs/procesos/README.md`, `finalizados/README.md`, `README.md` | 10.3 | Actualizar |
+
+## Apéndice D — Atajos de teclado del flujo nuevo
+
+| Tecla | Acción | Fase |
+|-------|--------|------|
+| `Space` | Play / pause (transporte único) | 1.3 |
+| `←` / `→` | Frase anterior / siguiente (posicionadas) + seek | 1.3 |
+| `↑` / `↓` | Nudge ±100 ms de la frase seleccionada (con sus palabras) | 3.1 |
+| `M` | Colocar la frase seleccionada en el playhead | 7.1 |
+| `N` | Ir a la siguiente frase sin colocar | 7.1 |
+| `Escape` | Cancelar el arrastre en curso | 3.1 |
+| `Ctrl+Z` | Deshacer | 5.2 |
+| `Ctrl+Y` / `Ctrl+Shift+Z` | Rehacer | 5.2 |
+| Click derecho | Menú contextual del bloque / rail | 7.3 |
+| Doble click en chip | Colocar en el playhead | 7.2 |
