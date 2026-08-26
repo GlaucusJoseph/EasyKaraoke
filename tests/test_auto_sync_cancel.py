@@ -57,10 +57,19 @@ class TestAutoSyncCancelContract(unittest.TestCase):
         codes = []
         worker.progress_updated.connect(codes.append)
 
-        with patch("src.core.auto_sync.sync_lyrics_to_audio"):
+        def fake_sync(*args, **kwargs):
+            cb = kwargs.get("progress_callback")
+            if cb:
+                cb(AutoSyncStatus.ESTIMATING_SPEECH)
+                cb(AutoSyncStatus.ALIGNING)
+                cb(AutoSyncStatus.MAPPING)
+            return {"counts": {"exact": 0, "partial": 0, "failed": 0}}
+
+        with patch("src.core.auto_sync.sync_lyrics_to_audio", side_effect=fake_sync):
             worker.run()
 
         self.assertIn(AutoSyncStatus.LOADING_MODEL, codes)
+        self.assertIn(AutoSyncStatus.ESTIMATING_SPEECH, codes)
         self.assertIn(AutoSyncStatus.ALIGNING, codes)
         self.assertIn(AutoSyncStatus.MAPPING, codes)
 

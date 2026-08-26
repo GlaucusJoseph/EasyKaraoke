@@ -142,7 +142,8 @@ Empezá por la primera fase pendiente (Fase 0) y continuá hasta cerrar el ciclo
 | 2026-08-25 | 0 | `[x]` | Fixture intro + baseline: block0 0s vs ref 10s; QR exact=4 | cd3e81e | Fase 1 |
 | 2026-08-25 | 1 | `[x]` | Spike GO: intro block0 10s→220ms; corto sin regresión (wx 3.8.6) | 17eb884 | Fase 2 |
 | 2026-08-25 | 2 | `[x]` | Core speech-clock + A+; intro product block0_err=220ms | d87da11 | Fase 3 |
-| 2026-08-25 | 3 | `[x]` | Pin whisperx==3.8.6 + sanitize CTC for align | (este commit) | Fase 4 |
+| 2026-08-25 | 3 | `[x]` | Pin whisperx==3.8.6 + sanitize CTC for align | 2c0cb8e | Fase 4 |
+| 2026-08-25 | 4 | `[x]` | Vocals preferente + report temporal + ESTIMATING_SPEECH | (este commit) | Fase 5 |
 
 ---
 
@@ -435,7 +436,7 @@ Decisión: OK (no STOP).
 
 # FASE 4 — Vocals preferente + quality report temporal + UI
 
-**Estado:** `[ ]`
+**Estado:** `[x]`
 
 ### Revisión previa
 
@@ -471,15 +472,21 @@ Decisión: OK (no STOP).
 
 ## Criterio de hecho
 
-- [ ] Vocals preferente cableado + tip UI corregido.
-- [ ] Report temporal / fallback.
-- [ ] Progress + i18n.
-- [ ] Tests; commit(s).
+- [x] Vocals preferente cableado + tip UI corregido.
+- [x] Report temporal / fallback.
+- [x] Progress + i18n.
+- [x] Tests; commit(s).
 
 ## Resultado al cerrar
 
 ```
-(pendiente)
+Fecha: 2026-08-25
+Hecho:
+  - resolve_sync_audio_path; MainWindow usa vocals si existe.
+  - Tips manage_files + tooltips Auto-sync corregidos.
+  - Quality: windows_fallback / onset_stuck → partial+dubious; audio_source.
+  - ESTIMATING_SPEECH progress + tr; cancel OK.
+Validación: 304 passed.
 ```
 
 ---

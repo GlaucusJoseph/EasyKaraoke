@@ -11,7 +11,7 @@ from __future__ import annotations
 import logging
 import os
 import re
-from typing import List, Optional, Sequence, Tuple
+from typing import Callable, List, Optional, Sequence, Tuple
 
 from src.core.media import get_media_duration
 from src.models import LyricBlock, LyricsModel, WordTiming
@@ -470,21 +470,57 @@ def _run_whisperx_align(
         raise AutoSyncError(f"WhisperX align falló: {exc}") from exc
 
 
-def build_quality_report(lyrics_model: LyricsModel) -> dict:
+def resolve_sync_audio_path(
+    main_audio: Optional[str],
+    vocals_file: Optional[str] = None,
+) -> tuple[str, str]:
+    """Prefer usable vocals stem; otherwise main mix.
+
+    Returns ``(path, audio_source)`` where ``audio_source`` is
+    ``\"vocals\"`` or ``\"main\"``.
+    """
+    if vocals_file and os.path.isfile(vocals_file):
+        return vocals_file, "vocals"
+    if main_audio and os.path.isfile(main_audio):
+        return main_audio, "main"
+    raise AutoSyncError(
+        f"Archivo de audio no encontrado: {vocals_file or main_audio!r}"
+    )
+
+
+def build_quality_report(
+    lyrics_model: LyricsModel,
+    *,
+    windows_fallback: bool = False,
+    segments_in: Optional[Sequence[dict]] = None,
+    audio_source: Optional[str] = None,
+    edge_tol_s: float = 0.08,
+) -> dict:
     """Classify each block after sync: exact | partial | failed.
 
     - failed: not positioned
     - exact: positioned, word_timings count matches display words, validates
     - partial: positioned but incomplete / interpolated / invalid word timings
+
+    Temporal signals (Fase 4):
+    - ``windows_fallback`` → mark blocks dubious (downgrade exact→partial)
+    - onset stuck to segment window left edge → dubious / partial
     """
     blocks = lyrics_model.get_blocks()
     per_block = []
     counts = {"exact": 0, "partial": 0, "failed": 0}
     dubious_ids: List[int] = []
+    seg_by_id = {}
+    if segments_in:
+        for seg in segments_in:
+            bid = seg.get("_block_id")
+            if bid is not None:
+                seg_by_id[bid] = seg
 
     for block in blocks:
         if not (block.text or "").strip():
             continue
+        reasons: List[str] = []
         if not block.is_positioned():
             status = "failed"
         else:
@@ -495,8 +531,29 @@ def build_quality_report(lyrics_model: LyricsModel) -> dict:
                 status = "exact"
             else:
                 status = "partial"
+
+            if windows_fallback:
+                reasons.append("windows_fallback")
+            seg = seg_by_id.get(block.id)
+            if seg is not None and block.is_positioned():
+                try:
+                    seg_start = float(seg["start"])
+                    if abs(float(block.start_time) - seg_start) <= edge_tol_s:
+                        reasons.append("onset_stuck_to_window_edge")
+                except (TypeError, ValueError, KeyError):
+                    pass
+            if reasons and status == "exact":
+                status = "partial"
+
         counts[status] += 1
-        per_block.append({"block_id": block.id, "status": status, "text": block.text})
+        entry = {
+            "block_id": block.id,
+            "status": status,
+            "text": block.text,
+        }
+        if reasons:
+            entry["reasons"] = reasons
+        per_block.append(entry)
         if status != "exact":
             dubious_ids.append(block.id)
 
@@ -506,6 +563,8 @@ def build_quality_report(lyrics_model: LyricsModel) -> dict:
         "dubious_block_ids": dubious_ids,
         "positioned": counts["exact"] + counts["partial"],
         "total_text_blocks": counts["exact"] + counts["partial"] + counts["failed"],
+        "windows_fallback": windows_fallback,
+        "audio_source": audio_source,
     }
 
 
@@ -517,6 +576,8 @@ def sync_lyrics_to_audio(
     *,
     quality_mode: Optional[str] = None,
     device: Optional[str] = None,
+    progress_callback: Optional[Callable[[str], None]] = None,
+    audio_source: Optional[str] = None,
 ) -> dict:
     """Align fixed user lyrics to ``audio_path`` with WhisperX.
 
@@ -527,6 +588,9 @@ def sync_lyrics_to_audio(
     ``model_name`` selects the ASR model used only for speech intervals;
     alignment uses the language-specific wav2vec2 model from WhisperX.
     ``quality_mode`` is reserved for prefs.
+    ``progress_callback`` receives stable status codes (estimating_speech,
+    aligning, mapping) when provided.
+    ``audio_source`` is recorded in the quality report (``vocals`` | ``main``).
 
     Returns:
         Quality report dict from :func:`build_quality_report`, plus
@@ -537,6 +601,10 @@ def sync_lyrics_to_audio(
             zero positioned blocks.
     """
     del quality_mode  # reserved
+
+    def _progress(code: str) -> None:
+        if progress_callback is not None:
+            progress_callback(code)
 
     if not audio_path or not os.path.isfile(audio_path):
         raise AutoSyncError(f"Archivo de audio no encontrado: {audio_path!r}")
@@ -578,6 +646,7 @@ def sync_lyrics_to_audio(
         )
 
     asr_name = (model_name or _ASR_MODEL_DEFAULT).strip() or _ASR_MODEL_DEFAULT
+    _progress("estimating_speech")
     try:
         intervals = _estimate_speech_intervals(
             audio_path, language=lang, device=device, model_name=asr_name
@@ -604,9 +673,11 @@ def sync_lyrics_to_audio(
             "inside anchor span" if span else "full duration",
         )
 
+    _progress("aligning")
     align_result = _run_whisperx_align(
         audio_path, segments, language=lang, device=device
     )
+    _progress("mapping")
     _apply_align_result_to_blocks(blocks, align_result, segments)
     _resolve_block_overlaps(blocks)
 
@@ -617,8 +688,12 @@ def sync_lyrics_to_audio(
                 block.word_timings, block.start_time, block.end_time
             )
 
-    report = build_quality_report(lyrics_model)
-    report["windows_fallback"] = windows_fallback
+    report = build_quality_report(
+        lyrics_model,
+        windows_fallback=windows_fallback,
+        segments_in=segments,
+        audio_source=audio_source,
+    )
     report["anchor_span"] = list(span) if span is not None else None
     if report["positioned"] == 0:
         raise AutoSyncError(

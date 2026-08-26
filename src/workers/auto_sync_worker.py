@@ -25,7 +25,6 @@ class AutoSyncWorker(QThread):
 
     progress_updated = pyqtSignal(str)  # AutoSyncStatus progress code
     # success, status_code (or failed:detail), blocks_data (list[dict] | None)
-    # Optional 4th channel reserved: quality_report dict | None (Fase 5)
     sync_finished = pyqtSignal(bool, str, object)
 
     def __init__(
@@ -35,6 +34,8 @@ class AutoSyncWorker(QThread):
         language: Optional[str] = None,
         model_name: str = "base",
         quality_mode: str = "balanced",
+        *,
+        audio_source: Optional[str] = None,
     ):
         super().__init__()
         # Snapshot on the caller (GUI) thread before start(); never hold UI model.
@@ -43,6 +44,7 @@ class AutoSyncWorker(QThread):
         self.language = language
         self.model_name = model_name
         self.quality_mode = quality_mode
+        self.audio_source = audio_source
         self._cancelled = False
         self._quality_report: Optional[dict] = None
 
@@ -57,7 +59,7 @@ class AutoSyncWorker(QThread):
 
     @property
     def quality_report(self) -> Optional[dict]:
-        """Optional quality metadata filled in Fase 5; None until then."""
+        """Quality metadata from the last successful sync run."""
         return self._quality_report
 
     def run(self):
@@ -71,18 +73,24 @@ class AutoSyncWorker(QThread):
             if self._cancelled:
                 self.sync_finished.emit(False, AutoSyncStatus.CANCELLED, None)
                 return
-            self.progress_updated.emit(AutoSyncStatus.ALIGNING)
+
+            def on_progress(code: str) -> None:
+                if self._cancelled:
+                    return
+                self.progress_updated.emit(code)
+
             report = sync_lyrics_to_audio(
                 self._lyrics_model,
                 self.audio_path,
                 language=self.language,
                 model_name=self.model_name,
                 quality_mode=self.quality_mode,
+                progress_callback=on_progress,
+                audio_source=self.audio_source,
             )
             if self._cancelled:
                 self.sync_finished.emit(False, AutoSyncStatus.CANCELLED, None)
                 return
-            self.progress_updated.emit(AutoSyncStatus.MAPPING)
             self._quality_report = report
             if self._cancelled:
                 self.sync_finished.emit(False, AutoSyncStatus.CANCELLED, None)

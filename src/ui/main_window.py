@@ -383,9 +383,7 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
             )
             return
 
-        sync_label = self.tr(
-            "Alineando tu letra con WhisperX (archivo principal)..."
-        )
+        sync_label = self.tr("Preparando Auto-sync (WhisperX)...")
         # Cancel = discard result when align finishes (lib has no mid-run abort).
         self._auto_sync_progress_dialog = QProgressDialog(
             sync_label,
@@ -406,8 +404,22 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
             flags & ~Qt.WindowType.WindowCloseButtonHint
         )
 
-        # Always the project main file (never vocals-only for Auto-sync).
-        sync_audio = audio_file
+        from src.core.auto_sync import resolve_sync_audio_path
+
+        vocals_path = None
+        if hasattr(self.control_panel, "get_vocals_file_path"):
+            vocals_path = self.control_panel.get_vocals_file_path()
+        try:
+            sync_audio, audio_source = resolve_sync_audio_path(audio_file, vocals_path)
+        except Exception as exc:  # noqa: BLE001
+            QMessageBox.warning(
+                self,
+                self.tr("Auto-sync"),
+                self.tr("No se pudo resolver el audio de sync: {err}").format(
+                    err=exc
+                ),
+            )
+            return
 
         whisper_lang = get_whisper_audio_language()
         if whisper_lang in (None, "auto", ""):
@@ -418,6 +430,7 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
             language=whisper_lang,
             model_name=get_whisper_model() or "base",
             quality_mode=get_auto_sync_quality_mode(),
+            audio_source=audio_source,
         )
         self._auto_sync_worker.progress_updated.connect(self._on_auto_sync_progress)
         self._auto_sync_worker.sync_finished.connect(self._on_auto_sync_finished)
@@ -434,6 +447,9 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
             return
         labels = {
             AutoSyncStatus.LOADING_MODEL: self.tr("Cargando modelo WhisperX..."),
+            AutoSyncStatus.ESTIMATING_SPEECH: self.tr(
+                "Estimando línea temporal de voz..."
+            ),
             AutoSyncStatus.ALIGNING: self.tr("Alineando letra al audio..."),
             AutoSyncStatus.MAPPING: self.tr("Aplicando tiempos a los bloques..."),
             # Legacy aliases (same tokens as LOADING_MODEL / ALIGNING)
@@ -467,14 +483,29 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         msg = self.tr(
             "Alineación completada.\n\n"
             "Exactos: {exact}\n"
-            "Parciales: {partial}\n"
-            "Fallidos: {failed}\n\n"
+            "Parciales / dudosos: {partial}\n"
+            "Fallidos: {failed}\n"
+            "Audio usado: {audio_source}\n\n"
+            "Consejo: una pista de vocales y marcar a mano la 1ª y última "
+            "frase suelen mejorar intro/outro.\n"
             "Puedes refinar con sincronización manual."
         ).format(
             exact=counts.get("exact", 0),
             partial=counts.get("partial", 0),
             failed=counts.get("failed", 0),
+            audio_source=(
+                quality_report.get("audio_source")
+                if isinstance(quality_report, dict)
+                else None
+            )
+            or "main",
         )
+
+        if isinstance(quality_report, dict) and quality_report.get("windows_fallback"):
+            msg += "\n\n" + self.tr(
+                "Aviso: se usó equal-split de respaldo (sin intervalos de voz "
+                "claros). Revisa los bloques dudosos."
+            )
 
         if dubious:
             box = QMessageBox(self)

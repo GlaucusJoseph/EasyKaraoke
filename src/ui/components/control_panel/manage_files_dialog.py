@@ -83,9 +83,9 @@ class ManageFilesDialog(QDialog):
         vocals_fl.addRow("", vocals_clear)
         tip2 = QLabel(
             self.tr(
-                "Opcional. Auto-sync usa siempre el archivo principal del proyecto "
-                "(alineación WhisperX de tu letra). Esta pista de vocales no mejora "
-                "el Auto-sync."
+                "Opcional. Si está cargada, Auto-sync preferirá esta pista de "
+                "vocales para estimar tiempos (mejor que la mezcla). Si no hay "
+                "vocales, usa el archivo principal."
             )
         )
         tip2.setWordWrap(True)

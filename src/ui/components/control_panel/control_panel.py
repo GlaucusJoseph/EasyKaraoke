@@ -72,8 +72,8 @@ class ControlPanel(QWidget):
         self.load_button.setToolTip(
             self.tr(
                 "Manage project media files:\n"
-                "• Main file (video/audio) — used for preview, export, and Auto-sync\n"
-                "• Vocals only — optional; not used by Auto-sync\n"
+                "• Main file (video/audio) — preview, export; Auto-sync fallback\n"
+                "• Vocals only — optional; preferred by Auto-sync when present\n"
                 "• Music only — reserved for future use"
             )
         )
@@ -122,9 +122,11 @@ class ControlPanel(QWidget):
         self.auto_sync_button.setVisible(False)
         self.auto_sync_button.setToolTip(
             self.tr(
-                "Align your lyrics to the project audio with WhisperX.\n"
+                "Align your lyrics with WhisperX (speech-timeline + align).\n"
+                "Uses vocals if loaded, otherwise the main audio/video.\n"
+                "Optional: manually mark the first and last phrases to tighten "
+                "intro/outro.\n"
                 "Your lyric text stays unchanged; only timings are set.\n"
-                "Requires blocks with text and a loaded main audio/video file.\n"
                 "Cancel discards the result when alignment finishes "
                 "(cannot interrupt mid-run)."
             )
@@ -616,8 +618,8 @@ class ControlPanel(QWidget):
         self.load_button.setToolTip(
             self.tr(
                 "Manage project media files:\n"
-                "• Main file (video/audio) — used for preview, export, and Auto-sync\n"
-                "• Vocals only — optional; not used by Auto-sync\n"
+                "• Main file (video/audio) — preview, export; Auto-sync fallback\n"
+                "• Vocals only — optional; preferred by Auto-sync when present\n"
                 "• Music only — reserved for future use"
             )
         )
@@ -634,9 +636,11 @@ class ControlPanel(QWidget):
             self.auto_sync_button.setText(self.tr("Auto-sync"))
             self.auto_sync_button.setToolTip(
                 self.tr(
-                    "Align your lyrics to the project audio with WhisperX.\n"
+                    "Align your lyrics with WhisperX (speech-timeline + align).\n"
+                    "Uses vocals if loaded, otherwise the main audio/video.\n"
+                    "Optional: manually mark the first and last phrases to tighten "
+                    "intro/outro.\n"
                     "Your lyric text stays unchanged; only timings are set.\n"
-                    "Requires blocks with text and a loaded main audio/video file.\n"
                     "Cancel discards the result when alignment finishes "
                     "(cannot interrupt mid-run)."
                 )

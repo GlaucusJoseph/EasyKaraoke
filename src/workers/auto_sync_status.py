@@ -7,6 +7,7 @@ class AutoSyncStatus:
     """Stable tokens emitted on progress / finished signals."""
 
     LOADING_MODEL = "loading_model"
+    ESTIMATING_SPEECH = "estimating_speech"
     ALIGNING = "aligning"
     MAPPING = "mapping"
     CANCELLED = "cancelled"

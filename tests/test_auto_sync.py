@@ -17,6 +17,7 @@ from src.core.auto_sync import (
     _resolve_block_overlaps,
     _sanitize_text_for_ctc,
     build_quality_report,
+    resolve_sync_audio_path,
     sync_lyrics_to_audio,
 )
 from src.models import LyricBlock, LyricsModel, WordTiming
@@ -260,8 +261,10 @@ class TestSyncLyricsToAudioMocked(unittest.TestCase):
         self.assertEqual(blocks[0].word_timings[0].word, "¡Hola,")
         self.assertEqual(blocks[1].word_timings[0].word, "mundo!")
         self.assertEqual(report["positioned"], 2)
-        self.assertEqual(report["counts"]["exact"], 2)
         self.assertTrue(report["windows_fallback"])
+        # Fallback downgrades structural "exact" → partial / dubious
+        self.assertEqual(report["counts"]["partial"], 2)
+        self.assertEqual(report["counts"]["exact"], 0)
         run_align.assert_called_once()
         _args, kwargs = run_align.call_args
         self.assertEqual(kwargs["language"], "es")
@@ -349,6 +352,56 @@ class TestQualityReport(unittest.TestCase):
         self.assertEqual(report["counts"]["partial"], 1)
         self.assertEqual(report["counts"]["failed"], 1)
         self.assertEqual(report["dubious_block_ids"], [blocks[1].id, blocks[2].id])
+
+    def test_windows_fallback_marks_exact_as_dubious(self):
+        model = LyricsModel()
+        model.add_block("Hello world", 0.0, 1.0)
+        blocks = model.get_blocks()
+        blocks[0].word_timings = [
+            WordTiming("Hello", 0.0, 0.5),
+            WordTiming("world", 0.5, 1.0),
+        ]
+        report = build_quality_report(model, windows_fallback=True)
+        self.assertEqual(report["counts"]["exact"], 0)
+        self.assertEqual(report["counts"]["partial"], 1)
+        self.assertIn("windows_fallback", report["blocks"][0]["reasons"])
+        self.assertTrue(report["windows_fallback"])
+
+    def test_onset_stuck_to_window_edge_is_dubious(self):
+        model = LyricsModel()
+        model.add_block("Hello world", 0.0, 1.0)
+        blocks = model.get_blocks()
+        blocks[0].word_timings = [
+            WordTiming("Hello", 0.0, 0.5),
+            WordTiming("world", 0.5, 1.0),
+        ]
+        segs = [
+            {
+                "text": "Hello world",
+                "start": 0.0,
+                "end": 2.0,
+                "_block_id": blocks[0].id,
+            }
+        ]
+        report = build_quality_report(model, segments_in=segs)
+        self.assertEqual(report["counts"]["exact"], 0)
+        self.assertEqual(report["counts"]["partial"], 1)
+        self.assertIn("onset_stuck_to_window_edge", report["blocks"][0]["reasons"])
+
+    def test_resolve_sync_audio_prefers_vocals(self):
+        with patch("src.core.auto_sync.os.path.isfile", side_effect=lambda p: True):
+            path, src = resolve_sync_audio_path("main.wav", "vocals.wav")
+        self.assertEqual(path, "vocals.wav")
+        self.assertEqual(src, "vocals")
+
+    def test_resolve_sync_audio_falls_back_to_main(self):
+        def exists(p):
+            return p == "main.wav"
+
+        with patch("src.core.auto_sync.os.path.isfile", side_effect=exists):
+            path, src = resolve_sync_audio_path("main.wav", "missing_vocals.wav")
+        self.assertEqual(path, "main.wav")
+        self.assertEqual(src, "main")
 
     @patch("src.core.auto_sync._estimate_speech_intervals", return_value=[])
     @patch("src.core.auto_sync._run_whisperx_align")
