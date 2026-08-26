@@ -140,7 +140,8 @@ Empezá por la primera fase pendiente (Fase 0) y continuá hasta cerrar el ciclo
 | 2026-08-25 | — | `[x]` | Plan creado tras diagnóstico intro≈0 + tests ciegos | plan only | Fase 0 |
 | 2026-08-25 | dec | `[x]` | GO: vocals preferente opcional; anclas A+; two-pass fuera | plan edit | Este documento |
 | 2026-08-25 | 0 | `[x]` | Fixture intro + baseline: block0 0s vs ref 10s; QR exact=4 | cd3e81e | Fase 1 |
-| 2026-08-25 | 1 | `[x]` | Spike GO: intro block0 10s→220ms; corto sin regresión (wx 3.8.6) | (este commit) | Fase 2 |
+| 2026-08-25 | 1 | `[x]` | Spike GO: intro block0 10s→220ms; corto sin regresión (wx 3.8.6) | 17eb884 | Fase 2 |
+| 2026-08-25 | 2 | `[x]` | Core speech-clock + A+; intro product block0_err=220ms | (este commit) | Fase 3 |
 
 ---
 
@@ -324,7 +325,7 @@ Deja para después: pin deps + sanitize CTC (Fase 3).
 
 # FASE 2 — Core: speech-clock + anclas A+
 
-**Estado:** `[ ]`
+**Estado:** `[x]`
 
 ### Revisión previa
 
@@ -360,15 +361,24 @@ Sustituir equal-split full-duration como path principal por:
 
 ## Criterio de hecho
 
-- [ ] Path productivo usa speech-clock (+ A+ si hay anclas).
-- [ ] Equal-split solo fallback (span o full) + flag dudoso.
-- [ ] Tests unitarios + sync mockeado.
-- [ ] Commit(s); suite verde.
+- [x] Path productivo usa speech-clock (+ A+ si hay anclas).
+- [x] Equal-split solo fallback (span o full) + flag dudoso.
+- [x] Tests unitarios + sync mockeado.
+- [x] Commit(s); suite verde.
 
 ## Resultado al cerrar
 
 ```
-(pendiente)
+Fecha: 2026-08-25
+Hecho:
+  - Helpers: _estimate_speech_intervals, _resolve_anchor_span,
+    _build_speech_clock_segments (+ merge/clip/speech→wall).
+  - sync_lyrics_to_audio: anclas → ASR intervals → speech-clock → align.
+  - report.windows_fallback / report.anchor_span.
+  - Tests unit + mocked sync; suite 298 passed.
+Validación: eval intro product block0_err=220 ms (antes 10000).
+Desvíos: speech fail → equal-split fallback (no abort); margin 0.5 s.
+Deja para después: pin+sanitize (F3); vocals/UI/report temporal (F4).
 ```
 
 ---

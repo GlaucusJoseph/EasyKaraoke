@@ -9,9 +9,11 @@ from src.core.auto_sync import (
     AutoSyncError,
     _apply_align_result_to_blocks,
     _build_equal_split_segments,
+    _build_speech_clock_segments,
     _map_align_words_to_display,
     _normalize_for_match,
     _repair_word_timings,
+    _resolve_anchor_span,
     _resolve_block_overlaps,
     build_quality_report,
     sync_lyrics_to_audio,
@@ -48,6 +50,19 @@ class TestEqualSplitAndMapping(unittest.TestCase):
         self.assertEqual(segs[1]["end"], 10.0)
         self.assertEqual(segs[0]["text"], "Uno dos")
 
+    def test_equal_split_inside_span(self):
+        model = LyricsModel()
+        model.add_block("A", 0.0, 0.0)
+        model.add_block("B", 0.0, 0.0)
+        segs = _build_equal_split_segments(
+            model.get_blocks(), 20.0, t0=10.0, t1=14.0
+        )
+        self.assertEqual(len(segs), 2)
+        self.assertAlmostEqual(segs[0]["start"], 10.0)
+        self.assertAlmostEqual(segs[0]["end"], 12.0)
+        self.assertAlmostEqual(segs[1]["start"], 12.0)
+        self.assertAlmostEqual(segs[1]["end"], 14.0)
+
     def test_map_preserves_display_words_with_punct(self):
         display = ["¡Hola,", "mundo!"]
         align = [
@@ -71,6 +86,87 @@ class TestEqualSplitAndMapping(unittest.TestCase):
         self.assertEqual(wts[-1].word, "tres")
         self.assertAlmostEqual(wts[0].start_time, 0.0)
         self.assertAlmostEqual(wts[-1].end_time, 0.9)
+
+
+class TestSpeechClockAndAnchors(unittest.TestCase):
+    def test_resolve_anchor_span_requires_first_and_last(self):
+        model = LyricsModel()
+        model.add_block("First", 0.0, 0.0)
+        model.add_block("Mid", 0.0, 0.0)
+        model.add_block("Last", 0.0, 0.0)
+        blocks = model.get_blocks()
+        self.assertIsNone(_resolve_anchor_span(blocks))
+        blocks[0].start_time = 10.0
+        blocks[0].end_time = 12.0
+        self.assertIsNone(_resolve_anchor_span(blocks))
+        blocks[-1].start_time = 18.0
+        blocks[-1].end_time = 20.0
+        span = _resolve_anchor_span(blocks)
+        self.assertEqual(span, (10.0, 20.0))
+
+    def test_resolve_anchor_span_invalid_when_t1_le_t0(self):
+        model = LyricsModel()
+        model.add_block("A", 5.0, 6.0)
+        model.add_block("B", 4.0, 4.5)
+        self.assertIsNone(_resolve_anchor_span(model.get_blocks()))
+
+    def test_speech_clock_empty_intervals_fallback_full(self):
+        model = LyricsModel()
+        model.add_block("Uno", 0.0, 0.0)
+        model.add_block("Dos", 0.0, 0.0)
+        segs, fallback = _build_speech_clock_segments(
+            model.get_blocks(), [], duration=10.0
+        )
+        self.assertTrue(fallback)
+        self.assertEqual(len(segs), 2)
+        self.assertAlmostEqual(segs[0]["start"], 0.0)
+        self.assertAlmostEqual(segs[1]["end"], 10.0)
+
+    def test_speech_clock_empty_intervals_fallback_span(self):
+        model = LyricsModel()
+        model.add_block("Uno", 0.0, 0.0)
+        model.add_block("Dos", 0.0, 0.0)
+        segs, fallback = _build_speech_clock_segments(
+            model.get_blocks(),
+            [],
+            duration=30.0,
+            span=(10.0, 20.0),
+        )
+        self.assertTrue(fallback)
+        self.assertAlmostEqual(segs[0]["start"], 10.0)
+        self.assertAlmostEqual(segs[1]["end"], 20.0)
+
+    def test_speech_clock_maps_blocks_after_intro(self):
+        model = LyricsModel()
+        for text in ("A", "B", "C", "D"):
+            model.add_block(text, 0.0, 0.0)
+        segs, fallback = _build_speech_clock_segments(
+            model.get_blocks(),
+            [(10.0, 20.0)],
+            duration=21.0,
+            margin_s=0.5,
+        )
+        self.assertFalse(fallback)
+        self.assertEqual(len(segs), 4)
+        # First window should start near voice onset, not at 0
+        self.assertGreaterEqual(segs[0]["start"], 9.0)
+        self.assertLess(segs[0]["start"], 11.0)
+        self.assertGreater(segs[0]["end"], 11.0)
+
+    def test_speech_clock_with_anchors_clips_intervals(self):
+        model = LyricsModel()
+        model.add_block("A", 0.0, 0.0)
+        model.add_block("B", 0.0, 0.0)
+        segs, fallback = _build_speech_clock_segments(
+            model.get_blocks(),
+            [(0.0, 30.0)],
+            duration=30.0,
+            span=(10.0, 20.0),
+            margin_s=0.0,
+        )
+        self.assertFalse(fallback)
+        self.assertGreaterEqual(segs[0]["start"], 10.0)
+        self.assertLessEqual(segs[-1]["end"], 20.0)
 
 
 class TestApplyAlignAndOverlaps(unittest.TestCase):
@@ -127,9 +223,10 @@ class TestSyncLyricsToAudioMocked(unittest.TestCase):
         with self.assertRaises(AutoSyncError):
             sync_lyrics_to_audio(model, "C:/no/such/file.wav", language="es")
 
+    @patch("src.core.auto_sync._estimate_speech_intervals", return_value=[])
     @patch("src.core.auto_sync._run_whisperx_align")
     @patch("src.core.auto_sync.get_media_duration", return_value=4.0)
-    def test_sync_maps_mocked_align(self, _dur, run_align):
+    def test_sync_maps_mocked_align(self, _dur, run_align, _speech):
         model = LyricsModel()
         model.add_block("¡Hola,", 0.0, 0.0)
         model.add_block("mundo!", 0.0, 0.0)
@@ -154,19 +251,75 @@ class TestSyncLyricsToAudioMocked(unittest.TestCase):
         self.assertEqual(blocks[1].word_timings[0].word, "mundo!")
         self.assertEqual(report["positioned"], 2)
         self.assertEqual(report["counts"]["exact"], 2)
+        self.assertTrue(report["windows_fallback"])
         run_align.assert_called_once()
         _args, kwargs = run_align.call_args
         self.assertEqual(kwargs["language"], "es")
 
-    @patch("src.core.auto_sync._import_whisperx")
-    def test_import_error_becomes_auto_sync_error(self, import_wx):
-        import_wx.side_effect = AutoSyncError("WhisperX no está instalado.")
+    @patch(
+        "src.core.auto_sync._estimate_speech_intervals",
+        return_value=[(10.0, 20.0)],
+    )
+    @patch("src.core.auto_sync._run_whisperx_align")
+    @patch("src.core.auto_sync.get_media_duration", return_value=21.0)
+    def test_sync_uses_speech_clock_windows(self, _dur, run_align, _speech):
         model = LyricsModel()
         model.add_block("Hola", 0.0, 0.0)
+        model.add_block("Mundo", 0.0, 0.0)
+        run_align.return_value = {
+            "segments": [
+                {"words": [{"word": "Hola", "start": 10.2, "end": 12.0}]},
+                {"words": [{"word": "Mundo", "start": 15.0, "end": 18.0}]},
+            ]
+        }
+        with patch("src.core.auto_sync.os.path.isfile", return_value=True):
+            report = sync_lyrics_to_audio(
+                model, "fake.wav", language="es", device="cpu"
+            )
+        self.assertFalse(report["windows_fallback"])
+        segs = run_align.call_args[0][1]
+        self.assertGreaterEqual(segs[0]["start"], 9.0)
+        self.assertLess(segs[0]["start"], 11.0)
+
+    @patch(
+        "src.core.auto_sync._estimate_speech_intervals",
+        return_value=[(10.0, 20.0)],
+    )
+    @patch("src.core.auto_sync._run_whisperx_align")
+    @patch("src.core.auto_sync.get_media_duration", return_value=25.0)
+    def test_sync_respects_anchor_span(self, _dur, run_align, _speech):
+        model = LyricsModel()
+        model.add_block("Hola", 11.0, 12.0)
+        model.add_block("Mundo", 18.0, 19.0)
+        run_align.return_value = {
+            "segments": [
+                {"words": [{"word": "Hola", "start": 11.2, "end": 12.5}]},
+                {"words": [{"word": "Mundo", "start": 17.0, "end": 18.5}]},
+            ]
+        }
+        with patch("src.core.auto_sync.os.path.isfile", return_value=True):
+            report = sync_lyrics_to_audio(
+                model, "fake.wav", language="es", device="cpu"
+            )
+        self.assertEqual(report["anchor_span"], [11.0, 19.0])
+        segs = run_align.call_args[0][1]
+        self.assertGreaterEqual(segs[0]["start"], 11.0)
+        self.assertLessEqual(segs[-1]["end"], 19.0)
+
+    @patch("src.core.auto_sync._estimate_speech_intervals")
+    def test_import_error_becomes_auto_sync_error(self, estimate):
+        estimate.side_effect = AutoSyncError("WhisperX no está instalado.")
+        model = LyricsModel()
+        model.add_block("Hola", 0.0, 0.0)
+        # speech fails → fallback equal-split → align import fails
         with patch("src.core.auto_sync.os.path.isfile", return_value=True):
             with patch("src.core.auto_sync.get_media_duration", return_value=1.0):
-                with self.assertRaises(AutoSyncError):
-                    sync_lyrics_to_audio(model, "fake.wav", language="es")
+                with patch(
+                    "src.core.auto_sync._run_whisperx_align",
+                    side_effect=AutoSyncError("WhisperX no está instalado."),
+                ):
+                    with self.assertRaises(AutoSyncError):
+                        sync_lyrics_to_audio(model, "fake.wav", language="es")
 
 
 class TestQualityReport(unittest.TestCase):
@@ -187,9 +340,10 @@ class TestQualityReport(unittest.TestCase):
         self.assertEqual(report["counts"]["failed"], 1)
         self.assertEqual(report["dubious_block_ids"], [blocks[1].id, blocks[2].id])
 
+    @patch("src.core.auto_sync._estimate_speech_intervals", return_value=[])
     @patch("src.core.auto_sync._run_whisperx_align")
     @patch("src.core.auto_sync.get_media_duration", return_value=2.0)
-    def test_zero_positioned_raises(self, _dur, run_align):
+    def test_zero_positioned_raises(self, _dur, run_align, _speech):
         model = LyricsModel()
         model.add_block("Hola", 0.0, 0.0)
         run_align.return_value = {"segments": [{"words": []}]}

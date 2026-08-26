@@ -1,8 +1,9 @@
 """Auto-sync lyrics to audio using WhisperX forced alignment.
 
-The user's lyric text is the source of truth. WhisperX (wav2vec2 align)
-supplies only timestamps. There is no ASR transcription and no greedy
-matching in the productive path.
+The user's lyric text is the source of truth. Rough windows come from a
+speech-timeline (ASR timestamps only; ASR text discarded) and optional
+first/last manual anchors (mode A+). WhisperX wav2vec2 align supplies fine
+timestamps. There is no greedy matching / SequenceMatcher in the productive path.
 """
 
 from __future__ import annotations
@@ -10,7 +11,7 @@ from __future__ import annotations
 import logging
 import os
 import re
-from typing import List, Optional, Sequence
+from typing import List, Optional, Sequence, Tuple
 
 from src.core.media import get_media_duration
 from src.models import LyricBlock, LyricsModel, WordTiming
@@ -19,6 +20,11 @@ logger = logging.getLogger(__name__)
 
 # Sample rate used by whisperx.load_audio
 _WHISPERX_SR = 16000
+_DEFAULT_SPEECH_MARGIN_S = 0.5
+_ASR_MODEL_DEFAULT = "base"
+
+SpeechInterval = Tuple[float, float]
+AnchorSpan = Tuple[float, float]
 
 
 class AutoSyncError(Exception):
@@ -125,24 +131,198 @@ def _resolve_block_overlaps(blocks: List[LyricBlock]) -> None:
 def _build_equal_split_segments(
     blocks: Sequence[LyricBlock],
     duration: float,
+    *,
+    t0: float = 0.0,
+    t1: Optional[float] = None,
 ) -> List[dict]:
-    """Rough windows for WhisperX align: equal split of audio among blocks."""
+    """Rough windows: equal split of ``[t0, t1]`` (default full duration)."""
     usable = [b for b in blocks if (b.text or "").strip()]
-    if not usable or duration <= 0:
+    end = float(duration if t1 is None else t1)
+    start = float(t0)
+    if not usable or end <= start:
         return []
     n = len(usable)
-    slot = duration / n
+    slot = (end - start) / n
     segments = []
     for i, block in enumerate(usable):
         segments.append(
             {
                 "text": block.text.strip(),
-                "start": i * slot,
-                "end": (i + 1) * slot,
+                "start": start + i * slot,
+                "end": start + (i + 1) * slot,
                 "_block_id": block.id,
             }
         )
     return segments
+
+
+def _resolve_anchor_span(blocks: Sequence[LyricBlock]) -> Optional[AnchorSpan]:
+    """Mode A+: first+last text blocks both positioned → working span.
+
+    Returns ``(first.start_time, last.end_time)`` when ``t1 > t0``, else None.
+    """
+    usable = [b for b in blocks if (b.text or "").strip()]
+    if len(usable) < 1:
+        return None
+    first, last = usable[0], usable[-1]
+    if not first.is_positioned() or not last.is_positioned():
+        return None
+    t0 = float(first.start_time)
+    t1 = float(last.end_time)
+    if t1 <= t0:
+        return None
+    return (t0, t1)
+
+
+def _merge_speech_intervals(
+    raw: Sequence[SpeechInterval],
+    *,
+    gap_merge_s: float = 0.3,
+) -> List[SpeechInterval]:
+    cleaned = [(float(a), float(b)) for a, b in raw if b > a]
+    if not cleaned:
+        return []
+    cleaned.sort(key=lambda x: x[0])
+    out: List[SpeechInterval] = [cleaned[0]]
+    for a, b in cleaned[1:]:
+        la, lb = out[-1]
+        if a <= lb + gap_merge_s:
+            out[-1] = (la, max(lb, b))
+        else:
+            out.append((a, b))
+    return out
+
+
+def _clip_speech_intervals(
+    intervals: Sequence[SpeechInterval],
+    span: AnchorSpan,
+) -> List[SpeechInterval]:
+    t0, t1 = span
+    out: List[SpeechInterval] = []
+    for a, b in intervals:
+        aa, bb = max(a, t0), min(b, t1)
+        if bb > aa:
+            out.append((aa, bb))
+    return out
+
+
+def _speech_time_to_wall(
+    speech_t: float,
+    intervals: Sequence[SpeechInterval],
+) -> float:
+    """Map cumulative speech-time onto wall-clock via concatenated intervals."""
+    if not intervals:
+        return speech_t
+    remaining = max(0.0, float(speech_t))
+    last_end = intervals[0][0]
+    for a, b in intervals:
+        dur = b - a
+        if remaining <= dur:
+            return a + remaining
+        remaining -= dur
+        last_end = b
+    return last_end
+
+
+def _build_speech_clock_segments(
+    blocks: Sequence[LyricBlock],
+    intervals: Sequence[SpeechInterval],
+    *,
+    duration: float,
+    span: Optional[AnchorSpan] = None,
+    margin_s: float = _DEFAULT_SPEECH_MARGIN_S,
+) -> Tuple[List[dict], bool]:
+    """Map lyric blocks onto the speech clock (optional A+ span).
+
+    Returns ``(segments, windows_fallback)``. Fallback uses equal-split inside
+    the span (if any) or full ``[0, duration]`` when speech intervals are empty.
+    """
+    usable = [b for b in blocks if (b.text or "").strip()]
+    if not usable or duration <= 0:
+        return [], True
+
+    work: List[SpeechInterval] = list(intervals)
+    if span is not None:
+        work = _clip_speech_intervals(work, span)
+
+    speech_s = sum(b - a for a, b in work)
+    if speech_s <= 0.05 or not work:
+        if span is not None:
+            return (
+                _build_equal_split_segments(
+                    usable, duration, t0=span[0], t1=span[1]
+                ),
+                True,
+            )
+        return _build_equal_split_segments(usable, duration), True
+
+    n = len(usable)
+    slot = speech_s / n
+    segments: List[dict] = []
+    for i, block in enumerate(usable):
+        s0 = _speech_time_to_wall(i * slot, work)
+        s1 = _speech_time_to_wall((i + 1) * slot, work)
+        start = max(0.0, s0 - margin_s)
+        end = min(float(duration), max(s1 + margin_s, start + 0.05))
+        if span is not None:
+            start = max(start, span[0])
+            end = min(end, span[1])
+            if end <= start:
+                end = min(float(duration), start + 0.05)
+        segments.append(
+            {
+                "text": block.text.strip(),
+                "start": start,
+                "end": end,
+                "_block_id": block.id,
+            }
+        )
+    return segments, False
+
+
+def _estimate_speech_intervals(
+    audio_path: str,
+    *,
+    language: str,
+    device: str,
+    model_name: str = _ASR_MODEL_DEFAULT,
+) -> List[SpeechInterval]:
+    """ASR → voice intervals only (WhisperX / faster-whisper). Text discarded."""
+    # Windows HF cache often cannot create symlinks without Developer Mode.
+    os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS", "1")
+
+    whisperx = _import_whisperx()
+    try:
+        audio = whisperx.load_audio(audio_path)
+        model = whisperx.load_model(
+            model_name,
+            device,
+            compute_type="int8" if device == "cpu" else "float16",
+            language=language,
+        )
+        result = model.transcribe(
+            audio, batch_size=8 if device != "cpu" else 4
+        )
+    except AutoSyncError:
+        raise
+    except Exception as exc:  # noqa: BLE001
+        raise AutoSyncError(
+            f"No se pudo estimar la línea temporal de voz: {exc}"
+        ) from exc
+
+    segs = result.get("segments") or []
+    raw: List[SpeechInterval] = []
+    for s in segs:
+        if s.get("start") is None or s.get("end") is None:
+            continue
+        raw.append((float(s["start"]), float(s["end"])))
+    merged = _merge_speech_intervals(raw)
+    logger.info(
+        "Auto-sync speech-timeline: %d ASR segs → %d intervals (text discarded)",
+        len(raw),
+        len(merged),
+    )
+    return merged
 
 
 def _map_align_words_to_display(
@@ -319,18 +499,23 @@ def sync_lyrics_to_audio(
 ) -> dict:
     """Align fixed user lyrics to ``audio_path`` with WhisperX.
 
+    Pipeline: optional A+ anchors → speech intervals (ASR text discarded) →
+    speech-clock windows (equal-split fallback) → wav2vec2 align → map/repair.
+
     Mutates ``lyrics_model`` in place (caller should pass a clone).
-    ``model_name`` / ``quality_mode`` are reserved for prefs (Fase 4);
+    ``model_name`` selects the ASR model used only for speech intervals;
     alignment uses the language-specific wav2vec2 model from WhisperX.
+    ``quality_mode`` is reserved for prefs.
 
     Returns:
-        Quality report dict from :func:`build_quality_report`.
+        Quality report dict from :func:`build_quality_report`, plus
+        ``windows_fallback`` / ``anchor_span`` metadata.
 
     Raises:
         AutoSyncError: missing deps, bad audio, OOM, align failure, or
             zero positioned blocks.
     """
-    del model_name, quality_mode  # reserved; align model is language-driven
+    del quality_mode  # reserved
 
     if not audio_path or not os.path.isfile(audio_path):
         raise AutoSyncError(f"Archivo de audio no encontrado: {audio_path!r}")
@@ -357,10 +542,6 @@ def sync_lyrics_to_audio(
                 f"No se pudo obtener la duración del audio: {exc}"
             ) from exc
 
-    segments = _build_equal_split_segments(blocks, float(duration))
-    if not segments:
-        raise AutoSyncError("No hay texto usable en los bloques.")
-
     if device is None:
         try:
             import torch
@@ -368,6 +549,39 @@ def sync_lyrics_to_audio(
             device = "cuda" if torch.cuda.is_available() else "cpu"
         except ImportError:
             device = "cpu"
+
+    span = _resolve_anchor_span(blocks)
+    if span is not None:
+        logger.info(
+            "Auto-sync anchors A+: span [%.3f, %.3f]", span[0], span[1]
+        )
+
+    asr_name = (model_name or _ASR_MODEL_DEFAULT).strip() or _ASR_MODEL_DEFAULT
+    try:
+        intervals = _estimate_speech_intervals(
+            audio_path, language=lang, device=device, model_name=asr_name
+        )
+    except AutoSyncError as exc:
+        logger.warning(
+            "Auto-sync speech-timeline failed (%s); using equal-split fallback",
+            exc,
+        )
+        intervals = []
+
+    segments, windows_fallback = _build_speech_clock_segments(
+        blocks,
+        intervals,
+        duration=float(duration),
+        span=span,
+        margin_s=_DEFAULT_SPEECH_MARGIN_S,
+    )
+    if not segments:
+        raise AutoSyncError("No hay texto usable en los bloques.")
+    if windows_fallback:
+        logger.warning(
+            "Auto-sync: equal-split fallback (%s)",
+            "inside anchor span" if span else "full duration",
+        )
 
     align_result = _run_whisperx_align(
         audio_path, segments, language=lang, device=device
@@ -383,6 +597,8 @@ def sync_lyrics_to_audio(
             )
 
     report = build_quality_report(lyrics_model)
+    report["windows_fallback"] = windows_fallback
+    report["anchor_span"] = list(span) if span is not None else None
     if report["positioned"] == 0:
         raise AutoSyncError(
             "Ningún bloque pudo alinearse al audio. "
