@@ -4,7 +4,7 @@
 
 | Package | Version | Notes |
 |---------|---------|-------|
-| whisperx | 3.8.6 | Forced align via `whisperx.align` + `load_align_model` |
+| whisperx | **3.8.6** (pinned) | Forced align via `whisperx.align` + `load_align_model`. Validated with speech-timeline (intro OK). Not downgraded to 3.8.2 — 3.8.6 works once windows are voice-anchored; product also sanitizes CTC text. |
 | torch / torchaudio | 2.8.0+cpu | WhisperX pins `torch~=2.8`; product venv had 2.10+cpu |
 | faster-whisper | 1.2.1 | Pulled in; **not used** in letra-fija spike path |
 | pyannote-audio | 4.0.7 | Pulled in; **diarization not used** |
@@ -50,4 +50,15 @@ result = whisperx.align(segments, model_a, metadata, audio, device, return_char_
 # result["segments"][i]["words"] -> {word, start, end}
 ```
 
-No diarization. Text = user lyrics. Rough windows in spike `naive` = equal-split of duration (viable without ASR).
+No diarization. Text = user lyrics. Rough windows = speech-clock (ASR intervals;
+text discarded) with equal-split fallback. Align input text is CTC-sanitized
+(punctuation stripped) while display lyrics stay unchanged.
+
+## WhisperX pin / OOV (Fase 3)
+
+- Product pin: `whisperx==3.8.6` in `requirements.txt` / `requirements-autosync.txt`.
+- Spike (Fase 1) showed intro failure is primarily **equal-split windows**, not the
+  3.8.3–3.8.6 align regression alone; with speech-clock, 3.8.6 lands block0 within ~220 ms.
+- Mitigations kept anyway: speech-timeline windows + `_sanitize_text_for_ctc` before
+  `whisperx.align` (related upstream discussion: issues #1220 / #1449).
+- Downgrade to 3.8.2 not required after validation; revisit only if OOV paste returns.

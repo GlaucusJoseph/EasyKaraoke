@@ -15,6 +15,7 @@ from src.core.auto_sync import (
     _repair_word_timings,
     _resolve_anchor_span,
     _resolve_block_overlaps,
+    _sanitize_text_for_ctc,
     build_quality_report,
     sync_lyrics_to_audio,
 )
@@ -25,6 +26,15 @@ class TestNormalizeAndRepair(unittest.TestCase):
     def test_normalize_strips_spanish_punct(self):
         self.assertEqual(_normalize_for_match("¡Hola,"), "hola")
         self.assertEqual(_normalize_for_match("mundo!"), "mundo")
+
+    def test_sanitize_ctc_strips_punct_keeps_accents(self):
+        self.assertEqual(_sanitize_text_for_ctc("¡Hola, mundo!"), "Hola mundo")
+        self.assertEqual(_sanitize_text_for_ctc("canción"), "canción")
+        self.assertEqual(_sanitize_text_for_ctc("rock-and-roll"), "rock-and-roll")
+
+    def test_sanitize_ctc_empty_passthrough(self):
+        self.assertEqual(_sanitize_text_for_ctc(""), "")
+        self.assertEqual(_sanitize_text_for_ctc("   "), "")
 
     def test_repair_clamps_and_splits_overlap(self):
         raw = [

@@ -9,6 +9,8 @@
 # Nota: WhisperX fija torch~=2.8 y arrastra deps grandes (torchaudio,
 # faster-whisper, transformers, …). Los pesos wav2vec2 se descargan
 # en el primer Auto-sync (~360 MB ES). Diarization/pyannote no se usan.
+# Pin validado (speech-timeline spike + product intro): 3.8.6
+# (ver PACKAGING_NOTES.md; sanitize CTC en src/core/auto_sync.py).
 #
-whisperx
+whisperx==3.8.6
 torch

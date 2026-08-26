@@ -32,8 +32,11 @@ numpy
 scipy
 
 # Auto-sync (WhisperX forced alignment) — también en requirements-autosync.txt
+# Pin: versión validada en spike speech-timeline (intro OK). Preferir 3.8.6
+# sobre un downgrade ciego a 3.8.2; ver build_tools/auto_sync_spike/PACKAGING_NOTES.md
+# (issues upstream #1220 / #1449 mitigados con speech-windows + sanitize CTC).
 # Nota: whisperx arrastra torch~=2.8 y un árbol grande; modelos align en runtime.
-whisperx
+whisperx==3.8.6
 torch
 
 # Visualización

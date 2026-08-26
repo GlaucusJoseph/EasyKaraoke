@@ -128,6 +128,22 @@ def _resolve_block_overlaps(blocks: List[LyricBlock]) -> None:
             nxt.word_timings = []
 
 
+def _sanitize_text_for_ctc(text: str) -> str:
+    """Sanitize lyric text for wav2vec2/CTC align only (display stays intact).
+
+    Strips punctuation / symbols that become OOV wildcards in WhisperX align
+    (upstream issues #1220 / #1449). Letters (incl. accents), digits, apostrophe
+    and hyphen are kept; whitespace is collapsed.
+    """
+    raw = (text or "").strip()
+    if not raw:
+        return raw
+    cleaned = re.sub(r"[^\w\s'\-]", " ", raw, flags=re.UNICODE)
+    cleaned = re.sub(r"_", " ", cleaned)  # \w includes underscore
+    cleaned = re.sub(r"\s+", " ", cleaned).strip()
+    return cleaned if cleaned else raw
+
+
 def _build_equal_split_segments(
     blocks: Sequence[LyricBlock],
     duration: float,
@@ -431,9 +447,14 @@ def _run_whisperx_align(
         model_a, metadata = whisperx.load_align_model(
             language_code=language, device=device
         )
-        # Strip internal keys before calling WhisperX
+        # Strip internal keys; sanitize text for CTC only (display unchanged)
         clean = [
-            {"text": s["text"], "start": s["start"], "end": s["end"]} for s in segments
+            {
+                "text": _sanitize_text_for_ctc(s["text"]),
+                "start": s["start"],
+                "end": s["end"],
+            }
+            for s in segments
         ]
         return whisperx.align(
             clean,

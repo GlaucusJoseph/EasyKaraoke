@@ -141,7 +141,8 @@ Empezá por la primera fase pendiente (Fase 0) y continuá hasta cerrar el ciclo
 | 2026-08-25 | dec | `[x]` | GO: vocals preferente opcional; anclas A+; two-pass fuera | plan edit | Este documento |
 | 2026-08-25 | 0 | `[x]` | Fixture intro + baseline: block0 0s vs ref 10s; QR exact=4 | cd3e81e | Fase 1 |
 | 2026-08-25 | 1 | `[x]` | Spike GO: intro block0 10s→220ms; corto sin regresión (wx 3.8.6) | 17eb884 | Fase 2 |
-| 2026-08-25 | 2 | `[x]` | Core speech-clock + A+; intro product block0_err=220ms | (este commit) | Fase 3 |
+| 2026-08-25 | 2 | `[x]` | Core speech-clock + A+; intro product block0_err=220ms | d87da11 | Fase 3 |
+| 2026-08-25 | 3 | `[x]` | Pin whisperx==3.8.6 + sanitize CTC for align | (este commit) | Fase 4 |
 
 ---
 
@@ -385,7 +386,7 @@ Deja para después: pin+sanitize (F3); vocals/UI/report temporal (F4).
 
 # FASE 3 — Harden align: pin WhisperX + sanitize CTC
 
-**Estado:** `[ ]`
+**Estado:** `[x]`
 
 ### Revisión previa
 
@@ -412,14 +413,22 @@ Reducir el pegado de palabras al borde izquierdo por bug/wildcard OOV.
 
 ## Criterio de hecho
 
-- [ ] Pin (o equivalente) en deps + nota.
-- [ ] Sanitize CTC + tests.
-- [ ] Commit(s).
+- [x] Pin (o equivalente) en deps + nota.
+- [x] Sanitize CTC + tests.
+- [x] Commit(s).
 
 ## Resultado al cerrar
 
 ```
-(pendiente)
+Fecha: 2026-08-25
+Hecho:
+  - Pin whisperx==3.8.6 (versión validada en spike; no downgrade a 3.8.2).
+  - _sanitize_text_for_ctc antes de align; display intacto.
+  - Notas en requirements + PACKAGING_NOTES (#1220/#1449).
+Desvíos: 3.8.6 en lugar de 3.8.2 — speech-windows ya corrigen intro;
+  pin = versión verificada, no downgrade especulativo.
+Validación: tests sanitize + suite auto_sync.
+Decisión: OK (no STOP).
 ```
 
 ---
