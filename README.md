@@ -12,7 +12,7 @@ Software de escritorio para crear videos de karaoke con sincronización manual, 
 - 📦 Export ampliado: vídeo MP4, subtítulos ASS o solo audio (M4A), con perfiles de calidad
 - 🎚️ Reproducción en múltiples velocidades
 - 🖱️ Sincronización manual de timings con timeline interactiva
-- 🤖 **Auto-sync (WhisperX)**: alinea **tu letra** al audio del proyecto (tiempos palabra/frase; no inventa texto)
+- 🤖 **Auto-sync (WhisperX)**: alinea **tu letra** al audio (speech-timeline + align; no inventa texto)
 - 🎨 Efectos de texto (fade, slide, highlight, colores, posiciones)
 - 👁️ Preview en vivo con **ASS soft-subs** (libass; mismo archivo que el export). Si libass no está disponible, overlay aproximado + opción Generate Preview. El MP4 quemado sigue siendo opcional.
 
@@ -21,7 +21,7 @@ Software de escritorio para crear videos de karaoke con sincronización manual, 
 ### Requisitos
 - Python 3.13+
 - FFmpeg (opcional, se descarga automáticamente)
-- **Auto-sync:** `whisperx` y `torch` (en `requirements.txt` / `requirements-autosync.txt`). Usa el **archivo principal** del proyecto (mezcla). El modelo de alineación wav2vec2 del idioma se **descarga la primera vez** (~360 MB en español). Modos de calidad: Rápido / Equilibrado (default) / Máxima calidad (varios minutos OK). No uses pista vocals-only para Auto-sync.
+- **Auto-sync:** `whisperx==3.8.6` y `torch` (en `requirements.txt` / `requirements-autosync.txt`). Camino: **letra del usuario = verdad de texto**; ASR solo aporta intervalos de voz; WhisperX align fija tiempos. Preferente: pista **vocals** del proyecto si existe; si no, mezcla (archivo principal). Opcional: marcar a mano la **1ª y última** frase (anclas A+) para acotar intro/outro. **No** hay UVR embebido (vos aportás el stem). Modelos wav2vec2 se **descargan la primera vez** (~360 MB ES). Modos de calidad: Rápido / Equilibrado (default) / Máxima calidad.
 
 ### Instalación desde Código
 ```bash
@@ -105,8 +105,8 @@ Si ejecutas `download_ffmpeg.py` una vez, FFmpeg queda en `ffmpeg/` y todos los 
 ### Auto-sync (WhisperX) y PyInstaller
 - **Librerías:** `whisperx` y `torch` vía `hiddenimports` en `easykaraoke.spec`.
 - **Modelos de alineación (wav2vec2 por idioma):** No se empaquetan. Se **descargan en runtime** la primera vez (caché torch hub, p. ej. `~/.cache/torch/hub/checkpoints/`). El instalable no incluye pesos grandes.
-- **Nota de tamaño:** WhisperX arrastra un árbol pesado (torchaudio, transformers, …). CI usa `requirements-lock.txt` **sin** pinear whisperx (los tests mockean Auto-sync). Instala `requirements.txt` o `-autosync` para usar Auto-sync en local/build.
-- **Audio:** siempre el archivo principal del proyecto; la letra del usuario es la verdad de texto.
+- **Nota de tamaño:** WhisperX arrastra un árbol pesado (torchaudio, transformers, …). CI usa `requirements-lock.txt` **sin** pinear whisperx (los tests mockean Auto-sync). Instala `requirements.txt` o `-autosync` para usar Auto-sync en local/build (`whisperx==3.8.6`).
+- **Audio:** preferí pista de **vocales** si el proyecto la tiene; si no, archivo principal. La letra del usuario es la verdad de texto. Ventanas = speech-timeline (± anclas 1ª/última); equal-split solo como fallback.
 ### Preview ASS en vivo y PyInstaller
 - **Preview oficial:** soft-subs ASS (libass) regenerados al editar — mismo archivo conceptual que el export. **Generate Preview** (MP4 quemado) es opcional.
 - **Nativos:** `libasslite` + `libasslite_bundle` se empaquetan con `collect_all` en `easykaraoke.spec` (~+5 MiB DLLs). Si faltan en runtime, la UI degrada a overlay aproximado + aviso (sin crash).
@@ -129,7 +129,7 @@ Si ejecutas `download_ffmpeg.py` una vez, FFmpeg queda en `ffmpeg/` y todos los 
 - **Librosa**: Análisis de audio y waveforms
 - **PyQtGraph**: Visualización de waveforms
 - **NumPy/SciPy**: Cálculos matemáticos
-- **WhisperX + PyTorch**: Auto-sync (forced alignment de tu letra al audio)
+- **WhisperX + PyTorch**: Auto-sync (speech-timeline + forced alignment de tu letra)
 
 ## 📖 Documentación
 

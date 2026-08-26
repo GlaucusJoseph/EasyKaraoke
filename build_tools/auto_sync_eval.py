@@ -116,8 +116,21 @@ def main() -> int:
     )
     print(
         f"Quality report counts: {report_q.get('counts')} "
-        f"(structural only — can be 'exact' with bad onset)"
+        f"(structural + temporal flags; windows_fallback="
+        f"{report_q.get('windows_fallback')})"
     )
+
+    # Intro gate: first-block onset must land near voice (speech-timeline)
+    INTRO_ONSET_MAX_MS = 1000.0
+    if args.fixture == "es_mix_synthetic_intro":
+        if onset0_err_ms is None or onset0_err_ms > INTRO_ONSET_MAX_MS:
+            print(
+                f"\nINTRO GATE FAIL: block0 |err|={onset0_err_ms} ms "
+                f"(max {INTRO_ONSET_MAX_MS} ms)",
+                file=sys.stderr,
+            )
+            return 3
+        print(f"\nINTRO GATE OK: block0 |err|={onset0_err_ms} ms <= {INTRO_ONSET_MAX_MS}")
 
     # Gate vs legacy baseline only for the short no-intro fixture
     if args.fixture == "es_mix_synthetic" and BASELINE.is_file():

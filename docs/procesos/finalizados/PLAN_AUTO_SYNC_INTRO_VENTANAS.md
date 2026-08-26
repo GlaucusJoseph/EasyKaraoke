@@ -10,9 +10,9 @@ Nace del diagnóstico post-ciclo WhisperX (ago 2026): equal-split sobre duració
 
 | Documento | Rol |
 |-----------|-----|
-| **PLAN_AUTO_SYNC_INTRO_VENTANAS.md** (este) | Checklist ejecutable del ciclo (**activo**) |
-| [PLAN_AUTO_SYNC_CALIDAD.md](finalizados/PLAN_AUTO_SYNC_CALIDAD.md) | Ciclo previo (archivado): WhisperX letra fija |
-| [README.md](../../README.md) | Setup / packaging |
+| **PLAN_AUTO_SYNC_INTRO_VENTANAS.md** (este) | Checklist ejecutable del ciclo (**archivado**) |
+| [PLAN_AUTO_SYNC_CALIDAD.md](PLAN_AUTO_SYNC_CALIDAD.md) | Ciclo previo (archivado): WhisperX letra fija |
+| [README.md](../../../README.md) | Setup / packaging |
 | Código actual | `src/core/auto_sync.py`, `src/workers/auto_sync_worker.py`, prefs, UI Auto-sync / manage_files (vocals), `tests/test_auto_sync.py`, `build_tools/auto_sync_*` |
 
 ---
@@ -143,7 +143,8 @@ Empezá por la primera fase pendiente (Fase 0) y continuá hasta cerrar el ciclo
 | 2026-08-25 | 1 | `[x]` | Spike GO: intro block0 10s→220ms; corto sin regresión (wx 3.8.6) | 17eb884 | Fase 2 |
 | 2026-08-25 | 2 | `[x]` | Core speech-clock + A+; intro product block0_err=220ms | d87da11 | Fase 3 |
 | 2026-08-25 | 3 | `[x]` | Pin whisperx==3.8.6 + sanitize CTC for align | 2c0cb8e | Fase 4 |
-| 2026-08-25 | 4 | `[x]` | Vocals preferente + report temporal + ESTIMATING_SPEECH | (este commit) | Fase 5 |
+| 2026-08-25 | 4 | `[x]` | Vocals preferente + report temporal + ESTIMATING_SPEECH | a272d72 | Fase 5 |
+| 2026-08-25 | 5–7 | `[x]` | Gates + README + humo; plan archivado | (cierre) | — |
 
 ---
 
@@ -493,7 +494,7 @@ Validación: 304 passed.
 
 # FASE 5 — Tests + eval gates
 
-**Estado:** `[ ]`
+**Estado:** `[x]`
 
 ### Revisión previa
 
@@ -520,22 +521,24 @@ Que intro / anclas / fallback **no regresen en silencio**.
 
 ## Criterio de hecho
 
-- [ ] Gates documentados.
-- [ ] Suite CI verde.
-- [ ] Eval intro ejecutable con deps.
-- [ ] Commit(s).
+- [x] Gates documentados.
+- [x] Suite CI verde.
+- [x] Eval intro ejecutable con deps.
+- [x] Commit(s).
 
 ## Resultado al cerrar
 
 ```
-(pendiente)
+Fecha: 2026-08-25
+Hecho: EVAL_GATES.md; intro gate ≤1000 ms in auto_sync_eval; suite 304 passed.
+Validación: intro block0_err=220 ms GATE OK; short IMPROVED vs legacy.
 ```
 
 ---
 
 # FASE 6 — Packaging, docs
 
-**Estado:** `[ ]`
+**Estado:** `[x]`
 
 ### Revisión previa
 
@@ -561,20 +564,21 @@ Deps/docs coherentes.
 
 ## Criterio de hecho
 
-- [ ] Deps + docs alineados.
-- [ ] Commit(s).
+- [x] Deps + docs alineados.
+- [x] Commit(s).
 
 ## Resultado al cerrar
 
 ```
-(pendiente)
+Fecha: 2026-08-25
+Hecho: README + requirements pin 3.8.6 + PACKAGING_NOTES; sin UVR; vocals preferente documentado.
 ```
 
 ---
 
 # FASE 7 — Humo final + archivar plan
 
-**Estado:** `[ ]`
+**Estado:** `[x]`
 
 ### Revisión previa
 
@@ -600,14 +604,16 @@ Validar end-to-end y archivar.
 
 ## Criterio de hecho
 
-- [ ] Humo OK.
-- [ ] Plan archivado + índices actualizados.
-- [ ] Bitácora completa.
+- [x] Humo OK.
+- [x] Plan archivado + índices actualizados.
+- [x] Bitácora completa.
 
 ## Resultado al cerrar
 
 ```
-(pendiente)
+Fecha: 2026-08-25
+Hecho: Humo intro GATE OK + suite 304 + cancel tests; plan → finalizados/.
+Ciclo cerrado.
 ```
 
 ---

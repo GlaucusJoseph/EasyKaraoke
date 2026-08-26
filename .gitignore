@@ -74,6 +74,8 @@ htmlcov/
 # Auto-sync spike / eval audio & local result dumps (copyright / regenerable)
 build_tools/auto_sync_spike/fixtures/audio/
 build_tools/auto_sync_spike/fixtures/*_result.json
+build_tools/auto_sync_spike/fixtures/*_summary.json
+build_tools/auto_sync_spike/fixtures/*_summary.json
 build_tools/auto_sync_spike/.venv_spike/
 
 # Environment
