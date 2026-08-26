@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""Evaluate WhisperX product sync vs Fase 0 baseline metrics.
+"""Baseline the current product Auto-sync path on a chosen fixture.
 
-Requires whisperx (spike venv or installed extras) and fixture audio:
+Used in PLAN_AUTO_SYNC_INTRO_VENTANAS Fase 0 to photograph equal-split
+failure on the intro fixture (block 0 onset ≈ 0 while ref_start ≈ 10 s).
 
   build_tools/auto_sync_spike/.venv_spike/Scripts/python \\
-    build_tools/auto_sync_eval.py
-
-Compares phrase MAE to baseline_legacy_medium_result.json when present.
+    build_tools/auto_sync_eval.py --fixture es_mix_synthetic_intro
 """
 
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 import time
@@ -26,49 +26,101 @@ from src.core.auto_sync import sync_lyrics_to_audio  # noqa: E402
 from src.models import LyricsModel  # noqa: E402
 
 FIXTURES = SPIKE / "fixtures"
-REF = FIXTURES / "es_mix_synthetic.reference.json"
-LYRICS = FIXTURES / "es_mix_synthetic.lyrics.json"
-OUT = FIXTURES / "eval_whisperx_product_result.json"
 BASELINE = FIXTURES / "baseline_legacy_medium_result.json"
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--fixture",
+        default="es_mix_synthetic",
+        help="Fixture id stem (default: es_mix_synthetic)",
+    )
+    parser.add_argument("--device", default="cpu")
+    args = parser.parse_args()
+
     try:
         import whisperx  # noqa: F401
     except ImportError:
         print("SKIP: whisperx not installed", file=sys.stderr)
         return 0
 
-    ref = json.loads(REF.read_text(encoding="utf-8"))
+    ref_path = FIXTURES / f"{args.fixture}.reference.json"
+    lyrics_path = FIXTURES / f"{args.fixture}.lyrics.json"
+    out_path = FIXTURES / f"eval_whisperx_product_{args.fixture}_result.json"
+
+    if not ref_path.is_file():
+        print(f"ERROR: missing {ref_path}", file=sys.stderr)
+        return 1
+
+    ref = json.loads(ref_path.read_text(encoding="utf-8"))
     audio = (FIXTURES / ref["audio"]).resolve()
     if not audio.is_file():
         print(f"ERROR: missing {audio}", file=sys.stderr)
         return 1
 
-    lyrics = json.loads(LYRICS.read_text(encoding="utf-8"))
+    lyrics = json.loads(lyrics_path.read_text(encoding="utf-8"))
     model = LyricsModel()
     for block in lyrics["blocks"]:
         model.add_block(block["text"], 0.0, 0.0)
 
     t0 = time.perf_counter()
     report_q = sync_lyrics_to_audio(
-        model, str(audio), language="es", device="cpu"
+        model, str(audio), language="es", device=args.device
     )
     wall = time.perf_counter() - t0
+
+    blocks = model.get_blocks()
+    block0 = blocks[0] if blocks else None
+    ref0 = ref["blocks"][0] if ref.get("blocks") else {}
+    pred0_start = float(block0.start_time) if block0 else None
+    ref0_start = float(ref0.get("ref_start", 0.0))
+    onset0_err_ms = (
+        round(abs(pred0_start - ref0_start) * 1000.0, 1)
+        if pred0_start is not None
+        else None
+    )
 
     metrics = summarize_run(
         engine="whisperx.product_sync",
         model_name="wav2vec2-align",
         language="es",
         wall_clock_s=wall,
-        predicted_blocks=model.get_blocks(),
+        predicted_blocks=blocks,
         reference_blocks=ref["blocks"],
-        extra={"quality_report": report_q},
+        extra={
+            "fixture_id": ref.get("id"),
+            "intro_pad_s": ref.get("intro_pad_s", 0.0),
+            "quality_report": report_q,
+            "block0_predicted_start": pred0_start,
+            "block0_ref_start": ref0_start,
+            "block0_onset_abs_err_ms": onset0_err_ms,
+            "predicted": [
+                {
+                    "text": b.text,
+                    "start": b.start_time,
+                    "end": b.end_time,
+                    "positioned": b.is_positioned(),
+                    "n_words": len(b.word_timings or []),
+                }
+                for b in blocks
+            ],
+        },
     )
-    OUT.write_text(json.dumps(metrics, indent=2, ensure_ascii=False), encoding="utf-8")
+    out_path.write_text(json.dumps(metrics, indent=2, ensure_ascii=False), encoding="utf-8")
     print(json.dumps(metrics, indent=2, ensure_ascii=False))
 
-    if BASELINE.is_file():
+    print(
+        f"\nBlock0 onset: predicted={pred0_start} ref={ref0_start} "
+        f"|err|={onset0_err_ms} ms"
+    )
+    print(
+        f"Quality report counts: {report_q.get('counts')} "
+        f"(structural only — can be 'exact' with bad onset)"
+    )
+
+    # Gate vs legacy baseline only for the short no-intro fixture
+    if args.fixture == "es_mix_synthetic" and BASELINE.is_file():
         base = json.loads(BASELINE.read_text(encoding="utf-8"))
         b_mae = base.get("phrase_onset_mae_ms")
         w_mae = metrics.get("phrase_onset_mae_ms")
@@ -79,7 +131,8 @@ def main() -> int:
         )
         if not improved:
             return 2
-    print(f"\nWrote {OUT}")
+
+    print(f"\nWrote {out_path}")
     return 0
 
 

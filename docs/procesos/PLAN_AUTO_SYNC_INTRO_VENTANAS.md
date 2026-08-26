@@ -139,6 +139,7 @@ Empezá por la primera fase pendiente (Fase 0) y continuá hasta cerrar el ciclo
 |-------|------|--------|-------------------|-------------|-------------|
 | 2026-08-25 | — | `[x]` | Plan creado tras diagnóstico intro≈0 + tests ciegos | plan only | Fase 0 |
 | 2026-08-25 | dec | `[x]` | GO: vocals preferente opcional; anclas A+; two-pass fuera | plan edit | Este documento |
+| 2026-08-25 | 0 | `[x]` | Fixture intro + baseline: block0 0s vs ref 10s; QR exact=4 | (este commit) | Fase 1 |
 
 ---
 
@@ -209,7 +210,7 @@ Orden: **0 → 1 → 2 → … → 7**. No implementar Fase 2 en producto sin GO
 
 # FASE 0 — Fixture con intro + fotografiar el fallo
 
-**Estado:** `[ ]`
+**Estado:** `[x]`
 
 ### Revisión previa
 
@@ -240,14 +241,25 @@ Tener un fixture **con intro** y números del path **actual** (equal-split) que 
 
 ## Criterio de hecho
 
-- [ ] Fixture intro documentado (audio generable o ruta local).
-- [ ] Baseline numérico del fallo (bloque 0 onset).
-- [ ] Bitácora + Resultado al cerrar.
+- [x] Fixture intro documentado (audio generable o ruta local).
+- [x] Baseline numérico del fallo (bloque 0 onset).
+- [x] Bitácora + Resultado al cerrar.
 
 ## Resultado al cerrar
 
 ```
-(pendiente)
+Fecha: 2026-08-25
+Hecho:
+  - Fixture es_mix_synthetic_intro (pad 10 s; ref_start[0]=10.0; audio gitignored).
+  - make_synthetic_fixture.py genera short+intro; README + BASELINE_INTRO.md.
+  - auto_sync_eval.py acepta --fixture; baseline product path.
+Desvíos: audio intro generado paddeando WAV corto (edge-tts no estaba en venv);
+  regenerable con make_synthetic_fixture.py --intro-only cuando haya edge-tts.
+Validación:
+  block0 predicted=0.0 vs ref=10.0 (|err|=10000 ms); phrase MAE≈6445 ms;
+  quality_report exact=4 pese a onset malo.
+Deja para después: speech-timeline (Fase 1).
+Contexto siguiente: spike equal_split vs speech_clock en intro + corto; pin WhisperX.
 ```
 
 ---
