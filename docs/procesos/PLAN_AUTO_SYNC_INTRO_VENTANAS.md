@@ -1,10 +1,10 @@
 # Plan — Auto-sync: ventanas con línea temporal de voz (fix intro)
 
-Documento operativo para **corregir** el fallo de Auto-sync donde el primer subtítulo arranca en ~0 s aunque la voz empiece ~10 s después (intro instrumental / silencio).
+Documento operativo para **corregir** el fallo de Auto-sync donde el primer subtítulo arranca en ~0 s aunque la voz empiece ~10 s después (intro instrumental / silencio), y para **subir el techo de calidad** con señal vocals opcional y anclas manuales opcionales.
 
 Prioridad: **exactitud de onset de frase** (especialmente el primer bloque) sin romper el camino WhisperX letra fija. Velocidad secundaria (5–10 minutos por canción sigue siendo aceptable).
 
-Nace del diagnóstico post-ciclo WhisperX (ago 2026): equal-split sobre duración total + bug/comportamiento de align con ventanas acolchadas; quality report estructural; fixtures sin intro.
+Nace del diagnóstico post-ciclo WhisperX (ago 2026): equal-split sobre duración total + bug/comportamiento de align con ventanas acolchadas; quality report estructural; fixtures sin intro. Ampliado (ago 2026) con GO usuario: vocals preferente opcional + anclas 1ª/última (modo A+); two-pass fuera de ciclo.
 
 **Documentos relacionados**
 
@@ -13,7 +13,7 @@ Nace del diagnóstico post-ciclo WhisperX (ago 2026): equal-split sobre duració
 | **PLAN_AUTO_SYNC_INTRO_VENTANAS.md** (este) | Checklist ejecutable del ciclo (**activo**) |
 | [PLAN_AUTO_SYNC_CALIDAD.md](finalizados/PLAN_AUTO_SYNC_CALIDAD.md) | Ciclo previo (archivado): WhisperX letra fija |
 | [README.md](../../README.md) | Setup / packaging |
-| Código actual | `src/core/auto_sync.py`, `src/workers/auto_sync_worker.py`, prefs, UI Auto-sync, `tests/test_auto_sync.py`, `build_tools/auto_sync_*` |
+| Código actual | `src/core/auto_sync.py`, `src/workers/auto_sync_worker.py`, prefs, UI Auto-sync / manage_files (vocals), `tests/test_auto_sync.py`, `build_tools/auto_sync_*` |
 
 ---
 
@@ -21,9 +21,11 @@ Nace del diagnóstico post-ciclo WhisperX (ago 2026): equal-split sobre duració
 
 ```
 Letra del usuario (bloques / get_words)     = VERDAD (texto)
-Audio del proyecto (mezcla, sin vocals)     = SEÑAL
+Audio de sync                               = vocals_file SI existe y es válido;
+                                              si no → archivo principal (mezcla)
 ASR WhisperX / faster-whisper               = solo INTERVALOS DE VOZ (texto ASR descartado)
-Mapear bloques → reloj de voz → ventanas    = ventanas rough
+Anclas opcionales (1er + último bloque)     = si ambos posicionados → span [t0, t1]
+Mapear bloques → reloj de voz (en span)     = ventanas rough
 WhisperX align (wav2vec2, versión sana)     = TIEMPOS finos
 → LyricBlock.start/end + WordTiming
 → repair / overlaps / quality report (con señales temporales)
@@ -31,25 +33,35 @@ WhisperX align (wav2vec2, versión sana)     = TIEMPOS finos
 
 | Qué | Decisión |
 |-----|----------|
-| Motor de sync | **WhisperX align** sobre letra fija (igual que el ciclo previo) |
+| Motor de sync | **WhisperX align** sobre letra fija |
+| Audio de sync | **Vocals opcional preferente:** si el proyecto tiene `vocals_file` usable → usarlo para timeline + align; si no → mezcla (main). **Sin UVR embebido** (el usuario aporta el stem) |
 | Origen de ventanas | **Línea temporal de voz** (ASR timestamps only). **No** equal-split sobre `[0, duración]` como camino principal |
+| Anclas manuales | **Modo A+ (fijado):** si el **primer** y el **último** bloque *con texto* están `is_positioned()`, el span de trabajo es `[first.start_time, last.end_time]`. Dentro de ese span: speech-clock con intervalos recortados al span; si no hay intervalos → equal-split **solo dentro del span**. Si falta alguna ancla → speech-timeline completo sobre el audio de sync |
 | Texto ASR | **Descartado.** No se muestra, no se alinea, no se hace matching guloso con la letra |
-| Matching guloso / SequenceMatcher | **Prohibido.** Mapeo por posición en el reloj de voz / duración, no por similitud de texto |
-| Vocals-only / UVR | **Nunca** para Auto-sync |
-| MFA / dual-engine / reactivar legacy | **Fuera de alcance** sin GO nuevo del usuario |
-| WhisperX pin | Fijar versión con align sano (**3.8.2** al inicio del ciclo, o equivalente verificado) + sanitizar OOV solo para CTC |
-| Fallback si no hay speech detectado | Equal-split full-duration **solo** como último recurso + quality report **dudoso** (nunca “todos exactos” silenciosos) |
+| Matching guloso / SequenceMatcher | **Prohibido** |
+| UVR / separación dentro de la app | **Fuera de alcance** este ciclo |
+| MFA / dual-engine / reactivar legacy | **Fuera de alcance** sin GO nuevo |
+| Two-pass refine (realinear con ventanas de 1ª pasada) | **Fuera de alcance** este ciclo (dejar para después) |
+| WhisperX pin | Fijar versión con align sano (**3.8.2** al inicio, o equivalente verificado) + sanitizar OOV solo para CTC |
+| Fallback si no hay speech detectado | Equal-split en span (anclas) o full-duration **solo** como último recurso + quality report **dudoso** |
 | Fallback si WhisperX no corre | Error claro; **no** reactivar matching viejo |
+
+### Por qué modo A+ (elección del agente, GO usuario)
+
+- **A puro** (solo equal-split entre anclas): simple, pero desperdicia el speech-clock en el medio.
+- **B** (speech siempre + anclas como soft constraints): más complejo, conflictos ASR↔usuario.
+- **A+**: si el usuario marcó bordes, **confía en ese span**; dentro, speech-clock si hay voz detectada. Sin anclas, speech-timeline completo. Claro, testeable, robusto.
 
 ### Qué **no** es este ciclo
 
 - No es “volver al ASR+match”.
 - No es un offset fijo de intro ni un pin de versión aislado.
-- No es MFA ni un segundo motor de producto.
+- No es MFA, dual-engine, UVR embebido, ni two-pass refine.
+- No obliga vocals ni anclas: ambos son **opcionales** que suben calidad cuando existen.
 
 ### Expectativa
 
-Equal-split era válido solo para clips cortos sin intro (fixture sintético). Canciones reales con intro instrumental **requieren** ventanas ancladas a voz. El techo en mezcla sigue siendo más bajo que vocals-only; este ciclo no cambia esa regla.
+Equal-split full-duration era válido solo para clips cortos sin intro. Canciones reales **requieren** ventanas ancladas a voz (y/o anclas manuales). Vocals stem sube el techo del align en mezcla; no sustituye el speech-timeline.
 
 ---
 
@@ -67,14 +79,16 @@ Equal-split era válido solo para clips cortos sin intro (fixture sintético). C
 
 ### Cuándo **debe detenerse** (DECISIÓN BLOQUEANTE)
 
-1. Spike/eval con fixture de **intro**: calidad **peor** que el camino actual equal-split en el fixture corto **sin** fix obvio, o intro sigue fallando tras speech-timeline + pin.
+1. Spike/eval con fixture de **intro**: calidad **peor** que equal-split en el fixture corto **sin** fix obvio, o intro sigue fallando tras speech-timeline + pin.
 2. Pin WhisperX 3.8.2 (u otra) **rompe** deps/packaging de forma incompatible sin reconciliación clara.
-3. Tentación de reintroducir matching guloso, dual-engine, MFA, o vocals-only → **STOP**; no implementar sin GO del usuario.
-4. Cambio de producto no anticipado (renombrar feature, cambiar defaults agresivos, UI mayor) sin GO.
+3. Tentación de reintroducir matching guloso, dual-engine, MFA, UVR embebido, o two-pass → **STOP**; no implementar sin GO del usuario.
+4. Cambio de producto no anticipado (renombrar feature, defaults agresivos, UI mayor) sin GO.
 5. Cualquier ítem marcado **DECISIÓN BLOQUEANTE** en una fase.
 6. OOM sistemático / imposibilidad de correr ASR-timeline + align en CPU en canciones típicas sin mitigación documentada.
 
 Si no es bloqueante: decidir, documentar desvío, seguir.
+
+**Nota:** vocals **preferente opcional** y anclas **A+** ya tienen GO (2026-08-25). No son STOP; son parte del camino.
 
 ### Ritual — Revisión previa
 
@@ -111,7 +125,8 @@ Seguí las reglas de autonomía del documento:
 - Hacé commits lógicos por subtarea/fase.
 - Avanzá solo de fase en fase; actualizá bitácora + Resultado al cerrar.
 - STOP solo ante DECISIÓN BLOQUEANTE o ítems marcados así en el plan.
-- No reintroduzcas matching guloso, dual-engine, MFA ni vocals-only.
+- No reintroduzcas matching guloso, dual-engine, MFA, UVR embebido ni two-pass.
+- SÍ implementá (ya tienen GO): vocals opcional preferente + anclas 1ª/última modo A+.
 
 Empezá por la primera fase pendiente (Fase 0) y continuá hasta cerrar el ciclo o un STOP.
 ```
@@ -123,6 +138,7 @@ Empezá por la primera fase pendiente (Fase 0) y continuá hasta cerrar el ciclo
 | Fecha | Fase | Estado | Resumen (1 línea) | Commit / PR | Seguimiento |
 |-------|------|--------|-------------------|-------------|-------------|
 | 2026-08-25 | — | `[x]` | Plan creado tras diagnóstico intro≈0 + tests ciegos | plan only | Fase 0 |
+| 2026-08-25 | dec | `[x]` | GO: vocals preferente opcional; anclas A+; two-pass fuera | plan edit | Este documento |
 
 ---
 
@@ -135,35 +151,39 @@ Empezá por la primera fase pendiente (Fase 0) y continuá hasta cerrar el ciclo
 3. Con intro ~10 s (y/o bug WhisperX 3.8.3–3.8.6 + OOV/puntuación), la primera frase queda en ~0 s.
 4. `build_quality_report` solo valida estructura → “todos exactos” aunque el onset sea absurdo.
 5. Fixture/eval sin intro → el ciclo previo no detectó el caso.
+6. Auto-sync ignora `vocals_file` aunque la UI ya lo permite → techo bajo en mezcla.
 
 ### Conservar
 
 - Letra = verdad de texto; `get_words()` / display intacto.
 - `AutoSyncWorker`: clone, cancel = discard, apply en GUI.
 - `_repair_word_timings`, `_resolve_block_overlaps`, mapping display↔align.
-- Audio = archivo principal (mezcla).
 - Prefs de idioma de audio (para align **y** para ASR-timeline).
+- UI de manage_files para cargar vocals (reutilizar; corregir tip/copy).
 
 ### Cambiar
 
-- Constructor de ventanas: speech-timeline → slots por bloque.
+- Constructor de ventanas: speech-timeline (+ anclas A+).
+- Audio de sync: vocals si hay, else mezcla.
 - Pin / sanitizado de WhisperX align.
 - Quality report + fixtures/eval con intro.
 - Progress UI: etapa “estimando voz” / timeline (código estable + `tr`).
+- Tips UI: vocals **sí** ayuda Auto-sync; anclas 1ª/última opcionales mejoran intro/outro.
 
 ### Norte de arquitectura (post-ciclo)
 
 ```
-UI (prefs + progress + quality report)
+UI (prefs + progress + quality report; vocals tip correcto)
   → AutoSyncWorker (clone; cancel=discard)
-    → core/auto_sync.sync_lyrics_to_audio
-         1. audio_path = archivo principal
-         2. ASR/whisperx → speech intervals (DESCARTAR texto)
-         3. build windows: lyric blocks mapped onto speech clock (+ margin)
+    → core/auto_sync.sync_lyrics_to_audio(audio_path=…)
+         0. audio_path = vocals si válido else main (resuelto en UI/worker)
+         1. opcional: leer anclas 1er/último bloque posicionados → span
+         2. ASR/whisperx → speech intervals (DESCARTAR texto); clip al span si hay anclas
+         3. build windows: blocks → speech clock (+ margin) | fallback equal-split en span/full
          4. sanitize text for CTC only; whisperx.align (versión pinneada)
          5. map → block times + WordTiming (texto = get_words())
          6. repair + resolve overlaps
-         7. quality_report (estructura + señales temporales / sospechosos)
+         7. quality_report (estructura + señales temporales / fallback / audio usado)
 ```
 
 ---
@@ -174,14 +194,14 @@ UI (prefs + progress + quality report)
 |------|---------|------|-------|
 | 0 | Fixture intro + baseline del fallo | Proceso | Reproducir onset≈0; métrica primer bloque |
 | 1 | Spike speech-timeline + pin WhisperX | Spike | Validar intro; STOP si no mejora |
-| 2 | Core: ventanas speech-clock | Feature | Sustituye equal-split como path principal |
+| 2 | Core: speech-clock + anclas A+ | Feature | Sustituye equal-split; helpers testeables |
 | 3 | Align harden (pin + sanitize CTC) | Infra/calidad | Anti-bug wildcard / OOV |
-| 4 | Quality report temporal + UI | UX | Dudosos reales; progress codes |
-| 5 | Tests + eval gates | Calidad | CI mocks; eval intro obligatorio en local/spike |
-| 6 | Packaging, docs, prefs si hace falta | Infra | Pin en requirements; README |
+| 4 | Vocals preferente + quality/UI | Integración/UX | Worker audio; tips; report temporal |
+| 5 | Tests + eval gates | Calidad | Intro + anclas unit; CI mocks |
+| 6 | Packaging, docs | Infra | Pin; README vocals/anclas |
 | 7 | Humo final + archivar plan | Cierre | Mover a `finalizados/` |
 
-**Cancelado a propósito (no reabrir sin GO):** offset fijo de intro, MFA, dual-engine, vocals-only, reactivar `_assign_blocks_phase1`.
+**Cancelado a propósito (no reabrir sin GO):** offset fijo de intro, MFA, dual-engine, UVR embebido, two-pass refine, reactivar `_assign_blocks_phase1`.
 
 Orden: **0 → 1 → 2 → … → 7**. No implementar Fase 2 en producto sin GO implícito de Fase 1 (spike OK).
 
@@ -242,7 +262,7 @@ Tener un fixture **con intro** y números del path **actual** (equal-split) que 
 |---|----------|-----------|
 | 1 | ¿El problema sigue existiendo? | Sí (tras Fase 0) |
 | 2 | ¿La solución es la correcta / hay más simple? | Spike fuera de producto; comparar equal-split vs speech-clock |
-| 3 | ¿Qué pulir? | API mínima: intervals → windows; probar whisperx==3.8.2 |
+| 3 | ¿Qué pulir? | API mínima: intervals → windows; probar whisperx==3.8.2; opcional smoke con anclas |
 | 4 | ¿Impacta tests / packaging / i18n? | Solo spike venv / scripts |
 | 5 | ¿Criterio de hecho verificable? | Onset bloque 0 en intro fixture dentro de tolerancia (~1 s) |
 | 6 | **GO** / **AJUSTAR** / **POSPONER** | **GO** (STOP si no mejora) |
@@ -253,12 +273,14 @@ Probar **fuera del path productivo** que:
 
 1. ASR → intervalos (ignorar texto) → equal-split sobre reloj de voz → align mejora el intro.
 2. Pin `whisperx==3.8.2` (o verificación de align sano) reduce pegado al borde izquierdo.
+3. (Opcional spike) anclas A+ con first/last ref forzado → ventanas en span correcto.
 
 ## Instrucciones
 
 1. Script spike (p. ej. `run_speech_timeline_spike.py`) con modos:
    - `equal_split` (baseline producto).
    - `speech_clock` (ASR intervals → map blocks).
+   - (opcional) `anchors_span` (span first/last ref + speech_clock dentro).
 2. Probar en fixture intro **y** en `es_mix_synthetic` (no regresionar el corto).
 3. Anotar versiones whisperx; si 3.8.6 falla y 3.8.2 mejora en ventanas acolchadas, documentarlo.
 4. **DECISIÓN BLOQUEANTE:** si speech_clock no mejora intro de forma clara → STOP y reportar al usuario.
@@ -277,7 +299,7 @@ Probar **fuera del path productivo** que:
 
 ---
 
-# FASE 2 — Core: ventanas speech-clock en `auto_sync.py`
+# FASE 2 — Core: speech-clock + anclas A+
 
 **Estado:** `[ ]`
 
@@ -287,9 +309,9 @@ Probar **fuera del path productivo** que:
 |---|----------|-----------|
 | 1 | ¿El problema sigue existiendo? | Sí en producto hasta cablear spike |
 | 2 | ¿La solución es la correcta / hay más simple? | Sí tras GO Fase 1 |
-| 3 | ¿Qué pulir? | Helpers puros testeables; fallback dudoso |
-| 4 | ¿Impacta tests / packaging / i18n? | Tests mock ASR timeline; worker progress después |
-| 5 | ¿Criterio de hecho verificable? | Unit tests del mapeo reloj; sync mockeado |
+| 3 | ¿Qué pulir? | Helpers puros: intervals, span anclas, speech-clock, fallback |
+| 4 | ¿Impacta tests / packaging / i18n? | Tests mock; worker audio en Fase 4 |
+| 5 | ¿Criterio de hecho verificable? | Unit tests mapeo + anclas; sync mockeado |
 | 6 | **GO** / **AJUSTAR** / **POSPONER** | Solo tras GO Fase 1 |
 
 ## Objetivo
@@ -297,26 +319,27 @@ Probar **fuera del path productivo** que:
 Sustituir equal-split full-duration como path principal por:
 
 1. `_estimate_speech_intervals(audio_path, language, device) -> list[(start, end)]`  
-   - Usa WhisperX / faster-whisper.  
-   - **No** persiste ni alinea el texto ASR.
-2. `_build_speech_clock_segments(blocks, intervals, *, margin_s=...) -> list[dict]`  
-   - Reloj de voz; un slot por bloque usable; márgenes; clamp a duración audio.
-3. `sync_lyrics_to_audio`: speech-clock → align → map → repair.  
-   - Si `intervals` vacío: fallback equal-split + flag interno `windows_fallback=True` para quality report.
+   - WhisperX / faster-whisper; **descartar texto ASR**.
+2. `_resolve_anchor_span(blocks) -> Optional[(t0, t1)]`  
+   - Primer y último bloque **con texto** ambos `is_positioned()` → `(first.start, last.end)` si `t1 > t0`; si no → `None`.
+3. `_build_speech_clock_segments(blocks, intervals, *, span=None, margin_s=...) -> list[dict]`  
+   - Si `span`: clip intervals al span; speech-clock dentro del span.  
+   - Sin intervals: equal-split **dentro del span** o full-duration + `windows_fallback=True`.
+4. `sync_lyrics_to_audio`: anclas → intervals → windows → align → map → repair.
 
 ## Instrucciones
 
-1. Extraer helpers con tests unitarios (reloj vacío, un intervalo, gaps, N bloques).
-2. Mockear la estimación de speech en CI (no bajar modelos).
+1. Helpers puros + tests (reloj vacío, un intervalo, gaps, N bloques, con/sin anclas, ancla inválida).
+2. Mockear estimación de speech en CI.
 3. Conservar mapping display / repair / overlaps.
 4. **Prohibido:** SequenceMatcher / matching por texto ASR.
 5. Commit(s); `bash test.sh` OK.
 
 ## Criterio de hecho
 
-- [ ] Path productivo usa speech-clock (equal-split solo fallback).
-- [ ] Tests unitarios del mapeo + sync mockeado.
-- [ ] Sin matching guloso.
+- [ ] Path productivo usa speech-clock (+ A+ si hay anclas).
+- [ ] Equal-split solo fallback (span o full) + flag dudoso.
+- [ ] Tests unitarios + sync mockeado.
 - [ ] Commit(s); suite verde.
 
 ## Resultado al cerrar
@@ -349,10 +372,10 @@ Reducir el pegado de palabras al borde izquierdo por bug/wildcard OOV.
 ## Instrucciones
 
 1. Fijar `whisperx` a la versión validada en Fase 1 (default esperado: `==3.8.2`) en `requirements.txt` / `requirements-autosync.txt` y notas.
-2. Sanitizar **solo** el `text` enviado a `whisperx.align` (puntuación / chars fuera de vocab cuando aplique); `WordTiming.word` y `block.text` siguen siendo display.
-3. Tests: sanitize no altera display mapping.
-4. Documentar en README / PACKAGING_NOTES el pin y el motivo (issue upstream #1220 / #1449).
-5. **DECISIÓN BLOQUEANTE:** pin incompatible con torch/packaging → STOP o desvío documentado con GO usuario.
+2. Sanitizar **solo** el `text` enviado a `whisperx.align`; display intacto.
+3. Tests de sanitize.
+4. Documentar pin (issues upstream #1220 / #1449).
+5. **DECISIÓN BLOQUEANTE:** pin incompatible → STOP o desvío con GO usuario.
 
 ## Criterio de hecho
 
@@ -368,7 +391,7 @@ Reducir el pegado de palabras al borde izquierdo por bug/wildcard OOV.
 
 ---
 
-# FASE 4 — Quality report temporal + UI progress
+# FASE 4 — Vocals preferente + quality report temporal + UI
 
 **Estado:** `[ ]`
 
@@ -376,31 +399,38 @@ Reducir el pegado de palabras al borde izquierdo por bug/wildcard OOV.
 
 | # | Pregunta | Respuesta |
 |---|----------|-----------|
-| 1 | ¿El problema sigue existiendo? | UX aún puede decir “exactos” ante onset dudoso |
-| 2 | ¿La solución es la correcta / hay más simple? | Señales temporales + etapa progress |
-| 3 | ¿Qué pulir? | i18n; no alarmismo falso |
-| 4 | ¿Impacta tests / packaging / i18n? | Status codes + `tr` + tests report |
-| 5 | ¿Criterio de hecho verificable? | Fallback → dubious; edge-pinned → dubious |
-| 6 | **GO** / **AJUSTAR** / **POSPONER** | **GO** |
+| 1 | ¿El problema sigue existiendo? | UI ignora vocals; report “exact” engañoso |
+| 2 | ¿La solución es la correcta / hay más simple? | Preferir vocals_file; report + progress |
+| 3 | ¿Qué pulir? | Validar archivo existe; tip manage_files; i18n |
+| 4 | ¿Impacta tests / packaging / i18n? | Worker/MainWindow; status; strings |
+| 5 | ¿Criterio de hecho verificable? | Con vocals mock → audio_path=vocals; tip corregido |
+| 6 | **GO** / **AJUSTAR** / **POSPONER** | **GO** (GO usuario 2026-08-25) |
 
 ## Objetivo
 
-Que “éxito” no signifique solo estructura válida.
+1. Auto-sync use **vocals** cuando el proyecto las tenga; si no, mezcla.
+2. Quality report con señales temporales / fallback / (opcional) `audio_source: vocals|main`.
+3. Progress + copy UI coherentes (vocals ayudan; anclas 1ª/última opcionales).
 
 ## Instrucciones
 
-1. Extender `build_quality_report` (o helper) con señales, p. ej.:
-   - `windows_fallback` → bloques / run dudosos.
-   - onset del bloque ≈ `segment_in.start` (pegado al borde izquierdo de la ventana) → sospechoso.
-   - (Opcional) score medio de palabras WhisperX si está disponible.
-2. UI: resumen post-sync refleja dudosos reales; “ir al primero dudoso” sigue funcionando.
-3. `AutoSyncStatus`: etapa clara p. ej. `ESTIMATING_SPEECH` / `ALIGNING` / `MAPPING` + labels `tr`.
-4. Tests del report; cancel contract intacto.
-5. Commit(s).
+1. `MainWindow` / worker:  
+   `sync_audio = vocals_path if usable else main_audio`.  
+   Usable = path no vacío + `os.path.isfile`. Log/report qué audio se usó.
+2. Corregir tip en `manage_files_dialog` (hoy dice que vocals **no** mejoran Auto-sync → mentira tras este ciclo).
+3. Tooltip Auto-sync / post-sync: mencionar que vocals + marcar 1ª/última frase a mano mejoran calidad (breve).
+4. Extender `build_quality_report`:
+   - `windows_fallback` → dudoso.
+   - onset ≈ `segment_in.start` (pegado a borde) → sospechoso.
+   - (Opcional) score WhisperX si existe.
+5. `AutoSyncStatus`: p. ej. `ESTIMATING_SPEECH` / `ALIGNING` / `MAPPING` + `tr`.
+6. Cancel contract intacto; tests.
+7. Commit(s).
 
 ## Criterio de hecho
 
-- [ ] Report con señales temporales / fallback.
+- [ ] Vocals preferente cableado + tip UI corregido.
+- [ ] Report temporal / fallback.
 - [ ] Progress + i18n.
 - [ ] Tests; commit(s).
 
@@ -421,31 +451,29 @@ Que “éxito” no signifique solo estructura válida.
 | # | Pregunta | Respuesta |
 |---|----------|-----------|
 | 1 | ¿El problema sigue existiendo? | Debe quedar cubierto por tests/eval |
-| 2 | ¿La solución es la correcta / hay más simple? | Gate intro + no regresión clip corto |
-| 3 | ¿Qué pulir? | CI sin GPU/modelos; eval local con modelos |
+| 2 | ¿La solución es la correcta / hay más simple? | Gate intro + anclas unit + no regresión corto |
+| 3 | ¿Qué pulir? | CI sin GPU; eval local con modelos |
 | 4 | ¿Impacta tests / packaging / i18n? | tests + `auto_sync_eval` |
-| 5 | ¿Criterio de hecho verificable? | eval intro: |onset0 - ref0| bajo umbral; corto no empeora materialmente |
+| 5 | ¿Criterio de hecho verificable? | intro onset umbral; anclas fuerzan span; corto OK |
 | 6 | **GO** / **AJUSTAR** / **POSPONER** | **GO** |
 
 ## Objetivo
 
-Que el fallo intro **no pueda regresar en silencio**.
+Que intro / anclas / fallback **no regresen en silencio**.
 
 ## Instrucciones
 
-1. Unit/integration: speech-clock mapping, fallback, sanitize, report.
-2. Actualizar `build_tools/auto_sync_eval.py` (o script hermano) para:
-   - fixture corto (regresión).
-   - fixture intro (gate de onset bloque 0).
-3. Umbrales documentados (p. ej. primer bloque ≤ 1000 ms de error vs ref en intro sintético).
-4. CI: mocks; eval real opcional/skippable si no hay whisperx/audio.
+1. Unit: speech-clock, anclas A+ (con/sin), fallback, sanitize, report, resolución audio vocals vs main (puro o mock).
+2. Eval: fixture corto + fixture intro (gate onset bloque 0).
+3. Umbrales documentados (p. ej. |onset0 − ref0| ≤ 1000 ms en intro sintético).
+4. CI mocks; eval real skippable sin whisperx/audio.
 5. `bash test.sh` verde.
 
 ## Criterio de hecho
 
 - [ ] Gates documentados.
 - [ ] Suite CI verde.
-- [ ] Eval intro ejecutable en entorno con deps.
+- [ ] Eval intro ejecutable con deps.
 - [ ] Commit(s).
 
 ## Resultado al cerrar
@@ -456,7 +484,7 @@ Que el fallo intro **no pueda regresar en silencio**.
 
 ---
 
-# FASE 6 — Packaging, docs, prefs
+# FASE 6 — Packaging, docs
 
 **Estado:** `[ ]`
 
@@ -465,23 +493,22 @@ Que el fallo intro **no pueda regresar en silencio**.
 | # | Pregunta | Respuesta |
 |---|----------|-----------|
 | 1 | ¿El problema sigue existiendo? | Docs/deps deben reflejar el nuevo camino |
-| 2 | ¿La solución es la correcta / hay más simple? | Alinear README/requirements/spec |
-| 3 | ¿Qué pulir? | No prometer vocals; mencionar intro/timeline |
-| 4 | ¿Impacta tests / packaging / i18n? | requirements, README, notices si aplica |
-| 5 | ¿Criterio de hecho verificable? | grep: equal-split no es “el” camino documentado |
+| 2 | ¿La solución es la correcta / hay más simple? | Alinear README/requirements |
+| 3 | ¿Qué pulir? | Vocals opcional; anclas; speech-timeline; pin |
+| 4 | ¿Impacta tests / packaging / i18n? | requirements, README, spec si hace falta |
+| 5 | ¿Criterio de hecho verificable? | README no dice “nunca vocals”; equal-split no es el camino |
 | 6 | **GO** / **AJUSTAR** / **POSPONER** | **GO** |
 
 ## Objetivo
 
-Instalable/docs coherentes con speech-timeline + pin.
+Deps/docs coherentes.
 
 ## Instrucciones
 
-1. `requirements.txt` / `requirements-autosync.txt` / notas de lock CI.
-2. README: Auto-sync usa ASR **solo** para estimar dónde hay voz; letra = verdad; pin WhisperX.
-3. `easykaraoke.spec` / pre_build si hace falta hiddenimports.
-4. Prefs: solo si hace falta (p. ej. tip del idioma del audio afecta timeline+align); no inventar UI gorda.
-5. Commit(s).
+1. Pin whisperx + notas lock CI.
+2. README: speech-timeline; letra = verdad; vocals preferente si hay; anclas 1ª/última opcionales; sin UVR embebido.
+3. Spec / pre_build si hace falta.
+4. Commit(s).
 
 ## Criterio de hecho
 
@@ -506,8 +533,8 @@ Instalable/docs coherentes con speech-timeline + pin.
 |---|----------|-----------|
 | 1 | ¿El problema sigue existiendo? | No en fixtures intro+corto si el ciclo cerró bien |
 | 2 | ¿La solución es la correcta / hay más simple? | Cierre + archivo |
-| 3 | ¿Qué pulir? | Bitácora completa; README procesos |
-| 4 | ¿Impacta tests / packaging / i18n? | Mover plan a finalizados |
+| 3 | ¿Qué pulir? | Bitácora; README procesos |
+| 4 | ¿Impacta tests / packaging / i18n? | Mover a finalizados |
 | 5 | ¿Criterio de hecho verificable? | Humo eval intro + test.sh + cancel |
 | 6 | **GO** / **AJUSTAR** / **POSPONER** | **GO** |
 
@@ -517,9 +544,9 @@ Validar end-to-end y archivar.
 
 ## Instrucciones
 
-1. Humo: eval intro (onset OK) + eval corto (sin regresión grave) + cancel discard.
-2. Actualizar `docs/procesos/README.md`: quitar de “En curso”; añadir a finalizados.
-3. Mover este archivo a `docs/procesos/finalizados/PLAN_AUTO_SYNC_INTRO_VENTANAS.md` y ajustar links.
+1. Humo: eval intro + eval corto + cancel discard.
+2. `docs/procesos/README.md`: sacar de “En curso”; añadir a finalizados.
+3. Mover a `docs/procesos/finalizados/PLAN_AUTO_SYNC_INTRO_VENTANAS.md` y ajustar links.
 4. Commit de cierre.
 
 ## Criterio de hecho
@@ -538,11 +565,13 @@ Validar end-to-end y archivar.
 
 ## Fuera de alcance (recordatorio)
 
-- Offset manual de intro como “solución”.
+- Offset manual fijo de intro como “solución”.
 - MFA / stable-ts / segundo motor.
 - Matching guloso ASR↔letra.
-- Vocals-only / UVR para Auto-sync.
-- Rediseño mayor de prefs o UI salvo progress/quality mínimos.
+- **UVR / separación embebida** en la app (el usuario puede aportar vocals).
+- **Two-pass refine** (dejar para un ciclo futuro).
+- Anclas u vocals **obligatorias**.
+- Rediseño mayor de prefs/UI salvo progress/quality/tips mínimos.
 
 ---
 
@@ -550,6 +579,8 @@ Validar end-to-end y archivar.
 
 1. Fixture **con intro**: onset del primer bloque dentro del umbral vs referencia.
 2. Fixture **corto sin intro**: sin regresión material vs métricas post-ciclo WhisperX.
-3. Quality report ya no celebra onsets absurdos como “todos exactos” cuando hay fallback o pegado a borde.
-4. Un solo camino documentado: speech-timeline → align letra fija.
-5. Suite `bash test.sh` verde; agente pudo avanzar con commits y STOP solo en bloqueantes.
+3. Con anclas 1ª/última posicionadas: ventanas respetan el span (tests).
+4. Con `vocals_file`: Auto-sync usa esa pista; sin ella, mezcla.
+5. Quality report no celebra onsets absurdos como “todos exactos” ante fallback/borde.
+6. Camino documentado: (vocals|mix) → speech-timeline (± anclas A+) → align letra fija.
+7. Suite `bash test.sh` verde; STOP solo en bloqueantes.
