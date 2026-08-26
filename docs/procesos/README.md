@@ -4,7 +4,9 @@ Planes, revisiones y bitácoras de mejora del proyecto EasyKaraoke.
 
 ## En curso
 
-_(ninguno)_
+| Documento | Descripción |
+|-----------|-------------|
+| [PLAN_AUTO_SYNC_INTRO_VENTANAS.md](PLAN_AUTO_SYNC_INTRO_VENTANAS.md) | Fix Auto-sync: ventanas speech-timeline (intro ≠ onset 0); pin WhisperX + quality temporal |
 
 ## Guías vivas (no son planes)
 
