@@ -244,7 +244,7 @@ mismo commit que el código y sus tests.
 | 2026-08-29 | 0.3 | `[x]` | H0 ejecutado por el usuario: dos audios, preview desactualizado tras drag, modal/persistencia OK y sin undo | `5e85668` | → 1.1 |
 | 2026-08-29 | 1.1 | `[x]` | Coordinador de reproducción único creado y testeado sin GUI | `5a72261` | → 1.2 |
 | 2026-08-29 | 1.2 | `[x]` | Timeline configurable como vista sin `QMediaPlayer` propio; transporte delegado por señales | `7b7ae92` | → 1.3 |
-| 2026-08-29 | 1.3 | `[x]` | H1 confirmó reloj, seek y scrub; navegación por flechas quedó N/A y se ocultó el transporte duplicado del timeline | pendiente | Siguiente: 2.1 (`timing_ops`) |
+| 2026-08-29 | 1.3 | `[x]` | H1 confirmó reloj, seek y scrub; navegación por flechas quedó N/A y se ocultó el transporte duplicado del timeline | `88258d7` | Siguiente: 2.1 (`timing_ops`) |
 
 ---
 
@@ -847,7 +847,7 @@ Si H1 falla: revertir 1.2 y 1.3 (mantener 1.1, que es inerte) y anotar el fallo 
 
 | Campo | Contenido |
 |-------|-----------|
-| Fecha / commit | 2026-08-29 / pendiente de commit |
+| Fecha / commit | 2026-08-29 / `88258d7` |
 | Hecho | `PlaybackCoordinator` integrado como reloj único del preview; timeline en modo `owns_audio=False`; playhead, duración, seek y velocidad conectados; controles duplicados del timeline ocultos en la pantalla principal; navegación por flechas clasificada como N/A. |
 | Desvíos vs plan | Se conserva el transporte del preview como único set visible, aunque el plan inicial también contemplaba botones visibles en el timeline. No se eliminó la implementación legacy porque `ManualSyncDialog` aún la consume. |
 | Validación | Focalizados: `12 passed`. `bash test.sh`: `322 passed / 1 skipped / 0 failed`, 2 warnings. `venv/Scripts/ruff.exe check` sobre los paths modificados: OK. H1 visual confirmado por el usuario: 7 OK y 1 N/A. |
