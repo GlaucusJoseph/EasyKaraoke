@@ -239,8 +239,9 @@ mismo commit que el código y sus tests.
 | Fecha | Fase | Estado | Resumen (1 línea) | Commit / PR | Seguimiento |
 |-------|------|--------|-------------------|-------------|-------------|
 | 2026-08-29 | — | `[x]` | Plan creado y decisión UX fijada: drag-and-drop rail → timeline obligatorio; `M`/doble click/menú como alternativas | plan only | → 0.1 |
-| 2026-08-29 | 0.1 | `[x]` | Baseline registrado: 6.511 LOC, 304 tests pasan, 1 omitido y 3 hallazgos ruff preexistentes | pendiente de commit documental | → 0.2 |
-| 2026-08-29 | 0.2 | `[x]` | Contrato I1–I12 revisado contra el código; discrepancias y garantías futuras documentadas | pendiente de commit documental | → 0.3 (H0) |
+| 2026-08-29 | 0.1 | `[x]` | Baseline registrado: 6.511 LOC, 304 tests pasan, 1 omitido y 3 hallazgos ruff preexistentes | `257e2c4` | → 0.2 |
+| 2026-08-29 | 0.2 | `[x]` | Contrato I1–I12 revisado contra el código; discrepancias y garantías futuras documentadas | `257e2c4` | → 0.3 (H0) |
+| 2026-08-29 | 0.3 | `[x]` | H0 ejecutado por el usuario: dos audios, preview desactualizado tras drag, modal/persistencia OK y sin undo | pendiente de commit documental | → 1.1 |
 
 ---
 
@@ -318,7 +319,7 @@ Orden estricto **0 → 10**. Ninguna fase se salta. Si una fase se parte en subt
 
 # FASE 0 — Baseline, invariantes y humo H0
 
-**Estado:** `[~]`
+**Estado:** `[x]`
 
 ### Revisión previa
 
@@ -470,7 +471,18 @@ Nota sobre solapes: los solapes **entre bloques** consecutivos se toleran durant
 - [x] Tabla I1–I12 revisada contra el código y corregida si hacía falta.
 - [x] Discrepancias anotadas como desvíos.
 
-## 0.3 Checklist de humo H0 (línea base de UX) — `[ ]`
+## 0.3 Checklist de humo H0 (línea base de UX) — `[x]`
+
+### Revisión previa
+
+| # | Pregunta | Respuesta |
+|---|----------|-----------|
+| 1 | ¿El problema de esta subtarea sigue existiendo en el código? | Sí: todavía no hay una observación registrada del flujo UX previo sobre un proyecto real. |
+| 2 | ¿La solución es la correcta, o hay una más simple? | Sí: ejecutar la checklist H0 completa sobre un proyecto real fija la referencia antes de cambiar la arquitectura. |
+| 3 | ¿Alcance, riesgos, rollback? | Solo observación manual del flujo existente; no modifica código ni datos si el usuario no guarda cambios deliberados. |
+| 4 | ¿Impacta tests / packaging / i18n / schema de proyecto? | No. Es una validación visual/funcional de línea base. |
+| 5 | ¿Criterio de «hecho» verificable (tests + humo)? | Sí: cada punto debe quedar como OK, KO o N/A, con una nota breve cuando no sea OK. |
+| 6 | Decisión: **GO** / **AJUSTAR** / **POSPONER** / **NO-GO** | **GO**, pendiente de la ejecución y confirmación visual del usuario. |
 
 ### Objetivo
 
@@ -484,32 +496,32 @@ Definir el humo que debe seguir funcionando **igual o mejor** al final del ciclo
 ### Checklist H0
 
 ```text
-[ ] Cargar proyecto con media + letra parseada
-[ ] Play/pause con Space suena una sola vez (hoy: ¿suenan dos audios?)
-[ ] Timeline: arrastrar un bloque ya posicionado → ¿el preview refleja el cambio?
-[ ] Timeline: arrastrar un bloque sin tiempos → ¿queda posicionado?
-[ ] Modal Manual Sync: marcar inicio/fin de una frase → guardar → ¿timeline y preview coinciden?
-[ ] Modal Manual Sync: modo palabras → sincronizar 3 palabras → guardar → ¿karaoke correcto en preview?
-[ ] Auto-sync con 1ª y última frase marcadas a mano → ¿intro/outro mejora?
-[ ] Cerrar y reabrir proyecto → ¿tiempos y word timings persisten?
-[ ] Ctrl+Z tras arrastrar un bloque → ¿existe?
+[OK] Cargar proyecto con media + letra parseada
+[KO] Play/pause con Space suena una sola vez: se oyen dos audios
+[KO] Timeline: arrastrar un bloque ya posicionado → el preview no refleja el cambio hasta cambiar un estilo
+[OK] Timeline: arrastrar un bloque sin tiempos → parece quedar posicionado
+[OK] Modal Manual Sync: marcar inicio/fin de una frase → guardar → timeline y preview coinciden
+[OK] Modal Manual Sync: modo palabras → sincronizar 3 palabras → guardar → karaoke correcto en preview
+[N/A] Auto-sync con 1ª y última frase marcadas a mano: aún no existe la opción de anclas explícitas; no se ejecutó WhisperX real
+[OK] Cerrar y reabrir proyecto → tiempos y word timings persisten
+[KO] Ctrl+Z tras arrastrar un bloque → no hace nada
 ```
 
 ### Criterio de hecho
 
-- [ ] H0 ejecutado por el usuario y respuestas anotadas.
-- [ ] Cada `[ ]` de H0 tiene resultado: OK / KO / N/A.
+- [x] H0 ejecutado por el usuario y respuestas anotadas.
+- [x] Cada `[ ]` de H0 tiene resultado: OK / KO / N/A.
 
 ### Resultado al cerrar (Fase 0)
 
 | Campo | Contenido |
 |-------|-----------|
-| Fecha / commit | |
-| Hecho | |
-| Desvíos vs plan | |
-| Validación | |
-| Deja para después | |
-| Contexto para la siguiente | |
+| Fecha / commit | 2026-08-29 / pendiente de commit documental |
+| Hecho | H0 ejecutado sobre un proyecto real. Cargar proyecto: OK. Play/pause con Space: KO, se oyen dos audios. Drag de bloque posicionado: KO, el preview no refleja el cambio hasta modificar un estilo. Drag de bloque sin tiempos: OK observado. Manual Sync de frase: OK. Manual Sync de palabras: OK. Persistencia al cerrar/reabrir: OK. `Ctrl+Z` tras drag: KO, no hace nada. |
+| Desvíos vs plan | H0 confirma los problemas previstos D1/D2/D5/D11. Auto-sync con primera y última frase marcadas: N/A, la opción de anclas explícitas aún no existe en el flujo base y no se ejecutó WhisperX real. |
+| Validación | Humo visual confirmado por el usuario con 8 resultados OK/KO y 1 N/A documentado. `bash test.sh`: `304 passed / 1 skipped / 0 failed`, 2 warnings. `venv/Scripts/ruff.exe check .`: 3 hallazgos preexistentes fuera del alcance (`build_tools/auto_sync_eval.py`, `build_tools/auto_sync_spike/metrics.py`, `build_tools/auto_sync_spike/run_baseline_legacy.py`). |
+| Deja para después | Resolver dos audios, sincronización preview↔timeline, undo global y anclas explícitas en las fases 1, 3, 5 y 6. |
+| Contexto para la siguiente | Fase 0 está cerrada con baseline automatizado y H0 registrado; la siguiente subtarea es 1.1, crear `PlaybackCoordinator` sin modificar aún el timeline ni `MainWindow`. |
 
 ---
 
