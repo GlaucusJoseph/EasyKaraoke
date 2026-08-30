@@ -1715,8 +1715,8 @@ class TimelineWidget(TimelinePaintMixin, QWidget):
 
     def _handle_drawing_widget_context_menu(self, event) -> None:
         """Build a context menu and expose actions through public signals."""
-        x = event.position().x()
-        y = event.position().y()
+        x = event.pos().x()
+        y = event.pos().y()
         block_info = self.find_block_at_position(x, y)
         rail_chip = self.find_rail_chip_at(x, y)
         menu = QMenu(self)

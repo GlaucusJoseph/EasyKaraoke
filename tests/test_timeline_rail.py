@@ -41,6 +41,9 @@ class FakeMouseEvent:
     def position(self) -> FakePoint:
         return self._point
 
+    def pos(self) -> FakePoint:
+        return self._point
+
     def globalPos(self):
         return self._point
 
