@@ -260,6 +260,7 @@ mismo commit que el código y sus tests.
 | 2026-08-30 | 7.3 | `[x]` | Menú contextual por objetivo, limpieza I12, anclas y aviso visual de solapes integrados; corregida API de `QContextMenuEvent` | `e1a6ab9`, `3868f99` | Siguiente: Fase 8 (panel de timings de palabras) |
 | 2026-08-30 | 8.1 | `[x]` | Helpers puros de modelo de palabras extraídos a `core`, con re-export legacy y reparación de rangos I6 | `32da9e0` | Siguiente: 8.2 (panel no modal) |
 | 2026-08-30 | 8.2 | `[x]` | Panel no modal de palabra con timeline restringido, reloj compartido y señales de intención | `b9f84be` | Siguiente: 8.3 (dock y persistencia en MainWindow) |
+| 2026-08-30 | 8.3 | `[~]` | Dock inferior, apertura contextual, persistencia undoable y refresco tras cambios del timeline principal | `9ef8238` | Gate H8 visual pendiente |
 
 ---
 
@@ -2280,11 +2281,22 @@ Testear la lógica sin GUI cuando sea posible (extraer a funciones libres del m�
 [ ] Editar la frase en el timeline principal con el panel abierto: el panel se actualiza
 ```
 
+### Resultado parcial (8.3, pendiente H8)
+
+| Campo | Contenido |
+|-------|-----------|
+| Fecha / commit | 2026-08-30 / `9ef8238` |
+| Hecho | `MainWindow` aloja el panel en un `QDockWidget` inferior; el menú contextual abre solo bloques posicionados; los commits usan `SetWordTimingsCommand`; el borrado confirma; el panel se refresca al editar la frase principal. |
+| Desvíos vs plan | El panel se cierra limpiando su modelo temporal, pero no detiene el transporte compartido, como exige el plan. |
+| Validación | Focalizados: `36` tests; suite completa: `434 passed / 1 skipped / 0 failed`, 2 warnings; Ruff/lints OK. H8 visual pendiente. |
+| Deja para después | Confirmar H8 visual; luego cerrar Fase 8 y continuar con Fase 9. |
+| Contexto para la siguiente | La persistencia ya está centralizada en `MainWindow`; Fase 9 debe demostrar paridad funcional y retirar el camino viejo solo tras confirmación explícita. |
+
 ### Criterio de hecho
 
-- [ ] `word_timings_panel.py` ≤ 800 LOC (objetivo ≤ 400).
-- [ ] `tests/test_manual_sync_word.py` sigue verde sin cambios.
-- [ ] Tests nuevos verdes; `bash test.sh` verde; ruff OK.
+- [x] `word_timings_panel.py` ≤ 800 LOC (objetivo ≤ 400).
+- [x] `tests/test_manual_sync_word.py` sigue verde sin cambios.
+- [x] Tests nuevos verdes; `bash test.sh` verde; ruff OK.
 - [ ] H8 confirmado por el usuario.
 
 ### Resultado al cerrar (Fase 8)
