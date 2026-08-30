@@ -26,10 +26,28 @@ def _panel(block: LyricBlock | None = None) -> WordTimingsPanel:
     panel.reset_button = MagicMock()
     panel.clear_button = MagicMock()
     panel.distribute_button = MagicMock()
+    panel.close_button = MagicMock()
+    panel.tr = lambda text: f"translated:{text}"
     return panel
 
 
 class TestWordTimingsPanel(unittest.TestCase):
+    def test_retranslate_updates_persistent_controls(self) -> None:
+        panel = _panel()
+
+        panel._retranslate_ui()
+
+        panel.distribute_button.setText.assert_called_once_with(
+            "translated:Distribute evenly"
+        )
+        panel.reset_button.setText.assert_called_once_with(
+            "translated:Restore (Auto-sync)"
+        )
+        panel.clear_button.setText.assert_called_once_with(
+            "translated:Clear word timings"
+        )
+        panel.close_button.setText.assert_called_once_with("translated:Close")
+
     def test_open_for_block_configures_restricted_range(self) -> None:
         block = LyricBlock(id=7, text="one two", start_time=2.0, end_time=4.0)
         panel = _panel()

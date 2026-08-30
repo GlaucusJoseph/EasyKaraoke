@@ -11,7 +11,9 @@ Software de escritorio para crear videos de karaoke con sincronización manual, 
 - 🎬 Generación de videos karaoke con subtítulos ASS
 - 📦 Export ampliado: vídeo MP4, subtítulos ASS o solo audio (M4A), con perfiles de calidad
 - 🎚️ Reproducción en múltiples velocidades
-- 🖱️ Sincronización manual de timings con timeline interactiva
+- 🖱️ Sincronización unificada en el timeline principal: colocar, arrastrar, redimensionar y deshacer
+- 🕒 `PlaybackCoordinator` mantiene un solo reloj compartido por preview, timeline y edición de palabras
+- ✍️ Panel no modal para sincronizar palabras de cada frase
 - 🤖 **Auto-sync (WhisperX)**: alinea **tu letra** al audio (speech-timeline + align; no inventa texto)
 - 🎨 Efectos de texto (fade, slide, highlight, colores, posiciones)
 - 👁️ Preview en vivo con **ASS soft-subs** (libass; mismo archivo que el export). Si libass no está disponible, overlay aproximado + opción Generate Preview. El MP4 quemado sigue siendo opcional.

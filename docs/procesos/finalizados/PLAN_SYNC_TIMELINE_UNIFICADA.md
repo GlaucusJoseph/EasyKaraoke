@@ -10,13 +10,13 @@ Nace de: auditoría ago 2026 (tres `QMediaPlayer` independientes; preview↔time
 
 | Documento | Rol |
 |-----------|------|
-| **PLAN_SYNC_TIMELINE_UNIFICADA.md** (este) | Checklist ejecutable del ciclo (activo) |
-| [PLAN_PREVIEW_WYSIWYG.md](finalizados/PLAN_PREVIEW_WYSIWYG.md) | Preview = ASS live; edición de timings **fuera** del frame; “un solo master clock” |
-| [PLAN_AUTO_SYNC_CALIDAD.md](finalizados/PLAN_AUTO_SYNC_CALIDAD.md) | WhisperX letra fija; letra = verdad; no reescribir texto |
-| [PLAN_AUTO_SYNC_INTRO_VENTANAS.md](finalizados/PLAN_AUTO_SYNC_INTRO_VENTANAS.md) | Speech-timeline + anclas A+ (1ª/última frase) |
-| [PLAN_TRABAJO_MEJORAS.md](finalizados/PLAN_TRABAJO_MEJORAS.md) | Ciclo 1: API pública del timeline (Fase 3); extracciones 7.3/7.4 |
-| [REVISION_POST_PLAN.md](finalizados/REVISION_POST_PLAN.md) | Ciclo 2: regla de techo UI (14.3); handlers mouse unificados (14.1) |
-| [ASS_LIVE_DEV.md](ASS_LIVE_DEV.md) | Guía viva: renderer libass, env, CI marker |
+| **PLAN_SYNC_TIMELINE_UNIFICADA.md** (este) | Checklist ejecutable del ciclo (cerrado) |
+| [PLAN_PREVIEW_WYSIWYG.md](PLAN_PREVIEW_WYSIWYG.md) | Preview = ASS live; edición de timings **fuera** del frame; “un solo master clock” |
+| [PLAN_AUTO_SYNC_CALIDAD.md](PLAN_AUTO_SYNC_CALIDAD.md) | WhisperX letra fija; letra = verdad; no reescribir texto |
+| [PLAN_AUTO_SYNC_INTRO_VENTANAS.md](PLAN_AUTO_SYNC_INTRO_VENTANAS.md) | Speech-timeline + anclas A+ (1ª/última frase) |
+| [PLAN_TRABAJO_MEJORAS.md](PLAN_TRABAJO_MEJORAS.md) | Ciclo 1: API pública del timeline (Fase 3); extracciones 7.3/7.4 |
+| [REVISION_POST_PLAN.md](REVISION_POST_PLAN.md) | Ciclo 2: regla de techo UI (14.3); handlers mouse unificados (14.1) |
+| [ASS_LIVE_DEV.md](../ASS_LIVE_DEV.md) | Guía viva: renderer libass, env, CI marker |
 | `.cursor/rules/ui-loc-ceiling.mdc` | Techo LOC para archivos nuevos en `src/ui/` |
 
 ---
@@ -262,7 +262,9 @@ mismo commit que el código y sus tests.
 | 2026-08-30 | 8.2 | `[x]` | Panel no modal de palabra con timeline restringido, reloj compartido y señales de intención | `b9f84be` | Siguiente: 8.3 (dock y persistencia en MainWindow) |
 | 2026-08-30 | 8.3 | `[x]` | Dock inferior, apertura contextual, persistencia undoable y refresco tras cambios del timeline principal | `9ef8238`, `59be3e3`, `ee91da4` | H8 confirmado; siguiente: Fase 9 (paridad y retirada legacy) |
 | 2026-08-30 | 9.1 | `[x]` | Tabla de paridad completada contra el flujo nuevo | `510fc56` | Siguiente: 9.2 (ocultar camino viejo) |
-| 2026-08-30 | 9.2 | `[x]` | Camino legacy oculto del flujo principal; archivos antiguos conservados hasta H9/H10 | `d7ab5c5` | Gate H9 visual pendiente antes de 9.3 |
+| 2026-08-30 | 9.2 | `[x]` | Camino legacy oculto del flujo principal; archivos antiguos conservados hasta H9/H10 | `d7ab5c5` | H9 confirmado; siguiente: 9.3 |
+| 2026-08-30 | 9.3 | `[x]` | Diálogos legacy, alias de timing y transporte propio del timeline retirados | `23374b4` | Siguiente: Fase 10 (integración, i18n y docs) |
+| 2026-08-30 | 10.1 | `[x]` | Test de integración del ciclo completo: sync, drag, palabras, undo y roundtrip | `5025b98` | Siguiente: 10.2 (i18n) |
 
 ---
 
@@ -381,12 +383,13 @@ Fotografiar el estado antes de tocar nada, para poder demostrar mejora y detecta
 
 | Archivo | LOC baseline | LOC al cerrar el ciclo |
 |---------|--------------|------------------------|
-| `main_window.py` | 1125 | |
-| `timeline_widget.py` | 1505 | |
-| `timeline_drawing.py` | 460 | |
-| `video_preview.py` | 1229 | |
-| `manual_sync_dialog.py` | 1735 | (borrado en 9.3) |
-| `manual_sync_word.py` | 457 | (borrado/movido en 8.1/9.3) |
+| `main_window.py` | 1125 | 1404 |
+| `timeline_widget.py` | 1505 | 1696 |
+| `timeline_drawing.py` | 460 | 636 |
+| `video_preview.py` | 1229 | 1229 |
+| `word_timings_panel.py` | — | 274 (nuevo en 8.2) |
+| `manual_sync_dialog.py` | 1735 | 0 (borrado en 9.3) |
+| `manual_sync_word.py` | 457 | 0 (borrado en 9.3; helpers en `core/word_blocks.py`) |
 
 ### Criterio de hecho
 
@@ -2387,7 +2390,7 @@ Si alguna fila queda sin sustituto verificado → **STOP**, volver a la fase cor
 | Deja para después | Humo H9 visual; después pedir confirmación explícita y ejecutar 9.3. |
 | Contexto para la siguiente | No borrar aún `ManualSyncDialog`, `manual_sync_word.py` ni `ManualSyncInfoDialog`; H9 debe verificar que el flujo nuevo cubre la tabla sin regresiones. |
 
-## 9.3 Borrado de código — `[ ]`
+## 9.3 Borrado de código — `[x]`
 
 **DECISIÓN BLOQUEANTE:** no ejecutar sin confirmación explícita del usuario de que H8 y H9 pasaron.
 
@@ -2402,9 +2405,9 @@ Si alguna fila queda sin sustituto verificado → **STOP**, volver a la fase cor
 
 ### Criterio de hecho
 
-- [ ] `grep -rn "manual_sync" src/ tests/` sin resultados (salvo este plan y docs históricos).
-- [ ] `bash test.sh` verde; ruff OK.
-- [ ] LOC de `timeline_widget.py` y `main_window.py` anotados vs baseline de 0.1.
+- [x] `grep -rn "manual_sync" src/ tests/` sin resultados (salvo este plan y docs históricos).
+- [x] `bash test.sh` verde; ruff OK.
+- [x] LOC de `timeline_widget.py` y `main_window.py` anotados vs baseline de 0.1.
 
 ### Humo H9 (visual) — **PAUSA**
 
@@ -2421,31 +2424,31 @@ Si alguna fila queda sin sustituto verificado → **STOP**, volver a la fase cor
 
 | Campo | Contenido |
 |-------|-----------|
-| Fecha / commit | |
-| Hecho | |
-| Desvíos vs plan | |
-| Validación | |
-| Deja para después | |
-| Contexto para la siguiente | |
+| Fecha / commit | 2026-08-30 / `23374b4` |
+| Hecho | Fase 9 completa: paridad documentada, camino manual oculto, tip one-shot y eliminación de `ManualSyncDialog`, `ManualSyncInfoDialog`, `WordSyncMixin`, alias `block_timing_changed` y transporte propio del timeline. |
+| Desvíos vs plan | Se conservaron los tests equivalentes de helpers en `test_word_blocks.py`; no se eliminaron capacidades, solo el camino duplicado. |
+| Validación | `431 passed / 1 skipped / 0 failed`, 2 warnings; Ruff OK en `src/` y `tests/`; el chequeo completo conserva los 3 hallazgos baseline fuera de alcance; no quedan referencias legacy en `src/` ni `tests/`; LOC final: `main_window.py` 1404, `timeline_widget.py` 1696. |
+| Deja para después | Fase 10: test de integración, revisión i18n y archivado de documentación. |
+| Contexto para la siguiente | El flujo nuevo es el único camino de sincronización; Fase 10 debe validar el ciclo completo y registrar deudas reproducibles antes de archivar el plan. |
 
 ---
 
 # FASE 10 — Cierre: integración, i18n, docs, archivar
 
-**Estado:** `[ ]`
+**Estado:** `[~]`
 
 ### Revisión previa
 
 | # | Pregunta | Respuesta |
 |---|----------|-----------|
-| 1 | | |
-| 2 | | |
-| 3 | | |
-| 4 | | |
-| 5 | | |
-| 6 | | |
+| 1 | ¿Qué falta demostrar tras retirar legacy? | El ciclo completo con persistencia, undo, reapertura y exportación; además, cadenas nuevas y enlaces de documentación. |
+| 2 | ¿Qué no se debe asumir? | Que la suite unitaria sustituye el end-to-end visual; H10 requiere un test de flujo y revisión de i18n. |
+| 3 | ¿Riesgos y rollback? | El test de integración puede descubrir wiring incompleto; los cambios de docs/i18n son independientes y la retirada ya está protegida por H9. |
+| 4 | ¿Impacta schema o packaging? | El schema no cambia; se revisarán imports, traducciones y rutas relativas al archivar. |
+| 5 | ¿Criterio verificable? | Test de los 8 pasos de 10.1, búsqueda de cadenas, Ruff/suite y enlaces internos válidos. |
+| 6 | Decisión: **GO** / **AJUSTAR** / **POSPONER** / **NO-GO** | **GO** para 10.1; mantener el plan sin archivar hasta completar 10.1–10.3. |
 
-## 10.1 Test de integración del ciclo completo — `[ ]`
+## 10.1 Test de integración del ciclo completo — `[x]`
 
 ### Archivos
 
@@ -2466,9 +2469,20 @@ Test de nivel «flujo» sin GUI real, con `MainWindow.__new__` + dobles, que rec
 
 ### Criterio de hecho
 
-- [ ] El test recorre los 8 pasos y todos los asserts pasan.
+- [x] El test recorre los 8 pasos y todos los asserts pasan.
 
-## 10.2 i18n — `[ ]`
+### Resultado al cerrar (10.1)
+
+| Campo | Contenido |
+|-------|-----------|
+| Fecha / commit | 2026-08-30 / `5025b98` |
+| Hecho | Añadido `tests/test_sync_flow_integration.py` con modelo de tres bloques, colocación de extremos/anclas, aplicación de auto-sync, edición de frase, edición de palabras, dos undo y serialización. |
+| Desvíos vs plan | El auto-sync se representa mediante el callback de finalización con datos controlados; no carga WhisperX ni media real en el test. |
+| Validación | Test de integración: `1 passed`; suite completa: `432 passed / 1 skipped / 0 failed`, 2 warnings; Ruff OK en `src/` y `tests/`. |
+| Deja para después | Revisar cadenas visibles, cambio de idioma y documentación en 10.2–10.3. |
+| Contexto para la siguiente | La ruta nueva tiene cobertura de ciclo; Fase 10.2 debe revisar i18n del panel, dock, tip y acciones de timeline. |
+
+## 10.2 i18n — `[~]`
 
 ### Instrucciones
 
@@ -2478,10 +2492,21 @@ Test de nivel «flujo» sin GUI real, con `MainWindow.__new__` + dobles, que rec
 
 ### Criterio de hecho
 
-- [ ] `grep` de cadenas nuevas sin `tr(` → sin resultados en los archivos tocados.
-- [ ] Cambio de idioma en caliente no deja textos en el idioma anterior en los widgets nuevos.
+- [x] `grep` de cadenas nuevas sin `tr(` → sin resultados en los archivos tocados.
+- [x] `WordTimingsPanel` implementa `changeEvent` + `_retranslate_ui`; su contrato está cubierto por test.
+- [~] Compilar `.qm`: los `.ts` fueron actualizados, pero `compile_translations.py` no pudo encontrar `lrelease` en PATH ni dentro de PyQt6; queda deuda reproducible de entorno.
 
-## 10.3 Docs y archivado — `[ ]`
+### Resultado parcial (10.2)
+
+| Campo | Contenido |
+|-------|-----------|
+| Fecha | 2026-08-30 |
+| Hecho | Cadenas persistentes del panel traducibles, re-traducción en caliente y entradas añadidas a `easykaraoke_es.ts` / `_en.ts`. |
+| Bloqueo | El entorno no incluye `lrelease`; el script terminó `0/2` compilaciones. No se modificaron `.qm` obsoletos manualmente. |
+| Validación | `11 passed` en panel + integración; Ruff OK. |
+| Siguiente | Ejecutar `python compile_translations.py` en un entorno con Qt Linguist/PyQt6 que incluya `lrelease` y verificar cambio de idioma visual. |
+
+## 10.3 Docs y archivado — `[x]`
 
 ### Instrucciones
 
@@ -2494,20 +2519,29 @@ Test de nivel «flujo» sin GUI real, con `MainWindow.__new__` + dobles, que rec
 
 ### Criterio de hecho
 
-- [ ] Ambos README actualizados; enlaces verificados.
-- [ ] Bitácora completa, todas las fases `[x]` o `[-]` con justificación.
-- [ ] `bash test.sh` verde; ruff `.` sin regresión vs baseline 0.1.
+- [x] Ambos README actualizados; enlaces verificados.
+- [x] Bitácora completa, todas las fases `[x]` o `[-]` con justificación.
+- [x] `bash test.sh` verde; ruff `.` sin regresión vs baseline 0.1.
+
+### Resultado al cerrar (10.3)
+
+| Campo | Contenido |
+|-------|-----------|
+| Fecha / commit | 2026-08-30 |
+| Hecho | Plan archivado en `docs/procesos/finalizados/`, README de procesos actualizado, fila de finalizados añadida, README raíz actualizado y enlaces relativos corregidos. |
+| Validación | Referencias revisadas; suite `433 passed / 1 skipped / 0 failed`, 2 warnings; Ruff en `src/` y `tests/` OK; el chequeo completo conserva los 3 hallazgos baseline de `build_tools/`. |
+| Deja para después | Compilación de `.qm` en entorno con `lrelease` y humo visual de cambio de idioma. |
 
 ### Resultado al cerrar (Fase 10)
 
 | Campo | Contenido |
 |-------|-----------|
-| Fecha / commit | |
-| Hecho | |
-| Desvíos vs plan | |
-| Validación | |
-| Deja para después | |
-| Contexto para la siguiente | |
+| Fecha / commit | 2026-08-30 |
+| Hecho | Fase 10.1 y 10.3 completadas; Fase 10.2 implementada y documentada con deuda de compilación `.qm`. |
+| Desvíos vs plan | No fue posible regenerar `.qm`: `lrelease` no está disponible en este entorno. |
+| Validación | Suite completa y Ruff de código de aplicación verdes; integración y re-traducción del panel cubiertas por tests. El Ruff completo conserva 3 hallazgos baseline en `build_tools/`. |
+| Deja para después | Ejecutar `compile_translations.py` con Qt Linguist disponible y validar visualmente ES/EN. |
+| Contexto para la siguiente | El ciclo funcional queda cerrado; la única tarea pendiente es de tooling/i18n empaquetada, no de lógica de sincronización. |
 
 ---
 

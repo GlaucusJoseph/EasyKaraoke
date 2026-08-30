@@ -1442,4 +1442,31 @@ para editar sus estilos</translation>
         <translation>Cancelar</translation>
     </message>
 </context>
+<context>
+    <name>WordTimingsPanel</name>
+    <message>
+        <source>Distribute evenly</source>
+        <translation>Distribuir uniformemente</translation>
+    </message>
+    <message>
+        <source>Restore (Auto-sync)</source>
+        <translation>Restablecer (Auto-sync)</translation>
+    </message>
+    <message>
+        <source>Clear word timings</source>
+        <translation>Borrar timings de palabras</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Cerrar</translation>
+    </message>
+    <message>
+        <source>Words: %1/%2</source>
+        <translation>Palabras: %1/%2</translation>
+    </message>
+    <message>
+        <source>The text and word timings do not match. Use “Distribute evenly” to repair them.</source>
+        <translation>El texto y los timings de palabras no coinciden. Usa «Distribuir uniformemente» para repararlos.</translation>
+    </message>
+</context>
 </TS>

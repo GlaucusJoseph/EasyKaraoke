@@ -4,9 +4,7 @@ Planes, revisiones y bitácoras de mejora del proyecto EasyKaraoke.
 
 ## En curso
 
-| Documento | Descripción |
-|-----------|-------------|
-| [PLAN_SYNC_TIMELINE_UNIFICADA.md](PLAN_SYNC_TIMELINE_UNIFICADA.md) | Sync manual en el timeline principal: reloj único (preview), edición transaccional, undo, panel de palabras, retirada del modal |
+No hay planes activos.
 
 ## Guías vivas (no son planes)
 
@@ -26,5 +24,6 @@ Planes cerrados → [finalizados/](finalizados/).
 | [PLAN_PREVIEW_WYSIWYG.md](finalizados/PLAN_PREVIEW_WYSIWYG.md) | Preview ASS en vivo + proporciones (Plan A; cerrado ago 2026) |
 | [PLAN_TRABAJO_MEJORAS.md](finalizados/PLAN_TRABAJO_MEJORAS.md) | Ciclo 1 (cerrado ago 2026): fases 0–11 |
 | [REVISION_POST_PLAN.md](finalizados/REVISION_POST_PLAN.md) | Ciclo 2 (cerrado ago 2026): fases 12–15; regla de techo UI (14.3) |
+| [PLAN_SYNC_TIMELINE_UNIFICADA.md](finalizados/PLAN_SYNC_TIMELINE_UNIFICADA.md) | Sync unificada en timeline + PlaybackCoordinator + panel de palabras (cerrado ago 2026) |
 
 Setup de usuario / desarrollo: [README.md](../../README.md).

@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from typing import Optional
 
-from PyQt6.QtCore import Qt, pyqtSignal
+from PyQt6.QtCore import QEvent, Qt, pyqtSignal
 from PyQt6.QtWidgets import (
     QHBoxLayout,
     QLabel,
@@ -95,10 +95,10 @@ class WordTimingsPanel(QWidget):
         layout.addWidget(self.timeline_widget, 1)
 
         button_layout = QHBoxLayout()
-        self.distribute_button = QPushButton("Distribuir uniformemente")
-        self.reset_button = QPushButton("Restablecer (Auto-sync)")
-        self.clear_button = QPushButton("Borrar timings de palabras")
-        self.close_button = QPushButton("Cerrar")
+        self.distribute_button = QPushButton(self.tr("Distribute evenly"))
+        self.reset_button = QPushButton(self.tr("Restore (Auto-sync)"))
+        self.clear_button = QPushButton(self.tr("Clear word timings"))
+        self.close_button = QPushButton(self.tr("Close"))
         for button in (
             self.distribute_button,
             self.reset_button,
@@ -115,6 +115,20 @@ class WordTimingsPanel(QWidget):
         self.timeline_widget.block_timing_committed.connect(
             self._on_timeline_timing_committed
         )
+
+    def changeEvent(self, event: QEvent) -> None:
+        """Retranslate persistent panel labels when the app language changes."""
+        if event.type() == QEvent.Type.LanguageChange:
+            self._retranslate_ui()
+        super().changeEvent(event)
+
+    def _retranslate_ui(self) -> None:
+        """Refresh button and current-block labels after a language change."""
+        self.distribute_button.setText(self.tr("Distribute evenly"))
+        self.reset_button.setText(self.tr("Restore (Auto-sync)"))
+        self.clear_button.setText(self.tr("Clear word timings"))
+        self.close_button.setText(self.tr("Close"))
+        self._update_block_labels()
 
     def _connect_playback(self) -> None:
         self.playback.position_changed.connect(self.timeline_widget.set_playhead_position)
@@ -138,17 +152,7 @@ class WordTimingsPanel(QWidget):
             tuple(block.word_timings) if block.timing_source == "auto" else None
         )
 
-        self.header_label.setText(
-            f"{self._elided_text(block.text)}    "
-            f"{format_word_time(block.start_time)} – {format_word_time(block.end_time)}    "
-            f"Palabras: {len(block.word_timings)}/{len(words)}"
-        )
-        mismatch = word_count_mismatch(block)
-        self.warning_label.setText(
-            "El texto y los timings de palabras no coinciden. "
-            "Usa «Distribuir uniformemente» para repararlos."
-        )
-        self.warning_label.setVisible(mismatch)
+        self._update_block_labels()
         self.reset_button.setEnabled(self._auto_snapshot is not None)
         self.clear_button.setEnabled(bool(block.word_timings))
 
@@ -171,6 +175,28 @@ class WordTimingsPanel(QWidget):
         # clip the positioned word row below the drawing area's controls.
         self.timeline_widget.setMinimumHeight(170)
         self.timeline_widget.set_playback_speed(0.25)
+
+    def _update_block_labels(self) -> None:
+        """Refresh the header and warning for the currently edited block."""
+        if self._block is None:
+            self.header_label.clear()
+            self.warning_label.clear()
+            return
+        words = self._block.get_words()
+        count_label = self.tr("Words: %1/%2").replace("%1", str(len(self._block.word_timings)))
+        count_label = count_label.replace("%2", str(len(words)))
+        self.header_label.setText(
+            f"{self._elided_text(self._block.text)}    "
+            f"{format_word_time(self._block.start_time)} – "
+            f"{format_word_time(self._block.end_time)}    {count_label}"
+        )
+        self.warning_label.setText(
+            self.tr(
+                "The text and word timings do not match. "
+                "Use “Distribute evenly” to repair them."
+            )
+        )
+        self.warning_label.setVisible(word_count_mismatch(self._block))
 
     def clear(self) -> None:
         """Clear the panel state and its temporary word model."""
