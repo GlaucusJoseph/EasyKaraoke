@@ -252,7 +252,7 @@ mismo commit que el código y sus tests.
 | 2026-08-30 | 4.2 | `[x]` | MainWindow solicita refresh debounced durante preview, hace flush al commit y reutiliza el binding ASS cuando el path no cambia; H4 visual confirmado | `38dc95e` | Siguiente: 5.1 (comandos de undo/redo) |
 | 2026-08-30 | 5.1 | `[x]` | Comandos `QUndoCommand` para snapshots de timings de bloque y palabras, sin persistencia propia | `767345c` | Siguiente: 5.2 (pila y menú Editar) |
 | 2026-08-30 | 5.2 | `[x]` | Pila undo/redo integrada en MainWindow, menú Editar y atajos; H5 visual confirmado tras corregir refresh ASS | `e0a4438`, `aeeca2f` | Siguiente: 6.1 (campos de procedencia) |
-| 2026-08-30 | 6.1 | `[x]` | Procedencia y anclas serializadas de forma retrocompatible; `update_block` admite timings de palabras | pendiente de commit | Siguiente: 6.2 (marcado desde UI) |
+| 2026-08-30 | 6.1 | `[x]` | Procedencia y anclas serializadas de forma retrocompatible; `update_block` admite timings de palabras | `c873492` | Siguiente: 6.2 (marcado desde UI) |
 
 ---
 
@@ -1699,7 +1699,7 @@ def get_anchor_blocks(self) -> List[LyricBlock]:
 
 | Campo | Contenido |
 |-------|-----------|
-| Fecha / commit | 2026-08-30 / pendiente de commit |
+| Fecha / commit | 2026-08-30 / `c873492` |
 | Hecho | Añadidos `timing_source` y `anchor` a `LyricBlock`, defaults legacy retrocompatibles, `mark_timing_source`, `LyricsModel.update_block` para `word_timings`/procedencia/ancla y `get_anchor_blocks`. Añadidos 8 tests en `tests/test_timing_provenance.py`. |
 | Desvíos vs plan | No hay desvíos funcionales. `from_dict` y `update_block` fuerzan procedencia `none` para bloques no posicionados, preservando I12. No se modificó `CURRENT_VERSION`. |
 | Validación | Focalizados: `52 passed` incluyendo `tests/test_lyrics.py` y `tests/test_project_manager_roundtrip.py`. `bash test.sh`: `380 passed / 1 skipped / 0 failed`, 2 warnings. Ruff/lints en paths tocados: OK. Humo visual: N/A; 6.1 no cambia la UI. |
