@@ -247,6 +247,7 @@ mismo commit que el código y sus tests.
 | 2026-08-29 | 1.3 | `[x]` | H1 confirmó reloj, seek y scrub; navegación por flechas quedó N/A y se ocultó el transporte duplicado del timeline | `88258d7` | Siguiente: 2.1 (`timing_ops`) |
 | 2026-08-29 | 2.1 | `[x]` | Aritmética pura de timing implementada y `_repair_word_timings` deduplicado sin romper Auto-sync | `52b0e17` | Siguiente: 3.1 (transacciones del timeline) |
 | 2026-08-29 | 3.1 | `[x]` | Drag/resize transaccional con snapshot, preview, commit único, cancelación por Escape y palabras desplazadas | `d138f15` | Siguiente: 3.2 (persistencia por gesto) |
+| 2026-08-29 | 3.2 | `[~]` | MainWindow consume preview/commit: feedback live sin persistencia y una escritura + refresh ASS al soltar | pendiente | H3 visual pendiente |
 
 ---
 
@@ -1100,7 +1101,18 @@ Patrón `TimelineWidget.__new__` + atributos mínimos + un `FakeEvent` con `posi
 | Deja para después | Conectar `block_timing_preview` y `block_timing_committed` a persistencia, ASS live y panel de estilos en 3.2. |
 | Contexto para la siguiente | 3.1 está cerrada y el timeline ya produce intents transaccionales; 3.2 debe hacer que MainWindow persista una sola vez por gesto y refresque el preview. |
 
-## 3.2 Persistencia por gesto en `MainWindow` — `[ ]`
+## 3.2 Persistencia por gesto en `MainWindow` — `[~]`
+
+### Revisión previa (3.2)
+
+| # | Pregunta | Respuesta |
+|---|----------|-----------|
+| 1 | ¿El problema de esta subtarea sigue existiendo en el código? | Sí: `MainWindow` todavía no consume los intents transaccionales; el drag ya no persiste por movimiento, pero aún falta conectar el commit con proyecto, ASS y preview. |
+| 2 | ¿La solución es la correcta, o hay una más simple? | Sí: dos handlers públicos separan feedback live de persistencia y evitan reutilizar el alias legacy `block_timing_changed`. |
+| 3 | ¿Alcance, riesgos, rollback? | Solo `MainWindow`, el test de wiring existente y la documentación. El rollback revierte la conexión de señales y los handlers sin tocar el coordinador ni el modelo. |
+| 4 | ¿Impacta tests / packaging / i18n / schema de proyecto? | No cambia schema, packaging ni i18n. Persiste el modelo existente y mantiene el pipeline ASS actual. |
+| 5 | ¿Criterio de «hecho» verificable (tests + humo)? | Sí: preview sin persistencia, commit con una escritura y refresh ASS, nudge sin segunda escritura, suite/ruff verdes y H3 confirmado visualmente por el usuario. |
+| 6 | Decisión: **GO** / **AJUSTAR** / **POSPONER** / **NO-GO** | **GO**. La automatización está lista; queda el gate visual H3. |
 
 ### Archivos
 
@@ -1155,9 +1167,16 @@ self.timeline_widget.block_timing_committed.connect(self._on_block_timing_commit
 
 ### Criterio de hecho
 
-- [ ] Un gesto de drag = una sola escritura en `project_data`.
-- [ ] Tests nuevos verdes; `bash test.sh` verde; ruff OK.
+- [x] Un gesto de drag = una sola escritura en `project_data`.
+- [x] Tests nuevos verdes; `bash test.sh` verde; ruff OK.
 - [ ] H3 confirmado por el usuario.
+
+### Estado de validación (3.2, pendiente H3)
+
+Los handlers de preview y commit están conectados en `MainWindow`. El preview
+actualiza el modelo durante el gesto sin persistir; al soltar, se escribe una
+vez en `project_data`, se regenera el ASS y se sincroniza el overlay. H3 queda
+pendiente de confirmación visual del usuario.
 
 ### Resultado al cerrar (Fase 3)
 

@@ -18,6 +18,8 @@ def _stub_main_window() -> MainWindow:
     window.timeline_widget.controls_widget = MagicMock()
     window.project_manager = MagicMock()
     window.control_panel = MagicMock()
+    window._refresh_ass_live = MagicMock()
+    window._sync_preview_overlay = MagicMock()
     return window
 
 
@@ -87,6 +89,47 @@ class TestMainWindowTransportWiring(unittest.TestCase):
             MainWindow._on_manual_sync_requested(window)
 
         self.assertEqual(events, ["pause", "exec"])
+
+    def test_committed_persists_blocks_and_refreshes_ass(self) -> None:
+        window = _stub_main_window()
+        model = LyricsModel()
+        model.add_block("Hola", 1.0, 2.0)
+        window.timeline_widget.get_blocks_model.return_value = model
+
+        MainWindow._on_block_timing_committed(window, 1, 1.0, 2.0)
+
+        window.project_manager.update_project_data.assert_called_once_with(
+            {"blocks": model.to_dict_list()}
+        )
+        window._refresh_ass_live.assert_called_once_with(force=True)
+        window._sync_preview_overlay.assert_called_once_with()
+
+    def test_preview_does_not_persist(self) -> None:
+        window = _stub_main_window()
+
+        MainWindow._on_block_timing_preview(window, 1, 1.0, 2.0)
+
+        window.project_manager.update_project_data.assert_not_called()
+        window._sync_preview_overlay.assert_called_once_with()
+
+    def test_preview_without_model_is_noop(self) -> None:
+        window = _stub_main_window()
+        window.timeline_widget.get_blocks_model.return_value = None
+
+        MainWindow._on_block_timing_committed(window, 1, 1.0, 2.0)
+
+        window.project_manager.update_project_data.assert_not_called()
+        window._refresh_ass_live.assert_not_called()
+
+    def test_nudge_does_not_persist_a_second_time(self) -> None:
+        window = _stub_main_window()
+        block = MagicMock()
+        window.timeline_widget.shift_selected_block_time.return_value = block
+        window.timeline_widget.get_blocks_model.return_value = MagicMock()
+
+        MainWindow._adjust_selected_block_time(window, 0.1)
+
+        window.project_manager.update_project_data.assert_not_called()
 
 
 if __name__ == "__main__":

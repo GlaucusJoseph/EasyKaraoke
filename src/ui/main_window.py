@@ -119,6 +119,12 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         self.timeline_widget.transport_pause_requested.connect(self.playback.pause)
         self.timeline_widget.transport_stop_requested.connect(self.playback.stop)
         self.timeline_widget.transport_rate_requested.connect(self.playback.set_rate)
+        self.timeline_widget.block_timing_preview.connect(
+            self._on_block_timing_preview
+        )
+        self.timeline_widget.block_timing_committed.connect(
+            self._on_block_timing_committed
+        )
         # Connect TimelineWidget block_selected signal to StylePanel
         self.timeline_widget.block_selected.connect(self.style_panel.set_selected_block)
         # Connect StylePanel style_changed signal to save styles
@@ -665,6 +671,27 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         self.preview.update_blocks(blocks_model)
         self._apply_overlay_settings_from_project()
 
+    def _on_block_timing_preview(
+        self, block_id: int, start_time: float, end_time: float
+    ) -> None:
+        """Refresh the preview during a gesture without persisting."""
+        del block_id, start_time, end_time
+        self._sync_preview_overlay()
+
+    def _on_block_timing_committed(
+        self, block_id: int, start_time: float, end_time: float
+    ) -> None:
+        """Persist one completed timing gesture and refresh the preview."""
+        del block_id, start_time, end_time
+        blocks_model = self.timeline_widget.get_blocks_model()
+        if not blocks_model:
+            return
+        self.project_manager.update_project_data(
+            {"blocks": blocks_model.to_dict_list()}
+        )
+        self._refresh_ass_live(force=True)
+        self._sync_preview_overlay()
+
     def _refresh_ass_live(self, *, force: bool = False) -> None:
         """Regenerate project ASS and bind/reload soft-subs renderer (no FFmpeg burn)."""
         blocks_model = self.timeline_widget.get_blocks_model()
@@ -968,12 +995,6 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         block = self.timeline_widget.shift_selected_block_time(delta)
         if not block:
             return
-
-        model = self.timeline_widget.get_blocks_model()
-        if not model:
-            return
-
-        self.project_manager.update_project_data({"blocks": model.to_dict_list()})
 
     def closeEvent(self, event: QEvent):
         """
