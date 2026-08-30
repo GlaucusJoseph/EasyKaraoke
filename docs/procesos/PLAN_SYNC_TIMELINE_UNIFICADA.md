@@ -253,7 +253,7 @@ mismo commit que el código y sus tests.
 | 2026-08-30 | 5.1 | `[x]` | Comandos `QUndoCommand` para snapshots de timings de bloque y palabras, sin persistencia propia | `767345c` | Siguiente: 5.2 (pila y menú Editar) |
 | 2026-08-30 | 5.2 | `[x]` | Pila undo/redo integrada en MainWindow, menú Editar y atajos; H5 visual confirmado tras corregir refresh ASS | `e0a4438`, `aeeca2f` | Siguiente: 6.1 (campos de procedencia) |
 | 2026-08-30 | 6.1 | `[x]` | Procedencia y anclas serializadas de forma retrocompatible; `update_block` admite timings de palabras | `c873492` | Siguiente: 6.2 (marcado desde UI) |
-| 2026-08-30 | 6.2 | `[~]` | Procedencia manual/auto y trazos diferenciados integrados; humo visual pendiente | pendiente de commit | Pausa H6 visual |
+| 2026-08-30 | 6.2 | `[x]` | Procedencia manual/auto y trazos diferenciados integrados; H6 confirmado en estados accesibles | `01a8769` | Siguiente: 6.3 (anclas explícitas en Auto-sync) |
 
 ---
 
@@ -1707,7 +1707,7 @@ def get_anchor_blocks(self) -> List[LyricBlock]:
 | Deja para después | Marcar procedencia manual/auto desde `MainWindow` y preparar anclas explícitas en Auto-sync. |
 | Contexto para la siguiente | El modelo ya conserva procedencia y anclas al serializar y carga proyectos legacy sin migración; 6.2 debe asignar esos campos desde los flujos de edición existentes. |
 
-## 6.2 Marcar procedencia desde la UI — `[~]`
+## 6.2 Marcar procedencia desde la UI — `[x]`
 
 ### Revisión previa (6.2)
 
@@ -1746,9 +1746,9 @@ Añadir a `tests/test_main_window_sync_wiring.py`:
 - [x] Ediciones manuales marcan `timing_source="manual"` y resultados Auto-sync no manuales posicionados marcan `"auto"`.
 - [x] El timeline usa borde sólido para manual, punteado para auto y marca/tooltip para anclas.
 - [x] Tests nuevos verdes; `bash test.sh` verde; ruff OK en paths tocados.
-- [ ] H6 visual confirmado por el usuario.
+- [x] H6 visual confirmado por el usuario en los estados accesibles; la marca/tooltip de ancla queda para 7.3 porque todavía no existe la acción para activar `anchor=True`.
 
-### Estado de validación (6.2, pendiente H6)
+### Estado de validación (6.2, cerrado)
 
 La procedencia se asigna desde el callback común de edición y al aplicar
 resultados de Auto-sync; el timeline conserva colores y layout, variando solo
@@ -1760,19 +1760,20 @@ Validación automatizada:
 [OK] Focalizados 6.2: 29 passed
 [OK] bash test.sh con el venv del proyecto: 383 passed / 1 skipped / 0 failed
 [OK] Ruff y lints en los paths modificados
-[PENDIENTE] H6 visual
+[OK] H6 visual: bordes manual/auto y colores/layout confirmados
+[N/A] Marca/tooltip de `anchor=True`: no activable desde UI hasta 7.3
 ```
 
-### Resultado parcial (6.2, pendiente H6)
+### Resultado al cerrar (6.2)
 
 | Campo | Contenido |
 |-------|-----------|
-| Fecha / commit | 2026-08-30 / pendiente de commit |
+| Fecha / commit | 2026-08-30 / `01a8769` |
 | Hecho | Las ediciones manuales marcan procedencia, Auto-sync marca resultados no manuales como `auto`, y el timeline diferencia trazos y anclas. |
-| Desvíos vs plan | Las acciones de menú contextual «Marcar como ancla» / «Quitar ancla» quedan para 7.3, como indica el plan; el tooltip se actualiza dinámicamente al pasar sobre un bloque ancla. |
-| Validación | Focalizados: `29 passed`. `bash test.sh`: `383 passed / 1 skipped / 0 failed`, 2 warnings. Ruff/lints: OK. H6 visual pendiente. |
-| Deja para después | Confirmar H6 visual; después implementar 6.3, sin avanzar mientras el gate visual siga pendiente. |
-| Contexto para la siguiente | La UI ya distingue procedencia y anclas; H6 debe validar manual/auto/ancla en pantalla antes de modificar Auto-sync. |
+| Desvíos vs plan | Las acciones de menú contextual «Marcar como ancla» / «Quitar ancla» y la validación visual de su marca/tooltip quedan para 7.3, como indica el plan; manual/auto y la estabilidad visual quedaron confirmados. |
+| Validación | Focalizados: `29 passed`. `bash test.sh`: `383 passed / 1 skipped / 0 failed`, 2 warnings. Ruff/lints: OK. H6 accesible confirmado por el usuario; ancla N/A por no existir aún la acción para activarla. |
+| Deja para después | Implementar 6.3: anclas explícitas y preservación en Auto-sync; 7.3 validará la marca/tooltip al habilitar la acción. |
+| Contexto para la siguiente | El modelo y la UI ya conservan procedencia; 6.3 debe usar `anchor=True` sin romper la batería existente de Auto-sync. |
 
 ## 6.3 Auto-sync: anclas explícitas + preservación — `[ ]`
 
