@@ -15,6 +15,7 @@ def _stub_main_window() -> MainWindow:
     window.playback = MagicMock()
     window.preview = MagicMock()
     window.timeline_widget = MagicMock()
+    window.timeline_widget.controls_widget = MagicMock()
     window.project_manager = MagicMock()
     window.control_panel = MagicMock()
     return window
@@ -27,6 +28,13 @@ class TestMainWindowTransportWiring(unittest.TestCase):
         MainWindow._toggle_playback(window)
 
         window.playback.toggle.assert_called_once_with()
+
+    def test_main_window_hides_duplicate_timeline_controls(self) -> None:
+        window = _stub_main_window()
+
+        MainWindow._hide_timeline_transport_controls(window)
+
+        window.timeline_widget.controls_widget.hide.assert_called_once_with()
 
     def test_navigate_next_seeks_via_coordinator(self) -> None:
         window = _stub_main_window()

@@ -174,10 +174,17 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
             project_manager=self.project_manager,
             owns_audio=False,
         )
+        self._hide_timeline_transport_controls()
         self.style_panel = StylePanel()
 
         layout.addWidget(self.timeline_widget, 1, 0, 1, 2)  # span 2 columns
         layout.addWidget(self.style_panel, 1, 2)
+
+    def _hide_timeline_transport_controls(self) -> None:
+        """Keep one visible transport control set: the preview controls."""
+        controls = getattr(self.timeline_widget, "controls_widget", None)
+        if controls is not None:
+            controls.hide()
 
     def refresh_project_state(self):
         """Public API: refresh UI based on current project open/dirty state."""

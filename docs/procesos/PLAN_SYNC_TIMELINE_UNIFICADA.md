@@ -244,7 +244,7 @@ mismo commit que el código y sus tests.
 | 2026-08-29 | 0.3 | `[x]` | H0 ejecutado por el usuario: dos audios, preview desactualizado tras drag, modal/persistencia OK y sin undo | `5e85668` | → 1.1 |
 | 2026-08-29 | 1.1 | `[x]` | Coordinador de reproducción único creado y testeado sin GUI | `5a72261` | → 1.2 |
 | 2026-08-29 | 1.2 | `[x]` | Timeline configurable como vista sin `QMediaPlayer` propio; transporte delegado por señales | `7b7ae92` | → 1.3 |
-| 2026-08-29 | 1.3 | `[~]` | H1 inicial detectó controles deshabilitados; corregida la habilitación al recibir duración, pendiente reintento visual | `0733b76` + fix pendiente | Repetir H1 antes de cerrar 1.3 |
+| 2026-08-29 | 1.3 | `[x]` | H1 confirmó reloj, seek y scrub; navegación por flechas quedó N/A y se ocultó el transporte duplicado del timeline | pendiente | Siguiente: 2.1 (`timing_ops`) |
 
 ---
 
@@ -530,7 +530,7 @@ Definir el humo que debe seguir funcionando **igual o mejor** al final del ciclo
 
 # FASE 1 — `PlaybackCoordinator` + reloj único
 
-**Estado:** `[~]`
+**Estado:** `[x]`
 
 **Riesgo alto.** Esta fase toca el transporte de audio. Si el humo 1.3 falla, se revierte completa antes de seguir.
 
@@ -699,7 +699,7 @@ Patrón: instanciar sin GUI es difícil para `TimelineWidget` (crea widgets). Us
 | Deja para después | Conectar estas señales al `PlaybackCoordinator` y `MainWindow` en 1.3; retirar el transporte propio solo ocurrirá más adelante cuando el modal deje de ser consumidor. |
 | Contexto para la siguiente | El timeline ya puede funcionar como vista sin audio; 1.3 debe construir el coordinador en `MainWindow`, conectar todas las señales y preparar H1 visual. |
 
-## 1.3 Cablear el reloj en `MainWindow` — `[~]`
+## 1.3 Cablear el reloj en `MainWindow` — `[x]`
 
 ### Revisión previa (1.3)
 
@@ -707,9 +707,9 @@ Patrón: instanciar sin GUI es difícil para `TimelineWidget` (crea widgets). Us
 |---|----------|-----------|
 | 1 | ¿El problema de esta subtarea sigue existiendo en el código? | Sí: `MainWindow` aún deja desconectados preview y timeline, reproduce desde el preview por una ruta propia y conserva comentarios de independencia; H0 confirmó dos audios. |
 | 2 | ¿La solución es la correcta, o hay una más simple? | Sí: crear un único `PlaybackCoordinator` para el preview y conectar el timeline como vista cubre transporte, seek, playhead y velocidad sin añadir otro reproductor. |
-| 3 | ¿Alcance, riesgos, rollback? | Solo `MainWindow` y su test de wiring. Es la primera integración de riesgo alto; si H1 falla, el rollback previsto conserva 1.1 y revierte 1.2/1.3. |
-| 4 | ¿Impacta tests / packaging / i18n / schema de proyecto? | Cambia wiring de UI y corrige navegación; no cambia schema ni packaging. Mantiene `ManualSyncDialog` y su player temporalmente. |
-| 5 | ¿Criterio de «hecho» verificable (tests + humo)? | Sí: cuatro tests de wiring, suite completa, ruff, ausencia de comentarios `[ELIMINADA]`, un solo player en pantalla principal y H1 confirmado por el usuario. |
+| 3 | ¿Alcance, riesgos, rollback? | Solo `MainWindow` y su test de wiring. Es la primera integración de riesgo alto; si H1 falla, el rollback previsto conserva 1.1 y revierte 1.2/1.3. Se añade ocultar la barra duplicada del timeline en la pantalla principal, sin retirar el soporte del modal legacy. |
+| 4 | ¿Impacta tests / packaging / i18n / schema de proyecto? | Cambia wiring y visibilidad de UI; no cambia schema ni packaging. Mantiene `ManualSyncDialog` y su player temporalmente. Las flechas de navegación pasan a ser opcionales y no se consideran requisito de este flujo. |
+| 5 | ¿Criterio de «hecho» verificable (tests + humo)? | Sí: tests de wiring, suite completa, ruff, ausencia de comentarios `[ELIMINADA]`, un solo player y un solo set visible de controles de transporte en pantalla principal, y H1 confirmado por el usuario. |
 | 6 | Decisión: **GO** / **AJUSTAR** / **POSPONER** / **NO-GO** | **GO** para implementar. Tras las validaciones automatizadas se debe pausar una vez para que el usuario confirme H1. |
 
 ### Archivos
@@ -740,6 +740,7 @@ self.timeline_widget.transport_rate_requested.connect(self.playback.set_rate)
 6. Reescribir `_navigate_to_previous_block()` / `_navigate_to_next_block()` para usar `self.playback.seek(block.start_time)`.
 7. **Corregir D13**: en `_show_auto_sync_quality_summary`, reemplazar el bloque `try/except` con `self.video_preview.seek(...)` por `self.playback.seek(block.start_time)` sin `except` silencioso, y además `self.timeline_widget.select_block(dubious[0])` (ya está).
 8. `ManualSyncDialog` sigue con su propio player en esta fase: **no** tocarlo. Al abrirlo, pausar el transporte principal (`self.playback.pause()`) antes de `dialog.exec()` para evitar dos audios.
+9. En la pantalla principal, ocultar `TimelineWidget.controls_widget`: los controles bajo el preview son el único set visible de transporte. No eliminar todavía la implementación del widget porque `ManualSyncDialog` sigue siendo consumidor legacy.
 
 ### Tests (`tests/test_main_window_transport_wiring.py`)
 
@@ -751,6 +752,7 @@ Patrón `MainWindow.__new__(MainWindow)` + MagicMock, como `tests/test_preview_l
 | `test_navigate_next_seeks_via_coordinator` | `playback.seek(block.start_time)` |
 | `test_dubious_jump_seeks_via_coordinator` | selección + `playback.seek` con el `start_time` del bloque dudoso |
 | `test_open_manual_sync_pauses_main_transport` | `playback.pause` llamado antes de `exec` |
+| `test_main_window_hides_duplicate_timeline_controls` | `timeline_widget.controls_widget.hide` llamado |
 
 ### Humo H1 (visual, requiere usuario) — **PAUSA**
 
@@ -760,8 +762,8 @@ Patrón `MainWindow.__new__(MainWindow)` + MagicMock, como `tests/test_preview_l
 [ ] Play en el preview: el playhead del timeline avanza en sincronía
 [ ] Click en el timeline: el preview salta a ese punto y el ASS se actualiza
 [ ] Arrastrar el indicador de posición del timeline: scrub fluido, sin doble audio
-[ ] Botones play/stop/velocidad del timeline: controlan el audio del preview
-[ ] ←/→: salta al bloque anterior/siguiente y el preview sigue
+[ ] Un solo set visible de transporte: los controles bajo el preview funcionan y no hay duplicado visible en el timeline
+[N/A] ←/→: navegación de bloques no requerida para este flujo
 [ ] Auto-sync (mockeado o real) → "Ir al primer bloque dudoso" → el preview salta de verdad
 ```
 
@@ -769,16 +771,17 @@ Patrón `MainWindow.__new__(MainWindow)` + MagicMock, como `tests/test_preview_l
 
 - [x] Sin comentarios `[ELIMINADA]` en `main_window.py`.
 - [x] Un solo `QMediaPlayer` activo en la pantalla principal (el del preview); `TimelineWidget` se crea con `owns_audio=False`.
+- [x] Un solo set visible de controles de transporte en la pantalla principal; se conservan los controles del preview y se oculta la barra duplicada del timeline.
 - [x] Tests nuevos verdes; `bash test.sh` verde; ruff OK.
-- [ ] H1 confirmado por el usuario.
+- [x] H1 confirmado por el usuario.
 
-### Estado de validación (1.3, pendiente H1)
+### Estado de validación (1.3, cerrado)
 
-La implementación y los tests de wiring están listos, pero 1.3 permanece
-`[~]` hasta recibir la confirmación visual del usuario. La suite completa
-ejecutó `320 passed / 1 skipped / 0 failed` con 2 warnings; el lint de
-`src/ui/main_window.py` y `tests/test_main_window_transport_wiring.py` pasó.
-No se ejecutó la GUI desde el agente ni se afirma que H1 sea correcto.
+La implementación y los tests de wiring quedaron validados visualmente por el
+usuario. La suite completa ejecutó `322 passed / 1 skipped / 0 failed` con 2
+warnings; el lint de los paths modificados pasó. El transporte visible queda
+unificado en los controles bajo el preview y el timeline conserva waveform,
+playhead, scrub y seek.
 
 Resultado H1 inicial recibido:
 
@@ -803,22 +806,38 @@ duración es positiva. Se añadió una regresión en
 La suite completa posterior ejecutó `321 passed / 1 skipped / 0 failed`, con 2
 warnings; ruff de los paths modificados pasó.
 
-Reintento visual exacto para cerrar H1:
+Resultado H1 reintentado por el usuario antes de eliminar el duplicado:
 
 ```text
-[ ] Cargar proyecto con media
-[ ] Space: suena UNA sola pista
-[ ] Play en el preview: el playhead del timeline avanza en sincronía
-[ ] Click en el timeline: el preview salta a ese punto y el ASS se actualiza
-[ ] Arrastrar el indicador de posición del timeline: scrub fluido, sin doble audio
-[ ] Botones play/stop/velocidad del timeline: controlan el audio del preview
-[ ] ←/→ de teclado: salta al bloque anterior/siguiente y el preview sigue
-[ ] Auto-sync → "Ir al primer bloque dudoso": el preview salta de verdad
+[OK] Cargar proyecto con media
+[OK] Space: suena UNA sola pista
+[OK] Play en el preview: el playhead del timeline avanza en sincronía
+[OK] Click en el timeline: el preview salta a ese punto y el ASS se actualiza
+[OK] Arrastrar el indicador de posición del timeline: scrub fluido, sin doble audio
+[OK] Botones play/stop/velocidad del timeline: funcionan, pero duplican los controles del preview
+[N/A] ←/→ de teclado: no es necesario para este flujo
+[OK] Auto-sync → "Ir al primer bloque dudoso": el preview salta de verdad; la calidad de sincronización general queda como mejora futura
 ```
 
-Responder cada punto como `OK`, `KO` o `N/A`, con una nota breve para cada
-`KO`/`N/A`. Si algún punto falla, 1.3 no se cierra y se aplica el rollback
-previsto para 1.2/1.3.
+El usuario reportó `7 OK` funcionales, `1 N/A` no requerido, y solicitó
+conservar el transporte bajo el preview. La confirmación final posterior
+comprobó que ya no se muestran dos sets de controles.
+
+Resultado H1 final confirmado por el usuario:
+
+```text
+[OK] Cargar proyecto con media
+[OK] Space: suena UNA sola pista
+[OK] Play en el preview: el playhead del timeline avanza en sincronía
+[OK] Click en el timeline: el preview salta a ese punto y el ASS se actualiza
+[OK] Arrastrar el indicador de posición del timeline: scrub fluido, sin doble audio
+[OK] Un solo set visible de transporte: controles bajo el preview
+[N/A] ←/→ de teclado: navegación de bloques no requerida para este flujo
+[OK] Auto-sync → "Ir al primer bloque dudoso": el preview salta de verdad
+```
+
+La sincronización de timings no se considera resuelta: el usuario reporta
+calidad incorrecta y queda como mejora futura fuera de 1.3.
 
 ### Rollback
 
@@ -828,12 +847,12 @@ Si H1 falla: revertir 1.2 y 1.3 (mantener 1.1, que es inerte) y anotar el fallo 
 
 | Campo | Contenido |
 |-------|-----------|
-| Fecha / commit | |
-| Hecho | |
-| Desvíos vs plan | |
-| Validación | |
-| Deja para después | |
-| Contexto para la siguiente | |
+| Fecha / commit | 2026-08-29 / pendiente de commit |
+| Hecho | `PlaybackCoordinator` integrado como reloj único del preview; timeline en modo `owns_audio=False`; playhead, duración, seek y velocidad conectados; controles duplicados del timeline ocultos en la pantalla principal; navegación por flechas clasificada como N/A. |
+| Desvíos vs plan | Se conserva el transporte del preview como único set visible, aunque el plan inicial también contemplaba botones visibles en el timeline. No se eliminó la implementación legacy porque `ManualSyncDialog` aún la consume. |
+| Validación | Focalizados: `12 passed`. `bash test.sh`: `322 passed / 1 skipped / 0 failed`, 2 warnings. `venv/Scripts/ruff.exe check` sobre los paths modificados: OK. H1 visual confirmado por el usuario: 7 OK y 1 N/A. |
+| Deja para después | Investigar y corregir la calidad de sincronización de timings; retirar definitivamente el transporte legacy junto con `ManualSyncDialog` en Fase 9. |
+| Contexto para la siguiente | Fase 1 está cerrada; la siguiente subtarea pendiente es 2.1, implementar `core/timing_ops.py` sin Qt. |
 
 ---
 
