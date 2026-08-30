@@ -52,6 +52,7 @@ class WordTimingsPanel(QWidget):
         self._media_duration = 0.0
         self._auto_snapshot: Optional[tuple[WordTiming, ...]] = None
         self._range_playback_requested = False
+        self._saved_playback_rate: Optional[float] = None
 
         self._build_ui()
         self._connect_playback()
@@ -114,6 +115,8 @@ class WordTimingsPanel(QWidget):
         self._block = block
         self._media_duration = max(0.0, float(media_duration))
         self._range_playback_requested = False
+        if self._saved_playback_rate is None:
+            self._saved_playback_rate = self.playback.rate()
         words = block.get_words()
         self._auto_snapshot = (
             tuple(block.word_timings) if block.timing_source == "auto" else None
@@ -151,12 +154,16 @@ class WordTimingsPanel(QWidget):
         # update_blocks recalculates the timeline's minimum and may otherwise
         # clip the positioned word row below the drawing area's controls.
         self.timeline_widget.setMinimumHeight(170)
+        self.timeline_widget.set_playback_speed(0.25)
 
     def clear(self) -> None:
         """Clear the panel state and its temporary word model."""
         self._block = None
         self._auto_snapshot = None
         self._range_playback_requested = False
+        if self._saved_playback_rate is not None:
+            self.playback.set_rate(self._saved_playback_rate)
+            self._saved_playback_rate = None
         self.warning_label.hide()
         self.header_label.clear()
         self.reset_button.setEnabled(False)

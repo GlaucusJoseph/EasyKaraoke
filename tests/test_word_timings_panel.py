@@ -18,6 +18,7 @@ def _panel(block: LyricBlock | None = None) -> WordTimingsPanel:
     panel._media_duration = 10.0
     panel._auto_snapshot = None
     panel._range_playback_requested = False
+    panel._saved_playback_rate = None
     panel.playback = MagicMock()
     panel.timeline_widget = MagicMock()
     panel.header_label = MagicMock()

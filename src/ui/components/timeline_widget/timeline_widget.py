@@ -168,7 +168,7 @@ class TimelineWidget(TimelinePaintMixin, QWidget):
         # Control de velocidad de reproducción
         # Mismas velocidades que ManualSyncDialog para consistencia
         self._playback_speed = 1.0
-        self._available_speeds = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0]
+        self._available_speeds = [0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 2.0]
 
         # Estado de reproducción para control interno
         self._is_playing = False
