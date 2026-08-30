@@ -258,6 +258,7 @@ mismo commit que el código y sus tests.
 | 2026-08-30 | 7.1 | `[x]` | Colocación/recolocación desde playhead con `M`, `N` y botón; conserva duración y reutiliza commit/undo | `883bb9f`, `7c6afe0` | Siguiente: 7.2 (rail y drag-and-drop) |
 | 2026-08-30 | 7.2 | `[x]` | Rail de no colocados con chips, selección, doble click y drag-and-drop transaccional | `4d60b88` | Siguiente: 7.3 (menú contextual) |
 | 2026-08-30 | 7.3 | `[x]` | Menú contextual por objetivo, limpieza I12, anclas y aviso visual de solapes integrados; corregida API de `QContextMenuEvent` | `e1a6ab9`, `3868f99` | Siguiente: Fase 8 (panel de timings de palabras) |
+| 2026-08-30 | 8.1 | `[x]` | Helpers puros de modelo de palabras extraídos a `core`, con re-export legacy y reparación de rangos I6 | `32da9e0` | Siguiente: 8.2 (panel no modal) |
 
 ---
 
@@ -2114,7 +2115,7 @@ Añadir a `tests/test_timeline_placement.py` / `tests/test_main_window_sync_wiri
 
 # FASE 8 — `WordTimingsPanel` (no modal)
 
-**Estado:** `[ ]`
+**Estado:** `[~]`
 
 Sustituye el modo palabra del modal. Un bloque a la vez, mismo reloj, sin máquina de estados SPACE.
 
@@ -2122,14 +2123,14 @@ Sustituye el modo palabra del modal. Un bloque a la vez, mismo reloj, sin máqui
 
 | # | Pregunta | Respuesta |
 |---|----------|-----------|
-| 1 | | |
-| 2 | | |
-| 3 | | |
-| 4 | | |
-| 5 | | |
-| 6 | | |
+| 1 | ¿El problema de esta fase sigue existiendo en el código? | Sí: la edición de palabras sigue acoplada a `ManualSyncDialog` y sus helpers no están en `core`; 8.2/8.3 aún no tienen panel no modal. |
+| 2 | ¿La solución es la correcta, o hay una más simple? | Sí: extraer primero la lógica pura permite conservar el comportamiento y probarlo sin Qt antes de construir el panel. |
+| 3 | ¿Alcance, riesgos, rollback? | 8.1 afecta helpers y re-exportes; 8.2 añadirá el widget y 8.3 el dock/wiring. Rollback por subtarea sin retirar todavía el modal. |
+| 4 | ¿Impacta tests / packaging / i18n / schema de proyecto? | No cambia schema, packaging ni dependencias; conserva imports legacy y añade solo módulos internos. |
+| 5 | ¿Criterio de «hecho» verificable (tests + humo)? | Sí: roundtrip, distribución, reparación I6, orden I5, tests legacy y suite. |
+| 6 | Decisión: **GO** / **AJUSTAR** / **POSPONER** / **NO-GO** | **GO**. El contrato de 8.1 es aislado y no requiere aún decisiones visuales del panel. |
 
-## 8.1 Extraer helpers puros a `core` — `[ ]`
+## 8.1 Extraer helpers puros a `core` — `[x]`
 
 ### Archivos
 
@@ -2159,6 +2160,17 @@ def word_timings_from_block_model(word_blocks_model, words) -> tuple[WordTiming,
 | `test_word_timings_from_model_roundtrip` | build → read → mismos valores |
 | `test_word_timings_from_model_refits_out_of_range` | I6 aplicado |
 | `test_word_order_follows_get_words` | I5 |
+
+### Resultado al cerrar (8.1)
+
+| Campo | Contenido |
+|-------|-----------|
+| Fecha / commit | 2026-08-30 / `32da9e0` |
+| Hecho | `build_word_blocks_model`, `apply_timings_to_word_blocks_model`, `upsert_word_timing` y `word_timings_from_block_model` viven en `src/core/word_blocks.py`; el módulo legacy los re-exporta. |
+| Desvíos vs plan | El modelo temporal conserva internamente el rango padre para que la lectura aplique I6 sin añadir campos persistidos al schema. |
+| Validación | `29` tests focalizados y `421 passed / 1 skipped / 0 failed`, 2 warnings; Ruff OK. |
+| Deja para después | Construir el `WordTimingsPanel` no modal en 8.2. |
+| Contexto para la siguiente | El panel puede consumir los helpers puros y delegar la persistencia en `MainWindow` mediante `SetWordTimingsCommand`. |
 
 ## 8.2 Panel widget — `[ ]`
 
