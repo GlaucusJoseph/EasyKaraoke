@@ -248,7 +248,7 @@ mismo commit que el código y sus tests.
 | 2026-08-29 | 2.1 | `[x]` | Aritmética pura de timing implementada y `_repair_word_timings` deduplicado sin romper Auto-sync | `52b0e17` | Siguiente: 3.1 (transacciones del timeline) |
 | 2026-08-29 | 3.1 | `[x]` | Drag/resize transaccional con snapshot, preview, commit único, cancelación por Escape y palabras desplazadas | `d138f15` | Siguiente: 3.2 (persistencia por gesto) |
 | 2026-08-29 | 3.2 | `[x]` | MainWindow consume preview/commit: feedback live sin persistencia y una escritura + refresh ASS al soltar; corrección de foco y teclado aplicada | `33ffd3e` | Siguiente: 4.1 (`AssRefreshCoordinator`) |
-| 2026-08-30 | 4.1 | `[x]` | Coordinador ASS con debounce trailing, flush inmediato, revisiones monotónicas y manejo de excepciones | pendiente | Siguiente: 4.2 (integración en `MainWindow`) |
+| 2026-08-30 | 4.1 | `[x]` | Coordinador ASS con debounce trailing, flush inmediato, revisiones monotónicas y manejo de excepciones | `371c17f` | Siguiente: 4.2 (integración en `MainWindow`) |
 
 ---
 
@@ -1236,7 +1236,7 @@ Resultado H3 final confirmado por el usuario:
 | 5 | ¿Criterio de «hecho» verificable (tests + humo)? | Sí: request pendiente, flush único, revisión monotónica y excepciones controladas cubiertos sin humo visual; la integración y H4 quedan para 4.2. |
 | 6 | Decisión: **GO** / **AJUSTAR** / **POSPONER** / **NO-GO** | **GO**. El alcance está definido y no hay bloqueo. |
 
-## 4.1 Coordinador de refresh — `[~]`
+## 4.1 Coordinador de refresh — `[x]`
 
 ### Archivos
 
@@ -1296,7 +1296,7 @@ class AssRefreshCoordinator(QObject):
 
 | Campo | Contenido |
 |-------|-----------|
-| Fecha / commit | 2026-08-30 / pendiente |
+| Fecha / commit | 2026-08-30 / `371c17f` |
 | Hecho | Creado `src/ui/ass_refresh_coordinator.py` (menos de 120 LOC) con debounce trailing de `QTimer`, flush inmediato, contador de revisiones y manejo seguro de excepciones. Añadidos 6 tests con timer falso en `tests/test_ass_refresh_coordinator.py`. |
 | Desvíos vs plan | Se añadió `timer_factory` opcional para probar el coordinador sin `QApplication`; `_run_now()` queda disponible como alias del camino de timeout. No se integró `MainWindow`, reservado para 4.2. |
 | Validación | Focalizados: `6 passed`. `bash test.sh` ejecutado tras activar `venv/Scripts/activate`: `359 passed / 1 skipped / 0 failed`, 2 warnings, usando `C:\ProgramacionPersonal\EasyKaraoke\venv\Scripts\python.exe`. Ruff en los dos paths nuevos: OK. Humo visual: N/A; 4.1 no cambia la GUI visible. |
