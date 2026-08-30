@@ -250,6 +250,7 @@ mismo commit que el código y sus tests.
 | 2026-08-29 | 3.2 | `[x]` | MainWindow consume preview/commit: feedback live sin persistencia y una escritura + refresh ASS al soltar; corrección de foco y teclado aplicada | `33ffd3e` | Siguiente: 4.1 (`AssRefreshCoordinator`) |
 | 2026-08-30 | 4.1 | `[x]` | Coordinador ASS con debounce trailing, flush inmediato, revisiones monotónicas y manejo de excepciones | `371c17f` | Siguiente: 4.2 (integración en `MainWindow`) |
 | 2026-08-30 | 4.2 | `[x]` | MainWindow solicita refresh debounced durante preview, hace flush al commit y reutiliza el binding ASS cuando el path no cambia; H4 visual confirmado | `38dc95e` | Siguiente: 5.1 (comandos de undo/redo) |
+| 2026-08-30 | 5.1 | `[x]` | Comandos `QUndoCommand` para snapshots de timings de bloque y palabras, sin persistencia propia | pendiente de commit | Siguiente: 5.2 (pila y menú Editar) |
 
 ---
 
@@ -1418,7 +1419,18 @@ Validación automatizada:
 | 5 | | |
 | 6 | | |
 
-## 5.1 Comandos de edición — `[ ]`
+## 5.1 Comandos de edición — `[x]`
+
+### Revisión previa (5.1)
+
+| # | Pregunta | Respuesta |
+|---|----------|-----------|
+| 1 | ¿El problema de esta subtarea sigue existiendo en el código? | Sí: todavía no hay comandos `QUndoCommand` que encapsulen la aplicación reversible de timings sin persistir por sí mismos. |
+| 2 | ¿La solución es la correcta, o hay una más simple? | Sí: dos wrappers pequeños sobre `timing_ops.apply_timing` mantienen la aritmética existente y dejan la persistencia en el callback del llamador. |
+| 3 | ¿Alcance, riesgos, rollback? | Solo se añade `src/ui/undo_commands.py` y su batería unitaria; no se conecta aún la pila ni el menú de `MainWindow` (5.2). Rollback: eliminar ambos archivos. |
+| 4 | ¿Impacta tests / packaging / i18n / schema de proyecto? | No cambia schema, packaging ni i18n; usa `QUndoCommand` ya disponible en PyQt6 y conserva el texto traducible recibido por el llamador. |
+| 5 | ¿Criterio de «hecho» verificable (tests + humo)? | Sí: undo/redo de timings de bloque y palabras, callbacks por aplicación y suite completa quedan cubiertos sin humo visual; la integración de UI queda para 5.2. |
+| 6 | Decisión: **GO** / **AJUSTAR** / **POSPONER** / **NO-GO** | **GO**. El contrato está fijado y no aparece un bloqueo. |
 
 ### Archivos
 
@@ -1480,6 +1492,24 @@ Sin `QApplication`: `QUndoCommand` puede instanciarse sin app, pero para estar s
 | `test_redo_reapplies_after_timing` | == `after` |
 | `test_on_applied_called_on_undo_and_redo` | 2 llamadas |
 | `test_word_command_roundtrip` | `word_timings` restaurados exactamente |
+
+### Criterio de hecho (5.1)
+
+- [x] `SetBlockTimingCommand` restaura y reaplica snapshots completos mediante `timing_ops.apply_timing`.
+- [x] `SetWordTimingsCommand` restaura y reaplica timings de palabras con copias independientes.
+- [x] Ningún comando persiste por sí mismo; ambos notifican mediante `on_applied`.
+- [x] Tests nuevos verdes; `bash test.sh` equivalente con el intérprete del `venv` verde; ruff OK en paths tocados.
+
+### Resultado al cerrar (5.1)
+
+| Campo | Contenido |
+|-------|-----------|
+| Fecha / commit | 2026-08-30 / pendiente de commit |
+| Hecho | Añadido `src/ui/undo_commands.py` con `SetBlockTimingCommand` y `SetWordTimingsCommand`; añadidos 4 tests en `tests/test_undo_commands.py`. |
+| Desvíos vs plan | No hay desvíos funcionales. Se copian los snapshots de palabras al construir/aplicar el comando para evitar aliasing mutable. La integración con `MainWindow` y el menú queda exclusivamente para 5.2. |
+| Validación | Focalizados: `4 passed`. Suite completa: `367 passed / 1 skipped / 0 failed`, 2 warnings. Ruff y lints en los paths tocados: OK. Humo visual: N/A; 5.1 no conecta todavía la UI. |
+| Deja para después | Conectar `QUndoStack` al ciclo de commit, añadir menú Editar/atajos y ejecutar H5 en 5.2. |
+| Contexto para la siguiente | Los comandos ya aplican/restauran timings y notifican `on_applied`; 5.2 debe convertir ese callback en la única vía de persistencia de undo/redo. |
 
 ## 5.2 Pila de undo en `MainWindow` + menú Editar — `[ ]`
 
