@@ -1282,6 +1282,7 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         blocks_model = self.timeline_widget.get_blocks_model()
         block = blocks_model.get_block(block_id) if blocks_model and block_id else None
         if block is not None and block.is_positioned():
+            self.playback.pause()
             panel.open_for_block(
                 block,
                 media_duration=self.playback.duration(),

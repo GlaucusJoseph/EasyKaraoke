@@ -51,6 +51,7 @@ class WordTimingsPanel(QWidget):
         self._block: Optional[LyricBlock] = None
         self._media_duration = 0.0
         self._auto_snapshot: Optional[tuple[WordTiming, ...]] = None
+        self._range_playback_requested = False
 
         self._build_ui()
         self._connect_playback()
@@ -74,6 +75,7 @@ class WordTimingsPanel(QWidget):
             word_blocks_selectable=True,
             owns_audio=False,
         )
+        self.timeline_widget.setMinimumHeight(170)
         layout.addWidget(self.timeline_widget, 1)
 
         button_layout = QHBoxLayout()
@@ -101,16 +103,18 @@ class WordTimingsPanel(QWidget):
     def _connect_playback(self) -> None:
         self.playback.position_changed.connect(self.timeline_widget.set_playhead_position)
         self.playback.duration_changed.connect(self.timeline_widget.set_duration)
+        self.playback.position_changed.connect(self._on_playback_position_changed)
         self.timeline_widget.seek_requested.connect(self._seek_in_block)
-        self.timeline_widget.transport_play_requested.connect(self.playback.play)
-        self.timeline_widget.transport_pause_requested.connect(self.playback.pause)
-        self.timeline_widget.transport_stop_requested.connect(self.playback.stop)
+        self.timeline_widget.transport_play_requested.connect(self._play_block)
+        self.timeline_widget.transport_pause_requested.connect(self._pause_block)
+        self.timeline_widget.transport_stop_requested.connect(self._stop_block)
         self.timeline_widget.transport_rate_requested.connect(self.playback.set_rate)
 
     def open_for_block(self, block: LyricBlock, *, media_duration: float) -> None:
         """Show the supplied block without mutating its persisted timings."""
         self._block = block
         self._media_duration = max(0.0, float(media_duration))
+        self._range_playback_requested = False
         words = block.get_words()
         self._auto_snapshot = (
             tuple(block.word_timings) if block.timing_source == "auto" else None
@@ -150,6 +154,7 @@ class WordTimingsPanel(QWidget):
         """Clear the panel state and its temporary word model."""
         self._block = None
         self._auto_snapshot = None
+        self._range_playback_requested = False
         self.warning_label.hide()
         self.header_label.clear()
         self.reset_button.setEnabled(False)
@@ -178,6 +183,32 @@ class WordTimingsPanel(QWidget):
             min(float(position), self._block.end_time),
         )
         self.playback.seek(clamped)
+
+    def _play_block(self) -> None:
+        if self._block is None:
+            return
+        self._range_playback_requested = True
+        self.playback.seek(self._block.start_time)
+        self.playback.play()
+
+    def _pause_block(self) -> None:
+        self._range_playback_requested = False
+        self.playback.pause()
+
+    def _stop_block(self) -> None:
+        self._range_playback_requested = False
+        self.playback.pause()
+        if self._block is not None:
+            self.playback.seek(self._block.start_time)
+
+    def _on_playback_position_changed(self, position: float) -> None:
+        if (
+            self._block is not None
+            and self._range_playback_requested
+            and position >= self._block.end_time
+        ):
+            self._range_playback_requested = False
+            self.playback.pause()
 
     def _emit_timings(self, timings: tuple[WordTiming, ...]) -> None:
         if self._block is None:

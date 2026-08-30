@@ -17,6 +17,7 @@ def _panel(block: LyricBlock | None = None) -> WordTimingsPanel:
     panel._block = block
     panel._media_duration = 10.0
     panel._auto_snapshot = None
+    panel._range_playback_requested = False
     panel.playback = MagicMock()
     panel.timeline_widget = MagicMock()
     panel.header_label = MagicMock()
@@ -94,6 +95,17 @@ class TestWordTimingsPanel(unittest.TestCase):
         panel._seek_in_block(10.0)
 
         panel.playback.seek.assert_called_once_with(4.0)
+
+    def test_panel_playback_stays_inside_block_range(self) -> None:
+        block = LyricBlock(id=7, text="one", start_time=2.0, end_time=4.0)
+        panel = _panel(block)
+
+        panel._play_block()
+        panel._on_playback_position_changed(4.0)
+
+        panel.playback.seek.assert_called_once_with(2.0)
+        panel.playback.play.assert_called_once_with()
+        panel.playback.pause.assert_called_once_with()
 
     def test_panel_creates_no_media_player(self) -> None:
         panel = _panel()
