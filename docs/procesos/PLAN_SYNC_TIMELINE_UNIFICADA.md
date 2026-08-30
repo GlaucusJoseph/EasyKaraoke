@@ -239,7 +239,8 @@ mismo commit que el código y sus tests.
 | Fecha | Fase | Estado | Resumen (1 línea) | Commit / PR | Seguimiento |
 |-------|------|--------|-------------------|-------------|-------------|
 | 2026-08-29 | — | `[x]` | Plan creado y decisión UX fijada: drag-and-drop rail → timeline obligatorio; `M`/doble click/menú como alternativas | plan only | → 0.1 |
-| 2026-08-29 | 0.1 | `[~]` | Baseline registrado: 6.511 LOC, 304 tests pasan, 1 omitido y 3 hallazgos ruff preexistentes | pendiente | Requiere commit documental; después → 0.2 |
+| 2026-08-29 | 0.1 | `[x]` | Baseline registrado: 6.511 LOC, 304 tests pasan, 1 omitido y 3 hallazgos ruff preexistentes | pendiente de commit documental | → 0.2 |
+| 2026-08-29 | 0.2 | `[x]` | Contrato I1–I12 revisado contra el código; discrepancias y garantías futuras documentadas | pendiente de commit documental | → 0.3 (H0) |
 
 ---
 
@@ -404,7 +405,18 @@ Fotografiar el estado antes de tocar nada, para poder demostrar mejora y detecta
 - `tests/test_subtitle_generator.py`
 - `tests/test_timeline_drawing.py`
 
-## 0.2 Contrato de invariantes — `[ ]`
+## 0.2 Contrato de invariantes — `[~]`
+
+### Revisión previa
+
+| # | Pregunta | Respuesta |
+|---|----------|-----------|
+| 1 | ¿El problema de esta subtarea sigue existiendo en el código? | Sí: varias invariantes todavía no están centralizadas ni garantizadas por una única API de aritmética. |
+| 2 | ¿La solución es la correcta, o hay una más simple? | Sí: fijar el contrato aquí y trasladar la aritmética a `core.timing_ops` en la Fase 2 evita duplicar reglas en la UI. |
+| 3 | ¿Alcance, riesgos, rollback? | Solo documentación y revisión de referencias; riesgo funcional nulo. El rollback es revertir este cambio documental. |
+| 4 | ¿Impacta tests / packaging / i18n / schema de proyecto? | No modifica código ejecutable, packaging, i18n ni el schema del proyecto. |
+| 5 | ¿Criterio de «hecho» verificable (tests + humo)? | Sí: la tabla I1–I12 debe reflejar el comportamiento actual y señalar explícitamente las garantías que implementará Fase 2. |
+| 6 | Decisión: **GO** / **AJUSTAR** / **POSPONER** / **NO-GO** | **GO**. No hay bloqueo; las discrepancias son deuda conocida del alcance posterior. |
 
 ### Objetivo
 
@@ -424,20 +436,39 @@ Escribir, en este documento, los invariantes que **ninguna** fase puede violar. 
 | **I3** | Duración mínima de palabra: `0.02 s` | `core/auto_sync.py` ~69 |
 | **I4** | `len(block.word_timings)` es `0` **o** exactamente `len(block.get_words())` | `models/lyrics.py` ~122–159 |
 | **I5** | `word_timings[i].word == block.get_words()[i]` (mismo tokenizado `\S+`) | `models/lyrics.py` ~101–119 |
-| **I6** | Todo `word_timing` cumple `block.start_time <= start < end <= block.end_time` | nuevo (hoy no se garantiza) |
-| **I7** | `word_timings` en orden no decreciente por `start_time` | `models/lyrics.py` ~154–157 |
+| **I6** | Todo `word_timing` cumple `block.start_time <= start < end <= block.end_time` | nuevo (hoy no se garantiza; lo garantizará `timing_ops`) |
+| **I7** | `word_timings` en orden no decreciente por `start_time` | `models/lyrics.py` ~154–157 (validación existente, no aplicada al escribir) |
 | **I8** | Mover un bloque desplaza **todos** sus `word_timings` por el mismo delta | nuevo (hoy roto, D9) |
-| **I9** | Redimensionar un bloque re-encaja sus `word_timings` dentro del nuevo span sin cambiar su orden | nuevo |
+| **I9** | Redimensionar un bloque re-encaja sus `word_timings` dentro del nuevo span sin cambiar su orden | nuevo (hoy no se garantiza) |
 | **I10** | Ninguna operación de este plan modifica `block.text` | plan Auto-sync |
-| **I11** | Todo tiempo está dentro de `[0, duration]` del media cargado | `timeline_widget.py` `set_duration` |
+| **I11** | Todo tiempo está dentro de `[0, duration]` del media cargado | `timeline_widget.py` `set_duration` (la UI limita gestos; el modelo aún acepta valores externos) |
 | **I12** | Si un bloque queda no posicionado, sus `word_timings` se vacían y su `timing_source` pasa a `"none"` | `core/auto_sync.py` ~121–128 + Fase 6 |
 
 Nota sobre solapes: los solapes **entre bloques** consecutivos se toleran durante la edición manual (el usuario puede querer cruces) y **no** se reparan automáticamente en el timeline. El generador ASS ya los soporta. Se añade solo un **aviso visual** (Fase 7.3), nunca una mutación silenciosa.
 
+### Discrepancias revisadas
+
+- I5 se documenta como contrato, pero `validate_word_timings()` actualmente no compara cada `WordTiming.word` con `get_words()`; la garantía queda para `timing_ops.validate_block_timing`.
+- I6, I8 e I9 son fallos conocidos del camino actual y son precisamente el alcance de Fase 2/3.
+- I7 solo se valida al solicitar validación; `LyricsModel.update_block()` no impone el orden.
+- I11 se cumple en los gestos actuales del timeline, pero no es una garantía general del modelo mientras no exista `timing_ops.apply_timing`.
+- I12 se aplica en algunas rutas de Auto-sync, no en toda escritura de timings; `clear_timing()` y `apply_timing()` deberán centralizarla en Fase 2.
+
+### Resultado al cerrar (0.2)
+
+| Campo | Contenido |
+|-------|-----------|
+| Fecha / commit | 2026-08-29 / pendiente de commit documental |
+| Hecho | Tabla I1–I12 revisada contra `src/models/lyrics.py`, `src/core/auto_sync.py` y el timeline; discrepancias documentadas. |
+| Desvíos vs plan | Ninguno funcional. Se corrigió la referencia documental de I6, I7, I9 e I11 para distinguir garantías actuales de garantías futuras. |
+| Validación | `bash test.sh`: `304 passed / 1 skipped / 0 failed`, 2 warnings. `venv/Scripts/ruff.exe check .`: 3 errores preexistentes fuera del alcance (`build_tools/auto_sync_eval.py`, `build_tools/auto_sync_spike/metrics.py`, `build_tools/auto_sync_spike/run_baseline_legacy.py`). No requiere tests nuevos por ser una subtarea solo documental. Humo: N/A. |
+| Deja para después | Resolver o ratificar los 3 hallazgos de ruff en una tarea separada; no forman parte de 0.2. |
+| Contexto para la siguiente | 0.2 está cerrado; la siguiente subtarea es 0.3, que requiere que el usuario ejecute y confirme H0 sobre un proyecto real. |
+
 ### Criterio de hecho
 
-- [ ] Tabla I1–I12 revisada contra el código y corregida si hacía falta.
-- [ ] Discrepancias anotadas como desvíos.
+- [x] Tabla I1–I12 revisada contra el código y corregida si hacía falta.
+- [x] Discrepancias anotadas como desvíos.
 
 ## 0.3 Checklist de humo H0 (línea base de UX) — `[ ]`
 
