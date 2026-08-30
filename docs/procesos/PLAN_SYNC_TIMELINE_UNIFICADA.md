@@ -246,6 +246,7 @@ mismo commit que el código y sus tests.
 | 2026-08-29 | 1.2 | `[x]` | Timeline configurable como vista sin `QMediaPlayer` propio; transporte delegado por señales | `7b7ae92` | → 1.3 |
 | 2026-08-29 | 1.3 | `[x]` | H1 confirmó reloj, seek y scrub; navegación por flechas quedó N/A y se ocultó el transporte duplicado del timeline | `88258d7` | Siguiente: 2.1 (`timing_ops`) |
 | 2026-08-29 | 2.1 | `[x]` | Aritmética pura de timing implementada y `_repair_word_timings` deduplicado sin romper Auto-sync | `52b0e17` | Siguiente: 3.1 (transacciones del timeline) |
+| 2026-08-29 | 3.1 | `[x]` | Drag/resize transaccional con snapshot, preview, commit único, cancelación por Escape y palabras desplazadas | pendiente | Siguiente: 3.2 (persistencia por gesto) |
 
 ---
 
@@ -1009,20 +1010,20 @@ def validate_block_timing(
 
 # FASE 3 — Timeline transaccional
 
-**Estado:** `[ ]`
+**Estado:** `[~]`
 
 ### Revisión previa
 
 | # | Pregunta | Respuesta |
 |---|----------|-----------|
-| 1 | | |
-| 2 | | |
-| 3 | | |
-| 4 | | |
-| 5 | | |
-| 6 | | |
+| 1 | ¿El problema de esta subtarea sigue existiendo en el código? | Sí: el drag/resize actual persiste en cada `mouseMove`, no conserva un snapshot transaccional y mover una frase deja sus palabras atrás. |
+| 2 | ¿La solución es la correcta, o hay una más simple? | Sí: `timing_ops` ya centraliza la aritmética; las señales `started`/`preview`/`committed` permiten separar feedback visual de persistencia. |
+| 3 | ¿Alcance, riesgos, rollback? | 3.1 modifica solo `TimelineWidget`/`TimelineDrawingWidget` y añade tests sin GUI. El rollback es revertir el commit; `block_timing_changed` se conserva para `ManualSyncDialog`. |
+| 4 | ¿Impacta tests / packaging / i18n / schema de proyecto? | No cambia schema ni packaging. Cambia el flujo de drag y añade señales Qt, manteniendo el alias legacy y sin tocar `MainWindow` todavía. |
+| 5 | ¿Criterio de «hecho» verificable (tests + humo)? | Sí: no hay persistencia durante `mouseMove`, toda la aritmética usa `timing_ops`, tests de transacción y cinturón verde, ruff OK; el humo H3 queda para 3.2. |
+| 6 | Decisión: **GO** / **AJUSTAR** / **POSPONER** / **NO-GO** | **GO**. El estado real confirma el alcance y no aparece ningún bloqueo. |
 
-## 3.1 Señales y estado de transacción — `[ ]`
+## 3.1 Señales y estado de transacción — `[x]`
 
 ### Archivos
 
@@ -1083,10 +1084,21 @@ Patrón `TimelineWidget.__new__` + atributos mínimos + un `FakeEvent` con `posi
 
 ### Criterio de hecho
 
-- [ ] `grep -n "_save_blocks_to_project" timeline_widget.py` **no** aparece en `_handle_drawing_widget_mouse_move`.
-- [ ] Toda la aritmética de drag/resize del widget llama a `timing_ops`.
-- [ ] Tests nuevos verdes; `bash test.sh` verde; ruff OK.
-- [ ] `ManualSyncDialog` sigue funcionando (alias `block_timing_changed` intacto).
+- [x] `grep -n "_save_blocks_to_project" timeline_widget.py` no muestra la llamada dentro de `_handle_drawing_widget_mouse_move`.
+- [x] Toda la aritmética de drag/resize del widget llama a `timing_ops`.
+- [x] Tests nuevos verdes; `bash test.sh` verde; ruff OK.
+- [x] `ManualSyncDialog` sigue funcionando (alias `block_timing_changed` intacto).
+
+### Resultado al cerrar (3.1)
+
+| Campo | Contenido |
+|-------|-----------|
+| Fecha / commit | 2026-08-29 / pendiente de commit |
+| Hecho | Añadidas señales transaccionales `block_edit_started`, `block_timing_preview`, `block_timing_committed` y `block_edit_cancelled`. Drag/resize usa `timing_ops`, conserva snapshot, actualiza palabras y solo emite feedback durante `mouseMove`; el commit se emite una vez al soltar. Escape restaura el snapshot. |
+| Desvíos vs plan | `TimelineDrawingWidget.keyPressEvent` reenvía Escape a `TimelineWidget` para que el dibujo, que recibe el foco, pueda cancelar la edición. `apply_block_timing(commit=True)` conserva persistencia legacy; el camino normal de drag ya no persiste durante el movimiento. |
+| Validación | Focalizados: `8 passed`. `bash test.sh`: `348 passed / 1 skipped / 0 failed`, 2 warnings. Ruff en los paths modificados: OK. Cinturón `tests/test_auto_sync.py` incluido y verde. Humo visual: no aplica todavía; queda reservado para 3.2/H3. |
+| Deja para después | Conectar `block_timing_preview` y `block_timing_committed` a persistencia, ASS live y panel de estilos en 3.2. |
+| Contexto para la siguiente | 3.1 está cerrada y el timeline ya produce intents transaccionales; 3.2 debe hacer que MainWindow persista una sola vez por gesto y refresque el preview. |
 
 ## 3.2 Persistencia por gesto en `MainWindow` — `[ ]`
 

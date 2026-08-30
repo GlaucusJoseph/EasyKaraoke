@@ -87,6 +87,10 @@ class TimelineDrawingWidget(QWidget):
         """Forward mouse release events to timeline widget."""
         self.timeline_widget._handle_drawing_widget_mouse_release(event)
 
+    def keyPressEvent(self, event):
+        """Forward keyboard events to timeline widget."""
+        self.timeline_widget.keyPressEvent(event)
+
     def wheelEvent(self, event):
         """Forward wheel events to timeline widget."""
         self.timeline_widget._handle_drawing_widget_wheel(event)

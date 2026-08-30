@@ -16,6 +16,14 @@ from PyQt6.QtWidgets import (
 )
 
 from src.core.project_manager import ProjectManager
+from src.core.timing_ops import (
+    BlockTiming,
+    apply_timing,
+    move_block,
+    resize_block_end,
+    resize_block_start,
+    timing_from_block,
+)
 from src.models import LyricBlock, LyricsModel
 from src.ui.components.timeline_widget.timeline_drawing import (
     TimelineDrawingWidget,
@@ -45,6 +53,10 @@ class TimelineWidget(TimelinePaintMixin, QWidget):
     transport_pause_requested = pyqtSignal()
     transport_stop_requested = pyqtSignal()
     transport_rate_requested = pyqtSignal(float)
+    block_edit_started = pyqtSignal(int)
+    block_timing_preview = pyqtSignal(int, float, float)
+    block_timing_committed = pyqtSignal(int, float, float)
+    block_edit_cancelled = pyqtSignal(int)
 
     def __init__(
         self,
@@ -103,6 +115,7 @@ class TimelineWidget(TimelinePaintMixin, QWidget):
         self._drag_start_x: float = 0.0  # X position where drag/resize started
         self._drag_start_time: float = 0.0  # Time position where drag started
         self._resize_edge: Optional[str] = None  # "left", "right" or None
+        self._drag_original_timing: Optional[BlockTiming] = None
         self._snap_to_markers = True  # Enable snap to time markers
         self._snap_interval = (
             0.01  # Snap interval in seconds (10ms for millisecond precision)
@@ -1172,13 +1185,46 @@ class TimelineWidget(TimelinePaintMixin, QWidget):
         block = self._blocks_model.get_block(self._selected_block_id)
         if not block or not block.is_positioned():
             return None
-        new_start = max(0.0, block.start_time + delta)
-        new_end = max(new_start + 0.1, block.end_time + delta)
-        self._blocks_model.update_block(
-            self._selected_block_id, start_time=new_start, end_time=new_end
+        new_timing = move_block(
+            timing_from_block(block),
+            delta=delta,
+            media_duration=self._duration,
+        )
+        apply_timing(self._blocks_model, self._selected_block_id, new_timing)
+        self.block_timing_committed.emit(
+            self._selected_block_id,
+            new_timing.start_time,
+            new_timing.end_time,
         )
         self.update()
         return self._blocks_model.get_block(self._selected_block_id)
+
+    def get_playhead_position(self) -> float:
+        """Return the current playhead position in seconds."""
+        return self._current_position
+
+    def get_block_timing(self, block_id: int) -> Optional[BlockTiming]:
+        """Return a copy of a block's timing, if the block exists."""
+        if self._blocks_model is None:
+            return None
+        block = self._blocks_model.get_block(block_id)
+        return timing_from_block(block) if block is not None else None
+
+    def apply_block_timing(
+        self, block_id: int, timing: BlockTiming, *, commit: bool = True
+    ) -> bool:
+        """Apply a programmatic timing edit and optionally commit it."""
+        if self._blocks_model is None or not apply_timing(
+            self._blocks_model, block_id, timing
+        ):
+            return False
+        self.update()
+        if commit:
+            self._save_blocks_to_project()
+            self.block_timing_committed.emit(
+                block_id, timing.start_time, timing.end_time
+            )
+        return True
 
     def update_blocks(self, blocks_model: LyricsModel):
         """
@@ -1305,6 +1351,8 @@ class TimelineWidget(TimelinePaintMixin, QWidget):
                 self._drag_start_x = x
                 self._drag_start_time = block.start_time
                 self._selected_block_id = block.id
+                self._drag_original_timing = timing_from_block(block)
+                self.block_edit_started.emit(block.id)
                 # Emit signal with selected block
                 self.block_selected.emit(block)
 
@@ -1397,62 +1445,43 @@ class TimelineWidget(TimelinePaintMixin, QWidget):
         x = event.position().x()
         timeline_x, timeline_width = self._get_timeline_area()
 
-        # Minimum duration for a block to avoid zero-length
-        min_duration = 0.1
-
-        if self._resize_edge:
-            # RESIZE MODE (adjust left or right edge)
-            # Map cursor position to time
-            cursor_time = self._x_to_time(x, timeline_x, timeline_width)
-            cursor_time = self._snap_to_marker(cursor_time)
-
-            if self._resize_edge == "left":
-                # Adjust start_time, keep end_time
-                new_start_time = min(cursor_time, block.end_time - min_duration)
-                new_start_time = max(0.0, new_start_time)
-                new_end_time = block.end_time
-            else:
-                # Adjust end_time, keep start_time
-                new_end_time = max(cursor_time, block.start_time + min_duration)
-                new_end_time = min(self._duration, new_end_time)
-                new_start_time = block.start_time
+        original_timing = self._drag_original_timing or timing_from_block(block)
+        cursor_time = self._snap_to_marker(
+            self._x_to_time(x, timeline_x, timeline_width)
+        )
+        if self._resize_edge == "left":
+            new_timing = resize_block_start(
+                original_timing,
+                new_start=cursor_time,
+                media_duration=self._duration,
+            )
+        elif self._resize_edge == "right":
+            new_timing = resize_block_end(
+                original_timing,
+                new_end=cursor_time,
+                media_duration=self._duration,
+            )
         else:
-            # DRAG MODE (move whole block keeping its duration)
-            # Get current time at cursor position
-            cursor_time = self._x_to_time(x, timeline_x, timeline_width)
-            # Get time at drag start position
             start_time_at_drag = self._x_to_time(
                 self._drag_start_x, timeline_x, timeline_width
             )
-            # Calculate delta in time
-            delta_time = cursor_time - start_time_at_drag
+            new_timing = move_block(
+                original_timing,
+                delta=cursor_time - start_time_at_drag,
+                media_duration=self._duration,
+            )
 
-            # Calculate new start time
-            new_start_time = self._drag_start_time + delta_time
-            new_start_time = max(0.0, min(new_start_time, self._duration))
-
-            # Apply snap if enabled
-            new_start_time = self._snap_to_marker(new_start_time)
-
-            # Calculate new end time (maintain duration)
-            block_duration = block.end_time - block.start_time
-            new_end_time = new_start_time + block_duration
-            new_end_time = max(new_start_time, min(new_end_time, self._duration))
-
-        # Update block timing
-        self._blocks_model.update_block(
+        apply_timing(self._blocks_model, self._dragging_block_id, new_timing)
+        self.block_timing_preview.emit(
             self._dragging_block_id,
-            start_time=new_start_time,
-            end_time=new_end_time,
+            new_timing.start_time,
+            new_timing.end_time,
         )
-
-        # Emit signal
         self.block_timing_changed.emit(
-            self._dragging_block_id, new_start_time, new_end_time
+            self._dragging_block_id,
+            new_timing.start_time,
+            new_timing.end_time,
         )
-
-        # Save blocks to project when timing changes
-        self._save_blocks_to_project()
 
         # Update display
         self._update_timeline_display()
@@ -1469,12 +1498,43 @@ class TimelineWidget(TimelinePaintMixin, QWidget):
             return
 
         if self._dragging_block_id is not None:
+            block_id = self._dragging_block_id
+            block = self._blocks_model.get_block(block_id) if self._blocks_model else None
             self._dragging_block_id = None
             self._resize_edge = None
+            self._drag_original_timing = None
             if hasattr(self, "timeline_drawing_widget"):
                 self.timeline_drawing_widget.setCursor(Qt.CursorShape.ArrowCursor)
             self.setCursor(Qt.CursorShape.ArrowCursor)
+            if block is not None:
+                self.block_timing_committed.emit(
+                    block_id, block.start_time, block.end_time
+                )
             self._update_timeline_display()
+
+    def cancel_active_edit(self) -> bool:
+        """Restore the timing captured when the current gesture started."""
+        if self._drag_original_timing is None or self._dragging_block_id is None:
+            return False
+        block_id = self._dragging_block_id
+        if self._blocks_model is None or not apply_timing(
+            self._blocks_model, block_id, self._drag_original_timing
+        ):
+            return False
+
+        self._dragging_block_id = None
+        self._resize_edge = None
+        self._drag_original_timing = None
+        self.block_edit_cancelled.emit(block_id)
+        self._update_timeline_display()
+        return True
+
+    def keyPressEvent(self, event) -> None:
+        """Cancel an active timing gesture when Escape is pressed."""
+        if event.key() == Qt.Key.Key_Escape and self.cancel_active_edit():
+            event.accept()
+            return
+        super().keyPressEvent(event)
 
     def _handle_drawing_widget_wheel(self, event):
         """Handle wheel events from the drawing widget."""
