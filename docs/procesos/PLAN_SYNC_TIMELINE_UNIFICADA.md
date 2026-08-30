@@ -1856,7 +1856,7 @@ Seguir el patrón de mocks de `tests/test_auto_sync.py` (parchear `_estimate_spe
 
 # FASE 7 — Rail de no colocados + gestos de colocación
 
-**Estado:** `[ ]`
+**Estado:** `[~]`
 
 Resuelve D6 y D7: hoy los bloques sin tiempos se apilan al borde izquierdo y arrastrarlos no los posiciona.
 
@@ -1864,14 +1864,25 @@ Resuelve D6 y D7: hoy los bloques sin tiempos se apilan al borde izquierdo y arr
 
 | # | Pregunta | Respuesta |
 |---|----------|-----------|
-| 1 | | |
-| 2 | | |
-| 3 | | |
-| 4 | | |
-| 5 | | |
-| 6 | | |
+| 1 | ¿El problema de esta fase sigue existiendo en el código? | Sí: los bloques sin tiempos todavía no tienen un camino de colocación desde el playhead ni rail visual. |
+| 2 | ¿La solución es la correcta, o hay una más simple? | Sí: separar 7.1 (colocación y API) de 7.2 (rail/drag) permite verificar primero la aritmética y el historial. |
+| 3 | ¿Alcance, riesgos, rollback? | 7.1 afecta timeline, `MainWindow`, `ControlPanel` y tests de colocación; no toca aún el dibujo del rail. Rollback: revertir el commit de 7.1. |
+| 4 | ¿Impacta tests / packaging / i18n / schema de proyecto? | No cambia schema ni packaging; añade la acción M/N y el botón traducible de colocación. |
+| 5 | ¿Criterio de «hecho» verificable (tests + humo)? | Sí: colocación/recolocación, límites, selección, señales y botón/atajos cubiertos; el drag del rail queda para 7.2. |
+| 6 | Decisión: **GO** / **AJUSTAR** / **POSPONER** / **NO-GO** | **GO**. Fase 6 está cerrada y 7.1 no depende todavía del rail. |
 
-## 7.1 Colocar en el playhead (camino principal) — `[ ]`
+## 7.1 Colocar en el playhead (camino principal) — `[~]`
+
+### Revisión previa (7.1)
+
+| # | Pregunta | Respuesta |
+|---|----------|-----------|
+| 1 | ¿El problema de esta subtarea sigue existiendo en el código? | Sí: `TimelineWidget` no ofrece colocación de bloques sin tiempos ni navegación al siguiente no colocado. |
+| 2 | ¿La solución es la correcta, o hay una más simple? | Sí: `timing_ops.place_block`/`move_block` centralizan límites y el commit existente proporciona persistencia/undo. |
+| 3 | ¿Alcance, riesgos, rollback? | Añade API pública, atajos M/N y un botón en `ControlPanel`; no implementa todavía rail ni drag-and-drop. |
+| 4 | ¿Impacta tests / packaging / i18n / schema de proyecto? | No cambia schema; añade una señal y texto traducible, sin dependencias nuevas. |
+| 5 | ¿Criterio de «hecho» verificable (tests + humo)? | Sí: 7 tests de colocación, suite y ruff; humo visual del botón queda pendiente de confirmación. |
+| 6 | Decisión: **GO** / **AJUSTAR** / **POSPONER** / **NO-GO** | **GO**. El camino de commit/undo de Fases 5–6 puede reutilizarse. |
 
 ### Archivos
 
@@ -1913,6 +1924,24 @@ def select_next_unpositioned_block(self) -> Optional[LyricBlock]:
 | `test_place_on_positioned_block_moves_keeping_duration` | duración invariante |
 | `test_select_next_unpositioned_skips_positioned` | orden de documento |
 | `test_place_without_selection_returns_none` | sin excepción |
+
+### Criterio de hecho
+
+- [x] `TimelineWidget` coloca/recoloca desde el playhead, respeta límites y emite un único commit.
+- [x] Atajos `M`/`N`, señal del `ControlPanel` y visibilidad del botón cubiertos por tests.
+- [x] `tests/test_timeline_placement.py` y suite completa verdes; ruff OK.
+- [ ] H7 visual confirmado por el usuario.
+
+### Resultado parcial (7.1, pendiente H7)
+
+| Campo | Contenido |
+|-------|-----------|
+| Fecha / commit | 2026-08-30 / pendiente de commit |
+| Hecho | Añadidas las APIs públicas `place_selected_block_at` y `select_next_unpositioned_block`; `M` coloca/recoloca, `N` selecciona el siguiente no colocado y `ControlPanel` ofrece «Place Here (M)» solo para selección sin tiempos. |
+| Desvíos vs plan | El botón se implementa en `ControlPanel` mediante `place_block_requested`, conectado por `MainWindow`; el rail y su drag-and-drop quedan para 7.2. |
+| Validación | Focalizados: `37 passed`. `bash test.sh`: `398 passed / 1 skipped / 0 failed`, 2 warnings. Ruff/lints en paths tocados: OK. H7 visual pendiente. |
+| Deja para después | Confirmar H7 visual; después implementar 7.2 (rail y drag-and-drop). |
+| Contexto para la siguiente | La colocación ya usa el camino `block_edit_started` → `block_timing_committed`, por lo que persistencia, procedencia manual y undo se reutilizan; 7.2 debe conectar el rail a ese mismo flujo. |
 
 ## 7.2 Rail visual y drag-and-drop de bloques sin colocar — `[ ]`
 

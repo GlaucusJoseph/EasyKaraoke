@@ -109,6 +109,10 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         self.control_panel.bulk_apply_styles_requested.connect(
             self._on_bulk_apply_styles_requested
         )
+        # Connect ControlPanel placement request to the timeline action.
+        self.control_panel.place_block_requested.connect(
+            self._on_place_block_requested
+        )
         # Connect ControlPanel file_loaded signal to waveform and preview loading.
         self.control_panel.file_loaded.connect(self.timeline_widget.load_audio_file)
         self.control_panel.file_loaded.connect(self._on_media_loaded_for_preview)
@@ -143,6 +147,9 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         )
         # Connect TimelineWidget block_selected signal to StylePanel
         self.timeline_widget.block_selected.connect(self.style_panel.set_selected_block)
+        self.timeline_widget.block_selected.connect(
+            self.control_panel.set_selected_block
+        )
         # Connect StylePanel style_changed signal to save styles
         self.style_panel.style_changed.connect(self._on_style_changed)
 
@@ -1032,6 +1039,20 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
             event.accept()
             return
 
+        # M: Place/reposition the selected block at the playhead
+        if not ctrl_pressed and key == Qt.Key.Key_M:
+            self.timeline_widget.place_selected_block_at()
+            event.accept()
+            return
+
+        # N: Select the next unpositioned block; seek only if it has timings.
+        if not ctrl_pressed and key == Qt.Key.Key_N:
+            block = self.timeline_widget.select_next_unpositioned_block()
+            if block and block.is_positioned():
+                self.playback.seek(block.start_time)
+            event.accept()
+            return
+
         # Space: Play/Pause toggle
         if key == Qt.Key.Key_Space:
             self._toggle_playback()
@@ -1066,6 +1087,10 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
     def _toggle_playback(self):
         """Toggle between play and pause."""
         self.playback.toggle()
+
+    def _on_place_block_requested(self):
+        """Place the selected unpositioned block at the current playhead."""
+        self.timeline_widget.place_selected_block_at()
 
     def _navigate_to_previous_block(self):
         """Navigate to the previous block in the timeline."""

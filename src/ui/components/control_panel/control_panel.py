@@ -47,6 +47,9 @@ class ControlPanel(QWidget):
     # Signal emitted when bulk apply styles dialog is requested
     bulk_apply_styles_requested = pyqtSignal()
 
+    # Signal emitted when the selected unpositioned block should be placed.
+    place_block_requested = pyqtSignal()
+
     def __init__(self, parent=None, project_manager=None):
         """Initialize the control panel widget."""
         super().__init__(parent)
@@ -58,6 +61,7 @@ class ControlPanel(QWidget):
         self._main_file_info: str = ""
         self._has_audio = False
         self._has_blocks = False
+        self._selected_block = None
         self._file_loader_thread: Optional[FileLoaderThread] = None
         self._setup_ui()
 
@@ -132,6 +136,14 @@ class ControlPanel(QWidget):
             )
         )
         layout.addWidget(self.auto_sync_button)
+
+        self.place_block_button = QPushButton(self.tr("Place Here (M)"))
+        self.place_block_button.clicked.connect(self.place_block_requested.emit)
+        self.place_block_button.setVisible(False)
+        self.place_block_button.setToolTip(
+            self.tr("Place the selected unpositioned lyric block at the playhead (M).")
+        )
+        layout.addWidget(self.place_block_button)
 
         # Settings button (subtitle configuration)
         self.subtitle_settings_button = QPushButton(self.tr("Settings"))
@@ -583,6 +595,11 @@ class ControlPanel(QWidget):
         self._has_blocks = has_blocks
         self._update_manual_sync_button_visibility()
 
+    def set_selected_block(self, block) -> None:
+        """Update placement action visibility for the selected timeline block."""
+        self._selected_block = block
+        self._update_manual_sync_button_visibility()
+
     def _update_manual_sync_button_visibility(self):
         """Update visibility of manual sync button based on current state."""
         # Button should be visible only when:
@@ -603,6 +620,12 @@ class ControlPanel(QWidget):
             self.subtitle_settings_button.setVisible(should_show)
         if hasattr(self, "bulk_apply_styles_button"):
             self.bulk_apply_styles_button.setVisible(should_show)
+        if hasattr(self, "place_block_button"):
+            self.place_block_button.setVisible(
+                should_show
+                and self._selected_block is not None
+                and not self._selected_block.is_positioned()
+            )
         self.export_video_button.setVisible(should_show)
 
     def changeEvent(self, event: QEvent):
@@ -643,6 +666,13 @@ class ControlPanel(QWidget):
                     "Your lyric text stays unchanged; only timings are set.\n"
                     "Cancel discards the result when alignment finishes "
                     "(cannot interrupt mid-run)."
+                )
+            )
+        if hasattr(self, "place_block_button"):
+            self.place_block_button.setText(self.tr("Place Here (M)"))
+            self.place_block_button.setToolTip(
+                self.tr(
+                    "Place the selected unpositioned lyric block at the playhead (M)."
                 )
             )
         if hasattr(self, "generate_preview_button"):

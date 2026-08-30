@@ -20,6 +20,7 @@ from src.core.timing_ops import (
     BlockTiming,
     apply_timing,
     move_block,
+    place_block,
     resize_block_end,
     resize_block_start,
     timing_from_block,
@@ -1117,6 +1118,64 @@ class TimelineWidget(TimelinePaintMixin, QWidget):
             self.block_selected.emit(block)
         self.update()
         return block
+
+    def place_selected_block_at(
+        self, position: Optional[float] = None
+    ) -> Optional[LyricBlock]:
+        """Place or move the selected block at the playhead position."""
+        if not self._blocks_model or self._selected_block_id is None:
+            return None
+        block = self._blocks_model.get_block(self._selected_block_id)
+        if block is None:
+            return None
+
+        target = self._current_position if position is None else float(position)
+        if block.is_positioned():
+            new_timing = move_block(
+                timing_from_block(block),
+                delta=target - block.start_time,
+                media_duration=self._duration,
+            )
+        else:
+            blocks = self._blocks_model.get_blocks()
+            selected_index = next(
+                (index for index, item in enumerate(blocks) if item.id == block.id),
+                len(blocks),
+            )
+            next_positioned = next(
+                (
+                    item
+                    for item in blocks[selected_index + 1 :]
+                    if item.is_positioned()
+                ),
+                None,
+            )
+            max_end = next_positioned.start_time if next_positioned else None
+            new_timing = place_block(
+                at=target,
+                media_duration=self._duration,
+                words=block.get_words(),
+                max_end=max_end,
+            )
+
+        self.block_edit_started.emit(block.id)
+        apply_timing(self._blocks_model, block.id, new_timing)
+        self.block_timing_committed.emit(
+            block.id,
+            new_timing.start_time,
+            new_timing.end_time,
+        )
+        self.update()
+        return self._blocks_model.get_block(block.id)
+
+    def select_next_unpositioned_block(self) -> Optional[LyricBlock]:
+        """Select the first unpositioned block in document order."""
+        if not self._blocks_model:
+            return None
+        for block in self._blocks_model.get_blocks():
+            if not block.is_positioned():
+                return self.select_block(block.id)
+        return None
 
     def clear_drag_state(self) -> None:
         """Clear in-progress drag/resize interaction state."""

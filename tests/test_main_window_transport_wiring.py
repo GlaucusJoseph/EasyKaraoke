@@ -277,6 +277,32 @@ class TestMainWindowTransportWiring(unittest.TestCase):
         window.undo_stack.redo.assert_called_once_with()
         event.accept.assert_called_once_with()
 
+    def test_m_places_selected_block_at_playhead(self) -> None:
+        window = _stub_main_window()
+        event = MagicMock()
+        event.key.return_value = Qt.Key.Key_M
+        event.modifiers.return_value = Qt.KeyboardModifier.NoModifier
+
+        MainWindow.keyPressEvent(window, event)
+
+        window.timeline_widget.place_selected_block_at.assert_called_once_with()
+        event.accept.assert_called_once_with()
+
+    def test_n_selects_unpositioned_without_seeking(self) -> None:
+        window = _stub_main_window()
+        event = MagicMock()
+        event.key.return_value = Qt.Key.Key_N
+        event.modifiers.return_value = Qt.KeyboardModifier.NoModifier
+        block = MagicMock()
+        block.is_positioned.return_value = False
+        window.timeline_widget.select_next_unpositioned_block.return_value = block
+
+        MainWindow.keyPressEvent(window, event)
+
+        window.timeline_widget.select_next_unpositioned_block.assert_called_once_with()
+        window.playback.seek.assert_not_called()
+        event.accept.assert_called_once_with()
+
 
 if __name__ == "__main__":
     unittest.main()
