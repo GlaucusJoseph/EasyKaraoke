@@ -487,6 +487,13 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         }
         dialog.setLabelText(labels.get(status_code, status_code))
 
+    @staticmethod
+    def _mark_auto_sync_provenance(blocks_model) -> None:
+        """Mark positioned non-manual results as auto-synchronized."""
+        for block in blocks_model.get_blocks():
+            if block.is_positioned() and block.timing_source != "manual":
+                block.mark_timing_source("auto")
+
     def _on_auto_sync_cancel_requested(self):
         """User asked to discard the sync result; align may still finish running."""
         if self._auto_sync_worker:
@@ -586,6 +593,7 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
             if blocks_model:
                 # Apply synced timings only on the GUI thread (never from QThread).
                 blocks_model.from_dict_list(blocks_data)
+                self._mark_auto_sync_provenance(blocks_model)
                 blocks_data_saved = blocks_model.to_dict_list()
                 self.project_manager.update_project_data({"blocks": blocks_data_saved})
                 from src.core.lyrics_hydrate import apply_project_styles_to_lyrics_model
@@ -707,11 +715,15 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
             self._pending_edit_block_id = None
             self._pending_edit_before = None
 
-    def _on_timing_command_applied(self) -> None:
+    def _on_timing_command_applied(self, block_id: Optional[int] = None) -> None:
         """Persist and refresh the model after an undoable timing change."""
         blocks_model = self.timeline_widget.get_blocks_model()
         if not blocks_model:
             return
+        if block_id is not None:
+            block = blocks_model.get_block(block_id)
+            if block is not None:
+                block.mark_timing_source("manual")
         self.project_manager.update_project_data(
             {"blocks": blocks_model.to_dict_list()}
         )
@@ -747,7 +759,7 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
                 block_id=block_id,
                 before=before,
                 after=after,
-                on_applied=self._on_timing_command_applied,
+                on_applied=lambda: self._on_timing_command_applied(block_id),
                 text=self.tr("Mover frase"),
             )
         )

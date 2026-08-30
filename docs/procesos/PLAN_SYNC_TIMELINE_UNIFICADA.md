@@ -253,6 +253,7 @@ mismo commit que el código y sus tests.
 | 2026-08-30 | 5.1 | `[x]` | Comandos `QUndoCommand` para snapshots de timings de bloque y palabras, sin persistencia propia | `767345c` | Siguiente: 5.2 (pila y menú Editar) |
 | 2026-08-30 | 5.2 | `[x]` | Pila undo/redo integrada en MainWindow, menú Editar y atajos; H5 visual confirmado tras corregir refresh ASS | `e0a4438`, `aeeca2f` | Siguiente: 6.1 (campos de procedencia) |
 | 2026-08-30 | 6.1 | `[x]` | Procedencia y anclas serializadas de forma retrocompatible; `update_block` admite timings de palabras | `c873492` | Siguiente: 6.2 (marcado desde UI) |
+| 2026-08-30 | 6.2 | `[~]` | Procedencia manual/auto y trazos diferenciados integrados; humo visual pendiente | pendiente de commit | Pausa H6 visual |
 
 ---
 
@@ -1706,7 +1707,18 @@ def get_anchor_blocks(self) -> List[LyricBlock]:
 | Deja para después | Marcar procedencia manual/auto desde `MainWindow` y preparar anclas explícitas en Auto-sync. |
 | Contexto para la siguiente | El modelo ya conserva procedencia y anclas al serializar y carga proyectos legacy sin migración; 6.2 debe asignar esos campos desde los flujos de edición existentes. |
 
-## 6.2 Marcar procedencia desde la UI — `[ ]`
+## 6.2 Marcar procedencia desde la UI — `[~]`
+
+### Revisión previa (6.2)
+
+| # | Pregunta | Respuesta |
+|---|----------|-----------|
+| 1 | ¿El problema de esta subtarea sigue existiendo en el código? | Sí: los commits manuales y los resultados de Auto-sync todavía no marcan procedencia, y el timeline no diferencia visualmente auto/manual/ancla. |
+| 2 | ¿La solución es la correcta, o hay una más simple? | Sí: marcar en los callbacks existentes y variar solo el trazo del `QPen` conserva el layout, colores y pipeline ASS. |
+| 3 | ¿Alcance, riesgos, rollback? | Afecta `MainWindow`, `TimelineDrawingWidget`/timeline paint y tests de wiring; las acciones de menú contextual quedan para 7.3 según el plan. Rollback: revertir el commit de UI. |
+| 4 | ¿Impacta tests / packaging / i18n / schema de proyecto? | No cambia schema ni packaging; reutiliza campos ya serializados en 6.1 y añade únicamente tooltip visual. |
+| 5 | ¿Criterio de «hecho» verificable (tests + humo)? | Sí: commit manual, Auto-sync y preservación de ancla manual cubiertos; suite, ruff y humo visual del trazo/tooltip. |
+| 6 | Decisión: **GO** / **AJUSTAR** / **POSPONER** / **NO-GO** | **GO**. 6.1 está cerrada y no hay que modificar todavía el motor de Auto-sync. |
 
 ### Instrucciones
 
@@ -1728,6 +1740,39 @@ Añadir a `tests/test_main_window_sync_wiring.py`:
 | `test_manual_edit_marks_source_manual` | `timing_source == "manual"` |
 | `test_auto_sync_marks_source_auto` | bloques no ancla → `"auto"` |
 | `test_auto_sync_keeps_manual_anchor_source` | ancla manual → sigue `"manual"` |
+
+### Criterio de hecho
+
+- [x] Ediciones manuales marcan `timing_source="manual"` y resultados Auto-sync no manuales posicionados marcan `"auto"`.
+- [x] El timeline usa borde sólido para manual, punteado para auto y marca/tooltip para anclas.
+- [x] Tests nuevos verdes; `bash test.sh` verde; ruff OK en paths tocados.
+- [ ] H6 visual confirmado por el usuario.
+
+### Estado de validación (6.2, pendiente H6)
+
+La procedencia se asigna desde el callback común de edición y al aplicar
+resultados de Auto-sync; el timeline conserva colores y layout, variando solo
+el trazo y mostrando una marca de ancla con tooltip.
+
+Validación automatizada:
+
+```text
+[OK] Focalizados 6.2: 29 passed
+[OK] bash test.sh con el venv del proyecto: 383 passed / 1 skipped / 0 failed
+[OK] Ruff y lints en los paths modificados
+[PENDIENTE] H6 visual
+```
+
+### Resultado parcial (6.2, pendiente H6)
+
+| Campo | Contenido |
+|-------|-----------|
+| Fecha / commit | 2026-08-30 / pendiente de commit |
+| Hecho | Las ediciones manuales marcan procedencia, Auto-sync marca resultados no manuales como `auto`, y el timeline diferencia trazos y anclas. |
+| Desvíos vs plan | Las acciones de menú contextual «Marcar como ancla» / «Quitar ancla» quedan para 7.3, como indica el plan; el tooltip se actualiza dinámicamente al pasar sobre un bloque ancla. |
+| Validación | Focalizados: `29 passed`. `bash test.sh`: `383 passed / 1 skipped / 0 failed`, 2 warnings. Ruff/lints: OK. H6 visual pendiente. |
+| Deja para después | Confirmar H6 visual; después implementar 6.3, sin avanzar mientras el gate visual siga pendiente. |
+| Contexto para la siguiente | La UI ya distingue procedencia y anclas; H6 debe validar manual/auto/ancla en pantalla antes de modificar Auto-sync. |
 
 ## 6.3 Auto-sync: anclas explícitas + preservación — `[ ]`
 

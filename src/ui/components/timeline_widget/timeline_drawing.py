@@ -8,8 +8,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QBrush, QColor, QFont, QPainter, QPen
+from PyQt6.QtCore import QPointF, Qt
+from PyQt6.QtGui import QBrush, QColor, QFont, QPainter, QPen, QPolygonF
 from PyQt6.QtWidgets import QWidget
 
 if TYPE_CHECKING:
@@ -69,8 +69,7 @@ class TimelineDrawingWidget(QWidget):
         self.timeline_widget = timeline_widget
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setStyleSheet("background-color: #2b2b2b;")
-        # Mouse tracking disabled (no tooltip to save resources)
-        self.setMouseTracking(False)
+        self.setMouseTracking(True)
 
     def paintEvent(self, event):
         """Paint the timeline drawing area."""
@@ -83,6 +82,13 @@ class TimelineDrawingWidget(QWidget):
 
     def mouseMoveEvent(self, event):
         """Forward mouse move events to timeline widget."""
+        block_info = self.timeline_widget.find_block_at_position(
+            event.position().x(), event.position().y()
+        )
+        if block_info and getattr(block_info[0], "anchor", False):
+            self.setToolTip(self.tr("Ancla A+"))
+        else:
+            self.setToolTip("")
         self.timeline_widget._handle_drawing_widget_mouse_move(event)
 
     def mouseReleaseEvent(self, event):
@@ -391,10 +397,30 @@ class TimelinePaintMixin:
                     border_width = 1
 
                 painter.setBrush(QBrush(block_color))
-                painter.setPen(QPen(border_color, border_width))
+                border_style = (
+                    Qt.PenStyle.DashLine
+                    if getattr(block, "timing_source", "none") == "auto"
+                    else Qt.PenStyle.SolidLine
+                )
+                painter.setPen(QPen(border_color, border_width, border_style))
                 painter.drawRoundedRect(
                     block_start_x, row_y, block_width, self._block_row_height, 5, 5
                 )
+
+                if getattr(block, "anchor", False):
+                    marker_x = block_start_x + 5
+                    marker_y = row_y + self._block_row_height - 5
+                    painter.setBrush(QBrush(QColor(255, 180, 0)))
+                    painter.setPen(QPen(QColor(255, 235, 140), 1))
+                    painter.drawPolygon(
+                        QPolygonF(
+                            [
+                                QPointF(marker_x, marker_y - 8),
+                                QPointF(marker_x + 8, marker_y - 8),
+                                QPointF(marker_x + 4, marker_y),
+                            ]
+                        )
+                    )
 
                 painter.setPen(QPen(Qt.GlobalColor.white, 1))
                 font = QFont()

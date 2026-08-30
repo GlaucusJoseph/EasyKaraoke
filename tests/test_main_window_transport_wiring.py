@@ -188,6 +188,46 @@ class TestMainWindowTransportWiring(unittest.TestCase):
         window._ass_refresh.flush.assert_called_once_with()
         window._refresh_ass_live.assert_not_called()
 
+    def test_manual_edit_marks_source_manual(self) -> None:
+        window = _stub_main_window()
+        model = LyricsModel()
+        block = model.add_block("Hola", 1.0, 2.0)
+        window.timeline_widget.get_blocks_model.return_value = model
+        window.timeline_widget.get_block_timing.side_effect = [
+            BlockTiming(1.0, 2.0),
+            BlockTiming(2.0, 3.0),
+        ]
+        window.undo_stack.push.side_effect = lambda command: command.redo()
+
+        MainWindow._on_block_edit_started(window, block.id)
+        MainWindow._on_block_timing_committed(window, block.id, 2.0, 3.0)
+
+        self.assertEqual(block.timing_source, "manual")
+
+    def test_auto_sync_marks_source_auto(self) -> None:
+        model = LyricsModel()
+        first = model.add_block("first", 1.0, 2.0)
+        second = model.add_block("second", 2.0, 3.0)
+
+        MainWindow._mark_auto_sync_provenance(model)
+
+        self.assertEqual(first.timing_source, "auto")
+        self.assertEqual(second.timing_source, "auto")
+
+    def test_auto_sync_keeps_manual_anchor_source(self) -> None:
+        model = LyricsModel()
+        anchor = model.add_block(
+            "anchor",
+            1.0,
+            2.0,
+            timing_source="manual",
+            anchor=True,
+        )
+
+        MainWindow._mark_auto_sync_provenance(model)
+
+        self.assertEqual(anchor.timing_source, "manual")
+
     def test_preview_without_model_is_noop(self) -> None:
         window = _stub_main_window()
         window.timeline_widget.get_blocks_model.return_value = None
