@@ -147,6 +147,7 @@ class TestMainWindowTransportWiring(unittest.TestCase):
         window.project_manager.update_project_data.assert_called_once_with(
             {"blocks": model.to_dict_list()}
         )
+        window._ass_refresh.request.assert_called_once_with()
         window._ass_refresh.flush.assert_called_once_with()
         window.timeline_widget.update.assert_called_once_with()
         window.style_panel.set_selected_block.assert_called_once_with(block)

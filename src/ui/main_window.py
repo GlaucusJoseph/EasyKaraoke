@@ -716,6 +716,7 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
             {"blocks": blocks_model.to_dict_list()}
         )
         self._update_save_status(self.tr("Cambios sin guardar"))
+        self._ass_refresh.request()
         self._ass_refresh.flush()
         self.timeline_widget.update()
         selected_id = self.timeline_widget.get_selected_block_id()

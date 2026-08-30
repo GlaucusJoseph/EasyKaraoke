@@ -1578,10 +1578,10 @@ cambio para que también sea reversible.
 Validación automatizada:
 
 ```text
-[OK] Focalizados 5.2: 29 passed
+[OK] Focalizados 5.2 + regresión de preview undo: 29 passed
 [OK] bash test.sh con el venv del proyecto: 372 passed / 1 skipped / 0 failed
 [OK] Ruff y lints en los paths modificados
-[PENDIENTE] H5 visual
+[PENDIENTE] H5 visual: revalidar preview después del ajuste
 ```
 
 ### Resultado parcial (5.2, pendiente H5)
@@ -1590,8 +1590,8 @@ Validación automatizada:
 |-------|-----------|
 | Fecha / commit | 2026-08-30 / `e0a4438` |
 | Hecho | Integrado `QUndoStack` con límite 100, comandos por gesto, persistencia/flush común para redo/undo, acciones del menú Editar, atajos de teclado y soporte de undo para nudge. Añadidas regresiones de wiring y menú. |
-| Desvíos vs plan | El nudge emite `block_edit_started` desde `TimelineWidget` porque su camino de teclado no pasa por `MainWindow.keyPressEvent`; es necesario para capturar el snapshot previo. |
-| Validación | Focalizados: `29 passed`. `bash test.sh`: `372 passed / 1 skipped / 0 failed`, 2 warnings. Ruff/lints: OK. H5 visual pendiente. |
+| Desvíos vs plan | El nudge emite `block_edit_started` desde `TimelineWidget` porque su camino de teclado no pasa por `MainWindow.keyPressEvent`; es necesario para capturar el snapshot previo. Tras H5 se añadió una regresión: undo/redo solicita y hace flush del ASS aunque no hubiera un refresh pendiente, para actualizar el preview. |
+| Validación | Focalizados: `29 passed`. `bash test.sh`: `372 passed / 1 skipped / 0 failed`, 2 warnings. Ruff/lints: OK. H5 inicial: drag/redo/tres drags/menú OK; preview tras undo no se restauraba y queda pendiente de revalidación tras la corrección. Escape debe probarse durante el drag, antes de soltar. |
 | Deja para después | Confirmar H5 visual y cerrar Fase 5; no avanzar a Fase 6 hasta esa confirmación. |
 | Contexto para la siguiente | La integración automatizada está lista; H5 debe verificar undo/redo de drag, cancelación, menú y nudge en la aplicación real. |
 
