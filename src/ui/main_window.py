@@ -225,7 +225,6 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         # Row 1: TimelineWidget (col 0-1, span 2), StylePanel (col 2)
         self.timeline_widget = TimelineWidget(
             project_manager=self.project_manager,
-            owns_audio=False,
         )
         self._hide_timeline_transport_controls()
         self.style_panel = StylePanel()
