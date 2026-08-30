@@ -37,6 +37,7 @@ from src.ui.dialogs.bulk_apply_styles_dialog import BulkApplyStylesDialog
 from src.ui.dialogs.export_video_dialog import ExportVideoDialog
 from src.ui.dialogs.subtitle_settings_dialog import SubtitleSettingsDialog
 from src.ui.main_window_preview import PreviewGenerationMixin
+from src.ui.playback_coordinator import PlaybackCoordinator
 from src.ui.project_error_messages import format_project_error
 from src.utils.config import (
     get_auto_sync_quality_mode,
@@ -65,6 +66,7 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         self._auto_sync_progress_dialog: Optional[QProgressDialog] = None
         self._ass_live_degrade_notified = False
         self._setup_ui()
+        self.playback = PlaybackCoordinator(self.preview, parent=self)
         self._connect_signals()
         self.refresh_project_state()
 
@@ -95,14 +97,7 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         self.control_panel.bulk_apply_styles_requested.connect(
             self._on_bulk_apply_styles_requested
         )
-        # Connect ControlPanel file_loaded signal to TimelineWidget
-        # Note: preview.load_file is NOT connected - we only load the generated preview video
-        # The preview is loaded automatically when project_dir is set
-        # Timeline now loads audio independently using load_audio_file()
-        # VERIFICADO: Timeline carga el archivo original directamente, no depende del preview
-        # - Funciona incluso si preview.mp4 no existe
-        # - Funciona cuando el preview está en estado "sin preview"
-        # - No hay conexiones de señales entre preview y timeline
+        # Connect ControlPanel file_loaded signal to waveform and preview loading.
         self.control_panel.file_loaded.connect(self.timeline_widget.load_audio_file)
         self.control_panel.file_loaded.connect(self._on_media_loaded_for_preview)
         # Connect LyricsEditor blocks_parsed signal to TimelineWidget, ControlPanel, StylePanel, Preview
@@ -114,13 +109,16 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         self.lyrics_editor.blocks_parsed.connect(self._on_blocks_updated_for_preview)
         # Connect ControlPanel manual_sync_requested signal
         self.control_panel.manual_sync_requested.connect(self._on_manual_sync_requested)
-        # NOTE: Timeline and Preview are now completely independent - no connections between them
-        # Timeline loads audio directly via load_audio_file() when file is loaded
-        # Preview only shows the generated preview video with subtitles
-        # VERIFICADO: Las siguientes conexiones fueron ELIMINADAS para lograr independencia:
-        # - self.preview.duration_changed.connect(self.timeline_widget.set_duration) [ELIMINADA]
-        # - self.preview.position_changed.connect(self.timeline_widget.set_position) [ELIMINADA]
-        # - self.timeline_widget.seek_requested.connect(self.preview.set_position) [ELIMINADA]
+        # Single transport: preview owns the player; timeline is a view.
+        self.playback.position_changed.connect(
+            self.timeline_widget.set_playhead_position
+        )
+        self.playback.duration_changed.connect(self.timeline_widget.set_duration)
+        self.timeline_widget.seek_requested.connect(self.playback.seek)
+        self.timeline_widget.transport_play_requested.connect(self.playback.play)
+        self.timeline_widget.transport_pause_requested.connect(self.playback.pause)
+        self.timeline_widget.transport_stop_requested.connect(self.playback.stop)
+        self.timeline_widget.transport_rate_requested.connect(self.playback.set_rate)
         # Connect TimelineWidget block_selected signal to StylePanel
         self.timeline_widget.block_selected.connect(self.style_panel.set_selected_block)
         # Connect StylePanel style_changed signal to save styles
@@ -172,7 +170,10 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         layout.addWidget(self.lyrics_editor, 0, 2)
 
         # Row 1: TimelineWidget (col 0-1, span 2), StylePanel (col 2)
-        self.timeline_widget = TimelineWidget(project_manager=self.project_manager)
+        self.timeline_widget = TimelineWidget(
+            project_manager=self.project_manager,
+            owns_audio=False,
+        )
         self.style_panel = StylePanel()
 
         layout.addWidget(self.timeline_widget, 1, 0, 1, 2)  # span 2 columns
@@ -302,13 +303,11 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
 
         blocks_model = lyrics_model_from_project_data(project_data)
 
-        # Open manual sync dialog
-        # VERIFIED: ManualSyncDialog has its own independent QMediaPlayer
-        # - No conflicts with main window's timeline widget media player
-        # - Dialog and main timeline operate completely independently
-        # - Each component manages its own audio playback
+        # ManualSyncDialog temporarily retains its own player; pause the shared
+        # preview transport first so opening the modal cannot overlap audio.
         dialog = ManualSyncDialog(self, blocks_model, audio_file)
         dialog.sync_completed.connect(self._on_sync_completed)
+        self.playback.pause()
         dialog.exec()
 
     def _on_sync_completed(self, blocks_model):
@@ -528,12 +527,7 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
                             block = b
                             break
                 if block and block.is_positioned():
-                    # Best-effort seek via video preview if available
-                    try:
-                        if hasattr(self, "video_preview") and self.video_preview:
-                            self.video_preview.seek(block.start_time)
-                    except Exception:  # noqa: BLE001
-                        pass
+                    self.playback.seek(block.start_time)
         else:
             QMessageBox.information(self, self.tr("Auto-sync"), msg)
 
@@ -943,32 +937,19 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
 
     def _toggle_playback(self):
         """Toggle between play and pause."""
-        if not self.preview.current_file_path:
-            return
-
-        # Check if currently playing
-        if self.preview.media_player:
-            is_playing = (
-                self.preview.media_player.playbackState()
-                == self.preview.media_player.PlaybackState.PlayingState
-            )
-
-            if is_playing:
-                self.preview.pause()
-            else:
-                self.preview.play()
+        self.playback.toggle()
 
     def _navigate_to_previous_block(self):
         """Navigate to the previous block in the timeline."""
         block = self.timeline_widget.select_adjacent_positioned_block(-1)
         if block:
-            self.preview.set_position(block.start_time)
+            self.playback.seek(block.start_time)
 
     def _navigate_to_next_block(self):
         """Navigate to the next block in the timeline."""
         block = self.timeline_widget.select_adjacent_positioned_block(1)
         if block:
-            self.preview.set_position(block.start_time)
+            self.playback.seek(block.start_time)
 
     def _adjust_selected_block_time(self, delta: float):
         """

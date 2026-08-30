@@ -243,7 +243,8 @@ mismo commit que el código y sus tests.
 | 2026-08-29 | 0.2 | `[x]` | Contrato I1–I12 revisado contra el código; discrepancias y garantías futuras documentadas | `257e2c4` | → 0.3 (H0) |
 | 2026-08-29 | 0.3 | `[x]` | H0 ejecutado por el usuario: dos audios, preview desactualizado tras drag, modal/persistencia OK y sin undo | `5e85668` | → 1.1 |
 | 2026-08-29 | 1.1 | `[x]` | Coordinador de reproducción único creado y testeado sin GUI | `5a72261` | → 1.2 |
-| 2026-08-29 | 1.2 | `[x]` | Timeline configurable como vista sin `QMediaPlayer` propio; transporte delegado por señales | pendiente de commit | → 1.3 |
+| 2026-08-29 | 1.2 | `[x]` | Timeline configurable como vista sin `QMediaPlayer` propio; transporte delegado por señales | `7b7ae92` | → 1.3 |
+| 2026-08-29 | 1.3 | `[~]` | Cableado del reloj único en `MainWindow` y preparación del humo H1 | en curso | Validar integración y solicitar H1 |
 
 ---
 
@@ -691,14 +692,25 @@ Patrón: instanciar sin GUI es difícil para `TimelineWidget` (crea widgets). Us
 
 | Campo | Contenido |
 |-------|-----------|
-| Fecha / commit | 2026-08-29 / pendiente de commit |
+| Fecha / commit | 2026-08-29 / `7b7ae92` |
 | Hecho | `TimelineWidget` acepta `owns_audio=True` por defecto; con `False` deja `media_player` y `audio_output` en `None`, carga solo waveform y expone señales de transporte. `set_playhead_position()` actualiza únicamente la vista y `set_position()` conserva el seek solo para el modo con audio propio. |
 | Desvíos vs plan | Ninguno funcional. Se mantuvo el `QTimer` existente porque el cambio de esta subtarea solo prohíbe crear el reproductor; el timer queda inerte sin `media_player`. |
 | Validación | Focalizados: `6 passed`. `bash test.sh`: `316 passed / 1 skipped / 0 failed`, 2 warnings. `venv/Scripts/ruff.exe check src/ui/components/timeline_widget/timeline_widget.py tests/test_timeline_transport.py`: OK. Humo automatizable: cubierto por tests; no requiere humo visual hasta 1.3. |
 | Deja para después | Conectar estas señales al `PlaybackCoordinator` y `MainWindow` en 1.3; retirar el transporte propio solo ocurrirá más adelante cuando el modal deje de ser consumidor. |
 | Contexto para la siguiente | El timeline ya puede funcionar como vista sin audio; 1.3 debe construir el coordinador en `MainWindow`, conectar todas las señales y preparar H1 visual. |
 
-## 1.3 Cablear el reloj en `MainWindow` — `[ ]`
+## 1.3 Cablear el reloj en `MainWindow` — `[~]`
+
+### Revisión previa (1.3)
+
+| # | Pregunta | Respuesta |
+|---|----------|-----------|
+| 1 | ¿El problema de esta subtarea sigue existiendo en el código? | Sí: `MainWindow` aún deja desconectados preview y timeline, reproduce desde el preview por una ruta propia y conserva comentarios de independencia; H0 confirmó dos audios. |
+| 2 | ¿La solución es la correcta, o hay una más simple? | Sí: crear un único `PlaybackCoordinator` para el preview y conectar el timeline como vista cubre transporte, seek, playhead y velocidad sin añadir otro reproductor. |
+| 3 | ¿Alcance, riesgos, rollback? | Solo `MainWindow` y su test de wiring. Es la primera integración de riesgo alto; si H1 falla, el rollback previsto conserva 1.1 y revierte 1.2/1.3. |
+| 4 | ¿Impacta tests / packaging / i18n / schema de proyecto? | Cambia wiring de UI y corrige navegación; no cambia schema ni packaging. Mantiene `ManualSyncDialog` y su player temporalmente. |
+| 5 | ¿Criterio de «hecho» verificable (tests + humo)? | Sí: cuatro tests de wiring, suite completa, ruff, ausencia de comentarios `[ELIMINADA]`, un solo player en pantalla principal y H1 confirmado por el usuario. |
+| 6 | Decisión: **GO** / **AJUSTAR** / **POSPONER** / **NO-GO** | **GO** para implementar. Tras las validaciones automatizadas se debe pausar una vez para que el usuario confirme H1. |
 
 ### Archivos
 
@@ -755,10 +767,35 @@ Patrón `MainWindow.__new__(MainWindow)` + MagicMock, como `tests/test_preview_l
 
 ### Criterio de hecho
 
-- [ ] Sin comentarios `[ELIMINADA]` en `main_window.py`.
-- [ ] Un solo `QMediaPlayer` activo en la pantalla principal (el del preview).
-- [ ] Tests nuevos verdes; `bash test.sh` verde; ruff OK.
+- [x] Sin comentarios `[ELIMINADA]` en `main_window.py`.
+- [x] Un solo `QMediaPlayer` activo en la pantalla principal (el del preview); `TimelineWidget` se crea con `owns_audio=False`.
+- [x] Tests nuevos verdes; `bash test.sh` verde; ruff OK.
 - [ ] H1 confirmado por el usuario.
+
+### Estado de validación (1.3, pendiente H1)
+
+La implementación y los tests de wiring están listos, pero 1.3 permanece
+`[~]` hasta recibir la confirmación visual del usuario. La suite completa
+ejecutó `320 passed / 1 skipped / 0 failed` con 2 warnings; el lint de
+`src/ui/main_window.py` y `tests/test_main_window_transport_wiring.py` pasó.
+No se ejecutó la GUI desde el agente ni se afirma que H1 sea correcto.
+
+Checklist exacta para cerrar H1:
+
+```text
+[ ] Cargar proyecto con media
+[ ] Space: suena UNA sola pista (antes podían sonar dos)
+[ ] Play en el preview: el playhead del timeline avanza en sincronía
+[ ] Click en el timeline: el preview salta a ese punto y el ASS se actualiza
+[ ] Arrastrar el indicador de posición del timeline: scrub fluido, sin doble audio
+[ ] Botones play/stop/velocidad del timeline: controlan el audio del preview
+[ ] ←/→: salta al bloque anterior/siguiente y el preview sigue
+[ ] Auto-sync (mockeado o real) → "Ir al primer bloque dudoso" → el preview salta de verdad
+```
+
+Responder cada punto como `OK`, `KO` o `N/A`, con una nota breve para cada
+`KO`/`N/A`. Si algún punto falla, 1.3 no se cierra y se aplica el rollback
+previsto para 1.2/1.3.
 
 ### Rollback
 
