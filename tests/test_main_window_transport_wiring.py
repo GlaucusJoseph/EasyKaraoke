@@ -5,8 +5,12 @@ from __future__ import annotations
 import unittest
 from unittest.mock import MagicMock, patch
 
+from PyQt6.QtCore import Qt
+
+from src.core.timing_ops import BlockTiming
 from src.models import LyricsModel
 from src.ui.main_window import MainWindow
+from src.ui.undo_commands import SetBlockTimingCommand
 
 
 def _stub_main_window() -> MainWindow:
@@ -22,6 +26,10 @@ def _stub_main_window() -> MainWindow:
     window._sync_preview_overlay = MagicMock()
     window._update_save_status = MagicMock()
     window._ass_refresh = MagicMock()
+    window.style_panel = MagicMock()
+    window.undo_stack = MagicMock()
+    window._pending_edit_before = None
+    window._pending_edit_block_id = None
     return window
 
 
@@ -92,20 +100,56 @@ class TestMainWindowTransportWiring(unittest.TestCase):
 
         self.assertEqual(events, ["pause", "exec"])
 
-    def test_committed_persists_blocks_and_refreshes_ass(self) -> None:
+    def test_commit_pushes_single_command(self) -> None:
         window = _stub_main_window()
         model = LyricsModel()
-        model.add_block("Hola", 1.0, 2.0)
+        block = model.add_block("Hola", 1.0, 2.0)
         window.timeline_widget.get_blocks_model.return_value = model
+        window.timeline_widget.get_block_timing.side_effect = [
+            BlockTiming(1.0, 2.0),
+            BlockTiming(2.0, 3.0),
+        ]
 
+        MainWindow._on_block_edit_started(window, block.id)
+        block.start_time = 2.0
+        block.end_time = 3.0
         MainWindow._on_block_timing_committed(window, 1, 1.0, 2.0)
+
+        window.undo_stack.push.assert_called_once()
+        command = window.undo_stack.push.call_args.args[0]
+        self.assertIsInstance(command, SetBlockTimingCommand)
+
+    def test_cancel_pushes_nothing(self) -> None:
+        window = _stub_main_window()
+        model = LyricsModel()
+        block = model.add_block("Hola", 1.0, 2.0)
+        window.timeline_widget.get_blocks_model.return_value = model
+        window.timeline_widget.get_block_timing.side_effect = [
+            BlockTiming(1.0, 2.0),
+            BlockTiming(2.0, 3.0),
+        ]
+
+        MainWindow._on_block_edit_started(window, block.id)
+        MainWindow._on_block_edit_cancelled(window, block.id)
+        MainWindow._on_block_timing_committed(window, block.id, 2.0, 3.0)
+
+        window.undo_stack.push.assert_not_called()
+
+    def test_undo_triggers_persist_and_ass_flush(self) -> None:
+        window = _stub_main_window()
+        model = LyricsModel()
+        block = model.add_block("Hola", 1.0, 2.0)
+        window.timeline_widget.get_blocks_model.return_value = model
+        window.timeline_widget.get_selected_block_id.return_value = block.id
+
+        MainWindow._on_timing_command_applied(window)
 
         window.project_manager.update_project_data.assert_called_once_with(
             {"blocks": model.to_dict_list()}
         )
-        window._sync_preview_overlay.assert_called_once_with()
-        window._update_save_status.assert_called_once_with("Cambios sin guardar")
         window._ass_refresh.flush.assert_called_once_with()
+        window.timeline_widget.update.assert_called_once_with()
+        window.style_panel.set_selected_block.assert_called_once_with(block)
 
     def test_preview_does_not_persist(self) -> None:
         window = _stub_main_window()
@@ -127,10 +171,18 @@ class TestMainWindowTransportWiring(unittest.TestCase):
     def test_commit_flushes_refresh(self) -> None:
         window = _stub_main_window()
         model = LyricsModel()
-        model.add_block("Hola", 1.0, 2.0)
+        block = model.add_block("Hola", 1.0, 2.0)
         window.timeline_widget.get_blocks_model.return_value = model
+        window.timeline_widget.get_block_timing.side_effect = [
+            BlockTiming(1.0, 2.0),
+            BlockTiming(2.0, 3.0),
+        ]
 
-        MainWindow._on_block_timing_committed(window, 1, 1.0, 2.0)
+        MainWindow._on_block_edit_started(window, block.id)
+        block.start_time = 2.0
+        block.end_time = 3.0
+        window.undo_stack.push.side_effect = lambda command: command.redo()
+        MainWindow._on_block_timing_committed(window, block.id, 2.0, 3.0)
 
         window._ass_refresh.flush.assert_called_once_with()
         window._refresh_ass_live.assert_not_called()
@@ -153,6 +205,36 @@ class TestMainWindowTransportWiring(unittest.TestCase):
         MainWindow._adjust_selected_block_time(window, 0.1)
 
         window.project_manager.update_project_data.assert_not_called()
+
+    def test_ctrl_z_undoes_and_ctrl_y_redoes(self) -> None:
+        window = _stub_main_window()
+        undo_event = MagicMock()
+        undo_event.key.return_value = Qt.Key.Key_Z
+        undo_event.modifiers.return_value = Qt.KeyboardModifier.ControlModifier
+        redo_event = MagicMock()
+        redo_event.key.return_value = Qt.Key.Key_Y
+        redo_event.modifiers.return_value = Qt.KeyboardModifier.ControlModifier
+
+        MainWindow.keyPressEvent(window, undo_event)
+        MainWindow.keyPressEvent(window, redo_event)
+
+        window.undo_stack.undo.assert_called_once_with()
+        window.undo_stack.redo.assert_called_once_with()
+        undo_event.accept.assert_called_once_with()
+        redo_event.accept.assert_called_once_with()
+
+    def test_ctrl_shift_z_redoes(self) -> None:
+        window = _stub_main_window()
+        event = MagicMock()
+        event.key.return_value = Qt.Key.Key_Z
+        event.modifiers.return_value = (
+            Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.ShiftModifier
+        )
+
+        MainWindow.keyPressEvent(window, event)
+
+        window.undo_stack.redo.assert_called_once_with()
+        event.accept.assert_called_once_with()
 
 
 if __name__ == "__main__":

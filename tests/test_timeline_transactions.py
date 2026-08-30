@@ -213,6 +213,8 @@ class TestTimelineTransactions(unittest.TestCase):
         widget._selected_block_id = block.id
 
         with patch.object(
+            TimelineWidget, "block_edit_started", MagicMock()
+        ) as started, patch.object(
             TimelineWidget, "block_timing_committed", MagicMock()
         ) as committed:
             result = widget.shift_selected_block_time(0.5)
@@ -220,6 +222,7 @@ class TestTimelineTransactions(unittest.TestCase):
         self.assertIs(result, block)
         self.assertEqual(block.start_time, 1.5)
         self.assertEqual(block.word_timings[0].start_time, 1.5)
+        started.emit.assert_called_once_with(block.id)
         committed.emit.assert_called_once_with(block.id, 1.5, 3.5)
 
     def test_resize_keeps_opposite_edge(self) -> None:

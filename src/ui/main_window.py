@@ -4,7 +4,7 @@ import logging
 from typing import Optional
 
 from PyQt6.QtCore import QEvent, Qt
-from PyQt6.QtGui import QKeyEvent
+from PyQt6.QtGui import QKeyEvent, QUndoStack
 from PyQt6.QtWidgets import (
     QApplication,
     QGridLayout,
@@ -40,6 +40,7 @@ from src.ui.dialogs.subtitle_settings_dialog import SubtitleSettingsDialog
 from src.ui.main_window_preview import PreviewGenerationMixin
 from src.ui.playback_coordinator import PlaybackCoordinator
 from src.ui.project_error_messages import format_project_error
+from src.ui.undo_commands import SetBlockTimingCommand
 from src.utils.config import (
     get_auto_sync_quality_mode,
     get_whisper_audio_language,
@@ -67,6 +68,10 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         self._auto_sync_progress_dialog: Optional[QProgressDialog] = None
         self._ass_live_degrade_notified = False
         self._bound_ass_path = None
+        self._pending_edit_before = None
+        self._pending_edit_block_id = None
+        self.undo_stack = QUndoStack(self)
+        self.undo_stack.setUndoLimit(100)
         self._setup_ui()
         self.playback = PlaybackCoordinator(self.preview, parent=self)
         self._ass_refresh = AssRefreshCoordinator(
@@ -129,8 +134,12 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         self.timeline_widget.block_timing_preview.connect(
             self._on_block_timing_preview
         )
+        self.timeline_widget.block_edit_started.connect(self._on_block_edit_started)
         self.timeline_widget.block_timing_committed.connect(
             self._on_block_timing_committed
+        )
+        self.timeline_widget.block_edit_cancelled.connect(
+            self._on_block_edit_cancelled
         )
         # Connect TimelineWidget block_selected signal to StylePanel
         self.timeline_widget.block_selected.connect(self.style_panel.set_selected_block)
@@ -147,6 +156,7 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
             self,
             project_manager=self.project_manager,
             translation_manager=self.translation_manager,
+            undo_stack=self.undo_stack,
         )
         self.menu_bar.project_state_changed.connect(self.refresh_project_state)
         self.menu_bar.project_saved.connect(self.on_project_saved)
@@ -686,11 +696,19 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         self._ass_refresh.request()
         self._sync_preview_overlay()
 
-    def _on_block_timing_committed(
-        self, block_id: int, start_time: float, end_time: float
-    ) -> None:
-        """Persist one completed timing gesture and refresh the preview."""
-        del block_id, start_time, end_time
+    def _on_block_edit_started(self, block_id: int) -> None:
+        """Capture the timing state before a gesture changes the model."""
+        self._pending_edit_block_id = block_id
+        self._pending_edit_before = self.timeline_widget.get_block_timing(block_id)
+
+    def _on_block_edit_cancelled(self, block_id: int) -> None:
+        """Discard the snapshot for a cancelled gesture."""
+        if self._pending_edit_block_id == block_id:
+            self._pending_edit_block_id = None
+            self._pending_edit_before = None
+
+    def _on_timing_command_applied(self) -> None:
+        """Persist and refresh the model after an undoable timing change."""
         blocks_model = self.timeline_widget.get_blocks_model()
         if not blocks_model:
             return
@@ -699,7 +717,39 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         )
         self._update_save_status(self.tr("Cambios sin guardar"))
         self._ass_refresh.flush()
+        self.timeline_widget.update()
+        selected_id = self.timeline_widget.get_selected_block_id()
+        if selected_id is not None:
+            self.style_panel.set_selected_block(blocks_model.get_block(selected_id))
         self._sync_preview_overlay()
+
+    def _on_block_timing_committed(
+        self, block_id: int, start_time: float, end_time: float
+    ) -> None:
+        """Turn one completed timing gesture into one undo command."""
+        del start_time, end_time
+        after = self.timeline_widget.get_block_timing(block_id)
+        before = self._pending_edit_before
+        pending_block_id = self._pending_edit_block_id
+        self._pending_edit_before = None
+        self._pending_edit_block_id = None
+        if (
+            before is None
+            or after is None
+            or pending_block_id != block_id
+            or before == after
+        ):
+            return
+        self.undo_stack.push(
+            SetBlockTimingCommand(
+                model=self.timeline_widget.get_blocks_model(),
+                block_id=block_id,
+                before=before,
+                after=after,
+                on_applied=self._on_timing_command_applied,
+                text=self.tr("Mover frase"),
+            )
+        )
 
     def _refresh_ass_live(self, *, force: bool = False) -> None:
         """Regenerate project ASS and bind/reload soft-subs renderer (no FFmpeg burn)."""
@@ -921,6 +971,20 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
 
         # Check if Ctrl is pressed
         ctrl_pressed = modifiers & Qt.KeyboardModifier.ControlModifier
+
+        # Undo/redo timing edits
+        if ctrl_pressed and key == Qt.Key.Key_Z:
+            if modifiers & Qt.KeyboardModifier.ShiftModifier:
+                self.undo_stack.redo()
+            else:
+                self.undo_stack.undo()
+            event.accept()
+            return
+
+        if ctrl_pressed and key == Qt.Key.Key_Y:
+            self.undo_stack.redo()
+            event.accept()
+            return
 
         # Ctrl+S: Save project
         if ctrl_pressed and key == Qt.Key.Key_S:

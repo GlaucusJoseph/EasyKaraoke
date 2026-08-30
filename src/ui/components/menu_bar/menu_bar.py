@@ -4,6 +4,7 @@ import logging
 from pathlib import Path
 
 from PyQt6.QtCore import QEvent, pyqtSignal
+from PyQt6.QtGui import QUndoStack
 from PyQt6.QtWidgets import QApplication, QFileDialog, QMenu, QMenuBar, QMessageBox
 
 from src.core.project_manager import ProjectManager
@@ -26,11 +27,13 @@ class MenuBar(QMenuBar):
         parent=None,
         project_manager: ProjectManager = None,
         translation_manager: TranslationManager = None,
+        undo_stack: QUndoStack = None,
     ):
         """Initialize the menu bar."""
         super().__init__(parent)
         self.project_manager = project_manager or ProjectManager()
         self.translation_manager = translation_manager
+        self.undo_stack = undo_stack
         self._setup_menus()
         self._update_menu_state()
 
@@ -75,6 +78,20 @@ class MenuBar(QMenuBar):
 
         # Edit menu
         edit_menu = self.addMenu(self.tr("Edit"))
+
+        if self.undo_stack is not None:
+            self.undo_action = self.undo_stack.createUndoAction(
+                self, self.tr("Deshacer")
+            )
+            self.undo_action.setShortcut("Ctrl+Z")
+            edit_menu.addAction(self.undo_action)
+
+            self.redo_action = self.undo_stack.createRedoAction(
+                self, self.tr("Rehacer")
+            )
+            self.redo_action.setShortcut("Ctrl+Y")
+            edit_menu.addAction(self.redo_action)
+            edit_menu.addSeparator()
 
         preferences_action = edit_menu.addAction(self.tr("Preferences..."))
         preferences_action.setToolTip(

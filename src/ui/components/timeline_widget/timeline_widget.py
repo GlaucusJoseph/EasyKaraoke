@@ -1185,6 +1185,7 @@ class TimelineWidget(TimelinePaintMixin, QWidget):
         block = self._blocks_model.get_block(self._selected_block_id)
         if not block or not block.is_positioned():
             return None
+        self.block_edit_started.emit(block.id)
         new_timing = move_block(
             timing_from_block(block),
             delta=delta,
