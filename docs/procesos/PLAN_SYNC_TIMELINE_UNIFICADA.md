@@ -241,7 +241,8 @@ mismo commit que el código y sus tests.
 | 2026-08-29 | — | `[x]` | Plan creado y decisión UX fijada: drag-and-drop rail → timeline obligatorio; `M`/doble click/menú como alternativas | plan only | → 0.1 |
 | 2026-08-29 | 0.1 | `[x]` | Baseline registrado: 6.511 LOC, 304 tests pasan, 1 omitido y 3 hallazgos ruff preexistentes | `257e2c4` | → 0.2 |
 | 2026-08-29 | 0.2 | `[x]` | Contrato I1–I12 revisado contra el código; discrepancias y garantías futuras documentadas | `257e2c4` | → 0.3 (H0) |
-| 2026-08-29 | 0.3 | `[x]` | H0 ejecutado por el usuario: dos audios, preview desactualizado tras drag, modal/persistencia OK y sin undo | pendiente de commit documental | → 1.1 |
+| 2026-08-29 | 0.3 | `[x]` | H0 ejecutado por el usuario: dos audios, preview desactualizado tras drag, modal/persistencia OK y sin undo | `5e85668` | → 1.1 |
+| 2026-08-29 | 1.1 | `[x]` | Coordinador de reproducción único creado y testeado sin GUI | pendiente de commit | → 1.2 |
 
 ---
 
@@ -377,7 +378,7 @@ Fotografiar el estado antes de tocar nada, para poder demostrar mejora y detecta
 
 | Campo | Contenido |
 |-------|-----------|
-| Fecha / commit | 2026-08-29 / pendiente de commit documental |
+| Fecha / commit | 2026-08-29 / `257e2c4` |
 | Hecho | LOC baseline registrados: `main_window.py` 1125, `timeline_widget.py` 1505, `timeline_drawing.py` 460, `video_preview.py` 1229, `manual_sync_dialog.py` 1735 y `manual_sync_word.py` 457. Suite baseline ejecutada con `304 passed / 1 skipped / 0 failed`. |
 | Desvíos vs plan | Ruff baseline quedó en rojo con 3 hallazgos preexistentes y 3 correcciones sugeridas en `build_tools/auto_sync_eval.py`, `build_tools/auto_sync_spike/metrics.py` y `build_tools/auto_sync_spike/run_baseline_legacy.py`; no se corrigieron por alcance de 0.1. |
 | Validación | `bash test.sh`: 304 passed, 1 skipped, 0 failed, 2 warnings. `ruff check .`: 3 errors, todos fuera del alcance de esta subtarea. |
@@ -459,12 +460,12 @@ Nota sobre solapes: los solapes **entre bloques** consecutivos se toleran durant
 
 | Campo | Contenido |
 |-------|-----------|
-| Fecha / commit | 2026-08-29 / pendiente de commit documental |
+| Fecha / commit | 2026-08-29 / `257e2c4` |
 | Hecho | Tabla I1–I12 revisada contra `src/models/lyrics.py`, `src/core/auto_sync.py` y el timeline; discrepancias documentadas. |
 | Desvíos vs plan | Ninguno funcional. Se corrigió la referencia documental de I6, I7, I9 e I11 para distinguir garantías actuales de garantías futuras. |
 | Validación | `bash test.sh`: `304 passed / 1 skipped / 0 failed`, 2 warnings. `venv/Scripts/ruff.exe check .`: 3 errores preexistentes fuera del alcance (`build_tools/auto_sync_eval.py`, `build_tools/auto_sync_spike/metrics.py`, `build_tools/auto_sync_spike/run_baseline_legacy.py`). No requiere tests nuevos por ser una subtarea solo documental. Humo: N/A. |
 | Deja para después | Resolver o ratificar los 3 hallazgos de ruff en una tarea separada; no forman parte de 0.2. |
-| Contexto para la siguiente | 0.2 está cerrado; la siguiente subtarea es 0.3, que requiere que el usuario ejecute y confirme H0 sobre un proyecto real. |
+| Contexto para la siguiente | 0.2 y 0.3 están cerrados; la siguiente subtarea en curso es 1.1, crear `PlaybackCoordinator` sin modificar aún el timeline ni `MainWindow`. |
 
 ### Criterio de hecho
 
@@ -535,14 +536,14 @@ Definir el humo que debe seguir funcionando **igual o mejor** al final del ciclo
 
 | # | Pregunta | Respuesta |
 |---|----------|-----------|
-| 1 | | |
-| 2 | | |
-| 3 | | |
-| 4 | | |
-| 5 | | |
-| 6 | | |
+| 1 | ¿El problema de esta fase sigue existiendo en el código? | Sí: el preview y el timeline aún tienen transportes independientes; H0 confirmó dos audios. |
+| 2 | ¿La solución es la correcta, o hay una más simple? | Sí: introducir primero un coordinador inerte y testeable permite fijar el contrato antes de cablear widgets. |
+| 3 | ¿Alcance, riesgos, rollback? | 1.1 solo añade el coordinador y tests; no cambia el flujo existente. El rollback es eliminar esos dos archivos y su commit. |
+| 4 | ¿Impacta tests / packaging / i18n / schema de proyecto? | Añade un módulo Qt de UI y tests; no cambia schema, packaging ni i18n. |
+| 5 | ¿Criterio de «hecho» verificable (tests + humo)? | Sí: seis tests focalizados, suite completa verde, ruff en los dos paths nuevos y módulo ≤200 LOC. |
+| 6 | Decisión: **GO** / **AJUSTAR** / **POSPONER** / **NO-GO** | **GO** para 1.1. El humo H1 queda reservado para 1.3, después del cableado. |
 
-## 1.1 Crear `PlaybackCoordinator` — `[ ]`
+## 1.1 Crear `PlaybackCoordinator` — `[x]`
 
 ### Archivos
 
@@ -608,10 +609,21 @@ Patrón obligatorio: **no** crear `QApplication`. Usar un `FakePreview` (MagicMo
 
 ### Criterio de hecho
 
-- [ ] `tests/test_playback_coordinator.py` verde.
-- [ ] `bash test.sh` verde.
-- [ ] `ruff check src/ui/playback_coordinator.py tests/test_playback_coordinator.py` OK.
-- [ ] Ningún otro archivo modificado en esta subtarea.
+- [x] `tests/test_playback_coordinator.py` verde.
+- [x] `bash test.sh` verde.
+- [x] `ruff check src/ui/playback_coordinator.py tests/test_playback_coordinator.py` OK.
+- [x] Ningún otro archivo modificado en esta subtarea.
+
+### Resultado al cerrar (1.1)
+
+| Campo | Contenido |
+|-------|-----------|
+| Fecha / commit | 2026-08-29 / pendiente de commit |
+| Hecho | Añadido `src/ui/playback_coordinator.py` (128 LOC) con señales de posición/duración/estado, transporte, seek con clamp, detección de reproducción y velocidad. Añadido `tests/test_playback_coordinator.py` con 6 tests usando dobles Qt sin `QApplication`. |
+| Desvíos vs plan | Ninguno funcional. `stop()` también tolera previews sin método `stop()` usando el reproductor como fallback. |
+| Validación | Focalizados: `6 passed`. `bash test.sh`: `310 passed / 1 skipped / 0 failed`, 2 warnings. `venv/Scripts/ruff.exe check src/ui/playback_coordinator.py tests/test_playback_coordinator.py`: OK. Humo automatizable: cubierto por los tests; no requiere humo visual porque 1.1 aún no está cableada a la GUI. |
+| Deja para después | Cablear el coordinador al timeline y `MainWindow` en 1.2/1.3; no se modificó ningún transporte existente en 1.1. |
+| Contexto para la siguiente | `PlaybackCoordinator` está inerte y disponible; 1.2 debe hacer que `TimelineWidget(owns_audio=False)` no cree ni use un `QMediaPlayer`. |
 
 ## 1.2 Timeline sin audio propio (`owns_audio=False`) — `[ ]`
 
