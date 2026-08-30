@@ -6,6 +6,9 @@ import unittest
 from unittest.mock import MagicMock, patch
 
 from src.models import LyricsModel
+from src.ui.components.timeline_widget.timeline_drawing import (
+    overlapping_block_ids,
+)
 from src.ui.components.timeline_widget.timeline_rail import (
     RAIL_HEIGHT,
     chip_at,
@@ -36,6 +39,9 @@ class FakeMouseEvent:
         return Qt.MouseButton.LeftButton
 
     def position(self) -> FakePoint:
+        return self._point
+
+    def globalPos(self):
         return self._point
 
 
@@ -131,6 +137,16 @@ class TestTimelineRailLayout(unittest.TestCase):
         self.assertTrue(chips[0].label.endswith("…"))
         self.assertEqual(block.text, source)
 
+    def test_overlap_detection_marks_both_block_ids(self) -> None:
+        model = LyricsModel()
+        first = model.add_block("First", start_time=1.0, end_time=3.0)
+        second = model.add_block("Second", start_time=2.0, end_time=4.0)
+        third = model.add_block("Third", start_time=4.0, end_time=5.0)
+
+        self.assertEqual(
+            overlapping_block_ids(model.get_blocks()), {first.id, second.id}
+        )
+
 
 class TestTimelineRailInteraction(unittest.TestCase):
     def test_clicking_chip_selects_block(self) -> None:
@@ -209,6 +225,38 @@ class TestTimelineRailInteraction(unittest.TestCase):
         committed.emit.assert_called_once_with(
             block.id, block.start_time, block.end_time
         )
+
+    def test_context_menu_for_positioned_block_has_expected_actions(self) -> None:
+        widget, model = _rail_widget()
+        block = model.add_block("A", start_time=1.0, end_time=2.0)
+        widget.tr = lambda text: text
+        widget.find_block_at_position = MagicMock(
+            return_value=(block, 0, 10.0, 20.0)
+        )
+        widget.find_rail_chip_at = MagicMock(return_value=None)
+        menu = MagicMock()
+        actions = [MagicMock() for _ in range(4)]
+        menu.addAction.side_effect = actions[:3] + [actions[3]]
+
+        with patch(
+            "src.ui.components.timeline_widget.timeline_widget.QMenu",
+            return_value=menu,
+        ):
+            widget._handle_drawing_widget_context_menu(
+                FakeMouseEvent(10, 120)
+            )
+
+        self.assertEqual(
+            [call.args[0] for call in menu.addAction.call_args_list],
+            [
+                "Place at playhead",
+                "Clear timings",
+                "Mark as anchor",
+                "Word details…",
+            ],
+        )
+        menu.addSeparator.assert_called_once_with()
+        menu.exec.assert_called_once()
 
 
 if __name__ == "__main__":

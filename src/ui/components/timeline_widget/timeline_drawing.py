@@ -60,6 +60,20 @@ def calculate_block_rows(
     return rows
 
 
+def overlapping_block_ids(blocks: list[LyricBlock]) -> set[int]:
+    """Return ids of positioned blocks whose spans overlap."""
+    positioned = [block for block in blocks if block.is_positioned()]
+    overlapping: set[int] = set()
+    for index, block in enumerate(positioned):
+        for other in positioned[index + 1 :]:
+            if (
+                block.start_time < other.end_time
+                and other.start_time < block.end_time
+            ):
+                overlapping.update((block.id, other.id))
+    return overlapping
+
+
 class TimelineDrawingWidget(QWidget):
     """Internal widget that paints the timeline (waveform, blocks, etc.)."""
 
@@ -93,10 +107,21 @@ class TimelineDrawingWidget(QWidget):
         block_info = self.timeline_widget.find_block_at_position(
             event.position().x(), event.position().y()
         )
+        model = self.timeline_widget.get_blocks_model()
+        overlap_ids = (
+            overlapping_block_ids(model.get_blocks()) if model is not None else set()
+        )
         if rail_chip is not None:
             self.setToolTip(self.tr("Sin colocar: ") + rail_chip.label)
         elif block_info and getattr(block_info[0], "anchor", False):
-            self.setToolTip(self.tr("Ancla A+"))
+            if block_info[0].id in overlap_ids:
+                self.setToolTip(
+                    self.tr("Ancla A+\nSolapa con la frase anterior/siguiente")
+                )
+            else:
+                self.setToolTip(self.tr("Ancla A+"))
+        elif block_info and block_info[0].id in overlap_ids:
+            self.setToolTip(self.tr("Solapa con la frase anterior/siguiente"))
         else:
             self.setToolTip("")
         self.timeline_widget._handle_drawing_widget_mouse_move(event)
@@ -108,6 +133,10 @@ class TimelineDrawingWidget(QWidget):
     def mouseDoubleClickEvent(self, event):
         """Forward double-click events for direct chip placement."""
         self.timeline_widget._handle_drawing_widget_mouse_double_click(event)
+
+    def contextMenuEvent(self, event):
+        """Forward context-menu events to the timeline owner."""
+        self.timeline_widget._handle_drawing_widget_context_menu(event)
 
     def keyPressEvent(self, event):
         """Forward keyboard events to timeline widget."""
@@ -454,6 +483,7 @@ class TimelinePaintMixin:
         view_start, visible_duration, _ = self._get_view_params(width)
 
         block_rows = self._calculate_block_rows(blocks)
+        overlap_ids = overlapping_block_ids(blocks)
 
         for row_index, row_blocks in block_rows.items():
             row_y = start_y + row_index * (self._block_row_height + self._block_spacing)
@@ -505,6 +535,10 @@ class TimelinePaintMixin:
                     block_color = color.darker(120)
                     border_color = color
                     border_width = 1
+
+                if block.id in overlap_ids:
+                    border_color = QColor(255, 180, 60)
+                    border_width = max(2, border_width)
 
                 painter.setBrush(QBrush(block_color))
                 border_style = (

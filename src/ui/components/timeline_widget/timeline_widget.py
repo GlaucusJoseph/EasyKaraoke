@@ -9,6 +9,7 @@ from PyQt6.QtMultimedia import QAudioOutput, QMediaPlayer
 from PyQt6.QtWidgets import (
     QHBoxLayout,
     QLabel,
+    QMenu,
     QPushButton,
     QScrollBar,
     QVBoxLayout,
@@ -64,6 +65,11 @@ class TimelineWidget(TimelinePaintMixin, QWidget):
     block_timing_preview = pyqtSignal(int, float, float)
     block_timing_committed = pyqtSignal(int, float, float)
     block_edit_cancelled = pyqtSignal(int)
+    place_requested = pyqtSignal(int)
+    clear_timing_requested = pyqtSignal(int)
+    anchor_toggle_requested = pyqtSignal(int)
+    word_detail_requested = pyqtSignal(int)
+    select_next_unpositioned_requested = pyqtSignal()
 
     def __init__(
         self,
@@ -1706,6 +1712,59 @@ class TimelineWidget(TimelinePaintMixin, QWidget):
         self._reset_rail_drag()
         if self.select_block(chip.block_id) is not None:
             self.place_selected_block_at()
+
+    def _handle_drawing_widget_context_menu(self, event) -> None:
+        """Build a context menu and expose actions through public signals."""
+        x = event.position().x()
+        y = event.position().y()
+        block_info = self.find_block_at_position(x, y)
+        rail_chip = self.find_rail_chip_at(x, y)
+        menu = QMenu(self)
+
+        if block_info is not None:
+            block_id = block_info[0].id
+            place_action = menu.addAction(self.tr("Place at playhead"))
+            place_action.triggered.connect(
+                lambda _checked=False, bid=block_id: self.place_requested.emit(bid)
+            )
+            clear_action = menu.addAction(self.tr("Clear timings"))
+            clear_action.triggered.connect(
+                lambda _checked=False, bid=block_id: (
+                    self.clear_timing_requested.emit(bid)
+                )
+            )
+            block = block_info[0]
+            anchor_text = (
+                "Remove anchor" if getattr(block, "anchor", False) else "Mark as anchor"
+            )
+            anchor_action = menu.addAction(self.tr(anchor_text))
+            anchor_action.triggered.connect(
+                lambda _checked=False, bid=block_id: (
+                    self.anchor_toggle_requested.emit(bid)
+                )
+            )
+            menu.addSeparator()
+            detail_action = menu.addAction(self.tr("Word details…"))
+            detail_action.setEnabled(block.is_positioned())
+            detail_action.triggered.connect(
+                lambda _checked=False, bid=block_id: (
+                    self.word_detail_requested.emit(bid)
+                )
+            )
+        elif rail_chip is not None:
+            place_action = menu.addAction(self.tr("Place at playhead"))
+            place_action.triggered.connect(
+                lambda _checked=False, bid=rail_chip.block_id: (
+                    self.place_requested.emit(bid)
+                )
+            )
+        else:
+            next_action = menu.addAction(self.tr("Select next unpositioned"))
+            next_action.triggered.connect(
+                lambda _checked=False: self.select_next_unpositioned_requested.emit()
+            )
+
+        menu.exec(event.globalPos())
 
     def cancel_active_edit(self) -> bool:
         """Restore the timing captured when the current gesture started."""

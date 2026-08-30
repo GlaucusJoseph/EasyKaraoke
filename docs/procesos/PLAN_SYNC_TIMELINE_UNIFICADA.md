@@ -2082,10 +2082,21 @@ Añadir a `tests/test_timeline_placement.py` / `tests/test_main_window_sync_wiri
 
 ### Criterio de hecho
 
-- [ ] Ningún archivo nuevo en `src/ui/` supera 800 LOC.
-- [ ] El drag-and-drop rail → timeline funciona y usa la misma transacción/undo que las demás ediciones.
-- [ ] Tests nuevos verdes; `bash test.sh` verde; ruff OK.
+- [x] Ningún archivo nuevo en `src/ui/` supera 800 LOC.
+- [x] El drag-and-drop rail → timeline funciona y usa la misma transacción/undo que las demás ediciones.
+- [x] Tests nuevos verdes; `bash test.sh` verde; ruff OK.
 - [ ] H7 confirmado por el usuario.
+
+### Resultado parcial (7.3, pendiente H7 contextual)
+
+| Campo | Contenido |
+|-------|-----------|
+| Fecha / commit | 2026-08-30 / pendiente de commit |
+| Hecho | El timeline reenvía `contextMenuEvent`; ofrece acciones según bloque, chip o fondo; `MainWindow` gestiona colocación, limpieza I12, confirmación de palabra, toggle de ancla y navegación. Los solapes se detectan sin mutar y se muestran en ámbar con tooltip. |
+| Desvíos vs plan | «Detalle de palabras…» emite la señal y queda reservado para Fase 8, sin abrir todavía un diálogo. El menú no persiste directamente: delega en señales y comandos existentes. |
+| Validación | Focalizados: `48 passed`. `bash test.sh`: `415 passed / 1 skipped / 0 failed`, 2 warnings. Ruff/lints en paths tocados: OK. H7 contextual pendiente. |
+| Deja para después | Confirmar H7 contextual; después cerrar Fase 7 y continuar con Fase 8. |
+| Contexto para la siguiente | Las acciones contextuales ya están separadas entre widget y `MainWindow`; Fase 8 debe consumir `word_detail_requested` con el panel no modal. |
 
 ### Resultado al cerrar (Fase 7)
 

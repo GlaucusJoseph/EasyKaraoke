@@ -15,6 +15,7 @@ from PyQt6.QtWidgets import (
 )
 
 from src.core.project_manager import ProjectManager
+from src.core.timing_ops import clear_timing
 from src.services.subtitles import (
     ensure_project_ass,
     subtitle_settings_from_project,
@@ -144,6 +145,21 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         )
         self.timeline_widget.block_edit_cancelled.connect(
             self._on_block_edit_cancelled
+        )
+        self.timeline_widget.place_requested.connect(
+            self._on_timeline_place_requested
+        )
+        self.timeline_widget.clear_timing_requested.connect(
+            self._on_timeline_clear_timing_requested
+        )
+        self.timeline_widget.anchor_toggle_requested.connect(
+            self._on_timeline_anchor_toggle_requested
+        )
+        self.timeline_widget.word_detail_requested.connect(
+            self._on_timeline_word_detail_requested
+        )
+        self.timeline_widget.select_next_unpositioned_requested.connect(
+            self._on_timeline_select_next_unpositioned
         )
         # Connect TimelineWidget block_selected signal to StylePanel
         self.timeline_widget.block_selected.connect(self.style_panel.set_selected_block)
@@ -722,12 +738,14 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
             self._pending_edit_block_id = None
             self._pending_edit_before = None
 
-    def _on_timing_command_applied(self, block_id: Optional[int] = None) -> None:
+    def _on_timing_command_applied(
+        self, block_id: Optional[int] = None, *, mark_manual: bool = True
+    ) -> None:
         """Persist and refresh the model after an undoable timing change."""
         blocks_model = self.timeline_widget.get_blocks_model()
         if not blocks_model:
             return
-        if block_id is not None:
+        if block_id is not None and mark_manual:
             block = blocks_model.get_block(block_id)
             if block is not None:
                 block.mark_timing_source("manual")
@@ -1093,6 +1111,71 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
     def _on_place_block_requested(self):
         """Place the selected unpositioned block at the current playhead."""
         self.timeline_widget.place_selected_block_at()
+
+    def _on_timeline_place_requested(self, block_id: int) -> None:
+        """Place a context-menu target at the current playhead."""
+        if self.timeline_widget.select_block(block_id) is not None:
+            self.timeline_widget.place_selected_block_at()
+
+    def _on_timeline_clear_timing_requested(self, block_id: int) -> None:
+        """Clear timings through one undoable command, after confirmation."""
+        blocks_model = self.timeline_widget.get_blocks_model()
+        block = blocks_model.get_block(block_id) if blocks_model else None
+        if block is None:
+            return
+        if block.word_timings:
+            reply = QMessageBox.question(
+                self,
+                self.tr("Clear timings"),
+                self.tr(
+                    "This block has karaoke word timings. "
+                    "Do you want to clear them?"
+                ),
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No,
+            )
+            if reply != QMessageBox.StandardButton.Yes:
+                return
+
+        before = self.timeline_widget.get_block_timing(block_id)
+        after = clear_timing()
+        if before is None or before == after:
+            return
+        self.undo_stack.push(
+            SetBlockTimingCommand(
+                model=blocks_model,
+                block_id=block_id,
+                before=before,
+                after=after,
+                on_applied=lambda: self._on_timing_command_applied(
+                    block_id, mark_manual=False
+                ),
+                text=self.tr("Clear timings"),
+            )
+        )
+
+    def _on_timeline_anchor_toggle_requested(self, block_id: int) -> None:
+        """Toggle an anchor flag and persist the project model."""
+        blocks_model = self.timeline_widget.get_blocks_model()
+        block = blocks_model.get_block(block_id) if blocks_model else None
+        if block is None:
+            return
+        block.anchor = not getattr(block, "anchor", False)
+        self.project_manager.update_project_data(
+            {"blocks": blocks_model.to_dict_list()}
+        )
+        self._update_save_status(self.tr("Cambios sin guardar"))
+        self.timeline_widget.update()
+
+    def _on_timeline_word_detail_requested(self, block_id: int) -> None:
+        """Reserve word-detail handling for Phase 8 without opening a dialog."""
+        logger.info("Word detail requested for block %s", block_id)
+
+    def _on_timeline_select_next_unpositioned(self) -> None:
+        """Select the next unpositioned block from the context menu."""
+        block = self.timeline_widget.select_next_unpositioned_block()
+        if block and block.is_positioned():
+            self.playback.seek(block.start_time)
 
     def _navigate_to_previous_block(self):
         """Navigate to the previous block in the timeline."""

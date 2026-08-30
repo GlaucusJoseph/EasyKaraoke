@@ -6,9 +6,10 @@ import unittest
 from unittest.mock import MagicMock, patch
 
 from PyQt6.QtCore import Qt
+from PyQt6.QtWidgets import QMessageBox
 
 from src.core.timing_ops import BlockTiming
-from src.models import LyricsModel
+from src.models import LyricsModel, WordTiming
 from src.ui.main_window import MainWindow
 from src.ui.undo_commands import SetBlockTimingCommand
 
@@ -302,6 +303,59 @@ class TestMainWindowTransportWiring(unittest.TestCase):
         window.timeline_widget.select_next_unpositioned_block.assert_called_once_with()
         window.playback.seek.assert_not_called()
         event.accept.assert_called_once_with()
+
+    def test_clear_timing_empties_words_and_source(self) -> None:
+        window = _stub_main_window()
+        model = LyricsModel()
+        block = model.add_block(
+            "Hola mundo",
+            start_time=1.0,
+            end_time=2.0,
+        )
+        block.word_timings = [WordTiming("Hola", 1.0, 1.5)]
+        window.timeline_widget.get_blocks_model.return_value = model
+        window.timeline_widget.get_block_timing.return_value = BlockTiming(
+            1.0, 2.0, tuple(block.word_timings)
+        )
+        window.undo_stack.push.side_effect = lambda command: command.redo()
+
+        with patch(
+            "src.ui.main_window.QMessageBox.question",
+            return_value=QMessageBox.StandardButton.Yes,
+        ) as question:
+            MainWindow._on_timeline_clear_timing_requested(window, block.id)
+
+        question.assert_called_once()
+        window.undo_stack.push.assert_called_once()
+        self.assertEqual(block.word_timings, [])
+        self.assertEqual(block.timing_source, "none")
+
+    def test_clear_timing_cancelled_does_not_push(self) -> None:
+        window = _stub_main_window()
+        model = LyricsModel()
+        block = model.add_block("Hola", start_time=1.0, end_time=2.0)
+        block.word_timings = [WordTiming("Hola", 1.0, 1.5)]
+        window.timeline_widget.get_blocks_model.return_value = model
+
+        with patch(
+            "src.ui.main_window.QMessageBox.question",
+            return_value=QMessageBox.StandardButton.No,
+        ):
+            MainWindow._on_timeline_clear_timing_requested(window, block.id)
+
+        window.undo_stack.push.assert_not_called()
+        self.assertTrue(block.is_positioned())
+
+    def test_anchor_toggle_flips_flag(self) -> None:
+        window = _stub_main_window()
+        model = LyricsModel()
+        block = model.add_block("Anchor", start_time=1.0, end_time=2.0)
+        window.timeline_widget.get_blocks_model.return_value = model
+
+        MainWindow._on_timeline_anchor_toggle_requested(window, block.id)
+        self.assertTrue(block.anchor)
+        MainWindow._on_timeline_anchor_toggle_requested(window, block.id)
+        self.assertFalse(block.anchor)
 
 
 if __name__ == "__main__":
