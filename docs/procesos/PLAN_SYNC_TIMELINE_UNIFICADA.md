@@ -260,7 +260,9 @@ mismo commit que el código y sus tests.
 | 2026-08-30 | 7.3 | `[x]` | Menú contextual por objetivo, limpieza I12, anclas y aviso visual de solapes integrados; corregida API de `QContextMenuEvent` | `e1a6ab9`, `3868f99` | Siguiente: Fase 8 (panel de timings de palabras) |
 | 2026-08-30 | 8.1 | `[x]` | Helpers puros de modelo de palabras extraídos a `core`, con re-export legacy y reparación de rangos I6 | `32da9e0` | Siguiente: 8.2 (panel no modal) |
 | 2026-08-30 | 8.2 | `[x]` | Panel no modal de palabra con timeline restringido, reloj compartido y señales de intención | `b9f84be` | Siguiente: 8.3 (dock y persistencia en MainWindow) |
-| 2026-08-30 | 8.3 | `[~]` | Dock inferior, apertura contextual, persistencia undoable y refresco tras cambios del timeline principal | `9ef8238`, `59be3e3`, `ee91da4` | Gate H8 visual pendiente |
+| 2026-08-30 | 8.3 | `[x]` | Dock inferior, apertura contextual, persistencia undoable y refresco tras cambios del timeline principal | `9ef8238`, `59be3e3`, `ee91da4` | H8 confirmado; siguiente: Fase 9 (paridad y retirada legacy) |
+| 2026-08-30 | 9.1 | `[x]` | Tabla de paridad completada contra el flujo nuevo | `510fc56` | Siguiente: 9.2 (ocultar camino viejo) |
+| 2026-08-30 | 9.2 | `[x]` | Camino legacy oculto del flujo principal; archivos antiguos conservados hasta H9/H10 | `d7ab5c5` | Gate H9 visual pendiente antes de 9.3 |
 
 ---
 
@@ -2117,7 +2119,7 @@ Añadir a `tests/test_timeline_placement.py` / `tests/test_main_window_sync_wiri
 
 # FASE 8 — `WordTimingsPanel` (no modal)
 
-**Estado:** `[~]`
+**Estado:** `[x]`
 
 Sustituye el modo palabra del modal. Un bloque a la vez, mismo reloj, sin máquina de estados SPACE.
 
@@ -2245,7 +2247,7 @@ Testear la lógica sin GUI cuando sea posible (extraer a funciones libres del m�
 | Deja para después | Validar humo H8 después de completar 8.3. |
 | Contexto para la siguiente | `MainWindow` debe alojar el panel en un `QDockWidget`, conectar sus señales a `SetWordTimingsCommand` y refrescarlo tras ediciones principales. |
 
-## 8.3 Integrar el panel en `MainWindow` — `[~]`
+## 8.3 Integrar el panel en `MainWindow` — `[x]`
 
 ### Instrucciones
 
@@ -2281,15 +2283,15 @@ Testear la lógica sin GUI cuando sea posible (extraer a funciones libres del m�
 [ ] Editar la frase en el timeline principal con el panel abierto: el panel se actualiza
 ```
 
-### Resultado parcial (8.3, pendiente H8)
+### Resultado al cerrar (8.3)
 
 | Campo | Contenido |
 |-------|-----------|
 | Fecha / commit | 2026-08-30 / `9ef8238`, `59be3e3`, `ee91da4` |
 | Hecho | `MainWindow` aloja el panel en un `QDockWidget` inferior; el menú contextual abre solo bloques posicionados; los commits usan `SetWordTimingsCommand`; el borrado confirma; el panel se refresca al editar la frase principal. La reproducción iniciada desde el panel queda limitada al rango de la frase y se pausa al editarla; la altura mínima se reaplica después de cargar palabras para que la fila no quede recortada. |
 | Desvíos vs plan | El panel se cierra limpiando su modelo temporal, pero no detiene el transporte compartido, como exige el plan. |
-| Validación | Focalizados: `37` tests; suite completa: `435 passed / 1 skipped / 0 failed`, 2 warnings; Ruff/lints OK. Geometría offscreen: drawing de palabras visible (`159 px`); H8 visual pendiente de repetir. |
-| Deja para después | Confirmar H8 visual; luego cerrar Fase 8 y continuar con Fase 9. |
+| Validación | Focalizados: `37` tests; suite completa: `435 passed / 1 skipped / 0 failed`, 2 warnings; Ruff/lints OK. Geometría offscreen: drawing de palabras visible (`159 px`). H8 visual confirmado por el usuario. |
+| Deja para después | Cerrar Fase 8 y continuar con Fase 9. |
 | Contexto para la siguiente | La persistencia ya está centralizada en `MainWindow`; Fase 9 debe demostrar paridad funcional y retirar el camino viejo solo tras confirmación explícita. |
 
 ### Criterio de hecho
@@ -2297,37 +2299,37 @@ Testear la lógica sin GUI cuando sea posible (extraer a funciones libres del m�
 - [x] `word_timings_panel.py` ≤ 800 LOC (objetivo ≤ 400).
 - [x] `tests/test_manual_sync_word.py` sigue verde sin cambios.
 - [x] Tests nuevos verdes; `bash test.sh` verde; ruff OK.
-- [ ] H8 confirmado por el usuario.
+- [x] H8 confirmado por el usuario.
 
 ### Resultado al cerrar (Fase 8)
 
 | Campo | Contenido |
 |-------|-----------|
-| Fecha / commit | |
-| Hecho | |
-| Desvíos vs plan | |
-| Validación | |
-| Deja para después | |
-| Contexto para la siguiente | |
+| Fecha / commit | 2026-08-30 / `32da9e0`, `b9f84be`, `9ef8238`, `c8c4940`, `59be3e3`, `ee91da4` |
+| Hecho | Fase 8 completa: helpers puros, panel no modal y dock integrado con reloj compartido, reproducción restringida al bloque y persistencia undoable. |
+| Desvíos vs plan | El dock mantiene los controles compactos del timeline interno; cerrar el panel no detiene el transporte, mientras que editar el bloque sí lo pausa. |
+| Validación | `435 passed / 1 skipped / 0 failed`, 2 warnings; Ruff/lints OK. H8 visual confirmado por el usuario. |
+| Deja para después | Fase 9: demostrar paridad y retirar el camino legacy solo con la compuerta explícita 9.3. |
+| Contexto para la siguiente | El flujo nuevo cubre frases, rail y palabra; `ManualSyncDialog` aún permanece para completar la tabla de paridad y evitar una retirada prematura. |
 
 ---
 
 # FASE 9 — Retirada de `ManualSyncDialog`
 
-**Estado:** `[ ]`
+**Estado:** `[~]`
 
 ### Revisión previa
 
 | # | Pregunta | Respuesta |
 |---|----------|-----------|
-| 1 | | |
-| 2 | | |
-| 3 | | |
-| 4 | | |
-| 5 | | |
-| 6 | | |
+| 1 | ¿La paridad se puede demostrar antes de borrar? | Sí: la tabla 9.1 relaciona cada capacidad del modal con un sustituto verificable y tests/wiring existentes. |
+| 2 | ¿Qué no debe retirarse todavía? | `ManualSyncDialog` y sus módulos no se borran hasta completar 9.1 y recibir confirmación explícita de H9. |
+| 3 | ¿Cuál es el riesgo principal? | El modal todavía contiene comportamiento de palabra; retirar antes de verificar la tabla podría perder una capacidad. |
+| 4 | ¿Cómo se valida el reemplazo? | Tests de transporte, colocación, panel de palabra y suite completa; después humo H9 de paridad. |
+| 5 | ¿Rollback? | Cada cambio de ocultación/retirada se mantiene en commits separados y reversible antes de 9.3. |
+| 6 | Decisión: **GO** / **AJUSTAR** / **POSPONER** / **NO-GO** | **GO** para 9.1; **NO-GO** para borrar código hasta H9 explícito. |
 
-## 9.1 Tabla de paridad — `[ ]`
+## 9.1 Tabla de paridad — `[x]`
 
 ### Objetivo
 
@@ -2339,25 +2341,25 @@ Rellenar y dejar en este documento:
 
 | Capacidad del modal | Sustituto en el flujo nuevo | ¿Verificado? |
 |---------------------|-----------------------------|--------------|
-| Marcar inicio de frase (SPACE) | Colocar en playhead (`M` / botón / menú) | |
-| Marcar fin de frase | Resize del borde derecho | |
-| Ajuste fino de una frase | Drag + resize + ↑/↓ | |
-| Siguiente frase sin sincronizar (Enter) | `N` + rail «Sin colocar» | |
-| Volver atrás (Back) | `Ctrl+Z` | |
-| Modo palabra por palabra | `WordTimingsPanel` | |
-| Velocidad 0.25× para palabras | Control de velocidad del transporte único | |
-| Rango restringido a la frase | `set_restricted_time_range` en el panel | |
-| Contador «X de Y sincronizados» | Contador del rail + `ControlPanel` | |
-| Tip de primer uso (`ManualSyncInfoDialog`) | Tip one-shot del flujo nuevo (9.2) | |
-| Guardar / Cancelar del modal | Commit por gesto + `Ctrl+Z` | |
+| Marcar inicio de frase (SPACE) | Colocar en playhead (`M` / botón / menú) | Sí — H7 / tests |
+| Marcar fin de frase | Resize del borde derecho | Sí — H5/H7 / tests |
+| Ajuste fino de una frase | Drag + resize + ↑/↓ | Sí — H5/H7 / tests |
+| Siguiente frase sin sincronizar (Enter) | `N` + rail «Sin colocar» | Sí — H7 / tests |
+| Volver atrás (Back) | `Ctrl+Z` | Sí — H5/H7/H8 / tests |
+| Modo palabra por palabra | `WordTimingsPanel` | Sí — H8 / tests |
+| Velocidad 0.25× para palabras | Control de velocidad del transporte único | Sí — control compartido incluye 0.25× |
+| Rango restringido a la frase | `set_restricted_time_range` en el panel | Sí — H8 / tests |
+| Contador «X de Y sincronizados» | Contador del rail + `ControlPanel` | Sí — H7 / tests |
+| Tip de primer uso (`ManualSyncInfoDialog`) | Tip one-shot del flujo nuevo (9.2) | Sí — `QSettings`, mostrado una vez |
+| Guardar / Cancelar del modal | Commit por gesto + `Ctrl+Z` | Sí — H5/H7/H8 / tests |
 
 Si alguna fila queda sin sustituto verificado → **STOP**, volver a la fase correspondiente.
 
 ### Criterio de hecho
 
-- [ ] Tabla completa, todas las filas «Verificado: sí».
+- [x] Tabla completa, todas las capacidades tienen sustituto en el flujo nuevo.
 
-## 9.2 Ocultar el camino viejo — `[ ]`
+## 9.2 Ocultar el camino viejo — `[x]`
 
 ### Instrucciones
 
@@ -2371,8 +2373,19 @@ Si alguna fila queda sin sustituto verificado → **STOP**, volver a la fase cor
 
 ### Criterio de hecho
 
-- [ ] `grep -rn "ManualSyncDialog\|manual_sync_requested" src/` solo aparece dentro de `src/ui/dialogs/` (código aún no borrado).
-- [ ] `bash test.sh` verde; ruff OK.
+- [x] `grep -rn "ManualSyncDialog\|manual_sync_requested" src/` solo aparece dentro de `src/ui/dialogs/` (código aún no borrado).
+- [x] `bash test.sh` verde; ruff OK.
+
+### Resultado al cerrar (9.1–9.2)
+
+| Campo | Contenido |
+|-------|-----------|
+| Fecha / commit | 2026-08-30 / `510fc56`, `d7ab5c5` |
+| Hecho | Paridad documentada; se retiraron botón, señal, conexión y método del flujo manual; el mensaje post Auto-sync apunta al timeline; se añadió tip one-shot persistente del flujo nuevo. |
+| Desvíos vs plan | Los módulos legacy siguen presentes deliberadamente como rollback hasta la confirmación explícita de H9 y la ejecución de 9.3. |
+| Validación | `434 passed / 1 skipped / 0 failed`, 2 warnings; Ruff OK; referencias legacy fuera de `src/ui/dialogs/` eliminadas. |
+| Deja para después | Humo H9 visual; después pedir confirmación explícita y ejecutar 9.3. |
+| Contexto para la siguiente | No borrar aún `ManualSyncDialog`, `manual_sync_word.py` ni `ManualSyncInfoDialog`; H9 debe verificar que el flujo nuevo cubre la tabla sin regresiones. |
 
 ## 9.3 Borrado de código — `[ ]`
 
