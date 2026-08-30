@@ -257,7 +257,7 @@ mismo commit que el código y sus tests.
 | 2026-08-30 | 6.3 | `[x]` | Auto-sync prioriza anclas explícitas, preserva sus timings y reporta el modo de anclaje | `1504e7e` | Siguiente: 7.1 (colocar en playhead) |
 | 2026-08-30 | 7.1 | `[x]` | Colocación/recolocación desde playhead con `M`, `N` y botón; conserva duración y reutiliza commit/undo | `883bb9f`, `7c6afe0` | Siguiente: 7.2 (rail y drag-and-drop) |
 | 2026-08-30 | 7.2 | `[x]` | Rail de no colocados con chips, selección, doble click y drag-and-drop transaccional | `4d60b88` | Siguiente: 7.3 (menú contextual) |
-| 2026-08-30 | 7.3 | `[~]` | Menú contextual por objetivo, limpieza I12, anclas y aviso visual de solapes integrados; corregida API de `QContextMenuEvent` | `e1a6ab9`, `3868f99` | Gate H7 contextual pendiente |
+| 2026-08-30 | 7.3 | `[x]` | Menú contextual por objetivo, limpieza I12, anclas y aviso visual de solapes integrados; corregida API de `QContextMenuEvent` | `e1a6ab9`, `3868f99` | Siguiente: Fase 8 (panel de timings de palabras) |
 
 ---
 
@@ -1859,7 +1859,7 @@ Seguir el patrón de mocks de `tests/test_auto_sync.py` (parchear `_estimate_spe
 
 # FASE 7 — Rail de no colocados + gestos de colocación
 
-**Estado:** `[~]`
+**Estado:** `[x]`
 
 Resuelve D6 y D7: hoy los bloques sin tiempos se apilan al borde izquierdo y arrastrarlos no los posiciona.
 
@@ -2029,7 +2029,7 @@ def chip_at(chips, x: int, y: int, *, rail_y: int, rail_height: int = RAIL_HEIGH
 | Deja para después | Implementar 7.3 (menú contextual). |
 | Contexto para la siguiente | El rail ya expone selección y colocación; 7.3 debe añadir acciones públicas de contexto sin duplicar persistencia ni lógica de timing. |
 
-## 7.3 Menú contextual del timeline — `[~]`
+## 7.3 Menú contextual del timeline — `[x]`
 
 ### Revisión previa (7.3)
 
@@ -2086,29 +2086,29 @@ Añadir a `tests/test_timeline_placement.py` / `tests/test_main_window_sync_wiri
 - [x] Ningún archivo nuevo en `src/ui/` supera 800 LOC.
 - [x] El drag-and-drop rail → timeline funciona y usa la misma transacción/undo que las demás ediciones.
 - [x] Tests nuevos verdes; `bash test.sh` verde; ruff OK.
-- [ ] H7 confirmado por el usuario.
+- [x] H7 contextual confirmado por el usuario: menú y acciones de bloque, chip y fondo funcionando sin traceback.
 
-### Resultado parcial (7.3, pendiente H7 contextual)
+### Resultado al cerrar (7.3)
 
 | Campo | Contenido |
 |-------|-----------|
 | Fecha / commit | 2026-08-30 / `e1a6ab9`, `3868f99` |
 | Hecho | El timeline reenvía `contextMenuEvent`; ofrece acciones según bloque, chip o fondo; `MainWindow` gestiona colocación, limpieza I12, confirmación de palabra, toggle de ancla y navegación. Los solapes se detectan sin mutar y se muestran en ámbar con tooltip. |
 | Desvíos vs plan | «Detalle de palabras…» emite la señal y queda reservado para Fase 8, sin abrir todavía un diálogo. El menú no persiste directamente: delega en señales y comandos existentes. |
-| Validación | Focalizados: `48 passed`. `bash test.sh`: `415 passed / 1 skipped / 0 failed`, 2 warnings. Ruff/lints en paths tocados: OK. H7 contextual pendiente. |
-| Deja para después | Confirmar H7 contextual; después cerrar Fase 7 y continuar con Fase 8. |
+| Validación | Focalizados: `48 passed`. `bash test.sh`: `415 passed / 1 skipped / 0 failed`, 2 warnings. Ruff/lints en paths tocados: OK. H7 contextual confirmado por el usuario tras corregir el uso de `QContextMenuEvent.pos()`. |
+| Deja para después | Cerrar Fase 7 y continuar con Fase 8. |
 | Contexto para la siguiente | Las acciones contextuales ya están separadas entre widget y `MainWindow`; Fase 8 debe consumir `word_detail_requested` con el panel no modal. |
 
 ### Resultado al cerrar (Fase 7)
 
 | Campo | Contenido |
 |-------|-----------|
-| Fecha / commit | |
-| Hecho | |
-| Desvíos vs plan | |
-| Validación | |
-| Deja para después | |
-| Contexto para la siguiente | |
+| Fecha / commit | 2026-08-30 / `e1a6ab9`, `3868f99` |
+| Hecho | Fase 7 completa: colocación desde playhead, rail de no colocados con drag-and-drop, menú contextual, limpieza I12, anclas y aviso visual de solapes. |
+| Desvíos vs plan | «Detalle de palabras…» emite la señal y queda reservado para Fase 8, sin abrir todavía un panel. |
+| Validación | `48` tests focalizados, `415 passed / 1 skipped / 0 failed`, 2 warnings, Ruff OK; H7 de rail/contexto confirmado visualmente por el usuario. |
+| Deja para después | Fase 8: panel no modal de timings de palabras. |
+| Contexto para la siguiente | El timeline ya ofrece `word_detail_requested`; Fase 8 debe reemplazar el modal sin duplicar el reloj ni la persistencia. |
 
 ---
 
