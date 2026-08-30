@@ -4,7 +4,9 @@ Planes, revisiones y bitácoras de mejora del proyecto EasyKaraoke.
 
 ## En curso
 
-No hay planes activos.
+| Documento | Descripción |
+|-----------|-------------|
+| [PLAN_AUTO_SYNC_ALINEACION_GLOBAL.md](PLAN_AUTO_SYNC_ALINEACION_GLOBAL.md) | Alineación forzada global + anclas duras + `<star>`; fix desorden (activo ago 2026) |
 
 ## Guías vivas (no son planes)
 
