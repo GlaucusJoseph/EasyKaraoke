@@ -251,7 +251,7 @@ mismo commit que el código y sus tests.
 | 2026-08-30 | 4.1 | `[x]` | Coordinador ASS con debounce trailing, flush inmediato, revisiones monotónicas y manejo de excepciones | `371c17f` | Siguiente: 4.2 (integración en `MainWindow`) |
 | 2026-08-30 | 4.2 | `[x]` | MainWindow solicita refresh debounced durante preview, hace flush al commit y reutiliza el binding ASS cuando el path no cambia; H4 visual confirmado | `38dc95e` | Siguiente: 5.1 (comandos de undo/redo) |
 | 2026-08-30 | 5.1 | `[x]` | Comandos `QUndoCommand` para snapshots de timings de bloque y palabras, sin persistencia propia | `767345c` | Siguiente: 5.2 (pila y menú Editar) |
-| 2026-08-30 | 5.2 | `[~]` | Pila undo/redo integrada en MainWindow, menú Editar y atajos; H5 visual pendiente | `e0a4438` | Pausa H5 visual |
+| 2026-08-30 | 5.2 | `[x]` | Pila undo/redo integrada en MainWindow, menú Editar y atajos; H5 visual confirmado tras corregir refresh ASS | `e0a4438`, `aeeca2f` | Siguiente: 6.1 (campos de procedencia) |
 
 ---
 
@@ -1407,18 +1407,18 @@ Validación automatizada:
 
 # FASE 5 — Undo / redo
 
-**Estado:** `[ ]`
+**Estado:** `[x]`
 
 ### Revisión previa
 
 | # | Pregunta | Respuesta |
 |---|----------|-----------|
-| 1 | | |
-| 2 | | |
-| 3 | | |
-| 4 | | |
-| 5 | | |
-| 6 | | |
+| 1 | ¿El problema de esta fase sigue existiendo en el código? | No: 5.1 y 5.2 están implementadas y el historial de timings ya funciona en la UI. |
+| 2 | ¿La solución es la correcta, o hay una más simple? | La solución cumple el objetivo: comandos pequeños, una pila global y un callback único de persistencia/refresh. |
+| 3 | ¿Alcance, riesgos, rollback? | La fase afectó únicamente el ciclo de edición de timings; el rollback es revertir los commits de Fase 5. |
+| 4 | ¿Impacta tests / packaging / i18n / schema de proyecto? | No cambia schema ni packaging; añade textos traducibles y mantiene la suite verde. |
+| 5 | ¿Criterio de «hecho» verificable (tests + humo)? | Sí: un comando por gesto, undo/redo y nudge, cancelación sin historial, preview actualizado y menú/atajos verificados. |
+| 6 | Decisión: **GO** / **AJUSTAR** / **POSPONER** / **NO-GO** | **GO** para cerrar la fase y continuar con procedencia retrocompatible. |
 
 ## 5.1 Comandos de edición — `[x]`
 
@@ -1512,7 +1512,7 @@ Sin `QApplication`: `QUndoCommand` puede instanciarse sin app, pero para estar s
 | Deja para después | Conectar `QUndoStack` al ciclo de commit, añadir menú Editar/atajos y ejecutar H5 en 5.2. |
 | Contexto para la siguiente | Los comandos ya aplican/restauran timings y notifican `on_applied`; 5.2 debe convertir ese callback en la única vía de persistencia de undo/redo. |
 
-## 5.2 Pila de undo en `MainWindow` + menú Editar — `[~]`
+## 5.2 Pila de undo en `MainWindow` + menú Editar — `[x]`
 
 ### Revisión previa (5.2)
 
@@ -1554,21 +1554,21 @@ Sin `QApplication`: `QUndoCommand` puede instanciarse sin app, pero para estar s
 ### Humo H5 (visual) — **PAUSA**
 
 ```text
-[ ] Arrastrar una frase → Ctrl+Z → vuelve al sitio anterior y el preview lo refleja
-[ ] Ctrl+Y → vuelve a la posición arrastrada
-[ ] Tres arrastres seguidos → tres Ctrl+Z los deshacen uno a uno (no todos de golpe)
-[ ] Escape a mitad de arrastre → Ctrl+Z NO deshace nada del gesto cancelado
-[ ] Menú Editar muestra Deshacer/Rehacer habilitados/deshabilitados correctamente
-[ ] ↑/↓ (nudge) también es deshacible
+[x] Arrastrar una frase → Ctrl+Z → vuelve al sitio anterior y el preview lo refleja
+[x] Ctrl+Y → vuelve a la posición arrastrada
+[x] Tres arrastres seguidos → tres Ctrl+Z los deshacen uno a uno (no todos de golpe)
+[x] Escape a mitad de arrastre → Ctrl+Z NO deshace nada del gesto cancelado
+[x] Menú Editar muestra Deshacer/Rehacer habilitados/deshabilitados correctamente
+[x] ↑/↓ (nudge) también es deshacible
 ```
 
 ### Criterio de hecho
 
 - [x] Un gesto = un comando en `QUndoStack`; los nudges también capturan el inicio del gesto.
 - [x] Tests nuevos verdes; `bash test.sh` verde; ruff OK en paths tocados.
-- [ ] H5 confirmado por el usuario.
+- [x] H5 confirmado por el usuario.
 
-### Estado de validación (5.2, pendiente H5)
+### Estado de validación (5.2, cerrado)
 
 La pila global ya recibe un comando por commit, aplica undo/redo mediante el
 callback común de persistencia y refresco, y el menú Editar expone Deshacer y
@@ -1581,30 +1581,36 @@ Validación automatizada:
 [OK] Focalizados 5.2 + regresión de preview undo: 29 passed
 [OK] bash test.sh con el venv del proyecto: 372 passed / 1 skipped / 0 failed
 [OK] Ruff y lints en los paths modificados
-[PENDIENTE] H5 visual: revalidar preview después del ajuste
+[OK] H5 visual confirmado por el usuario:
+  [OK] Drag → Ctrl+Z restaura posición y preview
+  [OK] Ctrl+Y reaplica cambio y preview
+  [OK] Tres drags → tres Ctrl+Z independientes
+  [OK] Escape durante drag cancela sin crear un undo adicional
+  [OK] Menú Editar y atajos funcionan correctamente
+  [OK] ↑/↓ → Ctrl+Z deshace el nudge
 ```
 
-### Resultado parcial (5.2, pendiente H5)
+### Resultado al cerrar (5.2)
 
 | Campo | Contenido |
 |-------|-----------|
-| Fecha / commit | 2026-08-30 / `e0a4438` |
+| Fecha / commit | 2026-08-30 / `aeeca2f` |
 | Hecho | Integrado `QUndoStack` con límite 100, comandos por gesto, persistencia/flush común para redo/undo, acciones del menú Editar, atajos de teclado y soporte de undo para nudge. Añadidas regresiones de wiring y menú. |
-| Desvíos vs plan | El nudge emite `block_edit_started` desde `TimelineWidget` porque su camino de teclado no pasa por `MainWindow.keyPressEvent`; es necesario para capturar el snapshot previo. Tras H5 se añadió una regresión: undo/redo solicita y hace flush del ASS aunque no hubiera un refresh pendiente, para actualizar el preview. |
-| Validación | Focalizados: `29 passed`. `bash test.sh`: `372 passed / 1 skipped / 0 failed`, 2 warnings. Ruff/lints: OK. H5 inicial: drag/redo/tres drags/menú OK; preview tras undo no se restauraba y queda pendiente de revalidación tras la corrección. Escape debe probarse durante el drag, antes de soltar. |
-| Deja para después | Confirmar H5 visual y cerrar Fase 5; no avanzar a Fase 6 hasta esa confirmación. |
-| Contexto para la siguiente | La integración automatizada está lista; H5 debe verificar undo/redo de drag, cancelación, menú y nudge en la aplicación real. |
+| Desvíos vs plan | El nudge emite `block_edit_started` desde `TimelineWidget` porque su camino de teclado no pasa por `MainWindow.keyPressEvent`; es necesario para capturar el snapshot previo. Se añadió además un refresh ASS explícito al aplicar undo/redo cuando no había una solicitud pendiente, para mantener el preview sincronizado. |
+| Validación | Focalizados: `29 passed`. `bash test.sh`: `372 passed / 1 skipped / 0 failed`, 2 warnings. Ruff/lints: OK. H5 visual confirmado por el usuario: 6/6 checks OK. |
+| Deja para después | Implementar la procedencia de timings y anclas explícitas en Fase 6. |
+| Contexto para la siguiente | Undo/redo ya es transaccional y el preview refleja tanto commits como undo/redo; 6.1 puede añadir campos retrocompatibles sin cambiar el flujo de edición. |
 
 ### Resultado al cerrar (Fase 5)
 
 | Campo | Contenido |
 |-------|-----------|
-| Fecha / commit | |
-| Hecho | |
-| Desvíos vs plan | |
-| Validación | |
-| Deja para después | |
-| Contexto para la siguiente | |
+| Fecha / commit | 2026-08-30 / `aeeca2f` |
+| Hecho | Fase 5 completa: comandos de timing, `QUndoStack` global, persistencia/refresh ASS al aplicar, menú Editar, atajos y undo del nudge. |
+| Desvíos vs plan | Se añadió el inicio de gesto para nudge y un refresh ASS explícito para undo/redo sin refresh pendiente. |
+| Validación | `29` tests focalizados, `372 passed / 1 skipped / 0 failed`, 2 warnings, Ruff OK y H5 visual confirmado por el usuario con 6/6 checks OK. |
+| Deja para después | Fase 6: procedencia de timings y anclas explícitas. |
+| Contexto para la siguiente | La edición de timings ya tiene historial global reversible y preview ASS sincronizado; Fase 6 debe preservar retrocompatibilidad de proyectos existentes. |
 
 ---
 
