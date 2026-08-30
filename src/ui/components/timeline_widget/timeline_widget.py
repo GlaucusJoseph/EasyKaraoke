@@ -160,13 +160,13 @@ class TimelineWidget(TimelinePaintMixin, QWidget):
         self.audio_output: Optional[QAudioOutput] = None
 
         # Timer para actualizar posición durante reproducción
-        # Usamos 50ms igual que ManualSyncDialog para consistencia
+        # Use a 50ms refresh interval for smooth timeline playback.
         self.position_timer = QTimer()
         self.position_timer.timeout.connect(self._update_position)
         self.position_timer.setInterval(50)  # 50ms para actualización suave
 
         # Control de velocidad de reproducción
-        # Mismas velocidades que ManualSyncDialog para consistencia
+        # Keep the speed presets shared with the word editor.
         self._playback_speed = 1.0
         self._available_speeds = [0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 2.0]
 

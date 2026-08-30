@@ -3,10 +3,11 @@
 import logging
 from typing import Optional
 
-from PyQt6.QtCore import QEvent, Qt
+from PyQt6.QtCore import QEvent, QSettings, Qt
 from PyQt6.QtGui import QKeyEvent, QUndoStack
 from PyQt6.QtWidgets import (
     QApplication,
+    QCheckBox,
     QDockWidget,
     QGridLayout,
     QMainWindow,
@@ -36,7 +37,6 @@ from src.ui.components import (
     WordTimingsPanel,
 )
 from src.ui.components.progress_manager import ProgressManager
-from src.ui.dialogs import ManualSyncDialog
 from src.ui.dialogs.bulk_apply_styles_dialog import BulkApplyStylesDialog
 from src.ui.dialogs.export_video_dialog import ExportVideoDialog
 from src.ui.dialogs.subtitle_settings_dialog import SubtitleSettingsDialog
@@ -127,8 +127,7 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
             lambda model: self.control_panel.set_has_blocks(model.count() > 0)
         )
         self.lyrics_editor.blocks_parsed.connect(self._on_blocks_updated_for_preview)
-        # Connect ControlPanel manual_sync_requested signal
-        self.control_panel.manual_sync_requested.connect(self._on_manual_sync_requested)
+        self.lyrics_editor.blocks_parsed.connect(self._show_sync_flow_tip_once)
         # Single transport: preview owns the player; timeline is a view.
         self.playback.position_changed.connect(
             self.timeline_widget.set_playhead_position
@@ -342,83 +341,6 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
             else:
                 self.setWindowTitle(self.tr("EasyKaraoke"))
 
-    def _on_manual_sync_requested(self):
-        """Handle manual synchronization request from control panel."""
-        # Get blocks model from lyrics editor
-        project_data = self.project_manager.get_project_data()
-        if not project_data:
-            QMessageBox.warning(
-                self,
-                "Error",
-                "No hay datos de proyecto disponibles.",
-            )
-            return
-
-        # Get blocks from project
-        blocks_data = project_data.get("blocks", [])
-        if not blocks_data:
-            QMessageBox.warning(
-                self,
-                self.tr("Error"),
-                self.tr(
-                    "No hay bloques de letra para sincronizar.\n"
-                    "Primero escribe la letra en el editor."
-                ),
-            )
-            return
-
-        # Get audio file path
-        audio_file = self.control_panel.get_current_file_path()
-        if not audio_file:
-            QMessageBox.warning(
-                self,
-                self.tr("Error"),
-                self.tr("No hay archivo de audio cargado."),
-            )
-            return
-
-        # Create blocks model from project data (blocks + styles)
-        from src.core.lyrics_hydrate import lyrics_model_from_project_data
-
-        blocks_model = lyrics_model_from_project_data(project_data)
-
-        # ManualSyncDialog temporarily retains its own player; pause the shared
-        # preview transport first so opening the modal cannot overlap audio.
-        dialog = ManualSyncDialog(self, blocks_model, audio_file)
-        dialog.sync_completed.connect(self._on_sync_completed)
-        self.playback.pause()
-        dialog.exec()
-
-    def _on_sync_completed(self, blocks_model):
-        """Handle synchronization completion."""
-        # Save blocks back to project (preserve existing style configuration)
-        blocks_data = blocks_model.to_dict_list()
-        self.project_manager.update_project_data({"blocks": blocks_data})
-
-        # Ensure the returned model has the project's style configuration loaded
-        from src.core.lyrics_hydrate import apply_project_styles_to_lyrics_model
-
-        project_data = self.project_manager.get_project_data() or {}
-        apply_project_styles_to_lyrics_model(blocks_model, project_data)
-
-        # Update timeline widget, video preview, and style panel
-        self.timeline_widget.update_blocks(blocks_model)
-        self._sync_preview_overlay()
-        self.style_panel.set_blocks_model(blocks_model)
-
-        # Show success message
-        synced_count = len(blocks_model.get_positioned_blocks())
-        total_count = blocks_model.count()
-
-        QMessageBox.information(
-            self,
-            self.tr("Sincronización Guardada"),
-            self.tr(
-                "Se han sincronizado {0} de {1} bloques.\n"
-                "Los timings se han guardado en el proyecto."
-            ).format(synced_count, total_count),
-        )
-
     def _on_auto_sync_requested(self):
         """Run Whisper auto-sync in a worker; show progress and refresh on done."""
         blocks_model = self.timeline_widget.get_blocks_model()
@@ -573,7 +495,7 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
             "Audio usado: {audio_source}\n\n"
             "Consejo: una pista de vocales y marcar a mano la 1ª y última "
             "frase suelen mejorar intro/outro.\n"
-            "Puedes refinar con sincronización manual."
+            "Puedes refinar arrastrando las frases en el timeline."
         ).format(
             exact=counts.get("exact", 0),
             partial=counts.get("partial", 0),
@@ -730,6 +652,31 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         self.preview.update_blocks(blocks_model)
         self._apply_overlay_settings_from_project()
         self._refresh_ass_live(force=True)
+
+    def _show_sync_flow_tip_once(self, blocks_model) -> None:
+        """Explain the unified sync flow once per user installation."""
+        if not blocks_model or not blocks_model.count():
+            return
+        settings = QSettings("EasyKaraoke", "EasyKaraoke")
+        if settings.value("sync_flow_tip_seen", False, type=bool):
+            return
+
+        box = QMessageBox(self)
+        box.setWindowTitle(self.tr("Flujo de sincronización"))
+        box.setIcon(QMessageBox.Icon.Information)
+        box.setText(
+            self.tr(
+                "Coloca la primera y la última frase como anclas → "
+                "ejecuta Auto-sync → refina arrastrando en el timeline → "
+                "edita las palabras con click derecho."
+            )
+        )
+        dismiss = QCheckBox(self.tr("No mostrar de nuevo"))
+        box.setCheckBox(dismiss)
+        box.setStandardButtons(QMessageBox.StandardButton.Ok)
+        box.exec()
+        if dismiss.isChecked():
+            settings.setValue("sync_flow_tip_seen", True)
 
     def _apply_overlay_settings_from_project(self) -> None:
         """Push subtitle settings (offset/uppercase) into the live overlay."""

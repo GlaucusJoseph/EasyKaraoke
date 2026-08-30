@@ -14,7 +14,6 @@ from PyQt6.QtWidgets import (
 )
 
 from src.ui.components.control_panel.manage_files_dialog import ManageFilesDialog
-from src.ui.dialogs.manual_sync_info_dialog import ManualSyncInfoDialog
 from src.utils.theme import get_color
 from src.utils.time_format import format_time
 from src.workers.file_loader import FileLoaderThread
@@ -25,9 +24,6 @@ class ControlPanel(QWidget):
 
     # Signal emitted when a file is loaded
     file_loaded = pyqtSignal(str)  # Emits file path
-
-    # Signal emitted when manual synchronization is requested
-    manual_sync_requested = pyqtSignal()
 
     # Signal emitted when auto-sync (WhisperX) is requested
     auto_sync_requested = pyqtSignal()
@@ -97,28 +93,6 @@ class ControlPanel(QWidget):
         self.progress_bar.setRange(0, 0)  # Indeterminate progress
         self.progress_bar.setVisible(False)
         layout.addWidget(self.progress_bar)
-
-        # Buttons order:
-        # 1) Sincronización manual
-        # 2) Auto-sync (WhisperX)
-        # 3) Configuración
-        # 4) Aplicar estilos (masivo)
-        # 5) Calibrar posiciones
-        # 6) Generar Preview
-        # 7) Exportar video
-
-        # Manual sync button (initially hidden)
-        self.manual_sync_button = QPushButton(self.tr("Manual Sync"))
-        self.manual_sync_button.clicked.connect(self._on_manual_sync_clicked)
-        self.manual_sync_button.setVisible(False)
-        self.manual_sync_button.setToolTip(
-            self.tr(
-                "Manually synchronize lyrics with audio\n"
-                "Press SPACE or click while listening to the audio\n"
-                "to mark the start of each lyrics block"
-            )
-        )
-        layout.addWidget(self.manual_sync_button)
 
         # Auto-sync button (WhisperX, initially hidden)
         self.auto_sync_button = QPushButton(self.tr("Auto-sync"))
@@ -461,7 +435,7 @@ class ControlPanel(QWidget):
 
         # Mark that we have audio loaded
         self._has_audio = True
-        self._update_manual_sync_button_visibility()
+        self._update_sync_action_visibility()
 
         # Emit signal for other components
         self.file_loaded.emit(file_path)
@@ -492,7 +466,7 @@ class ControlPanel(QWidget):
             f"color: {get_color('alert_error')}; padding: 10px;"
         )
         self._has_audio = False
-        self._update_manual_sync_button_visibility()
+        self._update_sync_action_visibility()
         QMessageBox.critical(self, self.tr("Error al Cargar Archivo"), error_message)
 
     def _format_duration(self, seconds: float) -> str:
@@ -525,7 +499,7 @@ class ControlPanel(QWidget):
             self._main_file_info = ""
             self._has_audio = False
             self._has_blocks = False
-            self._update_manual_sync_button_visibility()
+            self._update_sync_action_visibility()
         else:
             # Try to load media file from project if it exists
             self._load_file_from_project()
@@ -593,22 +567,21 @@ class ControlPanel(QWidget):
             has_blocks: True if lyrics have been parsed into blocks
         """
         self._has_blocks = has_blocks
-        self._update_manual_sync_button_visibility()
+        self._update_sync_action_visibility()
 
     def set_selected_block(self, block) -> None:
         """Update placement action visibility for the selected timeline block."""
         self._selected_block = block
-        self._update_manual_sync_button_visibility()
+        self._update_sync_action_visibility()
 
-    def _update_manual_sync_button_visibility(self):
-        """Update visibility of manual sync button based on current state."""
-        # Button should be visible only when:
+    def _update_sync_action_visibility(self):
+        """Update visibility of sync and export actions based on current state."""
+        # Actions require:
         # 1. Project is open
         # 2. Audio is loaded
         # 3. Blocks have been parsed
         has_project = self.project_manager and self.project_manager.is_project_open
         should_show = has_project and self._has_audio and self._has_blocks
-        self.manual_sync_button.setVisible(should_show)
         if hasattr(self, "auto_sync_button"):
             self.auto_sync_button.setVisible(should_show)
 
@@ -646,15 +619,6 @@ class ControlPanel(QWidget):
                 "• Music only — reserved for future use"
             )
         )
-        if hasattr(self, "manual_sync_button"):
-            self.manual_sync_button.setText(self.tr("Manual Sync"))
-            self.manual_sync_button.setToolTip(
-                self.tr(
-                    "Manually synchronize lyrics with audio\n"
-                    "Press SPACE or click while listening to the audio\n"
-                    "to mark the start of each lyrics block"
-                )
-            )
         if hasattr(self, "auto_sync_button"):
             self.auto_sync_button.setText(self.tr("Auto-sync"))
             self.auto_sync_button.setToolTip(
@@ -735,16 +699,6 @@ class ControlPanel(QWidget):
             "Loading project file...",
         ]:
             self.info_label.setText(self.tr("Loading project file..."))
-
-    def _on_manual_sync_clicked(self):
-        """Handle manual sync button click."""
-        # Show info dialog
-        dialog = ManualSyncInfoDialog(self)
-        result = dialog.exec()
-
-        if result == dialog.DialogCode.Accepted:
-            # User clicked "Comenzar" - emit signal to start manual sync
-            self.manual_sync_requested.emit()
 
     def _on_auto_sync_clicked(self):
         """Handle auto-sync button click; emit signal for main window to run WhisperX."""

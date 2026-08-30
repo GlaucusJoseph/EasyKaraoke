@@ -83,24 +83,6 @@ class TestMainWindowTransportWiring(unittest.TestCase):
         window.timeline_widget.select_block.assert_called_once_with(block.id)
         window.playback.seek.assert_called_once_with(block.start_time)
 
-    def test_open_manual_sync_pauses_main_transport(self) -> None:
-        window = _stub_main_window()
-        window.project_manager.get_project_data.return_value = {
-            "blocks": [
-                {"id": 1, "text": "Hola", "start_time": 0.0, "end_time": 1.0}
-            ]
-        }
-        window.control_panel.get_current_file_path.return_value = "song.mp3"
-        events: list[str] = []
-        window.playback.pause.side_effect = lambda: events.append("pause")
-        dialog = MagicMock()
-        dialog.exec.side_effect = lambda: events.append("exec")
-
-        with patch("src.ui.main_window.ManualSyncDialog", return_value=dialog):
-            MainWindow._on_manual_sync_requested(window)
-
-        self.assertEqual(events, ["pause", "exec"])
-
     def test_commit_pushes_single_command(self) -> None:
         window = _stub_main_window()
         model = LyricsModel()
