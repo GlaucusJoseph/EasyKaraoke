@@ -1602,6 +1602,18 @@ class TimelineWidget(TimelinePaintMixin, QWidget):
             self.shift_selected_block_time(-0.1)
             event.accept()
             return
+        if not (
+            event.modifiers() & Qt.KeyboardModifier.ControlModifier
+        ) and event.key() == Qt.Key.Key_M:
+            self.place_selected_block_at()
+            event.accept()
+            return
+        if not (
+            event.modifiers() & Qt.KeyboardModifier.ControlModifier
+        ) and event.key() == Qt.Key.Key_N:
+            self.select_next_unpositioned_block()
+            event.accept()
+            return
         super().keyPressEvent(event)
 
     def _handle_drawing_widget_wheel(self, event):

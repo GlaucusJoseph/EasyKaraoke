@@ -5,6 +5,8 @@ from __future__ import annotations
 import unittest
 from unittest.mock import MagicMock, patch
 
+from PyQt6.QtCore import Qt
+
 from src.core.timing_ops import DEFAULT_PLACE_DURATION
 from src.models import LyricsModel
 from src.ui.components.timeline_widget.timeline_widget import TimelineWidget
@@ -107,6 +109,18 @@ class TestTimelinePlacement(unittest.TestCase):
     def test_place_without_selection_returns_none(self) -> None:
         widget, _model = _placement_timeline()
         self.assertIsNone(widget.place_selected_block_at())
+
+    def test_m_from_timeline_focus_places_block(self) -> None:
+        widget, _model = _placement_timeline()
+        widget.place_selected_block_at = MagicMock()
+        event = MagicMock()
+        event.key.return_value = Qt.Key.Key_M
+        event.modifiers.return_value = Qt.KeyboardModifier.NoModifier
+
+        TimelineWidget.keyPressEvent(widget, event)
+
+        widget.place_selected_block_at.assert_called_once_with()
+        event.accept.assert_called_once_with()
 
 
 if __name__ == "__main__":

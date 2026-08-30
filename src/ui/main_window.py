@@ -740,7 +740,9 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         self.timeline_widget.update()
         selected_id = self.timeline_widget.get_selected_block_id()
         if selected_id is not None:
-            self.style_panel.set_selected_block(blocks_model.get_block(selected_id))
+            selected_block = blocks_model.get_block(selected_id)
+            self.style_panel.set_selected_block(selected_block)
+            self.control_panel.set_selected_block(selected_block)
         self._sync_preview_overlay()
 
     def _on_block_timing_committed(
