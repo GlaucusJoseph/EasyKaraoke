@@ -245,6 +245,7 @@ mismo commit que el código y sus tests.
 | 2026-08-29 | 1.1 | `[x]` | Coordinador de reproducción único creado y testeado sin GUI | `5a72261` | → 1.2 |
 | 2026-08-29 | 1.2 | `[x]` | Timeline configurable como vista sin `QMediaPlayer` propio; transporte delegado por señales | `7b7ae92` | → 1.3 |
 | 2026-08-29 | 1.3 | `[x]` | H1 confirmó reloj, seek y scrub; navegación por flechas quedó N/A y se ocultó el transporte duplicado del timeline | `88258d7` | Siguiente: 2.1 (`timing_ops`) |
+| 2026-08-29 | 2.1 | `[x]` | Aritmética pura de timing implementada y `_repair_word_timings` deduplicado sin romper Auto-sync | pendiente | Siguiente: 3.1 (transacciones del timeline) |
 
 ---
 
@@ -858,7 +859,7 @@ Si H1 falla: revertir 1.2 y 1.3 (mantener 1.1, que es inerte) y anotar el fallo 
 
 # FASE 2 — `core/timing_ops.py` (aritmética pura de tiempos)
 
-**Estado:** `[ ]`
+**Estado:** `[x]`
 
 Toda la aritmética de tiempos de la UI pasa por aquí. Sin Qt, 100% testeable.
 
@@ -866,14 +867,14 @@ Toda la aritmética de tiempos de la UI pasa por aquí. Sin Qt, 100% testeable.
 
 | # | Pregunta | Respuesta |
 |---|----------|-----------|
-| 1 | | |
-| 2 | | |
-| 3 | | |
-| 4 | | |
-| 5 | | |
-| 6 | | |
+| 1 | ¿El problema de esta fase sigue existiendo en el código? | Sí: la aritmética de tiempos sigue dispersa entre `TimelineWidget` y `auto_sync.py`; todavía no existe `src/core/timing_ops.py`. |
+| 2 | ¿La solución es la correcta, o hay una más simple? | Sí: un módulo puro con valores inmutables permite probar clamps, movimientos, resize y palabras sin crear widgets ni `QApplication`. |
+| 3 | ¿Alcance, riesgos, rollback? | Crear `timing_ops.py` y sus tests; opcionalmente deduplicar `_repair_word_timings` solo si el cinturón de seguridad permanece verde. Rollback simple eliminando el módulo nuevo o revirtiendo únicamente la delegación. |
+| 4 | ¿Impacta tests / packaging / i18n / schema de proyecto? | No cambia el schema ni packaging; añade imports de modelos existentes y no añade Qt, UI ni cadenas visibles. |
+| 5 | ¿Criterio de «hecho» verificable (tests + humo)? | Sí: todos los tests de la tabla, ausencia de imports Qt/UI, suite completa y ruff; `tests/test_auto_sync.py` debe seguir verde si se aplica la deduplicación opcional. |
+| 6 | Decisión: **GO** / **AJUSTAR** / **POSPONER** / **NO-GO** | **GO**. El alcance es válido y no hay bloqueo; H2 no requiere humo visual porque esta subtarea es core puro. |
 
-## 2.1 Implementar `timing_ops` — `[ ]`
+## 2.1 Implementar `timing_ops` — `[x]`
 
 ### Archivos
 
@@ -988,21 +989,21 @@ def validate_block_timing(
 
 ### Criterio de hecho
 
-- [ ] `src/core/timing_ops.py` sin imports de Qt ni de `src.ui` (verificar con grep).
-- [ ] Todos los tests de la tabla existen y pasan.
-- [ ] `bash test.sh` verde; ruff OK.
-- [ ] 2.1.b resuelta: delegación aplicada **o** deuda anotada.
+- [x] `src/core/timing_ops.py` sin imports de Qt ni de `src.ui` (verificado).
+- [x] Todos los tests de la tabla existen y pasan.
+- [x] `bash test.sh` verde; ruff OK.
+- [x] 2.1.b resuelta: `_repair_word_timings` delega en `timing_ops.fit_word_timings` y el cinturón de seguridad sigue verde.
 
 ### Resultado al cerrar (Fase 2)
 
 | Campo | Contenido |
 |-------|-----------|
-| Fecha / commit | |
-| Hecho | |
-| Desvíos vs plan | |
-| Validación | |
-| Deja para después | |
-| Contexto para la siguiente | |
+| Fecha / commit | 2026-08-29 / pendiente de commit |
+| Hecho | Añadido `src/core/timing_ops.py` (300 LOC) con `BlockTiming`, movimiento, resize, colocación, limpieza, ajuste/distribución de palabras, validación y aplicación al modelo. Añadidos 18 tests puros en `tests/test_timing_ops.py`. |
+| Desvíos vs plan | `BlockTiming` usa `@dataclass(frozen=True)` y copia los `WordTiming` para evitar mutaciones accidentales. La deduplicación opcional 2.1.b se aplicó porque `tests/test_auto_sync.py` permaneció verde; `apply_timing` deja la procedencia para Fase 6 cuando exista en el modelo. |
+| Validación | Focalizados: `18 passed`; con cinturón Auto-sync: `46 passed / 0 failed`, 2 warnings. `bash test.sh`: `340 passed / 1 skipped / 0 failed`, 2 warnings. Ruff en `src/core/timing_ops.py`, `tests/test_timing_ops.py` y `src/core/auto_sync.py`: OK. Verificación de imports Qt/UI: sin coincidencias. Humo visual: N/A, core puro. |
+| Deja para después | Integrar `timing_ops` en los gestos transaccionales del timeline en Fase 3; añadir `timing_source` explícito y completar la garantía I12 en Fase 6. |
+| Contexto para la siguiente | Fase 2 está cerrada; la siguiente subtarea es 3.1, señales y estado transaccional del timeline. |
 
 ---
 

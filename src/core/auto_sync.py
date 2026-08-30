@@ -14,6 +14,7 @@ import re
 from typing import Callable, List, Optional, Sequence, Tuple
 
 from src.core.media import get_media_duration
+from src.core.timing_ops import fit_word_timings
 from src.models import LyricBlock, LyricsModel, WordTiming
 
 logger = logging.getLogger(__name__)
@@ -63,32 +64,13 @@ def _repair_word_timings(
     block_end: float,
 ) -> List[WordTiming]:
     """Clamp, fix consecutive overlaps, and enforce a minimum word duration."""
-    if not word_timings:
-        return word_timings
-
-    min_duration = 0.02  # 20ms
-
-    repaired = []
-    for wt in word_timings:
-        start = max(wt.start_time, block_start)
-        end = min(wt.end_time, block_end)
-        if end - start < min_duration:
-            end = min(start + min_duration, block_end)
-        repaired.append(WordTiming(word=wt.word, start_time=start, end_time=end))
-
-    for i in range(len(repaired) - 1):
-        cur = repaired[i]
-        nxt = repaired[i + 1]
-        if nxt.start_time < cur.end_time:
-            mid = (cur.start_time + nxt.end_time) / 2.0
-            repaired[i] = WordTiming(
-                word=cur.word, start_time=cur.start_time, end_time=mid
-            )
-            repaired[i + 1] = WordTiming(
-                word=nxt.word, start_time=mid, end_time=nxt.end_time
-            )
-
-    return repaired
+    return list(
+        fit_word_timings(
+            word_timings,
+            start=block_start,
+            end=block_end,
+        )
+    )
 
 
 def _resolve_block_overlaps(blocks: List[LyricBlock]) -> None:
