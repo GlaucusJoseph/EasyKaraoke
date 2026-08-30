@@ -256,6 +256,7 @@ mismo commit que el código y sus tests.
 | 2026-08-30 | 6.2 | `[x]` | Procedencia manual/auto y trazos diferenciados integrados; H6 confirmado en estados accesibles | `01a8769` | Siguiente: 6.3 (anclas explícitas en Auto-sync) |
 | 2026-08-30 | 6.3 | `[x]` | Auto-sync prioriza anclas explícitas, preserva sus timings y reporta el modo de anclaje | `1504e7e` | Siguiente: 7.1 (colocar en playhead) |
 | 2026-08-30 | 7.1 | `[x]` | Colocación/recolocación desde playhead con `M`, `N` y botón; conserva duración y reutiliza commit/undo | `883bb9f`, `7c6afe0` | Siguiente: 7.2 (rail y drag-and-drop) |
+| 2026-08-30 | 7.2 | `[x]` | Rail de no colocados con chips, selección, doble click y drag-and-drop transaccional | `4d60b88` | Siguiente: 7.3 (menú contextual) |
 
 ---
 
@@ -1944,7 +1945,7 @@ def select_next_unpositioned_block(self) -> Optional[LyricBlock]:
 | Deja para después | Implementar 7.2 (rail y drag-and-drop). |
 | Contexto para la siguiente | La colocación ya usa el camino `block_edit_started` → `block_timing_committed`, por lo que persistencia, procedencia manual y undo se reutilizan; 7.2 debe conectar el rail a ese mismo flujo. |
 
-## 7.2 Rail visual y drag-and-drop de bloques sin colocar — `[~]`
+## 7.2 Rail visual y drag-and-drop de bloques sin colocar — `[x]`
 
 ### Revisión previa (7.2)
 
@@ -2014,20 +2015,31 @@ def chip_at(chips, x: int, y: int, *, rail_y: int, rail_height: int = RAIL_HEIGH
 - [x] Canvas sin cuerpos fantasma; altura/offsets reservan el rail solo cuando corresponde.
 - [x] Click, doble click y drag válido/inválido conectados a la ruta transaccional del timeline.
 - [x] Tests nuevos, suite completa y ruff verdes.
-- [ ] H7 visual confirmado por el usuario.
+- [x] H7 visual confirmado por el usuario: rail, ausencia de fantasmas, colocación por chip, cancelación fuera y alternativas de teclado/doble click.
 
-### Resultado parcial (7.2, pendiente H7)
+### Resultado al cerrar (7.2)
 
 | Campo | Contenido |
 |-------|-----------|
-| Fecha / commit | 2026-08-30 / pendiente de commit |
+| Fecha / commit | 2026-08-30 / `4d60b88` |
 | Hecho | Añadido `timeline_rail.py` con layout/hit-test puros; el timeline pinta «Sin colocar (N)», chips y un indicador de destino, excluye no colocados del canvas y permite seleccionar, doble click y drag-and-drop. |
 | Desvíos vs plan | El drag no muta durante el movimiento: captura snapshot al superar el umbral, coloca solo al soltar dentro del canvas y cancela fuera; persistencia/undo siguen pasando por `block_edit_started`/`block_timing_committed`. El menú contextual queda para 7.3. |
-| Validación | `11` tests nuevos del rail. `bash test.sh`: `410 passed / 1 skipped / 0 failed`, 2 warnings. Ruff/lints en paths tocados: OK. H7 visual pendiente. |
-| Deja para después | Confirmar H7 visual completo; después implementar 7.3 (menú contextual). |
+| Validación | `11` tests nuevos del rail. `bash test.sh`: `410 passed / 1 skipped / 0 failed`, 2 warnings. Ruff/lints en paths tocados: OK. H7 visual confirmado por el usuario. |
+| Deja para después | Implementar 7.3 (menú contextual). |
 | Contexto para la siguiente | El rail ya expone selección y colocación; 7.3 debe añadir acciones públicas de contexto sin duplicar persistencia ni lógica de timing. |
 
-## 7.3 Menú contextual del timeline — `[ ]`
+## 7.3 Menú contextual del timeline — `[~]`
+
+### Revisión previa (7.3)
+
+| # | Pregunta | Respuesta |
+|---|----------|-----------|
+| 1 | ¿El problema de esta subtarea sigue existiendo en el código? | Sí: el timeline todavía no tiene menú contextual para colocar, quitar tiempos, gestionar anclas ni abrir el detalle de palabras. |
+| 2 | ¿La solución es la correcta, o hay una más simple? | Sí: `TimelineDrawingWidget` solo reenvía el evento; `TimelineWidget` identifica el objetivo y emite señales públicas, mientras `MainWindow` decide confirmaciones y acciones. |
+| 3 | ¿Alcance, riesgos, rollback? | Afecta menú contextual, señales públicas, clear timing, anclas, solapes y wiring/tests; no cambia el motor Auto-sync ni el rail base. Rollback: revertir el commit de 7.3. |
+| 4 | ¿Impacta tests / packaging / i18n / schema de proyecto? | No cambia schema, packaging ni dependencias; añade textos traducibles y usa `QMessageBox` solo desde `MainWindow`. |
+| 5 | ¿Criterio de «hecho» verificable (tests + humo)? | Sí: acciones por objetivo, confirmación I12, toggle de ancla, detección visual de solape, suite y H7 contextual. |
+| 6 | Decisión: **GO** / **AJUSTAR** / **POSPONER** / **NO-GO** | **GO**. 7.1/7.2 ya proporcionan colocación, rail y transacciones reutilizables. |
 
 ### Instrucciones
 
