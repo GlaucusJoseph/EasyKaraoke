@@ -2091,7 +2091,7 @@ Añadir a `tests/test_timeline_placement.py` / `tests/test_main_window_sync_wiri
 
 | Campo | Contenido |
 |-------|-----------|
-| Fecha / commit | 2026-08-30 / pendiente de commit |
+| Fecha / commit | 2026-08-30 / `e1a6ab9` |
 | Hecho | El timeline reenvía `contextMenuEvent`; ofrece acciones según bloque, chip o fondo; `MainWindow` gestiona colocación, limpieza I12, confirmación de palabra, toggle de ancla y navegación. Los solapes se detectan sin mutar y se muestran en ámbar con tooltip. |
 | Desvíos vs plan | «Detalle de palabras…» emite la señal y queda reservado para Fase 8, sin abrir todavía un diálogo. El menú no persiste directamente: delega en señales y comandos existentes. |
 | Validación | Focalizados: `48 passed`. `bash test.sh`: `415 passed / 1 skipped / 0 failed`, 2 warnings. Ruff/lints en paths tocados: OK. H7 contextual pendiente. |
