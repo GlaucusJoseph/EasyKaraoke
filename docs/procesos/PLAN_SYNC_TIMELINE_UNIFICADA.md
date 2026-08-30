@@ -259,6 +259,7 @@ mismo commit que el código y sus tests.
 | 2026-08-30 | 7.2 | `[x]` | Rail de no colocados con chips, selección, doble click y drag-and-drop transaccional | `4d60b88` | Siguiente: 7.3 (menú contextual) |
 | 2026-08-30 | 7.3 | `[x]` | Menú contextual por objetivo, limpieza I12, anclas y aviso visual de solapes integrados; corregida API de `QContextMenuEvent` | `e1a6ab9`, `3868f99` | Siguiente: Fase 8 (panel de timings de palabras) |
 | 2026-08-30 | 8.1 | `[x]` | Helpers puros de modelo de palabras extraídos a `core`, con re-export legacy y reparación de rangos I6 | `32da9e0` | Siguiente: 8.2 (panel no modal) |
+| 2026-08-30 | 8.2 | `[x]` | Panel no modal de palabra con timeline restringido, reloj compartido y señales de intención | `b9f84be` | Siguiente: 8.3 (dock y persistencia en MainWindow) |
 
 ---
 
@@ -2172,7 +2173,7 @@ def word_timings_from_block_model(word_blocks_model, words) -> tuple[WordTiming,
 | Deja para después | Construir el `WordTimingsPanel` no modal en 8.2. |
 | Contexto para la siguiente | El panel puede consumir los helpers puros y delegar la persistencia en `MainWindow` mediante `SetWordTimingsCommand`. |
 
-## 8.2 Panel widget — `[ ]`
+## 8.2 Panel widget — `[x]`
 
 ### Archivos
 
@@ -2232,7 +2233,18 @@ Testear la lógica sin GUI cuando sea posible (extraer a funciones libres del m�
 | `test_panel_creates_no_media_player` | assert de ausencia de atributo/instancia |
 | `test_word_count_mismatch_shows_warning_without_touching_text` | I10 |
 
-## 8.3 Integrar el panel en `MainWindow` — `[ ]`
+### Resultado al cerrar (8.2)
+
+| Campo | Contenido |
+|-------|-----------|
+| Fecha / commit | 2026-08-30 / `b9f84be` |
+| Hecho | `WordTimingsPanel` no modal con timeline interno sin audio propio, rango de bloque, transporte delegado al `PlaybackCoordinator`, distribución, restauración y borrado por señales. |
+| Desvíos vs plan | La confirmación del borrado se mantiene en `MainWindow`, donde vive la persistencia y el `QUndoStack`; el panel solo emite intención. |
+| Validación | `36` tests focalizados de panel/wiring; Ruff OK. |
+| Deja para después | Validar humo H8 después de completar 8.3. |
+| Contexto para la siguiente | `MainWindow` debe alojar el panel en un `QDockWidget`, conectar sus señales a `SetWordTimingsCommand` y refrescarlo tras ediciones principales. |
+
+## 8.3 Integrar el panel en `MainWindow` — `[~]`
 
 ### Instrucciones
 

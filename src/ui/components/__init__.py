@@ -6,6 +6,7 @@ from src.ui.components.menu_bar import MenuBar
 from src.ui.components.style_panel import StylePanel
 from src.ui.components.timeline_widget import TimelineWidget
 from src.ui.components.video_preview import VideoPreview
+from src.ui.components.word_timings_panel import WordTimingsPanel
 
 __all__ = [
     "ControlPanel",
@@ -14,4 +15,5 @@ __all__ = [
     "StylePanel",
     "TimelineWidget",
     "VideoPreview",
+    "WordTimingsPanel",
 ]

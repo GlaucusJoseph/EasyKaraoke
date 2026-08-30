@@ -7,6 +7,7 @@ from PyQt6.QtCore import QEvent, Qt
 from PyQt6.QtGui import QKeyEvent, QUndoStack
 from PyQt6.QtWidgets import (
     QApplication,
+    QDockWidget,
     QGridLayout,
     QMainWindow,
     QMessageBox,
@@ -32,6 +33,7 @@ from src.ui.components import (
     StylePanel,
     TimelineWidget,
     VideoPreview,
+    WordTimingsPanel,
 )
 from src.ui.components.progress_manager import ProgressManager
 from src.ui.dialogs import ManualSyncDialog
@@ -41,7 +43,7 @@ from src.ui.dialogs.subtitle_settings_dialog import SubtitleSettingsDialog
 from src.ui.main_window_preview import PreviewGenerationMixin
 from src.ui.playback_coordinator import PlaybackCoordinator
 from src.ui.project_error_messages import format_project_error
-from src.ui.undo_commands import SetBlockTimingCommand
+from src.ui.undo_commands import SetBlockTimingCommand, SetWordTimingsCommand
 from src.utils.config import (
     get_auto_sync_quality_mode,
     get_whisper_audio_language,
@@ -80,6 +82,7 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
             debounce_ms=120,
             parent=self,
         )
+        self._setup_word_timings_dock()
         self._connect_signals()
         self.refresh_project_state()
 
@@ -158,6 +161,9 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         self.timeline_widget.word_detail_requested.connect(
             self._on_timeline_word_detail_requested
         )
+        self.word_timings_panel.word_timings_committed.connect(
+            self._on_word_timings_committed
+        )
         self.timeline_widget.select_next_unpositioned_requested.connect(
             self._on_timeline_select_next_unpositioned
         )
@@ -225,6 +231,26 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
 
         layout.addWidget(self.timeline_widget, 1, 0, 1, 2)  # span 2 columns
         layout.addWidget(self.style_panel, 1, 2)
+
+    def _setup_word_timings_dock(self) -> None:
+        """Create the hidden bottom dock for non-modal word editing."""
+        self.word_timings_panel = WordTimingsPanel(playback=self.playback, parent=self)
+        self.word_timings_dock = QDockWidget(self.tr("Detalle de palabras"), self)
+        self.word_timings_dock.setObjectName("wordTimingsDock")
+        self.word_timings_dock.setFeatures(
+            QDockWidget.DockWidgetFeature.Closable
+            | QDockWidget.DockWidgetFeature.Movable
+        )
+        self.word_timings_dock.setWidget(self.word_timings_panel)
+        self.addDockWidget(
+            Qt.DockWidgetArea.BottomDockWidgetArea,
+            self.word_timings_dock,
+        )
+        self.word_timings_dock.visibilityChanged.connect(
+            self._on_word_timings_dock_visibility_changed
+        )
+        self.word_timings_panel.closed.connect(self.word_timings_dock.hide)
+        self.word_timings_dock.hide()
 
     def _hide_timeline_transport_controls(self) -> None:
         """Keep one visible transport control set: the preview controls."""
@@ -761,6 +787,7 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
             selected_block = blocks_model.get_block(selected_id)
             self.style_panel.set_selected_block(selected_block)
             self.control_panel.set_selected_block(selected_block)
+        self._refresh_open_word_timings_panel(block_id)
         self._sync_preview_overlay()
 
     def _on_block_timing_committed(
@@ -1167,9 +1194,98 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         self._update_save_status(self.tr("Cambios sin guardar"))
         self.timeline_widget.update()
 
+    def _on_word_timings_dock_visibility_changed(self, visible: bool) -> None:
+        """Discard the temporary word model when the dock is closed."""
+        if not visible:
+            self.word_timings_panel.clear()
+
     def _on_timeline_word_detail_requested(self, block_id: int) -> None:
-        """Reserve word-detail handling for Phase 8 without opening a dialog."""
-        logger.info("Word detail requested for block %s", block_id)
+        """Open word detail for a positioned block in the bottom dock."""
+        blocks_model = self.timeline_widget.get_blocks_model()
+        block = blocks_model.get_block(block_id) if blocks_model else None
+        if block is None:
+            return
+        if not block.is_positioned():
+            QMessageBox.warning(
+                self,
+                self.tr("Detalle de palabras"),
+                self.tr("El bloque debe tener tiempos antes de editar sus palabras."),
+            )
+            return
+
+        self.word_timings_panel.open_for_block(
+            block,
+            media_duration=self.playback.duration(),
+        )
+        self.word_timings_dock.show()
+        self.playback.seek(block.start_time)
+
+    def _on_word_timings_committed(
+        self, block_id: int, word_timings: tuple
+    ) -> None:
+        """Turn a panel intent into one undoable word-timing command."""
+        blocks_model = self.timeline_widget.get_blocks_model()
+        block = blocks_model.get_block(block_id) if blocks_model else None
+        if block is None:
+            return
+        before = tuple(block.word_timings)
+        after = tuple(word_timings)
+        if before == after:
+            return
+        if before and not after:
+            reply = QMessageBox.question(
+                self,
+                self.tr("Borrar timings de palabras"),
+                self.tr(
+                    "¿Borrar los timings de palabras? "
+                    "El karaoke volverá al resaltado por frase."
+                ),
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No,
+            )
+            if reply != QMessageBox.StandardButton.Yes:
+                return
+        self.undo_stack.push(
+            SetWordTimingsCommand(
+                model=blocks_model,
+                block_id=block_id,
+                before=before,
+                after=after,
+                on_applied=lambda: self._on_word_timing_command_applied(block_id),
+                text=self.tr("Editar timings de palabras"),
+            )
+        )
+
+    def _on_word_timing_command_applied(self, block_id: int) -> None:
+        """Persist a word edit and refresh both subtitle views."""
+        blocks_model = self.timeline_widget.get_blocks_model()
+        if not blocks_model:
+            return
+        self.project_manager.update_project_data(
+            {"blocks": blocks_model.to_dict_list()}
+        )
+        self._update_save_status(self.tr("Cambios sin guardar"))
+        self._ass_refresh.request()
+        self._ass_refresh.flush()
+        self.timeline_widget.update()
+        self._refresh_open_word_timings_panel(block_id)
+        self._sync_preview_overlay()
+
+    def _refresh_open_word_timings_panel(self, block_id: Optional[int]) -> None:
+        """Refresh the open panel after its parent block changes."""
+        dock = self.__dict__.get("word_timings_dock")
+        panel = self.__dict__.get("word_timings_panel")
+        if dock is None or panel is None or not dock.isVisible():
+            return
+        if block_id is not None and panel.current_block_id() != block_id:
+            return
+        blocks_model = self.timeline_widget.get_blocks_model()
+        block = blocks_model.get_block(block_id) if blocks_model and block_id else None
+        if block is not None and block.is_positioned():
+            panel.open_for_block(
+                block,
+                media_duration=self.playback.duration(),
+            )
 
     def _on_timeline_select_next_unpositioned(self) -> None:
         """Select the next unpositioned block from the context menu."""

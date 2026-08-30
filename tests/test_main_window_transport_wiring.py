@@ -11,7 +11,7 @@ from PyQt6.QtWidgets import QMessageBox
 from src.core.timing_ops import BlockTiming
 from src.models import LyricsModel, WordTiming
 from src.ui.main_window import MainWindow
-from src.ui.undo_commands import SetBlockTimingCommand
+from src.ui.undo_commands import SetBlockTimingCommand, SetWordTimingsCommand
 
 
 def _stub_main_window() -> MainWindow:
@@ -247,6 +247,91 @@ class TestMainWindowTransportWiring(unittest.TestCase):
         MainWindow._adjust_selected_block_time(window, 0.1)
 
         window.project_manager.update_project_data.assert_not_called()
+
+    def test_word_detail_opens_dock_for_positioned_block(self) -> None:
+        window = _stub_main_window()
+        model = LyricsModel()
+        block = model.add_block("Hola mundo", 1.0, 3.0)
+        window.timeline_widget.get_blocks_model.return_value = model
+        window.word_timings_panel = MagicMock()
+        window.word_timings_dock = MagicMock()
+        window.playback.duration.return_value = 10.0
+
+        MainWindow._on_timeline_word_detail_requested(window, block.id)
+
+        window.word_timings_panel.open_for_block.assert_called_once_with(
+            block,
+            media_duration=10.0,
+        )
+        window.word_timings_dock.show.assert_called_once_with()
+        window.playback.seek.assert_called_once_with(1.0)
+
+    def test_word_detail_refuses_unpositioned_block(self) -> None:
+        window = _stub_main_window()
+        model = LyricsModel()
+        block = model.add_block("Hola mundo")
+        window.timeline_widget.get_blocks_model.return_value = model
+
+        with patch("src.ui.main_window.QMessageBox.warning") as warning:
+            MainWindow._on_timeline_word_detail_requested(window, block.id)
+
+        warning.assert_called_once()
+        window.playback.seek.assert_not_called()
+
+    def test_word_commit_pushes_word_command(self) -> None:
+        window = _stub_main_window()
+        model = LyricsModel()
+        block = model.add_block(
+            "Hola mundo",
+            1.0,
+            3.0,
+            word_timings=[WordTiming("Hola", 1.0, 2.0), WordTiming("mundo", 2.0, 3.0)],
+        )
+        window.timeline_widget.get_blocks_model.return_value = model
+        after = (WordTiming("Hola", 1.2, 2.1), WordTiming("mundo", 2.1, 3.0))
+
+        MainWindow._on_word_timings_committed(window, block.id, after)
+
+        command = window.undo_stack.push.call_args.args[0]
+        self.assertIsInstance(command, SetWordTimingsCommand)
+
+    def test_word_clear_asks_confirmation(self) -> None:
+        window = _stub_main_window()
+        model = LyricsModel()
+        block = model.add_block(
+            "Hola",
+            1.0,
+            2.0,
+            word_timings=[WordTiming("Hola", 1.0, 2.0)],
+        )
+        window.timeline_widget.get_blocks_model.return_value = model
+        with patch(
+            "src.ui.main_window.QMessageBox.question",
+            return_value=QMessageBox.StandardButton.No,
+        ) as question:
+            MainWindow._on_word_timings_committed(window, block.id, ())
+
+        question.assert_called_once()
+        window.undo_stack.push.assert_not_called()
+
+    def test_main_timeline_edit_refreshes_open_panel(self) -> None:
+        window = _stub_main_window()
+        model = LyricsModel()
+        block = model.add_block("Hola", 1.0, 2.0)
+        window.timeline_widget.get_blocks_model.return_value = model
+        window.timeline_widget.get_selected_block_id.return_value = None
+        window.word_timings_dock = MagicMock()
+        window.word_timings_dock.isVisible.return_value = True
+        window.word_timings_panel = MagicMock()
+        window.word_timings_panel.current_block_id.return_value = block.id
+        window.playback.duration.return_value = 10.0
+
+        MainWindow._on_timing_command_applied(window, block.id)
+
+        window.word_timings_panel.open_for_block.assert_called_once_with(
+            block,
+            media_duration=10.0,
+        )
 
     def test_ctrl_z_undoes_and_ctrl_y_redoes(self) -> None:
         window = _stub_main_window()
