@@ -252,6 +252,7 @@ mismo commit que el código y sus tests.
 | 2026-08-30 | 4.2 | `[x]` | MainWindow solicita refresh debounced durante preview, hace flush al commit y reutiliza el binding ASS cuando el path no cambia; H4 visual confirmado | `38dc95e` | Siguiente: 5.1 (comandos de undo/redo) |
 | 2026-08-30 | 5.1 | `[x]` | Comandos `QUndoCommand` para snapshots de timings de bloque y palabras, sin persistencia propia | `767345c` | Siguiente: 5.2 (pila y menú Editar) |
 | 2026-08-30 | 5.2 | `[x]` | Pila undo/redo integrada en MainWindow, menú Editar y atajos; H5 visual confirmado tras corregir refresh ASS | `e0a4438`, `aeeca2f` | Siguiente: 6.1 (campos de procedencia) |
+| 2026-08-30 | 6.1 | `[x]` | Procedencia y anclas serializadas de forma retrocompatible; `update_block` admite timings de palabras | pendiente de commit | Siguiente: 6.2 (marcado desde UI) |
 
 ---
 
@@ -1616,7 +1617,7 @@ Validación automatizada:
 
 # FASE 6 — Procedencia de timings y anclas explícitas
 
-**Estado:** `[ ]`
+**Estado:** `[~]`
 
 Resuelve D12: hoy «ancla» = «primera/última posicionada», y tras Auto-sync todas lo están.
 
@@ -1624,14 +1625,25 @@ Resuelve D12: hoy «ancla» = «primera/última posicionada», y tras Auto-sync 
 
 | # | Pregunta | Respuesta |
 |---|----------|-----------|
-| 1 | | |
-| 2 | | |
-| 3 | | |
-| 4 | | |
-| 5 | | |
-| 6 | | |
+| 1 | ¿El problema de esta fase sigue existiendo en el código? | Sí: los bloques no serializan procedencia ni anclas explícitas, y `update_block` no permite actualizar timings de palabras. |
+| 2 | ¿La solución es la correcta, o hay una más simple? | Sí: campos opcionales con defaults en `from_dict` resuelven retrocompatibilidad sin migrar la versión del proyecto. |
+| 3 | ¿Alcance, riesgos, rollback? | 6.1 cambia solo el modelo y sus tests; no toca aún UI ni Auto-sync. Rollback: revertir el commit del modelo. |
+| 4 | ¿Impacta tests / packaging / i18n / schema de proyecto? | Amplía el payload de bloques de forma aditiva; no cambia la versión/schema requerido, packaging ni i18n. |
+| 5 | ¿Criterio de «hecho» verificable (tests + humo)? | Sí: roundtrip, defaults legacy, I12, actualización de palabras y filtro de anclas quedan cubiertos sin humo visual. |
+| 6 | Decisión: **GO** / **AJUSTAR** / **POSPONER** / **NO-GO** | **GO**. Fase 5 está cerrada y 6.1 no depende de decisiones de UI. |
 
-## 6.1 Campos nuevos en `LyricBlock` — `[ ]`
+## 6.1 Campos nuevos en `LyricBlock` — `[x]`
+
+### Revisión previa (6.1)
+
+| # | Pregunta | Respuesta |
+|---|----------|-----------|
+| 1 | ¿El problema de esta subtarea sigue existiendo en el código? | Sí: no existen `timing_source`, `anchor`, el helper de procedencia ni consultas de anclas. |
+| 2 | ¿La solución es la correcta, o hay una más simple? | Sí: defaults calculados al hidratar legacy y métodos pequeños en el modelo mantienen el contrato existente. |
+| 3 | ¿Alcance, riesgos, rollback? | Solo `src/models/lyrics.py` y `tests/test_timing_provenance.py`; no se cambia `CURRENT_VERSION`. |
+| 4 | ¿Impacta tests / packaging / i18n / schema de proyecto? | El dict serializado añade dos claves opcionales; lectores legacy siguen funcionando y no hay migración de versión. |
+| 5 | ¿Criterio de «hecho» verificable (tests + humo)? | Sí: los 8 tests de la subtarea, tests de lyrics/project roundtrip, suite y ruff en paths tocados. |
+| 6 | Decisión: **GO** / **AJUSTAR** / **POSPONER** / **NO-GO** | **GO**. La implementación es aditiva y no activa todavía cambios en Auto-sync. |
 
 ### Archivos
 
@@ -1680,8 +1692,19 @@ def get_anchor_blocks(self) -> List[LyricBlock]:
 
 ### Criterio de hecho
 
-- [ ] `tests/test_project_manager_roundtrip.py` y `tests/test_lyrics.py` siguen verdes sin cambios.
-- [ ] Tests nuevos verdes; `bash test.sh` verde; ruff OK.
+- [x] `tests/test_project_manager_roundtrip.py` y `tests/test_lyrics.py` siguen verdes sin cambios.
+- [x] Tests nuevos verdes; `bash test.sh` verde; ruff OK.
+
+### Resultado al cerrar (6.1)
+
+| Campo | Contenido |
+|-------|-----------|
+| Fecha / commit | 2026-08-30 / pendiente de commit |
+| Hecho | Añadidos `timing_source` y `anchor` a `LyricBlock`, defaults legacy retrocompatibles, `mark_timing_source`, `LyricsModel.update_block` para `word_timings`/procedencia/ancla y `get_anchor_blocks`. Añadidos 8 tests en `tests/test_timing_provenance.py`. |
+| Desvíos vs plan | No hay desvíos funcionales. `from_dict` y `update_block` fuerzan procedencia `none` para bloques no posicionados, preservando I12. No se modificó `CURRENT_VERSION`. |
+| Validación | Focalizados: `52 passed` incluyendo `tests/test_lyrics.py` y `tests/test_project_manager_roundtrip.py`. `bash test.sh`: `380 passed / 1 skipped / 0 failed`, 2 warnings. Ruff/lints en paths tocados: OK. Humo visual: N/A; 6.1 no cambia la UI. |
+| Deja para después | Marcar procedencia manual/auto desde `MainWindow` y preparar anclas explícitas en Auto-sync. |
+| Contexto para la siguiente | El modelo ya conserva procedencia y anclas al serializar y carga proyectos legacy sin migración; 6.2 debe asignar esos campos desde los flujos de edición existentes. |
 
 ## 6.2 Marcar procedencia desde la UI — `[ ]`
 

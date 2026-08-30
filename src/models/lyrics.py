@@ -3,7 +3,7 @@
 import re
 from copy import deepcopy
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Sequence
 
 from src.utils.style_utils import deep_merge
 
@@ -55,6 +55,9 @@ class LyricBlock:
     style_mode: str = "global"
     # Word-level timings
     word_timings: List[WordTiming] = field(default_factory=list)
+    # Timing provenance and explicit A+ anchor marker.
+    timing_source: str = "none"
+    anchor: bool = False
 
     def to_dict(self) -> Dict:
         """Convert block to dictionary for serialization."""
@@ -67,6 +70,8 @@ class LyricBlock:
             "styles": self.styles,
             "style_mode": self.style_mode,
             "word_timings": [wt.to_dict() for wt in self.word_timings],
+            "timing_source": self.timing_source,
+            "anchor": self.anchor,
         }
 
     @classmethod
@@ -74,17 +79,28 @@ class LyricBlock:
         """Create block from dictionary."""
         word_timings_data = data.get("word_timings", [])
         word_timings = [WordTiming.from_dict(wt) for wt in word_timings_data]
+        start_time = data.get("start_time", 0.0)
+        end_time = data.get("end_time", 0.0)
+        is_positioned = start_time >= 0.0 and end_time > start_time
+        timing_source = data.get(
+            "timing_source",
+            "unknown" if is_positioned else "none",
+        )
 
-        return cls(
+        block = cls(
             id=data.get("id", 0),
             text=data.get("text", ""),
-            start_time=data.get("start_time", 0.0),
-            end_time=data.get("end_time", 0.0),
+            start_time=start_time,
+            end_time=end_time,
             group=data.get("group"),
             styles=data.get("styles", {}),
             style_mode=data.get("style_mode", "global"),
             word_timings=word_timings,
+            timing_source=timing_source,
+            anchor=bool(data.get("anchor", False)),
         )
+        block.mark_timing_source(timing_source)
+        return block
 
     def duration(self) -> float:
         """Get the duration of the block in seconds."""
@@ -93,6 +109,10 @@ class LyricBlock:
     def is_positioned(self) -> bool:
         """Check if the block has been positioned in time (has valid start/end times)."""
         return self.start_time >= 0.0 and self.end_time > self.start_time
+
+    def mark_timing_source(self, source: str) -> None:
+        """Set provenance, forcing ``none`` when the block is not positioned."""
+        self.timing_source = source if self.is_positioned() else "none"
 
     def has_word_timings(self) -> bool:
         """Check if block has word-level timings."""
@@ -160,7 +180,12 @@ class LyricBlock:
 
 
 class LyricsModel:
-    """Manages a collection of lyric blocks."""
+    """Manage lyric blocks and their project-level style configuration.
+
+    Timing provenance and anchor fields are additive serialization fields.
+    Legacy project dictionaries receive defaults in ``LyricBlock.from_dict``;
+    no project-version migration is required.
+    """
 
     def __init__(self, blocks: Optional[List[LyricBlock]] = None):
         """Initialize the lyrics model with optional initial blocks."""
@@ -184,6 +209,9 @@ class LyricsModel:
         group: Optional[str] = None,
         styles: Optional[Dict] = None,
         style_mode: str = "global",
+        word_timings: Optional[Sequence[WordTiming]] = None,
+        timing_source: Optional[str] = None,
+        anchor: Optional[bool] = None,
     ) -> LyricBlock:
         """Add a new block to the model."""
         block = LyricBlock(
@@ -194,7 +222,11 @@ class LyricsModel:
             group=group,
             styles=styles or {},
             style_mode=style_mode,
+            word_timings=list(word_timings) if word_timings is not None else [],
+            timing_source=timing_source or "none",
+            anchor=bool(anchor) if anchor is not None else False,
         )
+        block.mark_timing_source(block.timing_source)
         self._blocks.append(block)
         self._next_id += 1
         return block
@@ -223,6 +255,9 @@ class LyricsModel:
         group: Optional[str] = None,
         styles: Optional[Dict] = None,
         style_mode: Optional[str] = None,
+        word_timings: Optional[Sequence[WordTiming]] = None,
+        timing_source: Optional[str] = None,
+        anchor: Optional[bool] = None,
     ) -> bool:
         """Update a block's properties. Returns True if block was found and updated."""
         block = self.get_block(block_id)
@@ -241,6 +276,14 @@ class LyricsModel:
             block.styles = styles
         if style_mode is not None:
             block.style_mode = style_mode
+        if word_timings is not None:
+            block.word_timings = list(word_timings)
+        if timing_source is not None:
+            block.mark_timing_source(timing_source)
+        elif not block.is_positioned():
+            block.timing_source = "none"
+        if anchor is not None:
+            block.anchor = bool(anchor)
 
         return True
 
@@ -251,6 +294,14 @@ class LyricsModel:
     def get_blocks_by_group(self, group: str) -> List[LyricBlock]:
         """Get all blocks that belong to a specific group."""
         return [block for block in self._blocks if block.group == group]
+
+    def get_anchor_blocks(self) -> List[LyricBlock]:
+        """Return positioned blocks explicitly marked as anchors in document order."""
+        return [
+            block
+            for block in self._blocks
+            if block.is_positioned() and getattr(block, "anchor", False)
+        ]
 
     def clear(self) -> None:
         """Clear all blocks."""
