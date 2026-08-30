@@ -1,0 +1,113 @@
+"""Pure helpers for editing word-level timings."""
+
+from __future__ import annotations
+
+from typing import Sequence
+
+from src.core.timing_ops import distribute_words_evenly, fit_word_timings
+from src.models import LyricBlock, LyricsModel, WordTiming
+
+
+def build_word_blocks_model(
+    block: LyricBlock, word_timings: Sequence[WordTiming]
+) -> LyricsModel:
+    """Build one positioned temporary block per display word."""
+    word_blocks_model = LyricsModel()
+    words = block.get_words()
+    existing = list(word_timings)
+    distributed = distribute_words_evenly(
+        words, start=block.start_time, end=block.end_time
+    )
+    word_blocks_model._word_parent_span = (block.start_time, block.end_time)
+
+    for index, word in enumerate(words):
+        timing = existing[index] if index < len(existing) else distributed[index]
+        word_blocks_model.add_block(
+            text=word,
+            start_time=timing.start_time,
+            end_time=timing.end_time,
+        )
+    return word_blocks_model
+
+
+def apply_timings_to_word_blocks_model(
+    word_blocks_model: LyricsModel,
+    block: LyricBlock,
+    word_timings: Sequence[WordTiming],
+) -> None:
+    """Apply word timings to the temporary model, repairing its range."""
+    word_blocks = word_blocks_model.get_blocks()
+    repaired = fit_word_timings(
+        word_timings,
+        start=block.start_time,
+        end=block.end_time,
+    )
+    for index, word_block in enumerate(word_blocks):
+        if index < len(repaired):
+            timing = repaired[index]
+            word_blocks_model.update_block(
+                word_block.id,
+                start_time=timing.start_time,
+                end_time=timing.end_time,
+            )
+        else:
+            word_blocks_model.update_block(
+                word_block.id,
+                start_time=block.start_time,
+                end_time=block.start_time + 0.1,
+            )
+
+
+def upsert_word_timing(
+    word_timings: list[WordTiming],
+    index: int,
+    word: str,
+    start_time: float,
+    end_time: float,
+) -> list[WordTiming]:
+    """Insert or replace a word timing at ``index``."""
+    timing = WordTiming(word=word, start_time=start_time, end_time=end_time)
+    if index < len(word_timings):
+        word_timings[index] = timing
+    else:
+        word_timings.append(timing)
+    return word_timings
+
+
+def word_timings_from_block_model(
+    word_blocks_model: LyricsModel, words: Sequence[str]
+) -> tuple[WordTiming, ...]:
+    """Read temporary word blocks back into ordered, fitted timings."""
+    raw = tuple(
+        WordTiming(
+            word=words[index],
+            start_time=word_block.start_time,
+            end_time=word_block.end_time,
+        )
+        for index, word_block in enumerate(word_blocks_model.get_blocks())
+        if index < len(words)
+    )
+    blocks = word_blocks_model.get_blocks()
+    parent_span = getattr(word_blocks_model, "_word_parent_span", None)
+    if parent_span is None and blocks:
+        parent_span = (
+            min(block.start_time for block in blocks),
+            max(block.end_time for block in blocks),
+        )
+    if parent_span is None:
+        return raw
+    return tuple(
+        fit_word_timings(
+            raw,
+            start=float(parent_span[0]),
+            end=float(parent_span[1]),
+        )
+    )
+
+
+__all__ = [
+    "apply_timings_to_word_blocks_model",
+    "build_word_blocks_model",
+    "upsert_word_timing",
+    "word_timings_from_block_model",
+]

@@ -10,65 +10,13 @@ import re
 from PyQt6.QtMultimedia import QMediaPlayer
 from PyQt6.QtWidgets import QApplication, QMessageBox
 
-from src.models import LyricBlock, LyricsModel, WordTiming
+from src.core.word_blocks import (
+    apply_timings_to_word_blocks_model,
+    build_word_blocks_model,
+    upsert_word_timing,
+)
+from src.models import LyricBlock
 from src.utils.theme import get_color
-
-
-def build_word_blocks_model(
-    block: LyricBlock, word_timings: list[WordTiming]
-) -> LyricsModel:
-    """Build a temporary LyricsModel with one block per word for timeline UI."""
-    word_blocks_model = LyricsModel()
-    words = block.get_words()
-
-    for i, word in enumerate(words):
-        if i < len(word_timings) and word_timings[i] is not None:
-            word_timing = word_timings[i]
-            word_blocks_model.add_block(
-                text=word,
-                start_time=word_timing.start_time,
-                end_time=word_timing.end_time,
-            )
-        else:
-            block_duration = block.end_time - block.start_time
-            if len(words) > 0:
-                word_duration = max(0.1, block_duration / len(words))
-                word_start = block.start_time + (i * word_duration)
-                word_end = min(block.end_time, word_start + word_duration)
-            else:
-                word_start = block.start_time
-                word_end = block.start_time + 0.1
-
-            word_blocks_model.add_block(
-                text=word,
-                start_time=word_start,
-                end_time=word_end,
-            )
-
-    return word_blocks_model
-
-
-def apply_timings_to_word_blocks_model(
-    word_blocks_model: LyricsModel,
-    block: LyricBlock,
-    word_timings: list[WordTiming],
-) -> None:
-    """Update word-block timings in-place from ``word_timings``."""
-    word_blocks = word_blocks_model.get_blocks()
-    for i, word_block in enumerate(word_blocks):
-        if i < len(word_timings):
-            word_timing = word_timings[i]
-            word_blocks_model.update_block(
-                word_block.id,
-                start_time=word_timing.start_time,
-                end_time=word_timing.end_time,
-            )
-        else:
-            word_blocks_model.update_block(
-                word_block.id,
-                start_time=block.start_time,
-                end_time=block.start_time + 0.1,
-            )
 
 
 def highlight_word_in_block_html(block_text: str, current_word_index: int) -> str:
@@ -83,22 +31,6 @@ def highlight_word_in_block_html(block_text: str, current_word_index: int) -> st
         else:
             highlighted_words.append(word)
     return " ".join(highlighted_words)
-
-
-def upsert_word_timing(
-    word_timings: list[WordTiming],
-    index: int,
-    word: str,
-    start_time: float,
-    end_time: float,
-) -> list[WordTiming]:
-    """Insert or replace a WordTiming at ``index``; returns the same list."""
-    word_timing = WordTiming(word=word, start_time=start_time, end_time=end_time)
-    if index < len(word_timings):
-        word_timings[index] = word_timing
-    else:
-        word_timings.append(word_timing)
-    return word_timings
 
 
 class WordSyncMixin:
