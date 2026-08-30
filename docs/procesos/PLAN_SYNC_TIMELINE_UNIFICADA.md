@@ -249,7 +249,7 @@ mismo commit que el código y sus tests.
 | 2026-08-29 | 3.1 | `[x]` | Drag/resize transaccional con snapshot, preview, commit único, cancelación por Escape y palabras desplazadas | `d138f15` | Siguiente: 3.2 (persistencia por gesto) |
 | 2026-08-29 | 3.2 | `[x]` | MainWindow consume preview/commit: feedback live sin persistencia y una escritura + refresh ASS al soltar; corrección de foco y teclado aplicada | `33ffd3e` | Siguiente: 4.1 (`AssRefreshCoordinator`) |
 | 2026-08-30 | 4.1 | `[x]` | Coordinador ASS con debounce trailing, flush inmediato, revisiones monotónicas y manejo de excepciones | `371c17f` | Siguiente: 4.2 (integración en `MainWindow`) |
-| 2026-08-30 | 4.2 | `[~]` | MainWindow solicita refresh debounced durante preview, hace flush al commit y reutiliza el binding ASS cuando el path no cambia | `38dc95e` | Pausa H4 visual |
+| 2026-08-30 | 4.2 | `[x]` | MainWindow solicita refresh debounced durante preview, hace flush al commit y reutiliza el binding ASS cuando el path no cambia; H4 visual confirmado | `38dc95e` | Siguiente: 5.1 (comandos de undo/redo) |
 
 ---
 
@@ -1224,7 +1224,7 @@ Resultado H3 final confirmado por el usuario:
 
 # FASE 4 — `AssRefreshCoordinator` (debounce + flush)
 
-**Estado:** `[~]`
+**Estado:** `[x]`
 
 ### Revisión previa
 
@@ -1304,7 +1304,7 @@ class AssRefreshCoordinator(QObject):
 | Deja para después | Integrar requests/flush en `MainWindow`, optimizar reload cuando no cambia el path y ejecutar H4 en 4.2. |
 | Contexto para la siguiente | 4.1 está cerrada; 4.2 debe conectar el coordinador al preview de timing y mantener directos los refreshes de estilos/settings/parse. |
 
-## 4.2 Integrar en `MainWindow` + optimizar `_refresh_ass_live` — `[~]`
+## 4.2 Integrar en `MainWindow` + optimizar `_refresh_ass_live` — `[x]`
 
 ### Revisión previa (4.2)
 
@@ -1356,9 +1356,9 @@ self._ass_refresh = AssRefreshCoordinator(
 
 - [x] Tests nuevos verdes; `bash test.sh` verde; ruff OK.
 - [x] Ningún `ensure_project_ass` por cada `mouseMove`: el preview solo llama `request()` y el refresh queda en el callback debounced; los tests verifican que no hay refresh directo.
-- [ ] H4 confirmado por el usuario.
+- [x] H4 confirmado por el usuario.
 
-### Estado de validación (4.2, pendiente H4)
+### Estado de validación (4.2, cerrado)
 
 La integración ya crea `AssRefreshCoordinator` en `MainWindow`. El preview
 solicita un refresh trailing y actualiza el overlay ligero; el commit persiste,
@@ -1371,30 +1371,35 @@ Validación automatizada:
 [OK] Focalizados 4.2: 24 passed
 [OK] bash test.sh con venv activado: 363 passed / 1 skipped / 0 failed
 [OK] Ruff en los paths modificados
-[PENDIENTE] H4 visual
+[OK] H4 visual confirmado por el usuario:
+  [OK] Arrastre en pausa: el subtítulo se mueve en pantalla
+  [OK] Arrastre reproduciendo: sin parpadeo ni caída de FPS
+  [OK] Al soltar: el texto queda exactamente donde se soltó
+  [OK] Arrastres rápidos: gana el último sin estados intermedios pegados
+  [OK] QPainter degradado: sin crash y aviso one-shot correcto
 ```
 
-### Resultado parcial (4.2, pendiente H4)
+### Resultado al cerrar (4.2)
 
 | Campo | Contenido |
 |-------|-----------|
-| Fecha / commit | 2026-08-30 / `38dc95e` |
+| Fecha / commit | 2026-08-30 / pendiente de commit |
 | Hecho | Integrado `AssRefreshCoordinator` en `MainWindow`; preview debounced, commit con flush y optimización bind/reload por path. Añadidas regresiones de wiring y ASS live. |
 | Desvíos vs plan | El último path enlazado se guarda en `_bound_ass_path`; se reinicia al desvincular el ASS. Los tests de `MainWindow.__new__` requieren inicializar explícitamente ese atributo. |
-| Validación | Focalizados: `24 passed`. `bash test.sh` ejecutado con `source venv/Scripts/activate`: `363 passed / 1 skipped / 0 failed`, 2 warnings, usando `C:\ProgramacionPersonal\EasyKaraoke\venv\Scripts\python.exe`. Ruff: OK. |
-| Deja para después | Confirmar H4 visual y cerrar la Fase 4; no avanzar a Fase 5 hasta esa confirmación. |
-| Contexto para la siguiente | La integración automatizada está lista; H4 debe comprobar debounce visible, exactitud al soltar, arrastres rápidos y degradación QPainter. |
+| Validación | Focalizados: `24 passed`. `bash test.sh`: `363 passed / 1 skipped / 0 failed`, 2 warnings. Ruff: OK. H4 visual confirmado por el usuario: 5/5 checks OK. |
+| Deja para después | Implementar la pila global de undo/redo en Fase 5. |
+| Contexto para la siguiente | La integración ASS está cerrada: el preview solicita refresh debounced, cada commit hace flush y el binding se reutiliza cuando el path no cambia. |
 
 ### Resultado al cerrar (Fase 4)
 
 | Campo | Contenido |
 |-------|-----------|
-| Fecha / commit | |
-| Hecho | |
-| Desvíos vs plan | |
-| Validación | |
-| Deja para después | |
-| Contexto para la siguiente | |
+| Fecha / commit | 2026-08-30 / pendiente de commit |
+| Hecho | Fase 4 completa: `AssRefreshCoordinator` con debounce/flush e integración en `MainWindow` para refresco ASS live durante la edición transaccional. |
+| Desvíos vs plan | No hay desvíos funcionales. Se conserva `_bound_ass_path` para diferenciar bind inicial/cambio de path frente a reload del mismo ASS. |
+| Validación | `24` tests focalizados, `363 passed / 1 skipped / 0 failed`, 2 warnings, Ruff OK y H4 visual confirmado por el usuario con 5/5 checks OK. |
+| Deja para después | Fase 5.1: comandos de edición para undo/redo. |
+| Contexto para la siguiente | El timeline ya persiste una vez por gesto y refresca ASS con debounce durante preview y flush al commit; Fase 5 debe añadir undo sin crear un segundo camino de persistencia. |
 
 ---
 
