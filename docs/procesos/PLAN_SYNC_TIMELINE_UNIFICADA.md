@@ -255,6 +255,7 @@ mismo commit que el código y sus tests.
 | 2026-08-30 | 6.1 | `[x]` | Procedencia y anclas serializadas de forma retrocompatible; `update_block` admite timings de palabras | `c873492` | Siguiente: 6.2 (marcado desde UI) |
 | 2026-08-30 | 6.2 | `[x]` | Procedencia manual/auto y trazos diferenciados integrados; H6 confirmado en estados accesibles | `01a8769` | Siguiente: 6.3 (anclas explícitas en Auto-sync) |
 | 2026-08-30 | 6.3 | `[x]` | Auto-sync prioriza anclas explícitas, preserva sus timings y reporta el modo de anclaje | `1504e7e` | Siguiente: 7.1 (colocar en playhead) |
+| 2026-08-30 | 7.1 | `[x]` | Colocación/recolocación desde playhead con `M`, `N` y botón; conserva duración y reutiliza commit/undo | `883bb9f`, `7c6afe0` | Siguiente: 7.2 (rail y drag-and-drop) |
 
 ---
 
@@ -1871,7 +1872,7 @@ Resuelve D6 y D7: hoy los bloques sin tiempos se apilan al borde izquierdo y arr
 | 5 | ¿Criterio de «hecho» verificable (tests + humo)? | Sí: colocación/recolocación, límites, selección, señales y botón/atajos cubiertos; el drag del rail queda para 7.2. |
 | 6 | Decisión: **GO** / **AJUSTAR** / **POSPONER** / **NO-GO** | **GO**. Fase 6 está cerrada y 7.1 no depende todavía del rail. |
 
-## 7.1 Colocar en el playhead (camino principal) — `[~]`
+## 7.1 Colocar en el playhead (camino principal) — `[x]`
 
 ### Revisión previa (7.1)
 
@@ -1930,17 +1931,17 @@ def select_next_unpositioned_block(self) -> Optional[LyricBlock]:
 - [x] `TimelineWidget` coloca/recoloca desde el playhead, respeta límites y emite un único commit.
 - [x] Atajos `M`/`N`, señal del `ControlPanel` y visibilidad del botón cubiertos por tests.
 - [x] `tests/test_timeline_placement.py` y suite completa verdes; ruff OK.
-- [ ] H7 visual confirmado por el usuario.
+- [x] H7 visual confirmado por el usuario: `M` coloca y después permite mover/ajustar conservando el contenido.
 
-### Resultado parcial (7.1, pendiente H7)
+### Resultado al cerrar (7.1)
 
 | Campo | Contenido |
 |-------|-----------|
-| Fecha / commit | 2026-08-30 / pendiente de commit |
+| Fecha / commit | 2026-08-30 / `883bb9f`, `7c6afe0` |
 | Hecho | Añadidas las APIs públicas `place_selected_block_at` y `select_next_unpositioned_block`; `M` coloca/recoloca incluso con foco en el timeline, `N` selecciona el siguiente no colocado y `ControlPanel` ofrece «Place Here (M)» solo para selección sin tiempos. |
 | Desvíos vs plan | El botón se implementa en `ControlPanel` mediante `place_block_requested`, conectado por `MainWindow`; tras colocar, su visibilidad se actualiza para reflejar que el bloque ya tiene tiempos. El rail y su drag-and-drop quedan para 7.2. |
-| Validación | Focalizados: `38 passed`. `bash test.sh`: `399 passed / 1 skipped / 0 failed`, 2 warnings. Ruff/lints en paths tocados: OK. H7 visual pendiente de revalidar el foco/recolocación. |
-| Deja para después | Confirmar H7 visual; después implementar 7.2 (rail y drag-and-drop). |
+| Validación | Focalizados: `38 passed`. `bash test.sh`: `399 passed / 1 skipped / 0 failed`, 2 warnings. Ruff/lints en paths tocados: OK. H7 visual confirmado: coloca, mueve y ajusta conservando el contenido. |
+| Deja para después | Implementar 7.2 (rail y drag-and-drop). |
 | Contexto para la siguiente | La colocación ya usa el camino `block_edit_started` → `block_timing_committed`, por lo que persistencia, procedencia manual y undo se reutilizan; 7.2 debe conectar el rail a ese mismo flujo. |
 
 ## 7.2 Rail visual y drag-and-drop de bloques sin colocar — `[ ]`
