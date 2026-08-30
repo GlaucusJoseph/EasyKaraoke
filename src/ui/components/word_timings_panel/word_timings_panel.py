@@ -75,7 +75,6 @@ class WordTimingsPanel(QWidget):
             word_blocks_selectable=True,
             owns_audio=False,
         )
-        self.timeline_widget.setMinimumHeight(170)
         layout.addWidget(self.timeline_widget, 1)
 
         button_layout = QHBoxLayout()
@@ -149,6 +148,9 @@ class WordTimingsPanel(QWidget):
         self.timeline_widget.update_blocks(
             build_word_blocks_model(block, list(block.word_timings))
         )
+        # update_blocks recalculates the timeline's minimum and may otherwise
+        # clip the positioned word row below the drawing area's controls.
+        self.timeline_widget.setMinimumHeight(170)
 
     def clear(self) -> None:
         """Clear the panel state and its temporary word model."""
