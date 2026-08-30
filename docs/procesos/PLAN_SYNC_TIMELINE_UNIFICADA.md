@@ -245,7 +245,7 @@ mismo commit que el código y sus tests.
 | 2026-08-29 | 1.1 | `[x]` | Coordinador de reproducción único creado y testeado sin GUI | `5a72261` | → 1.2 |
 | 2026-08-29 | 1.2 | `[x]` | Timeline configurable como vista sin `QMediaPlayer` propio; transporte delegado por señales | `7b7ae92` | → 1.3 |
 | 2026-08-29 | 1.3 | `[x]` | H1 confirmó reloj, seek y scrub; navegación por flechas quedó N/A y se ocultó el transporte duplicado del timeline | `88258d7` | Siguiente: 2.1 (`timing_ops`) |
-| 2026-08-29 | 2.1 | `[x]` | Aritmética pura de timing implementada y `_repair_word_timings` deduplicado sin romper Auto-sync | pendiente | Siguiente: 3.1 (transacciones del timeline) |
+| 2026-08-29 | 2.1 | `[x]` | Aritmética pura de timing implementada y `_repair_word_timings` deduplicado sin romper Auto-sync | `52b0e17` | Siguiente: 3.1 (transacciones del timeline) |
 
 ---
 
@@ -998,7 +998,7 @@ def validate_block_timing(
 
 | Campo | Contenido |
 |-------|-----------|
-| Fecha / commit | 2026-08-29 / pendiente de commit |
+| Fecha / commit | 2026-08-29 / `52b0e17` |
 | Hecho | Añadido `src/core/timing_ops.py` (300 LOC) con `BlockTiming`, movimiento, resize, colocación, limpieza, ajuste/distribución de palabras, validación y aplicación al modelo. Añadidos 18 tests puros en `tests/test_timing_ops.py`. |
 | Desvíos vs plan | `BlockTiming` usa `@dataclass(frozen=True)` y copia los `WordTiming` para evitar mutaciones accidentales. La deduplicación opcional 2.1.b se aplicó porque `tests/test_auto_sync.py` permaneció verde; `apply_timing` deja la procedencia para Fase 6 cuando exista en el modelo. |
 | Validación | Focalizados: `18 passed`; con cinturón Auto-sync: `46 passed / 0 failed`, 2 warnings. `bash test.sh`: `340 passed / 1 skipped / 0 failed`, 2 warnings. Ruff en `src/core/timing_ops.py`, `tests/test_timing_ops.py` y `src/core/auto_sync.py`: OK. Verificación de imports Qt/UI: sin coincidencias. Humo visual: N/A, core puro. |
