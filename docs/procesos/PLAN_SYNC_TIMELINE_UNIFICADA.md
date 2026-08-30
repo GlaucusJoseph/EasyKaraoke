@@ -246,7 +246,7 @@ mismo commit que el código y sus tests.
 | 2026-08-29 | 1.2 | `[x]` | Timeline configurable como vista sin `QMediaPlayer` propio; transporte delegado por señales | `7b7ae92` | → 1.3 |
 | 2026-08-29 | 1.3 | `[x]` | H1 confirmó reloj, seek y scrub; navegación por flechas quedó N/A y se ocultó el transporte duplicado del timeline | `88258d7` | Siguiente: 2.1 (`timing_ops`) |
 | 2026-08-29 | 2.1 | `[x]` | Aritmética pura de timing implementada y `_repair_word_timings` deduplicado sin romper Auto-sync | `52b0e17` | Siguiente: 3.1 (transacciones del timeline) |
-| 2026-08-29 | 3.1 | `[x]` | Drag/resize transaccional con snapshot, preview, commit único, cancelación por Escape y palabras desplazadas | pendiente | Siguiente: 3.2 (persistencia por gesto) |
+| 2026-08-29 | 3.1 | `[x]` | Drag/resize transaccional con snapshot, preview, commit único, cancelación por Escape y palabras desplazadas | `d138f15` | Siguiente: 3.2 (persistencia por gesto) |
 
 ---
 
@@ -1093,7 +1093,7 @@ Patrón `TimelineWidget.__new__` + atributos mínimos + un `FakeEvent` con `posi
 
 | Campo | Contenido |
 |-------|-----------|
-| Fecha / commit | 2026-08-29 / pendiente de commit |
+| Fecha / commit | 2026-08-29 / `d138f15` |
 | Hecho | Añadidas señales transaccionales `block_edit_started`, `block_timing_preview`, `block_timing_committed` y `block_edit_cancelled`. Drag/resize usa `timing_ops`, conserva snapshot, actualiza palabras y solo emite feedback durante `mouseMove`; el commit se emite una vez al soltar. Escape restaura el snapshot. |
 | Desvíos vs plan | `TimelineDrawingWidget.keyPressEvent` reenvía Escape a `TimelineWidget` para que el dibujo, que recibe el foco, pueda cancelar la edición. `apply_block_timing(commit=True)` conserva persistencia legacy; el camino normal de drag ya no persiste durante el movimiento. |
 | Validación | Focalizados: `8 passed`. `bash test.sh`: `348 passed / 1 skipped / 0 failed`, 2 warnings. Ruff en los paths modificados: OK. Cinturón `tests/test_auto_sync.py` incluido y verde. Humo visual: no aplica todavía; queda reservado para 3.2/H3. |
