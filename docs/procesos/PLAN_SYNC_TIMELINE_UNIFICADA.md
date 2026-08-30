@@ -248,6 +248,7 @@ mismo commit que el código y sus tests.
 | 2026-08-29 | 2.1 | `[x]` | Aritmética pura de timing implementada y `_repair_word_timings` deduplicado sin romper Auto-sync | `52b0e17` | Siguiente: 3.1 (transacciones del timeline) |
 | 2026-08-29 | 3.1 | `[x]` | Drag/resize transaccional con snapshot, preview, commit único, cancelación por Escape y palabras desplazadas | `d138f15` | Siguiente: 3.2 (persistencia por gesto) |
 | 2026-08-29 | 3.2 | `[x]` | MainWindow consume preview/commit: feedback live sin persistencia y una escritura + refresh ASS al soltar; corrección de foco y teclado aplicada | `33ffd3e` | Siguiente: 4.1 (`AssRefreshCoordinator`) |
+| 2026-08-30 | 4.1 | `[x]` | Coordinador ASS con debounce trailing, flush inmediato, revisiones monotónicas y manejo de excepciones | pendiente | Siguiente: 4.2 (integración en `MainWindow`) |
 
 ---
 
@@ -1222,20 +1223,20 @@ Resultado H3 final confirmado por el usuario:
 
 # FASE 4 — `AssRefreshCoordinator` (debounce + flush)
 
-**Estado:** `[ ]`
+**Estado:** `[~]`
 
 ### Revisión previa
 
 | # | Pregunta | Respuesta |
 |---|----------|-----------|
-| 1 | | |
-| 2 | | |
-| 3 | | |
-| 4 | | |
-| 5 | | |
-| 6 | | |
+| 1 | ¿El problema de esta subtarea sigue existiendo en el código? | Sí: cada preview de timing todavía invoca directamente el refresh ASS, sin debounce ni flush coordinado. |
+| 2 | ¿La solución es la correcta, o hay una más simple? | Sí: un `QObject` pequeño con `QTimer` single-shot y un método común de ejecución concentra la política sin tocar el renderer. |
+| 3 | ¿Alcance, riesgos, rollback? | 4.1 crea solo el coordinador y sus tests; no integra aún `MainWindow` ni cambia el pipeline ASS. El rollback es eliminar ambos archivos. |
+| 4 | ¿Impacta tests / packaging / i18n / schema de proyecto? | No cambia schema, packaging, i18n ni archivos de proyecto; añade una dependencia sobre Qt ya existente. |
+| 5 | ¿Criterio de «hecho» verificable (tests + humo)? | Sí: request pendiente, flush único, revisión monotónica y excepciones controladas cubiertos sin humo visual; la integración y H4 quedan para 4.2. |
+| 6 | Decisión: **GO** / **AJUSTAR** / **POSPONER** / **NO-GO** | **GO**. El alcance está definido y no hay bloqueo. |
 
-## 4.1 Coordinador de refresh — `[ ]`
+## 4.1 Coordinador de refresh — `[~]`
 
 ### Archivos
 
@@ -1283,6 +1284,24 @@ class AssRefreshCoordinator(QObject):
 | `test_many_requests_then_flush_runs_once` | 10 `request()` + 1 `flush()` → 1 llamada |
 | `test_revision_increments_on_each_run` | 2 ciclos → `revision() == 2` |
 | `test_callable_exception_clears_pending` | callable que lanza → sin excepción propagada, `is_pending()` False |
+
+### Criterio de hecho (4.1)
+
+- [x] `AssRefreshCoordinator` usa `QTimer` single-shot y reinicia el debounce en cada `request()`.
+- [x] `flush()` ejecuta una sola actualización pendiente, limpia el estado y el timeout usa el mismo camino.
+- [x] Las excepciones del callback se registran sin dejar el coordinador pendiente.
+- [x] Tests nuevos verdes; suite completa y ruff verdes.
+
+### Resultado al cerrar (4.1)
+
+| Campo | Contenido |
+|-------|-----------|
+| Fecha / commit | 2026-08-30 / pendiente |
+| Hecho | Creado `src/ui/ass_refresh_coordinator.py` (menos de 120 LOC) con debounce trailing de `QTimer`, flush inmediato, contador de revisiones y manejo seguro de excepciones. Añadidos 6 tests con timer falso en `tests/test_ass_refresh_coordinator.py`. |
+| Desvíos vs plan | Se añadió `timer_factory` opcional para probar el coordinador sin `QApplication`; `_run_now()` queda disponible como alias del camino de timeout. No se integró `MainWindow`, reservado para 4.2. |
+| Validación | Focalizados: `6 passed`. `bash test.sh` ejecutado tras activar `venv/Scripts/activate`: `359 passed / 1 skipped / 0 failed`, 2 warnings, usando `C:\ProgramacionPersonal\EasyKaraoke\venv\Scripts\python.exe`. Ruff en los dos paths nuevos: OK. Humo visual: N/A; 4.1 no cambia la GUI visible. |
+| Deja para después | Integrar requests/flush en `MainWindow`, optimizar reload cuando no cambia el path y ejecutar H4 en 4.2. |
+| Contexto para la siguiente | 4.1 está cerrada; 4.2 debe conectar el coordinador al preview de timing y mantener directos los refreshes de estilos/settings/parse. |
 
 ## 4.2 Integrar en `MainWindow` + optimizar `_refresh_ass_live` — `[ ]`
 
