@@ -249,7 +249,7 @@ mismo commit que el código y sus tests.
 | 2026-08-29 | 3.1 | `[x]` | Drag/resize transaccional con snapshot, preview, commit único, cancelación por Escape y palabras desplazadas | `d138f15` | Siguiente: 3.2 (persistencia por gesto) |
 | 2026-08-29 | 3.2 | `[x]` | MainWindow consume preview/commit: feedback live sin persistencia y una escritura + refresh ASS al soltar; corrección de foco y teclado aplicada | `33ffd3e` | Siguiente: 4.1 (`AssRefreshCoordinator`) |
 | 2026-08-30 | 4.1 | `[x]` | Coordinador ASS con debounce trailing, flush inmediato, revisiones monotónicas y manejo de excepciones | `371c17f` | Siguiente: 4.2 (integración en `MainWindow`) |
-| 2026-08-30 | 4.2 | `[~]` | MainWindow solicita refresh debounced durante preview, hace flush al commit y reutiliza el binding ASS cuando el path no cambia | pendiente | Pausa H4 visual |
+| 2026-08-30 | 4.2 | `[~]` | MainWindow solicita refresh debounced durante preview, hace flush al commit y reutiliza el binding ASS cuando el path no cambia | `38dc95e` | Pausa H4 visual |
 
 ---
 
@@ -1378,7 +1378,7 @@ Validación automatizada:
 
 | Campo | Contenido |
 |-------|-----------|
-| Fecha / commit | 2026-08-30 / pendiente |
+| Fecha / commit | 2026-08-30 / `38dc95e` |
 | Hecho | Integrado `AssRefreshCoordinator` en `MainWindow`; preview debounced, commit con flush y optimización bind/reload por path. Añadidas regresiones de wiring y ASS live. |
 | Desvíos vs plan | El último path enlazado se guarda en `_bound_ass_path`; se reinicia al desvincular el ASS. Los tests de `MainWindow.__new__` requieren inicializar explícitamente ese atributo. |
 | Validación | Focalizados: `24 passed`. `bash test.sh` ejecutado con `source venv/Scripts/activate`: `363 passed / 1 skipped / 0 failed`, 2 warnings, usando `C:\ProgramacionPersonal\EasyKaraoke\venv\Scripts\python.exe`. Ruff: OK. |
