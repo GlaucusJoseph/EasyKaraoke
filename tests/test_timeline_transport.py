@@ -17,6 +17,9 @@ def _bare_timeline(*, duration: float = 10.0) -> TimelineWidget:
     widget._blocks_model = None
     widget._active_block_id = None
     widget.play_button = MagicMock()
+    widget.stop_button = MagicMock()
+    widget.speed_decrease_button = MagicMock()
+    widget.speed_increase_button = MagicMock()
     widget.timeline_drawing_widget = MagicMock()
     widget._update_time_label = MagicMock()
     return widget
@@ -40,6 +43,18 @@ class TestTimelineTransport(unittest.TestCase):
 
         widget.set_playhead_position(15.0)
         self.assertEqual(widget._current_position, 10.0)
+
+    def test_duration_enables_non_owning_transport_controls(self) -> None:
+        widget = _bare_timeline()
+        widget._owns_audio = False
+        widget._update_scrollbar = MagicMock()
+
+        widget.set_duration(10.0)
+
+        widget.play_button.setEnabled.assert_called_once_with(True)
+        widget.stop_button.setEnabled.assert_called_once_with(True)
+        widget.speed_decrease_button.setEnabled.assert_called_once_with(True)
+        widget.speed_increase_button.setEnabled.assert_called_once_with(True)
 
     def test_play_emits_transport_when_not_owning_audio(self) -> None:
         widget = _bare_timeline()

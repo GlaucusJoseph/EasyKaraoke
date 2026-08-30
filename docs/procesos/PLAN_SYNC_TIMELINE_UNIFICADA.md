@@ -244,7 +244,7 @@ mismo commit que el código y sus tests.
 | 2026-08-29 | 0.3 | `[x]` | H0 ejecutado por el usuario: dos audios, preview desactualizado tras drag, modal/persistencia OK y sin undo | `5e85668` | → 1.1 |
 | 2026-08-29 | 1.1 | `[x]` | Coordinador de reproducción único creado y testeado sin GUI | `5a72261` | → 1.2 |
 | 2026-08-29 | 1.2 | `[x]` | Timeline configurable como vista sin `QMediaPlayer` propio; transporte delegado por señales | `7b7ae92` | → 1.3 |
-| 2026-08-29 | 1.3 | `[~]` | Cableado del reloj único en `MainWindow` y preparación del humo H1 | en curso | Validar integración y solicitar H1 |
+| 2026-08-29 | 1.3 | `[~]` | H1 inicial detectó controles deshabilitados; corregida la habilitación al recibir duración, pendiente reintento visual | `0733b76` + fix pendiente | Repetir H1 antes de cerrar 1.3 |
 
 ---
 
@@ -780,17 +780,40 @@ ejecutó `320 passed / 1 skipped / 0 failed` con 2 warnings; el lint de
 `src/ui/main_window.py` y `tests/test_main_window_transport_wiring.py` pasó.
 No se ejecutó la GUI desde el agente ni se afirma que H1 sea correcto.
 
-Checklist exacta para cerrar H1:
+Resultado H1 inicial recibido:
+
+```text
+[OK] Cargar proyecto con media
+[OK] Space: suena UNA sola pista
+[OK] Play en el preview: el playhead del timeline avanza en sincronía
+[OK] Click en el timeline: el preview salta a ese punto y el ASS se actualiza
+[OK] Arrastrar el indicador de posición del timeline: scrub fluido, sin doble audio
+[KO] Botones play/stop/velocidad del timeline: no funcionan ni se pueden pulsar; los controles bajo el preview sí funcionan
+[N/A] ←/→ de teclado: no verificado; el usuario interpretó las flechas visibles del timeline como controles de velocidad
+[OK] Auto-sync (mockeado o real) → "Ir al primer bloque dudoso" → el preview salta de verdad
+```
+
+Resultado recibido del usuario: `6 OK`, `1 KO` y `1 N/A`. La causa del `KO`
+era que `_create_playback_controls()` deshabilitaba los botones y el modo
+`owns_audio=False` no los habilitaba al recibir la duración.
+
+Corrección aplicada: `set_duration()` habilita los controles cuando la
+duración es positiva. Se añadió una regresión en
+`tests/test_timeline_transport.py`; los 11 tests de transporte/wiring pasan.
+La suite completa posterior ejecutó `321 passed / 1 skipped / 0 failed`, con 2
+warnings; ruff de los paths modificados pasó.
+
+Reintento visual exacto para cerrar H1:
 
 ```text
 [ ] Cargar proyecto con media
-[ ] Space: suena UNA sola pista (antes podían sonar dos)
+[ ] Space: suena UNA sola pista
 [ ] Play en el preview: el playhead del timeline avanza en sincronía
 [ ] Click en el timeline: el preview salta a ese punto y el ASS se actualiza
 [ ] Arrastrar el indicador de posición del timeline: scrub fluido, sin doble audio
 [ ] Botones play/stop/velocidad del timeline: controlan el audio del preview
-[ ] ←/→: salta al bloque anterior/siguiente y el preview sigue
-[ ] Auto-sync (mockeado o real) → "Ir al primer bloque dudoso" → el preview salta de verdad
+[ ] ←/→ de teclado: salta al bloque anterior/siguiente y el preview sigue
+[ ] Auto-sync → "Ir al primer bloque dudoso": el preview salta de verdad
 ```
 
 Responder cada punto como `OK`, `KO` o `N/A`, con una nota breve para cada

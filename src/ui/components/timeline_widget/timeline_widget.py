@@ -557,6 +557,9 @@ class TimelineWidget(TimelinePaintMixin, QWidget):
             self._zoom_factor = 1.0
             self._view_start = 0.0
 
+        # In view mode the preview supplies the duration; that is also the
+        # signal that makes the timeline transport controls usable.
+        self._enable_playback_controls(self._duration > 0)
         self._update_scrollbar()
         self._update_timeline_display()  # Trigger repaint
 
