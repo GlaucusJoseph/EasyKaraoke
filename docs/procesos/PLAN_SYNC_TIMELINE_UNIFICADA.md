@@ -242,7 +242,8 @@ mismo commit que el código y sus tests.
 | 2026-08-29 | 0.1 | `[x]` | Baseline registrado: 6.511 LOC, 304 tests pasan, 1 omitido y 3 hallazgos ruff preexistentes | `257e2c4` | → 0.2 |
 | 2026-08-29 | 0.2 | `[x]` | Contrato I1–I12 revisado contra el código; discrepancias y garantías futuras documentadas | `257e2c4` | → 0.3 (H0) |
 | 2026-08-29 | 0.3 | `[x]` | H0 ejecutado por el usuario: dos audios, preview desactualizado tras drag, modal/persistencia OK y sin undo | `5e85668` | → 1.1 |
-| 2026-08-29 | 1.1 | `[x]` | Coordinador de reproducción único creado y testeado sin GUI | pendiente de commit | → 1.2 |
+| 2026-08-29 | 1.1 | `[x]` | Coordinador de reproducción único creado y testeado sin GUI | `5a72261` | → 1.2 |
+| 2026-08-29 | 1.2 | `[x]` | Timeline configurable como vista sin `QMediaPlayer` propio; transporte delegado por señales | pendiente de commit | → 1.3 |
 
 ---
 
@@ -517,7 +518,7 @@ Definir el humo que debe seguir funcionando **igual o mejor** al final del ciclo
 
 | Campo | Contenido |
 |-------|-----------|
-| Fecha / commit | 2026-08-29 / pendiente de commit documental |
+| Fecha / commit | 2026-08-29 / `5e85668` |
 | Hecho | H0 ejecutado sobre un proyecto real. Cargar proyecto: OK. Play/pause con Space: KO, se oyen dos audios. Drag de bloque posicionado: KO, el preview no refleja el cambio hasta modificar un estilo. Drag de bloque sin tiempos: OK observado. Manual Sync de frase: OK. Manual Sync de palabras: OK. Persistencia al cerrar/reabrir: OK. `Ctrl+Z` tras drag: KO, no hace nada. |
 | Desvíos vs plan | H0 confirma los problemas previstos D1/D2/D5/D11. Auto-sync con primera y última frase marcadas: N/A, la opción de anclas explícitas aún no existe en el flujo base y no se ejecutó WhisperX real. |
 | Validación | Humo visual confirmado por el usuario con 8 resultados OK/KO y 1 N/A documentado. `bash test.sh`: `304 passed / 1 skipped / 0 failed`, 2 warnings. `venv/Scripts/ruff.exe check .`: 3 hallazgos preexistentes fuera del alcance (`build_tools/auto_sync_eval.py`, `build_tools/auto_sync_spike/metrics.py`, `build_tools/auto_sync_spike/run_baseline_legacy.py`). |
@@ -528,7 +529,7 @@ Definir el humo que debe seguir funcionando **igual o mejor** al final del ciclo
 
 # FASE 1 — `PlaybackCoordinator` + reloj único
 
-**Estado:** `[ ]`
+**Estado:** `[~]`
 
 **Riesgo alto.** Esta fase toca el transporte de audio. Si el humo 1.3 falla, se revierte completa antes de seguir.
 
@@ -618,14 +619,25 @@ Patrón obligatorio: **no** crear `QApplication`. Usar un `FakePreview` (MagicMo
 
 | Campo | Contenido |
 |-------|-----------|
-| Fecha / commit | 2026-08-29 / pendiente de commit |
+| Fecha / commit | 2026-08-29 / `5a72261` |
 | Hecho | Añadido `src/ui/playback_coordinator.py` (128 LOC) con señales de posición/duración/estado, transporte, seek con clamp, detección de reproducción y velocidad. Añadido `tests/test_playback_coordinator.py` con 6 tests usando dobles Qt sin `QApplication`. |
 | Desvíos vs plan | Ninguno funcional. `stop()` también tolera previews sin método `stop()` usando el reproductor como fallback. |
 | Validación | Focalizados: `6 passed`. `bash test.sh`: `310 passed / 1 skipped / 0 failed`, 2 warnings. `venv/Scripts/ruff.exe check src/ui/playback_coordinator.py tests/test_playback_coordinator.py`: OK. Humo automatizable: cubierto por los tests; no requiere humo visual porque 1.1 aún no está cableada a la GUI. |
 | Deja para después | Cablear el coordinador al timeline y `MainWindow` en 1.2/1.3; no se modificó ningún transporte existente en 1.1. |
 | Contexto para la siguiente | `PlaybackCoordinator` está inerte y disponible; 1.2 debe hacer que `TimelineWidget(owns_audio=False)` no cree ni use un `QMediaPlayer`. |
 
-## 1.2 Timeline sin audio propio (`owns_audio=False`) — `[ ]`
+## 1.2 Timeline sin audio propio (`owns_audio=False`) — `[x]`
+
+### Revisión previa (1.2)
+
+| # | Pregunta | Respuesta |
+|---|----------|-----------|
+| 1 | ¿El problema de esta subtarea sigue existiendo en el código? | Sí: `TimelineWidget` siempre crea un `QMediaPlayer`, y H0 confirmó que pueden sonar dos audios. |
+| 2 | ¿La solución es la correcta, o hay una más simple? | Sí: `owns_audio=True` conserva compatibilidad y `False` convierte el timeline en vista sin crear otro reproductor. |
+| 3 | ¿Alcance, riesgos, rollback? | Solo modifica `TimelineWidget` y sus tests; el rollback es revertir este commit. El modo por defecto preserva el modal existente. |
+| 4 | ¿Impacta tests / packaging / i18n / schema de proyecto? | No cambia schema ni packaging; añade señales Qt y no añade cadenas visibles nuevas. |
+| 5 | ¿Criterio de «hecho» verificable (tests + humo)? | Sí: tests de playhead, señales, carga de waveform y creación condicional del player; suite completa y ruff. |
+| 6 | Decisión: **GO** / **AJUSTAR** / **POSPONER** / **NO-GO** | **GO**. El cableado del reloj queda explícitamente para 1.3. |
 
 ### Archivos
 
@@ -671,9 +683,20 @@ Patrón: instanciar sin GUI es difícil para `TimelineWidget` (crea widgets). Us
 
 ### Criterio de hecho
 
-- [ ] `owns_audio=True` sigue siendo el comportamiento por defecto (el modal no cambia).
-- [ ] Tests nuevos verdes; `bash test.sh` verde; ruff OK.
-- [ ] Ningún `QMediaPlayer` creado cuando `owns_audio=False` (assert en test).
+- [x] `owns_audio=True` sigue siendo el comportamiento por defecto (el modal no cambia).
+- [x] Tests nuevos verdes; `bash test.sh` verde; ruff OK.
+- [x] Ningún `QMediaPlayer` creado cuando `owns_audio=False` (assert en test).
+
+### Resultado al cerrar (1.2)
+
+| Campo | Contenido |
+|-------|-----------|
+| Fecha / commit | 2026-08-29 / pendiente de commit |
+| Hecho | `TimelineWidget` acepta `owns_audio=True` por defecto; con `False` deja `media_player` y `audio_output` en `None`, carga solo waveform y expone señales de transporte. `set_playhead_position()` actualiza únicamente la vista y `set_position()` conserva el seek solo para el modo con audio propio. |
+| Desvíos vs plan | Ninguno funcional. Se mantuvo el `QTimer` existente porque el cambio de esta subtarea solo prohíbe crear el reproductor; el timer queda inerte sin `media_player`. |
+| Validación | Focalizados: `6 passed`. `bash test.sh`: `316 passed / 1 skipped / 0 failed`, 2 warnings. `venv/Scripts/ruff.exe check src/ui/components/timeline_widget/timeline_widget.py tests/test_timeline_transport.py`: OK. Humo automatizable: cubierto por tests; no requiere humo visual hasta 1.3. |
+| Deja para después | Conectar estas señales al `PlaybackCoordinator` y `MainWindow` en 1.3; retirar el transporte propio solo ocurrirá más adelante cuando el modal deje de ser consumidor. |
+| Contexto para la siguiente | El timeline ya puede funcionar como vista sin audio; 1.3 debe construir el coordinador en `MainWindow`, conectar todas las señales y preparar H1 visual. |
 
 ## 1.3 Cablear el reloj en `MainWindow` — `[ ]`
 
