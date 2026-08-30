@@ -85,15 +85,16 @@ Nace de: auditoría ago 2026 (tres `QMediaPlayer` independientes; preview↔time
 - Actualizar este archivo (`[ ]`/`[~]`/`[x]`/`[-]`, bitácora, desvíos, deuda).
 - **Avanzar solo** a la siguiente subtarea cuando el criterio de hecho esté cumplido y el Resultado al cerrar + bitácora estén escritos.
 
-### Ejecución de comandos (regla del usuario)
+### Ejecución de comandos y nivel de autonomía
 
-La regla permanente del usuario es: *el agente no ejecuta comandos de terminal; los propone y el usuario los ejecuta*.
-
-**Autorización vigente para este ciclo (2026-08-26):** el usuario autorizó explícitamente que el agente ejecute **tests, ruff y commits** de forma automática, deteniéndose solo ante bloqueos. Por tanto:
+Para este plan está vigente el **Modo A — Autónomo**. El agente puede ejecutar
+directamente los comandos necesarios para implementar, probar y cerrar cada
+subtarea. No debe pedir confirmación entre subtareas: debe continuar hasta
+encontrar una **DECISIÓN BLOQUEANTE**.
 
 | Modo | Cuándo | Comportamiento |
 |------|--------|----------------|
-| **A — Autónomo (activo)** | Autorización 2026-08-26 | El agente ejecuta `bash test.sh`, `ruff check`, pytest focalizados y `git commit`. No hace `git push` |
+| **A — Autónomo (activo)** | Modo predeterminado de este plan | El agente ejecuta `bash test.sh`, `ruff check`, pytest focalizados y `git commit`. No hace `git push` |
 | **B — Propuesta** | Si el usuario dice «no ejecutes», «solo propone», o revoca la autorización | El agente escribe los comandos exactos en un bloque y **espera** que el usuario los ejecute y pegue el resultado |
 
 Reglas duras en ambos modos:
@@ -102,6 +103,9 @@ Reglas duras en ambos modos:
 - **Nunca** instalar dependencias nuevas sin GO explícito del usuario.
 - **Nunca** ejecutar Auto-sync real (WhisperX) como parte de la validación automática: usar mocks/fixtures.
 - **Nunca** lanzar la GUI y afirmar «humo OK». El humo visual lo confirma el usuario.
+- **Nunca** ejecutar tareas, refactors, limpiezas o validaciones no relacionadas con la
+  subtarea actual. Solo se permite una acción extra si es estrictamente necesaria
+  para diagnosticar o resolver un bloqueo de la subtarea.
 
 En Windows el binario de ruff suele ser `venv/Scripts/ruff.exe`; en Linux/WSL `ruff`.
 
@@ -123,18 +127,22 @@ En Windows el binario de ruff suele ser `venv/Scripts/ruff.exe`; en Linux/WSL `r
 Para **cada** subtarea `X.Y`, en orden:
 
 1. **Leer** el «Resultado al cerrar» de la subtarea anterior + su fila de bitácora.
-2. **Marcar** `X.Y` como `[~]` en este archivo y guardar.
-3. **Revisión previa**: rellenar la tabla de 6 preguntas dentro de la subtarea. En modo autónomo la decisión típica es **GO**, salvo gate.
-4. **Implementar** solo el alcance de `X.Y`. No mezclar `X.Y+1` «porque ya estaba».
-5. **Verificar**:
+2. **Rechequear el estado real**: identificar la siguiente subtarea pendiente,
+   revisar los cambios pendientes, inspeccionar los archivos afectados y comprobar
+   que no haya aparecido un bloqueo o cambio de alcance.
+3. **Marcar** `X.Y` como `[~]` en este archivo y guardar.
+4. **Revisión previa**: rellenar la tabla de 6 preguntas dentro de la subtarea. En modo autónomo la decisión típica es **GO**, salvo gate.
+5. **Implementar** solo el alcance de `X.Y`. No mezclar `X.Y+1` «porque ya estaba».
+   Todo cambio de comportamiento debe incluir tests nuevos o tests de regresión.
+6. **Verificar**:
    - Tests nuevos de la subtarea en verde.
    - `bash test.sh` completo verde (anotar `N passed / M skipped / K failed`).
    - `ruff check` sobre los paths tocados.
    - Criterio de hecho comprobado uno a uno.
-6. **Humo**: automatizable → el agente lo corre y anota. Visual/GUI → el agente deja checklist con pasos exactos, pide resultado **una vez** y **pausa**.
-7. **Documentar** en este archivo antes del commit: estado, «Resultado al cerrar» completo, fila de bitácora, desvíos y deuda.
-8. **Commit** (código + tests + este plan actualizado).
-9. **Solo entonces** pasar a la siguiente subtarea.
+7. **Humo**: automatizable → el agente lo corre y anota. Visual/GUI → el agente deja checklist con pasos exactos, pide resultado **una vez** y **pausa**.
+8. **Documentar** en este archivo antes del commit: estado, «Resultado al cerrar» completo, fila de bitácora, desvíos y deuda.
+9. **Commit** (código + tests + este plan actualizado).
+10. **Solo entonces** releer el plan y pasar a la siguiente subtarea.
 
 ### Ritual — Revisión previa (plantilla)
 
@@ -162,7 +170,9 @@ Para **cada** subtarea `X.Y`, en orden:
 
 ```text
 [ ] Revisión previa escrita en el plan
+[ ] Estado real y alcance re-chequeados antes de implementar
 [ ] Alcance X.Y no mezclado con X.Y+1
+[ ] Tests nuevos o de regresión generados para el cambio de comportamiento
 [ ] Tests nuevos de la subtarea en verde
 [ ] bash test.sh verde (anotar N passed / M skipped / K failed)
 [ ] ruff OK en paths tocados
@@ -200,14 +210,26 @@ Fases **0–10** de este plan. Independiente de las fases 0–15 de los ciclos e
 ```text
 Trabaja con docs/procesos/PLAN_SYNC_TIMELINE_UNIFICADA.md.
 
-Lee el plan completo. Ejecuta la siguiente subtarea pendiente siguiendo el
-ritual obligatorio por subtarea (revisión previa → implementar → verificar →
-humo → documentar → commit). Modo A (autónomo) está activo: puedes correr
-bash test.sh, ruff y git commit; nunca git push.
+Ejecuta automáticamente las subtareas pendientes, una por una, siguiendo el
+ritual obligatorio de este plan:
+rechequeo del estado real → revisión previa → implementar → generar tests →
+verificar → humo → documentar → commit.
 
-Detente solo ante las DECISIÓN BLOQUEANTE listadas en el plan.
-No mezcles alcance entre subtareas. Actualiza la bitácora y el Resultado al
-cerrar en el propio plan dentro del mismo commit.
+El Modo A (autónomo) está activo. Puedes ejecutar pytest, bash test.sh, ruff y
+git commit sin pedir confirmación. Cada cambio de comportamiento debe incluir
+tests nuevos o de regresión. Ejecuta siempre la suite completa y ruff antes de
+cada commit. No hagas git push ni acciones destructivas.
+
+Después de cada commit, relee el plan y rechequea la siguiente subtarea antes
+de ejecutarla. No mezcles alcances y no ejecutes trabajo extra. Solo realiza
+acciones adicionales si son estrictamente necesarias para resolver un bloqueo.
+
+Detente únicamente ante las DECISIONES BLOQUEANTES listadas en el plan o cuando
+necesites una decisión/acción del usuario. Si el bloqueo es visual, deja la
+checklist exacta, solicita el resultado una sola vez y pausa.
+
+Actualiza la bitácora y el Resultado al cerrar en el propio plan dentro del
+mismo commit que el código y sus tests.
 ```
 
 ---
@@ -217,6 +239,7 @@ cerrar en el propio plan dentro del mismo commit.
 | Fecha | Fase | Estado | Resumen (1 línea) | Commit / PR | Seguimiento |
 |-------|------|--------|-------------------|-------------|-------------|
 | 2026-08-29 | — | `[x]` | Plan creado y decisión UX fijada: drag-and-drop rail → timeline obligatorio; `M`/doble click/menú como alternativas | plan only | → 0.1 |
+| 2026-08-29 | 0.1 | `[~]` | Baseline registrado: 6.511 LOC, 304 tests pasan, 1 omitido y 3 hallazgos ruff preexistentes | pendiente | Requiere commit documental; después → 0.2 |
 
 ---
 
@@ -294,20 +317,31 @@ Orden estricto **0 → 10**. Ninguna fase se salta. Si una fase se parte en subt
 
 # FASE 0 — Baseline, invariantes y humo H0
 
-**Estado:** `[ ]`
+**Estado:** `[~]`
 
 ### Revisión previa
 
 | # | Pregunta | Respuesta |
 |---|----------|-----------|
-| 1 | | |
-| 2 | | |
-| 3 | | |
-| 4 | | |
-| 5 | | |
-| 6 | | |
+| 1 | ¿El problema de esta fase sigue existiendo en el código? | Sí: todavía no existe una medición reproducible del estado previo ni un humo H0 registrado. |
+| 2 | ¿La solución es la correcta, o hay una más simple? | Sí: capturar baseline, invariantes y comportamiento observable antes de modificar arquitectura o UI. |
+| 3 | ¿Alcance, riesgos, rollback? | Solo documentación y medición; riesgo bajo. El rollback es revertir los cambios documentales. |
+| 4 | ¿Impacta tests / packaging / i18n / schema de proyecto? | No modifica código, packaging, i18n ni el schema del proyecto. |
+| 5 | ¿Criterio de «hecho» verificable (tests + humo)? | Sí: LOC, suite, ruff, cinturón de seguridad e H0 quedan anotados con resultados exactos. |
+| 6 | Decisión: **GO** / **AJUSTAR** / **POSPONER** / **NO-GO** | **GO**, pendiente de que el usuario ejecute las mediciones y el humo visual. |
 
-## 0.1 Medición de baseline — `[ ]`
+## 0.1 Medición de baseline — `[x]`
+
+### Revisión previa
+
+| # | Pregunta | Respuesta |
+|---|----------|-----------|
+| 1 | ¿El problema de esta subtarea sigue existiendo en el código? | Sí: no hay fotografía registrada de LOC, suite completa ni hallazgos de ruff. |
+| 2 | ¿La solución es la correcta, o hay una más simple? | La medición directa de los seis archivos, `bash test.sh` y `ruff check .` cubre exactamente el objetivo. |
+| 3 | ¿Alcance, riesgos, rollback? | Solo lectura y documentación; sin riesgo funcional ni cambios de schema. |
+| 4 | ¿Impacta tests / packaging / i18n / schema de proyecto? | No; únicamente registra el estado actual. |
+| 5 | ¿Criterio de «hecho» verificable (tests + humo)? | Sí: deben quedar seis LOC, `N/M/K` exactos, conteo de ruff y lista de tests cinturón. |
+| 6 | Decisión: **GO** / **AJUSTAR** / **POSPONER** / **NO-GO** | **GO**, con ejecución de comandos por el usuario. |
 
 ### Objetivo
 
@@ -324,18 +358,51 @@ Fotografiar el estado antes de tocar nada, para poder demostrar mejora y detecta
 
 | Archivo | LOC baseline | LOC al cerrar el ciclo |
 |---------|--------------|------------------------|
-| `main_window.py` | | |
-| `timeline_widget.py` | | |
-| `timeline_drawing.py` | | |
-| `video_preview.py` | | |
-| `manual_sync_dialog.py` | | (borrado en 9.3) |
-| `manual_sync_word.py` | | (borrado/movido en 8.1/9.3) |
+| `main_window.py` | 1125 | |
+| `timeline_widget.py` | 1505 | |
+| `timeline_drawing.py` | 460 | |
+| `video_preview.py` | 1229 | |
+| `manual_sync_dialog.py` | 1735 | (borrado en 9.3) |
+| `manual_sync_word.py` | 457 | (borrado/movido en 8.1/9.3) |
 
 ### Criterio de hecho
 
-- [ ] LOC baseline anotados.
-- [ ] Suite baseline anotada (`N/M/K`).
-- [ ] Lista de tests cinturón de seguridad escrita en el Resultado al cerrar.
+- [x] LOC baseline anotados.
+- [x] Suite baseline anotada (`N/M/K`).
+- [x] Lista de tests cinturón de seguridad escrita en el Resultado al cerrar.
+
+### Resultado al cerrar (0.1)
+
+| Campo | Contenido |
+|-------|-----------|
+| Fecha / commit | 2026-08-29 / pendiente de commit documental |
+| Hecho | LOC baseline registrados: `main_window.py` 1125, `timeline_widget.py` 1505, `timeline_drawing.py` 460, `video_preview.py` 1229, `manual_sync_dialog.py` 1735 y `manual_sync_word.py` 457. Suite baseline ejecutada con `304 passed / 1 skipped / 0 failed`. |
+| Desvíos vs plan | Ruff baseline quedó en rojo con 3 hallazgos preexistentes y 3 correcciones sugeridas en `build_tools/auto_sync_eval.py`, `build_tools/auto_sync_spike/metrics.py` y `build_tools/auto_sync_spike/run_baseline_legacy.py`; no se corrigieron por alcance de 0.1. |
+| Validación | `bash test.sh`: 304 passed, 1 skipped, 0 failed, 2 warnings. `ruff check .`: 3 errors, todos fuera del alcance de esta subtarea. |
+| Deja para después | Resolver o ratificar los 3 hallazgos de ruff en una tarea separada; medir LOC al cierre del ciclo. |
+| Contexto para la siguiente | El cinturón de seguridad baseline está verde; cualquier ruptura posterior de estos tests es bloqueante según el plan. |
+
+**Cinturón de seguridad**
+
+- `tests/test_auto_sync.py`
+- `tests/test_auto_sync_cancel.py`
+- `tests/test_ass_live_degradation.py`
+- `tests/test_ass_live_renderer.py`
+- `tests/test_ass_live_regression.py`
+- `tests/test_ass_parity.py`
+- `tests/test_libass_live_renderer.py`
+- `tests/test_lyrics.py`
+- `tests/test_lyrics_hydrate.py`
+- `tests/test_manual_sync_word.py`
+- `tests/test_parser.py`
+- `tests/test_preview_live_ass_wiring.py`
+- `tests/test_preview_official_path.py`
+- `tests/test_preview_overlay.py`
+- `tests/test_project_manager_roundtrip.py`
+- `tests/test_services_preview.py`
+- `tests/test_services_subtitles.py`
+- `tests/test_subtitle_generator.py`
+- `tests/test_timeline_drawing.py`
 
 ## 0.2 Contrato de invariantes — `[ ]`
 
