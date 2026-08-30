@@ -1,0 +1,218 @@
+"""Non-modal editor for the word timings of one lyric block."""
+
+from __future__ import annotations
+
+from typing import Optional
+
+from PyQt6.QtCore import Qt, pyqtSignal
+from PyQt6.QtWidgets import (
+    QHBoxLayout,
+    QLabel,
+    QPushButton,
+    QVBoxLayout,
+    QWidget,
+)
+
+from src.core.timing_ops import distribute_words_evenly
+from src.core.word_blocks import (
+    build_word_blocks_model,
+    word_timings_from_block_model,
+)
+from src.models import LyricBlock, WordTiming
+from src.ui.components.timeline_widget.timeline_widget import TimelineWidget
+
+
+def format_word_time(seconds: float) -> str:
+    """Format seconds as ``mm:ss.mmm`` for the panel header."""
+    total_milliseconds = max(0, round(float(seconds) * 1000))
+    minutes, remainder = divmod(total_milliseconds, 60_000)
+    seconds_part, milliseconds = divmod(remainder, 1000)
+    return f"{minutes:02d}:{seconds_part:02d}.{milliseconds:03d}"
+
+
+def word_count_mismatch(block: LyricBlock) -> bool:
+    """Return whether existing word timings violate invariant I4."""
+    return bool(block.word_timings) and len(block.word_timings) != len(block.get_words())
+
+
+class WordTimingsPanel(QWidget):
+    """Non-modal word-level editor for a single block (plan 8.2).
+
+    Shares the app PlaybackCoordinator; owns no media player. Emits an intent
+    signal and lets MainWindow persist through the undo stack.
+    """
+
+    word_timings_committed = pyqtSignal(int, object)
+    closed = pyqtSignal()
+
+    def __init__(self, *, playback, parent=None) -> None:
+        super().__init__(parent)
+        self.playback = playback
+        self._block: Optional[LyricBlock] = None
+        self._media_duration = 0.0
+        self._auto_snapshot: Optional[tuple[WordTiming, ...]] = None
+
+        self._build_ui()
+        self._connect_playback()
+
+    def _build_ui(self) -> None:
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(8, 6, 8, 6)
+
+        self.header_label = QLabel()
+        layout.addWidget(self.header_label)
+
+        self.warning_label = QLabel()
+        self.warning_label.setStyleSheet("color: #e5b567;")
+        self.warning_label.setWordWrap(True)
+        self.warning_label.hide()
+        layout.addWidget(self.warning_label)
+
+        self.timeline_widget = TimelineWidget(
+            parent=self,
+            show_word_blocks=True,
+            word_blocks_selectable=True,
+            owns_audio=False,
+        )
+        layout.addWidget(self.timeline_widget, 1)
+
+        button_layout = QHBoxLayout()
+        self.distribute_button = QPushButton("Distribuir uniformemente")
+        self.reset_button = QPushButton("Restablecer (Auto-sync)")
+        self.clear_button = QPushButton("Borrar timings de palabras")
+        self.close_button = QPushButton("Cerrar")
+        for button in (
+            self.distribute_button,
+            self.reset_button,
+            self.clear_button,
+            self.close_button,
+        ):
+            button_layout.addWidget(button)
+        layout.addLayout(button_layout)
+
+        self.distribute_button.clicked.connect(self._distribute_words)
+        self.reset_button.clicked.connect(self._restore_auto_snapshot)
+        self.clear_button.clicked.connect(self._clear_word_timings)
+        self.close_button.clicked.connect(self._close_requested)
+        self.timeline_widget.block_timing_committed.connect(
+            self._on_timeline_timing_committed
+        )
+
+    def _connect_playback(self) -> None:
+        self.playback.position_changed.connect(self.timeline_widget.set_playhead_position)
+        self.playback.duration_changed.connect(self.timeline_widget.set_duration)
+        self.timeline_widget.seek_requested.connect(self._seek_in_block)
+        self.timeline_widget.transport_play_requested.connect(self.playback.play)
+        self.timeline_widget.transport_pause_requested.connect(self.playback.pause)
+        self.timeline_widget.transport_stop_requested.connect(self.playback.stop)
+        self.timeline_widget.transport_rate_requested.connect(self.playback.set_rate)
+
+    def open_for_block(self, block: LyricBlock, *, media_duration: float) -> None:
+        """Show the supplied block without mutating its persisted timings."""
+        self._block = block
+        self._media_duration = max(0.0, float(media_duration))
+        words = block.get_words()
+        self._auto_snapshot = (
+            tuple(block.word_timings) if block.timing_source == "auto" else None
+        )
+
+        self.header_label.setText(
+            f"{self._elided_text(block.text)}    "
+            f"{format_word_time(block.start_time)} – {format_word_time(block.end_time)}    "
+            f"Palabras: {len(block.word_timings)}/{len(words)}"
+        )
+        mismatch = word_count_mismatch(block)
+        self.warning_label.setText(
+            "El texto y los timings de palabras no coinciden. "
+            "Usa «Distribuir uniformemente» para repararlos."
+        )
+        self.warning_label.setVisible(mismatch)
+        self.reset_button.setEnabled(self._auto_snapshot is not None)
+        self.clear_button.setEnabled(bool(block.word_timings))
+
+        self.timeline_widget.set_duration(self._media_duration)
+        self.timeline_widget.set_word_sync_mode(
+            enabled=True,
+            show_word_blocks=True,
+            word_blocks_selectable=True,
+        )
+        self.timeline_widget.set_restricted_time_range(
+            block.start_time, block.end_time
+        )
+        self.timeline_widget.zoom_to_time_range(
+            block.start_time, block.end_time, padding=0.0
+        )
+        self.timeline_widget.update_blocks(
+            build_word_blocks_model(block, list(block.word_timings))
+        )
+
+    def clear(self) -> None:
+        """Clear the panel state and its temporary word model."""
+        self._block = None
+        self._auto_snapshot = None
+        self.warning_label.hide()
+        self.header_label.clear()
+        self.reset_button.setEnabled(False)
+        self.clear_button.setEnabled(False)
+        self.timeline_widget.clear_blocks()
+        self.timeline_widget.set_restricted_time_range(None, None)
+        self.timeline_widget.set_word_sync_mode(
+            enabled=False,
+            show_word_blocks=True,
+            word_blocks_selectable=True,
+        )
+
+    def current_block_id(self) -> Optional[int]:
+        """Return the block currently edited by the panel."""
+        return self._block.id if self._block is not None else None
+
+    def _elided_text(self, text: str) -> str:
+        metrics = self.header_label.fontMetrics()
+        return metrics.elidedText(text, Qt.TextElideMode.ElideRight, 360)
+
+    def _seek_in_block(self, position: float) -> None:
+        if self._block is None:
+            return
+        clamped = max(
+            self._block.start_time,
+            min(float(position), self._block.end_time),
+        )
+        self.playback.seek(clamped)
+
+    def _emit_timings(self, timings: tuple[WordTiming, ...]) -> None:
+        if self._block is None:
+            return
+        self.word_timings_committed.emit(self._block.id, timings)
+
+    def _on_timeline_timing_committed(
+        self, _word_block_id: int, _start_time: float, _end_time: float
+    ) -> None:
+        if self._block is None:
+            return
+        model = self.timeline_widget.get_blocks_model()
+        if model is None:
+            return
+        timings = word_timings_from_block_model(model, self._block.get_words())
+        self._emit_timings(timings)
+
+    def _distribute_words(self) -> None:
+        if self._block is None:
+            return
+        self._emit_timings(
+            distribute_words_evenly(
+                self._block.get_words(),
+                start=self._block.start_time,
+                end=self._block.end_time,
+            )
+        )
+
+    def _restore_auto_snapshot(self) -> None:
+        if self._auto_snapshot is not None:
+            self._emit_timings(self._auto_snapshot)
+
+    def _clear_word_timings(self) -> None:
+        if self._block is not None:
+            self._emit_timings(())
+
+    def _close_requested(self) -> None:
+        self.closed.emit()

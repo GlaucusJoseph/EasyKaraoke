@@ -21,7 +21,11 @@ def build_word_blocks_model(
     word_blocks_model._word_parent_span = (block.start_time, block.end_time)
 
     for index, word in enumerate(words):
-        timing = existing[index] if index < len(existing) else distributed[index]
+        timing = (
+            existing[index]
+            if index < len(existing) and existing[index] is not None
+            else distributed[index]
+        )
         word_blocks_model.add_block(
             text=word,
             start_time=timing.start_time,

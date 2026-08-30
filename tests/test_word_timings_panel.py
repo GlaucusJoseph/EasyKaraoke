@@ -1,0 +1,122 @@
+"""Tests for the non-modal word timings panel contract."""
+
+from __future__ import annotations
+
+import unittest
+from unittest.mock import MagicMock, patch
+
+from src.models import LyricBlock, WordTiming
+from src.ui.components.word_timings_panel.word_timings_panel import (
+    WordTimingsPanel,
+    word_count_mismatch,
+)
+
+
+def _panel(block: LyricBlock | None = None) -> WordTimingsPanel:
+    panel = WordTimingsPanel.__new__(WordTimingsPanel)
+    panel._block = block
+    panel._media_duration = 10.0
+    panel._auto_snapshot = None
+    panel.playback = MagicMock()
+    panel.timeline_widget = MagicMock()
+    panel.header_label = MagicMock()
+    panel.warning_label = MagicMock()
+    panel.reset_button = MagicMock()
+    panel.clear_button = MagicMock()
+    panel.distribute_button = MagicMock()
+    return panel
+
+
+class TestWordTimingsPanel(unittest.TestCase):
+    def test_open_for_block_configures_restricted_range(self) -> None:
+        block = LyricBlock(id=7, text="one two", start_time=2.0, end_time=4.0)
+        panel = _panel()
+
+        panel.open_for_block(block, media_duration=12.0)
+
+        panel.timeline_widget.set_restricted_time_range.assert_called_once_with(2.0, 4.0)
+
+    def test_open_for_block_enables_word_mode(self) -> None:
+        block = LyricBlock(id=7, text="one two", start_time=2.0, end_time=4.0)
+        panel = _panel()
+
+        panel.open_for_block(block, media_duration=12.0)
+
+        panel.timeline_widget.set_word_sync_mode.assert_called_once_with(
+            enabled=True,
+            show_word_blocks=True,
+            word_blocks_selectable=True,
+        )
+
+    def test_internal_commit_emits_word_timings(self) -> None:
+        block = LyricBlock(id=7, text="one two", start_time=0.0, end_time=2.0)
+        panel = _panel(block)
+        model = MagicMock()
+        model.get_blocks.return_value = [
+            LyricBlock(id=1, text="one", start_time=0.0, end_time=1.0),
+            LyricBlock(id=2, text="two", start_time=1.0, end_time=2.0),
+        ]
+        panel.timeline_widget.get_blocks_model.return_value = model
+        signal = MagicMock()
+
+        with patch.object(WordTimingsPanel, "word_timings_committed", signal):
+            panel._on_timeline_timing_committed(1, 0.1, 1.1)
+
+        signal.emit.assert_called_once()
+        self.assertEqual(signal.emit.call_args.args[0], 7)
+        self.assertEqual(len(signal.emit.call_args.args[1]), 2)
+
+    def test_distribute_emits_even_timings(self) -> None:
+        block = LyricBlock(id=7, text="one two", start_time=2.0, end_time=4.0)
+        panel = _panel(block)
+        signal = MagicMock()
+
+        with patch.object(WordTimingsPanel, "word_timings_committed", signal):
+            panel._distribute_words()
+
+        timings = signal.emit.call_args.args[1]
+        self.assertEqual(timings[0].start_time, 2.0)
+        self.assertEqual(timings[-1].end_time, 4.0)
+
+    def test_clear_emits_empty_tuple(self) -> None:
+        panel = _panel(LyricBlock(id=7, text="one", start_time=0.0, end_time=1.0))
+        signal = MagicMock()
+
+        with patch.object(WordTimingsPanel, "word_timings_committed", signal):
+            panel._clear_word_timings()
+
+        self.assertEqual(signal.emit.call_args.args, (7, ()))
+
+    def test_seek_is_clamped_to_block_range(self) -> None:
+        block = LyricBlock(id=7, text="one", start_time=2.0, end_time=4.0)
+        panel = _panel(block)
+
+        panel._seek_in_block(10.0)
+
+        panel.playback.seek.assert_called_once_with(4.0)
+
+    def test_panel_creates_no_media_player(self) -> None:
+        panel = _panel()
+
+        self.assertNotIn("media_player", panel.__dict__)
+
+    def test_word_count_mismatch_shows_warning_without_touching_text(self) -> None:
+        block = LyricBlock(
+            id=7,
+            text="one two",
+            start_time=2.0,
+            end_time=4.0,
+            word_timings=[WordTiming("one", 2.0, 3.0)],
+        )
+        original_text = block.text
+        panel = _panel()
+
+        panel.open_for_block(block, media_duration=12.0)
+
+        self.assertTrue(word_count_mismatch(block))
+        panel.warning_label.setVisible.assert_called_once_with(True)
+        self.assertEqual(block.text, original_text)
+
+
+if __name__ == "__main__":
+    unittest.main()
