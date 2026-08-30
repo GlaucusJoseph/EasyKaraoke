@@ -12,6 +12,11 @@ from PyQt6.QtCore import QPointF, Qt
 from PyQt6.QtGui import QBrush, QColor, QFont, QPainter, QPen, QPolygonF
 from PyQt6.QtWidgets import QWidget
 
+from src.ui.components.timeline_widget.timeline_rail import (
+    RAIL_HEIGHT,
+    layout_rail_chips,
+)
+
 if TYPE_CHECKING:
     from src.models import LyricBlock
 
@@ -82,10 +87,15 @@ class TimelineDrawingWidget(QWidget):
 
     def mouseMoveEvent(self, event):
         """Forward mouse move events to timeline widget."""
+        rail_chip = self.timeline_widget.find_rail_chip_at(
+            event.position().x(), event.position().y()
+        )
         block_info = self.timeline_widget.find_block_at_position(
             event.position().x(), event.position().y()
         )
-        if block_info and getattr(block_info[0], "anchor", False):
+        if rail_chip is not None:
+            self.setToolTip(self.tr("Sin colocar: ") + rail_chip.label)
+        elif block_info and getattr(block_info[0], "anchor", False):
             self.setToolTip(self.tr("Ancla A+"))
         else:
             self.setToolTip("")
@@ -94,6 +104,10 @@ class TimelineDrawingWidget(QWidget):
     def mouseReleaseEvent(self, event):
         """Forward mouse release events to timeline widget."""
         self.timeline_widget._handle_drawing_widget_mouse_release(event)
+
+    def mouseDoubleClickEvent(self, event):
+        """Forward double-click events for direct chip placement."""
+        self.timeline_widget._handle_drawing_widget_mouse_double_click(event)
 
     def keyPressEvent(self, event):
         """Forward keyboard events to timeline widget."""
@@ -162,10 +176,104 @@ class TimelinePaintMixin:
             )
 
         if self._blocks_model is not None:
-            blocks_start_y = timeline_y + timeline_height + self._block_spacing
+            blocks_start_y = self._blocks_start_y(timeline_y, timeline_height)
+            self._draw_unpositioned_rail(
+                painter,
+                timeline_x,
+                self._rail_y(timeline_y, timeline_height),
+                timeline_width,
+            )
             self._draw_blocks(painter, timeline_x, blocks_start_y, timeline_width)
+            self._draw_rail_drag_indicator(
+                painter, timeline_x, timeline_width, drawing_widget.height()
+            )
 
         self._update_scrollbar()
+
+    def _rail_y(self, timeline_y: int, timeline_height: int) -> int:
+        """Return the top of the unpositioned-block rail."""
+        return timeline_y + timeline_height + self._block_spacing
+
+    def _blocks_start_y(self, timeline_y: int, timeline_height: int) -> int:
+        """Return the top of positioned block rows below the optional rail."""
+        start_y = self._rail_y(timeline_y, timeline_height)
+        if self._blocks_model and any(
+            not block.is_positioned() for block in self._blocks_model.get_blocks()
+        ):
+            start_y += RAIL_HEIGHT + self._block_spacing
+        return start_y
+
+    def _draw_unpositioned_rail(
+        self, painter: QPainter, x: int, y: int, width: int
+    ) -> None:
+        """Draw the chip rail without changing any lyric text."""
+        if not self._blocks_model:
+            return
+        blocks = self._blocks_model.get_blocks()
+        unpositioned_count = sum(not block.is_positioned() for block in blocks)
+        if unpositioned_count == 0:
+            return
+
+        label_width = min(115, max(70, width // 3))
+        chips, overflow = layout_rail_chips(
+            blocks,
+            rail_x=x + label_width,
+            rail_width=max(0, width - label_width),
+        )
+
+        painter.save()
+        painter.setClipRect(x, y, width, RAIL_HEIGHT)
+        painter.setPen(QPen(QColor(190, 190, 190), 1))
+        painter.setBrush(QBrush(QColor(45, 45, 45, 220)))
+        painter.drawRoundedRect(x, y, width, RAIL_HEIGHT, 4, 4)
+        painter.setPen(QPen(Qt.GlobalColor.lightGray, 1))
+        painter.drawText(x + 5, y + 17, f"Sin colocar ({unpositioned_count})")
+
+        for chip in chips:
+            painter.setPen(QPen(QColor(150, 180, 220), 1))
+            painter.setBrush(QBrush(QColor(65, 85, 115)))
+            painter.drawRoundedRect(chip.x, y + 3, chip.width, 20, 3, 3)
+            painter.setPen(QPen(Qt.GlobalColor.white, 1))
+            painter.drawText(
+                chip.x + 5,
+                y + 17,
+                painter.fontMetrics().elidedText(
+                    chip.label,
+                    Qt.TextElideMode.ElideRight,
+                    max(1, chip.width - 10),
+                ),
+            )
+
+        if overflow:
+            overflow_x = (
+                chips[-1].x + chips[-1].width + 5
+                if chips
+                else x + label_width
+            )
+            painter.setPen(QPen(Qt.GlobalColor.lightGray, 1))
+            painter.drawText(overflow_x, y + 17, f"+{overflow}")
+        painter.restore()
+
+    def _draw_rail_drag_indicator(
+        self, painter: QPainter, x: int, width: int, height: int
+    ) -> None:
+        """Show the prospective drop time while dragging a rail chip."""
+        if not getattr(self, "_rail_dragging", False):
+            return
+        drop_time = getattr(self, "_rail_drop_time", None)
+        if drop_time is None:
+            return
+        drop_x = self._time_to_x(drop_time, x, width)
+        painter.save()
+        painter.setPen(QPen(QColor(255, 210, 80), 2, Qt.PenStyle.DashLine))
+        painter.drawLine(drop_x, 0, drop_x, height)
+        painter.setPen(QPen(QColor(255, 235, 140), 1))
+        painter.drawText(
+            min(drop_x + 5, x + width - 110),
+            self._top_margin + 15,
+            f"Soltar en {self._format_time(drop_time)}",
+        )
+        painter.restore()
 
     def _draw_time_markers(
         self,
@@ -180,7 +288,9 @@ class TimelinePaintMixin:
         if self._duration <= 0:
             return
 
-        view_start, visible_duration, pixels_per_second = self._get_view_params(width)
+        view_start, visible_duration, pixels_per_second = self._get_view_params(
+            width
+        )
         seconds_per_marker = self._time_marker_spacing / pixels_per_second
 
         if seconds_per_marker <= 30:
@@ -260,7 +370,7 @@ class TimelinePaintMixin:
         if not self._waveform_data or self._duration <= 0:
             return
 
-        view_start, visible_duration, pixels_per_second = self._get_view_params(width)
+        view_start, visible_duration, _ = self._get_view_params(width)
         axis_y = height // 2
 
         num_samples = len(self._waveform_data)
@@ -330,14 +440,18 @@ class TimelinePaintMixin:
         if not self._blocks_model or self._duration <= 0:
             return
 
-        blocks = self._blocks_model.get_blocks()
+        blocks = [
+            block
+            for block in self._blocks_model.get_blocks()
+            if block.is_positioned()
+        ]
         if not blocks:
             return
 
         painter.save()
         painter.setClipRect(x, 0, width, self.height())
 
-        view_start, visible_duration, pixels_per_second = self._get_view_params(width)
+        view_start, visible_duration, _ = self._get_view_params(width)
 
         block_rows = self._calculate_block_rows(blocks)
 
@@ -368,10 +482,6 @@ class TimelinePaintMixin:
                     block_end_x = min(x + width, block_end_x)
 
                     block_width = max(20, block_end_x - block_start_x)
-                else:
-                    block_start_x = x
-                    block_width = max(20, int(2.0 * pixels_per_second))
-
                 color_hex = self._blocks_model.get_block_color(block)
                 color = QColor(color_hex)
 

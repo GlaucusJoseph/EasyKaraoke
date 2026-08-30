@@ -30,6 +30,12 @@ from src.ui.components.timeline_widget.timeline_drawing import (
     TimelineDrawingWidget,
     TimelinePaintMixin,
 )
+from src.ui.components.timeline_widget.timeline_rail import (
+    RAIL_HEIGHT,
+    RailChip,
+    chip_at,
+    layout_rail_chips,
+)
 from src.utils.time_format import format_time_timeline
 from src.workers.waveform_loader import LIBROSA_AVAILABLE, WaveformLoaderThread
 
@@ -117,6 +123,10 @@ class TimelineWidget(TimelinePaintMixin, QWidget):
         self._drag_start_time: float = 0.0  # Time position where drag started
         self._resize_edge: Optional[str] = None  # "left", "right" or None
         self._drag_original_timing: Optional[BlockTiming] = None
+        self._rail_chip_id: Optional[int] = None
+        self._rail_dragging = False
+        self._rail_drop_time: Optional[float] = None
+        self._rail_press_position: Optional[tuple[float, float]] = None
         self._snap_to_markers = True  # Enable snap to time markers
         self._snap_interval = (
             0.01  # Snap interval in seconds (10ms for millisecond precision)
@@ -540,7 +550,12 @@ class TimelineWidget(TimelinePaintMixin, QWidget):
         if self._blocks_model:
             blocks = self._blocks_model.get_blocks()
             if blocks:
-                block_rows = self._calculate_block_rows(blocks)
+                unpositioned = any(not block.is_positioned() for block in blocks)
+                if unpositioned:
+                    base_height += RAIL_HEIGHT + self._block_spacing
+                block_rows = self._calculate_block_rows(
+                    [block for block in blocks if block.is_positioned()]
+                )
                 num_rows = len(block_rows)
                 if num_rows > 0:
                     blocks_height = (
@@ -1064,6 +1079,7 @@ class TimelineWidget(TimelinePaintMixin, QWidget):
         self._selected_block_id = None
         self._active_block_id = None
         self._dragging_block_id = None
+        self._reset_rail_drag()
         self._update_minimum_height()
         # Force immediate repaint to clear display - use repaint() for synchronous update
         self.repaint()  # Synchronous repaint to ensure blocks are cleared immediately
@@ -1130,34 +1146,7 @@ class TimelineWidget(TimelinePaintMixin, QWidget):
             return None
 
         target = self._current_position if position is None else float(position)
-        if block.is_positioned():
-            new_timing = move_block(
-                timing_from_block(block),
-                delta=target - block.start_time,
-                media_duration=self._duration,
-            )
-        else:
-            blocks = self._blocks_model.get_blocks()
-            selected_index = next(
-                (index for index, item in enumerate(blocks) if item.id == block.id),
-                len(blocks),
-            )
-            next_positioned = next(
-                (
-                    item
-                    for item in blocks[selected_index + 1 :]
-                    if item.is_positioned()
-                ),
-                None,
-            )
-            max_end = next_positioned.start_time if next_positioned else None
-            new_timing = place_block(
-                at=target,
-                media_duration=self._duration,
-                words=block.get_words(),
-                max_end=max_end,
-            )
-
+        new_timing = self._placement_timing_for_block(block, target)
         self.block_edit_started.emit(block.id)
         apply_timing(self._blocks_model, block.id, new_timing)
         self.block_timing_committed.emit(
@@ -1167,6 +1156,38 @@ class TimelineWidget(TimelinePaintMixin, QWidget):
         )
         self.update()
         return self._blocks_model.get_block(block.id)
+
+    def _placement_timing_for_block(
+        self, block: LyricBlock, target: float
+    ) -> BlockTiming:
+        """Build placement timing for an unpositioned or existing block."""
+        if block.is_positioned():
+            return move_block(
+                timing_from_block(block),
+                delta=target - block.start_time,
+                media_duration=self._duration,
+            )
+
+        blocks = self._blocks_model.get_blocks()
+        selected_index = next(
+            (index for index, item in enumerate(blocks) if item.id == block.id),
+            len(blocks),
+        )
+        next_positioned = next(
+            (
+                item
+                for item in blocks[selected_index + 1 :]
+                if item.is_positioned()
+            ),
+            None,
+        )
+        max_end = next_positioned.start_time if next_positioned else None
+        return place_block(
+            at=target,
+            media_duration=self._duration,
+            words=block.get_words(),
+            max_end=max_end,
+        )
 
     def select_next_unpositioned_block(self) -> Optional[LyricBlock]:
         """Select the first unpositioned block in document order."""
@@ -1181,12 +1202,34 @@ class TimelineWidget(TimelinePaintMixin, QWidget):
         """Clear in-progress drag/resize interaction state."""
         self._dragging_block_id = None
         self._resize_edge = None
+        self._rail_chip_id = None
+        self._rail_dragging = False
+        self._rail_drop_time = None
+        self._rail_press_position = None
 
     def find_block_at_position(
         self, x: float, y: float
     ) -> Optional[tuple[LyricBlock, int, float, float]]:
         """Public wrapper: block under timeline coordinates, if any."""
         return self._find_block_at_position(x, y)
+
+    def find_rail_chip_at(self, x: float, y: float) -> Optional[RailChip]:
+        """Return the unpositioned rail chip under the given coordinates."""
+        if not self._blocks_model or self._duration <= 0:
+            return None
+        timeline_x, timeline_width = self._get_timeline_area()
+        label_width = min(115, max(70, timeline_width // 3))
+        chips, _overflow = layout_rail_chips(
+            self._blocks_model.get_blocks(),
+            rail_x=timeline_x + label_width,
+            rail_width=max(0, timeline_width - label_width),
+        )
+        return chip_at(
+            chips,
+            int(x),
+            int(y),
+            rail_y=self._rail_y(self._top_margin, self._timeline_height),
+        )
 
     def stop_waveform_loader(self, wait_ms: int = 1000) -> None:
         """Stop and dispose the background waveform loader thread, if any."""
@@ -1302,6 +1345,7 @@ class TimelineWidget(TimelinePaintMixin, QWidget):
         self._selected_block_id = None
         self._active_block_id = None
         self._dragging_block_id = None
+        self._reset_rail_drag()
         self.repaint()  # Synchronous repaint to ensure old blocks are cleared
 
         # Now set the new model
@@ -1332,19 +1376,23 @@ class TimelineWidget(TimelinePaintMixin, QWidget):
         if not self._blocks_model or self._duration <= 0:
             return None
 
-        blocks = self._blocks_model.get_blocks()
+        blocks = [
+            block
+            for block in self._blocks_model.get_blocks()
+            if block.is_positioned()
+        ]
         if not blocks:
             return None
 
         timeline_x, timeline_width = self._get_timeline_area()
         timeline_y = self._top_margin
         timeline_height = self._timeline_height
-        blocks_start_y = timeline_y + timeline_height + self._block_spacing
+        blocks_start_y = self._blocks_start_y(timeline_y, timeline_height)
 
         if x < timeline_x or x > timeline_x + timeline_width:
             return None
 
-        view_start, visible_duration, pixels_per_second = self._get_view_params(
+        view_start, visible_duration, _ = self._get_view_params(
             timeline_width
         )
         block_rows = self._calculate_block_rows(blocks)
@@ -1361,17 +1409,13 @@ class TimelineWidget(TimelinePaintMixin, QWidget):
                     if self._is_word_block(block) and not self._word_blocks_selectable:
                         continue
 
-                    if block.is_positioned():
-                        block_start_x = self._time_to_x(
-                            block.start_time, timeline_x, timeline_width
-                        )
-                        block_end_x = self._time_to_x(
-                            block.end_time, timeline_x, timeline_width
-                        )
-                        block_width = max(20, block_end_x - block_start_x)
-                    else:
-                        block_start_x = timeline_x
-                        block_width = max(20, int(2.0 * pixels_per_second))
+                    block_start_x = self._time_to_x(
+                        block.start_time, timeline_x, timeline_width
+                    )
+                    block_end_x = self._time_to_x(
+                        block.end_time, timeline_x, timeline_width
+                    )
+                    block_width = max(20, block_end_x - block_start_x)
 
                     # Check if X is within this block
                     if block_start_x <= x <= block_start_x + block_width:
@@ -1397,6 +1441,15 @@ class TimelineWidget(TimelinePaintMixin, QWidget):
             timeline_x, timeline_width = self._get_timeline_area()
             timeline_y = self._top_margin
             timeline_height = self._timeline_height
+
+            rail_chip = self.find_rail_chip_at(x, y)
+            if rail_chip is not None:
+                self.select_block(rail_chip.block_id)
+                self._rail_chip_id = rail_chip.block_id
+                self._rail_press_position = (x, y)
+                self._rail_dragging = False
+                self._rail_drop_time = None
+                return
 
             # Check if click is on a block (for drag or resize)
             block_info = self._find_block_at_position(x, y)
@@ -1476,11 +1529,62 @@ class TimelineWidget(TimelinePaintMixin, QWidget):
                     self.seek_requested.emit(position)
                     self.timeline_clicked.emit(position)  # Signal to pause playback
 
+    def _is_valid_rail_drop(self, x: float, y: float) -> bool:
+        """Return whether a rail drop is inside the timeline canvas."""
+        timeline_x, timeline_width = self._get_timeline_area()
+        rail_y = self._rail_y(self._top_margin, self._timeline_height)
+        blocks_start_y = self._blocks_start_y(
+            self._top_margin, self._timeline_height
+        )
+        if not timeline_x <= x <= timeline_x + timeline_width:
+            return False
+        if rail_y <= y < blocks_start_y:
+            return False
+        drawing_widget = getattr(self, "timeline_drawing_widget", None)
+        if drawing_widget is not None:
+            return y <= drawing_widget.height() - 20
+        return True
+
+    def _reset_rail_drag(self) -> None:
+        """Clear rail click/drag state without touching the model."""
+        self._rail_chip_id = None
+        self._rail_dragging = False
+        self._rail_drop_time = None
+        self._rail_press_position = None
+        self._drag_original_timing = None
+
     def _handle_drawing_widget_mouse_move(self, event):
         """Handle mouse move events from the drawing widget."""
         # Este método solo se llama desde TimelineDrawingWidget, así que es seguro procesar
         x = event.position().x()
+        y = event.position().y()
         timeline_x, timeline_width = self._get_timeline_area()
+
+        if self._rail_chip_id is not None:
+            press_x, press_y = self._rail_press_position or (x, y)
+            if not self._rail_dragging and (
+                abs(x - press_x) >= 4 or abs(y - press_y) >= 4
+            ):
+                block = (
+                    self._blocks_model.get_block(self._rail_chip_id)
+                    if self._blocks_model
+                    else None
+                )
+                if block is None or block.is_positioned():
+                    self._reset_rail_drag()
+                else:
+                    self._rail_dragging = True
+                    self._drag_original_timing = timing_from_block(block)
+                    self.block_edit_started.emit(block.id)
+            if self._rail_dragging:
+                if self._is_valid_rail_drop(x, y):
+                    self._rail_drop_time = self._snap_to_marker(
+                        self._x_to_time(x, timeline_x, timeline_width)
+                    )
+                else:
+                    self._rail_drop_time = None
+                self._update_timeline_display()
+            return
 
         # Handle position indicator dragging
         if self._dragging_position and self._duration > 0:
@@ -1549,6 +1653,24 @@ class TimelineWidget(TimelinePaintMixin, QWidget):
     def _handle_drawing_widget_mouse_release(self, event):
         """Handle mouse release events from the drawing widget."""
         # Este método solo se llama desde TimelineDrawingWidget, así que es seguro procesar
+        if self._rail_chip_id is not None:
+            block_id = self._rail_chip_id
+            block = self._blocks_model.get_block(block_id) if self._blocks_model else None
+            if self._rail_dragging and block is not None:
+                if self._rail_drop_time is None:
+                    self.block_edit_cancelled.emit(block_id)
+                else:
+                    new_timing = self._placement_timing_for_block(
+                        block, self._rail_drop_time
+                    )
+                    apply_timing(self._blocks_model, block_id, new_timing)
+                    self.block_timing_committed.emit(
+                        block_id, new_timing.start_time, new_timing.end_time
+                    )
+            self._reset_rail_drag()
+            self._update_timeline_display()
+            return
+
         if self._dragging_position:
             self._dragging_position = False
             if hasattr(self, "timeline_drawing_widget"):
@@ -1571,6 +1693,19 @@ class TimelineWidget(TimelinePaintMixin, QWidget):
                     block_id, block.start_time, block.end_time
                 )
             self._update_timeline_display()
+
+    def _handle_drawing_widget_mouse_double_click(self, event):
+        """Place a rail chip immediately on double click."""
+        if event.button() != Qt.MouseButton.LeftButton:
+            return
+        chip = self.find_rail_chip_at(
+            event.position().x(), event.position().y()
+        )
+        if chip is None:
+            return
+        self._reset_rail_drag()
+        if self.select_block(chip.block_id) is not None:
+            self.place_selected_block_at()
 
     def cancel_active_edit(self) -> bool:
         """Restore the timing captured when the current gesture started."""

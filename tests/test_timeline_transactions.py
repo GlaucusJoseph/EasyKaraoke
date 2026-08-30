@@ -69,6 +69,10 @@ def _transaction_timeline() -> tuple[TimelineWidget, LyricsModel]:
     widget._drag_start_time = 0.0
     widget._resize_edge = None
     widget._drag_original_timing = None
+    widget._rail_chip_id = None
+    widget._rail_dragging = False
+    widget._rail_drop_time = None
+    widget._rail_press_position = None
     widget._top_margin = 10
     widget._timeline_height = 60
     widget._block_spacing = 5

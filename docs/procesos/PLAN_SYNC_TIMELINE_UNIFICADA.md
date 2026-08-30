@@ -1944,7 +1944,18 @@ def select_next_unpositioned_block(self) -> Optional[LyricBlock]:
 | Deja para después | Implementar 7.2 (rail y drag-and-drop). |
 | Contexto para la siguiente | La colocación ya usa el camino `block_edit_started` → `block_timing_committed`, por lo que persistencia, procedencia manual y undo se reutilizan; 7.2 debe conectar el rail a ese mismo flujo. |
 
-## 7.2 Rail visual y drag-and-drop de bloques sin colocar — `[ ]`
+## 7.2 Rail visual y drag-and-drop de bloques sin colocar — `[~]`
+
+### Revisión previa (7.2)
+
+| # | Pregunta | Respuesta |
+|---|----------|-----------|
+| 1 | ¿El problema de esta subtarea sigue existiendo en el código? | Sí: los bloques sin tiempos todavía se pintan como cuerpos falsos al borde izquierdo y no pueden arrastrarse al canvas para colocarse. |
+| 2 | ¿La solución es la correcta, o hay una más simple? | Sí: un helper puro calcula chips y hit-test; `TimelineWidget` conserva la interacción y reutiliza `place_block` más el commit/undo existente. |
+| 3 | ¿Alcance, riesgos, rollback? | Afecta `timeline_rail.py`, dibujo, geometría, hit-test y tests; el menú contextual queda para 7.3. Rollback: revertir el commit de 7.2. |
+| 4 | ¿Impacta tests / packaging / i18n / schema de proyecto? | No cambia schema, packaging ni dependencias; añade textos de rail/indicador traducibles. |
+| 5 | ¿Criterio de «hecho» verificable (tests + humo)? | Sí: layout/hit-test, selección, doble click, drop válido/inválido, commit/undo, suite y humo H7. |
+| 6 | Decisión: **GO** / **AJUSTAR** / **POSPONER** / **NO-GO** | **GO**. 7.1 aporta la operación de colocación y su ruta transaccional. |
 
 ### Archivos
 
@@ -1996,6 +2007,25 @@ def chip_at(chips, x: int, y: int, *, rail_y: int, rail_height: int = RAIL_HEIGH
 | `test_drag_chip_to_timeline_places_at_drop_time` | drop válido → bloque posicionado en el tiempo del drop |
 | `test_drag_chip_outside_timeline_cancels` | drop inválido → modelo y proyecto sin cambios |
 | `test_drag_chip_commits_once_and_is_undoable` | un drop → un commit y un comando de undo |
+
+### Criterio de hecho
+
+- [x] Rail puro con chips limitados, overflow, etiquetas elididas y hit-test.
+- [x] Canvas sin cuerpos fantasma; altura/offsets reservan el rail solo cuando corresponde.
+- [x] Click, doble click y drag válido/inválido conectados a la ruta transaccional del timeline.
+- [x] Tests nuevos, suite completa y ruff verdes.
+- [ ] H7 visual confirmado por el usuario.
+
+### Resultado parcial (7.2, pendiente H7)
+
+| Campo | Contenido |
+|-------|-----------|
+| Fecha / commit | 2026-08-30 / pendiente de commit |
+| Hecho | Añadido `timeline_rail.py` con layout/hit-test puros; el timeline pinta «Sin colocar (N)», chips y un indicador de destino, excluye no colocados del canvas y permite seleccionar, doble click y drag-and-drop. |
+| Desvíos vs plan | El drag no muta durante el movimiento: captura snapshot al superar el umbral, coloca solo al soltar dentro del canvas y cancela fuera; persistencia/undo siguen pasando por `block_edit_started`/`block_timing_committed`. El menú contextual queda para 7.3. |
+| Validación | `11` tests nuevos del rail. `bash test.sh`: `410 passed / 1 skipped / 0 failed`, 2 warnings. Ruff/lints en paths tocados: OK. H7 visual pendiente. |
+| Deja para después | Confirmar H7 visual completo; después implementar 7.3 (menú contextual). |
+| Contexto para la siguiente | El rail ya expone selección y colocación; 7.3 debe añadir acciones públicas de contexto sin duplicar persistencia ni lógica de timing. |
 
 ## 7.3 Menú contextual del timeline — `[ ]`
 
