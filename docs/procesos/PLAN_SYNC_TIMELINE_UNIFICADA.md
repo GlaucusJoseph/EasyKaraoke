@@ -254,6 +254,7 @@ mismo commit que el código y sus tests.
 | 2026-08-30 | 5.2 | `[x]` | Pila undo/redo integrada en MainWindow, menú Editar y atajos; H5 visual confirmado tras corregir refresh ASS | `e0a4438`, `aeeca2f` | Siguiente: 6.1 (campos de procedencia) |
 | 2026-08-30 | 6.1 | `[x]` | Procedencia y anclas serializadas de forma retrocompatible; `update_block` admite timings de palabras | `c873492` | Siguiente: 6.2 (marcado desde UI) |
 | 2026-08-30 | 6.2 | `[x]` | Procedencia manual/auto y trazos diferenciados integrados; H6 confirmado en estados accesibles | `01a8769` | Siguiente: 6.3 (anclas explícitas en Auto-sync) |
+| 2026-08-30 | 6.3 | `[x]` | Auto-sync prioriza anclas explícitas, preserva sus timings y reporta el modo de anclaje | pendiente de commit | Siguiente: 7.1 (colocar en playhead) |
 
 ---
 
@@ -1775,9 +1776,20 @@ Validación automatizada:
 | Deja para después | Implementar 6.3: anclas explícitas y preservación en Auto-sync; 7.3 validará la marca/tooltip al habilitar la acción. |
 | Contexto para la siguiente | El modelo y la UI ya conservan procedencia; 6.3 debe usar `anchor=True` sin romper la batería existente de Auto-sync. |
 
-## 6.3 Auto-sync: anclas explícitas + preservación — `[ ]`
+## 6.3 Auto-sync: anclas explícitas + preservación — `[~]`
 
 **DECISIÓN BLOQUEANTE.** Si cualquier test de `tests/test_auto_sync.py` o `tests/test_auto_sync_cancel.py` se rompe y no se arregla sin tocar esos tests → parar y preguntar.
+
+### Revisión previa (6.3)
+
+| # | Pregunta | Respuesta |
+|---|----------|-----------|
+| 1 | ¿El problema de esta subtarea sigue existiendo en el código? | Sí: `_resolve_anchor_span` solo usa primera/última frase posicionada y Auto-sync puede retimar anclas sin preservar sus timings. |
+| 2 | ¿La solución es la correcta, o hay una más simple? | Sí: preferencia explícita con fallback legacy, snapshot previo y restauración posterior, sin cambiar el pipeline de alineación. |
+| 3 | ¿Alcance, riesgos, rollback? | Solo `core/auto_sync.py`, sus tests nuevos y el tooltip de Auto-sync; si se rompe el cinturón Auto-sync se detiene la fase. |
+| 4 | ¿Impacta tests / packaging / i18n / schema de proyecto? | No cambia schema ni packaging; añade metadatos al reporte y actualiza texto traducible del tooltip. |
+| 5 | ¿Criterio de «hecho» verificable (tests + humo)? | Sí: cinco casos explícitos/legacy/preservación, batería Auto-sync sin modificar, suite y ruff. |
+| 6 | Decisión: **GO** / **AJUSTAR** / **POSPONER** / **NO-GO** | **GO**. 6.2 está cerrada y el contrato limita el cambio al span/reporte/preservación. |
 
 ### Archivos
 
@@ -1814,20 +1826,31 @@ Seguir el patrón de mocks de `tests/test_auto_sync.py` (parchear `_estimate_spe
 
 ### Criterio de hecho
 
-- [ ] `tests/test_auto_sync.py` y `tests/test_auto_sync_cancel.py` verdes **sin modificarlos**.
-- [ ] Tests nuevos verdes; `bash test.sh` verde; ruff OK.
-- [ ] Tooltip del botón Auto-sync actualizado para hablar de **anclas marcadas en el timeline**, no del modal (`control_panel.py` ~123–133 y `_retranslate_ui` ~628–645).
+- [x] `tests/test_auto_sync.py` y `tests/test_auto_sync_cancel.py` verdes **sin modificarlos**.
+- [x] Tests nuevos verdes; `bash test.sh` verde; ruff OK.
+- [x] Tooltip del botón Auto-sync actualizado para hablar de **anclas marcadas en el timeline**, no del modal (`control_panel.py` ~123–133 y `_retranslate_ui` ~628–645).
+
+### Resultado al cerrar (6.3)
+
+| Campo | Contenido |
+|-------|-----------|
+| Fecha / commit | 2026-08-30 / pendiente de commit |
+| Hecho | `_resolve_anchor_span` prioriza al menos dos anclas posicionadas y conserva fallback legacy; `sync_lyrics_to_audio` restaura snapshots de anclas y reporta `anchor_mode`/`anchors_preserved`; tooltip de Auto-sync actualizado. Añadidos 5 tests en `tests/test_auto_sync_anchors_explicit.py`. |
+| Desvíos vs plan | No hay desvíos funcionales. La preservación usa `BlockTiming` y `apply_timing` con snapshot tomado antes del mapeo; el pipeline de WhisperX, speech-timeline, reparación y cancelación no se modifica. |
+| Validación | Focalizados: `36 passed`, incluyendo `tests/test_auto_sync.py` y `tests/test_auto_sync_cancel.py` sin cambios. `bash test.sh`: `388 passed / 1 skipped / 0 failed`, 2 warnings. Ruff/lints en paths tocados: OK. Humo visual: N/A; 6.3 no cambia el timeline visible. |
+| Deja para después | Comenzar Fase 7 con colocación de bloques sin tiempos. |
+| Contexto para la siguiente | Auto-sync ya distingue anclas explícitas, mantiene sus timings y expone metadatos de reporte; 7.1 debe colocar/recolocar desde el playhead usando el mismo camino de commit/undo. |
 
 ### Resultado al cerrar (Fase 6)
 
 | Campo | Contenido |
 |-------|-----------|
-| Fecha / commit | |
-| Hecho | |
-| Desvíos vs plan | |
-| Validación | |
-| Deja para después | |
-| Contexto para la siguiente | |
+| Fecha / commit | 2026-08-30 / pendiente de commit |
+| Hecho | Fase 6 completa: procedencia serializada, marcado manual/auto, visualización diferenciada, anclas explícitas y preservación durante Auto-sync. |
+| Desvíos vs plan | La activación de `anchor=True` y su marca/tooltip visual quedan enlazadas a las acciones de menú contextual de 7.3, porque 6.2 no las crea todavía. |
+| Validación | `36` tests focalizados, `388 passed / 1 skipped / 0 failed`, 2 warnings, Ruff OK; H6 validó estados manual/auto y dejó ancla como N/A por la dependencia prevista de 7.3. |
+| Deja para después | Fase 7: rail y gestos de colocación. |
+| Contexto para la siguiente | El modelo, la UI y Auto-sync ya respetan procedencia/anclas; Fase 7 debe conectar colocación con persistencia transaccional y undo. |
 
 ---
 

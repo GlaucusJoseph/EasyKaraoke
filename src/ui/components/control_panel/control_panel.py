@@ -124,8 +124,8 @@ class ControlPanel(QWidget):
             self.tr(
                 "Align your lyrics with WhisperX (speech-timeline + align).\n"
                 "Uses vocals if loaded, otherwise the main audio/video.\n"
-                "Optional: manually mark the first and last phrases to tighten "
-                "intro/outro.\n"
+                "Optional: mark the first and last phrases as anchors in the "
+                "timeline to tighten intro/outro.\n"
                 "Your lyric text stays unchanged; only timings are set.\n"
                 "Cancel discards the result when alignment finishes "
                 "(cannot interrupt mid-run)."
@@ -638,8 +638,8 @@ class ControlPanel(QWidget):
                 self.tr(
                     "Align your lyrics with WhisperX (speech-timeline + align).\n"
                     "Uses vocals if loaded, otherwise the main audio/video.\n"
-                    "Optional: manually mark the first and last phrases to tighten "
-                    "intro/outro.\n"
+                    "Optional: mark the first and last phrases as anchors in the "
+                    "timeline to tighten intro/outro.\n"
                     "Your lyric text stays unchanged; only timings are set.\n"
                     "Cancel discards the result when alignment finishes "
                     "(cannot interrupt mid-run)."

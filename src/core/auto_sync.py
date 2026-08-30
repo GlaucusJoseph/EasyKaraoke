@@ -14,7 +14,11 @@ import re
 from typing import Callable, List, Optional, Sequence, Tuple
 
 from src.core.media import get_media_duration
-from src.core.timing_ops import fit_word_timings
+from src.core.timing_ops import (
+    apply_timing,
+    fit_word_timings,
+    timing_from_block,
+)
 from src.models import LyricBlock, LyricsModel, WordTiming
 
 logger = logging.getLogger(__name__)
@@ -155,10 +159,21 @@ def _build_equal_split_segments(
 
 
 def _resolve_anchor_span(blocks: Sequence[LyricBlock]) -> Optional[AnchorSpan]:
-    """Mode A+: first+last text blocks both positioned → working span.
+    """Resolve an explicit anchor span, falling back to legacy first/last.
 
     Returns ``(first.start_time, last.end_time)`` when ``t1 > t0``, else None.
     """
+    explicit = [
+        block
+        for block in blocks
+        if getattr(block, "anchor", False) and block.is_positioned()
+    ]
+    if len(explicit) >= 2:
+        first, last = explicit[0], explicit[-1]
+        t0 = float(first.start_time)
+        t1 = float(last.end_time)
+        return (t0, t1) if t1 > t0 else None
+
     usable = [b for b in blocks if (b.text or "").strip()]
     if len(usable) < 1:
         return None
@@ -622,6 +637,23 @@ def sync_lyrics_to_audio(
             device = "cpu"
 
     span = _resolve_anchor_span(blocks)
+    explicit_anchor_count = sum(
+        1
+        for block in blocks
+        if getattr(block, "anchor", False) and block.is_positioned()
+    )
+    anchor_mode = (
+        "explicit"
+        if explicit_anchor_count >= 2 and span is not None
+        else "legacy"
+        if span is not None
+        else "none"
+    )
+    anchor_snapshots = {
+        block.id: timing_from_block(block)
+        for block in blocks
+        if getattr(block, "anchor", False) and block.is_positioned()
+    }
     if span is not None:
         logger.info(
             "Auto-sync anchors A+: span [%.3f, %.3f]", span[0], span[1]
@@ -670,6 +702,11 @@ def sync_lyrics_to_audio(
                 block.word_timings, block.start_time, block.end_time
             )
 
+    anchors_preserved = []
+    for block_id, timing in anchor_snapshots.items():
+        if apply_timing(lyrics_model, block_id, timing):
+            anchors_preserved.append(block_id)
+
     report = build_quality_report(
         lyrics_model,
         windows_fallback=windows_fallback,
@@ -677,6 +714,8 @@ def sync_lyrics_to_audio(
         audio_source=audio_source,
     )
     report["anchor_span"] = list(span) if span is not None else None
+    report["anchor_mode"] = anchor_mode
+    report["anchors_preserved"] = anchors_preserved
     if report["positioned"] == 0:
         raise AutoSyncError(
             "Ningún bloque pudo alinearse al audio. "
