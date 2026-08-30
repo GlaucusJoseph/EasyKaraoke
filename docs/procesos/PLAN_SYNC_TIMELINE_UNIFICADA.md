@@ -249,6 +249,7 @@ mismo commit que el código y sus tests.
 | 2026-08-29 | 3.1 | `[x]` | Drag/resize transaccional con snapshot, preview, commit único, cancelación por Escape y palabras desplazadas | `d138f15` | Siguiente: 3.2 (persistencia por gesto) |
 | 2026-08-29 | 3.2 | `[x]` | MainWindow consume preview/commit: feedback live sin persistencia y una escritura + refresh ASS al soltar; corrección de foco y teclado aplicada | `33ffd3e` | Siguiente: 4.1 (`AssRefreshCoordinator`) |
 | 2026-08-30 | 4.1 | `[x]` | Coordinador ASS con debounce trailing, flush inmediato, revisiones monotónicas y manejo de excepciones | `371c17f` | Siguiente: 4.2 (integración en `MainWindow`) |
+| 2026-08-30 | 4.2 | `[~]` | MainWindow solicita refresh debounced durante preview, hace flush al commit y reutiliza el binding ASS cuando el path no cambia | pendiente | Pausa H4 visual |
 
 ---
 
@@ -1303,7 +1304,18 @@ class AssRefreshCoordinator(QObject):
 | Deja para después | Integrar requests/flush en `MainWindow`, optimizar reload cuando no cambia el path y ejecutar H4 en 4.2. |
 | Contexto para la siguiente | 4.1 está cerrada; 4.2 debe conectar el coordinador al preview de timing y mantener directos los refreshes de estilos/settings/parse. |
 
-## 4.2 Integrar en `MainWindow` + optimizar `_refresh_ass_live` — `[ ]`
+## 4.2 Integrar en `MainWindow` + optimizar `_refresh_ass_live` — `[~]`
+
+### Revisión previa (4.2)
+
+| # | Pregunta | Respuesta |
+|---|----------|-----------|
+| 1 | ¿El problema de esta subtarea sigue existiendo en el código? | Sí: `MainWindow` todavía refresca ASS directamente durante cada preview y vuelve a enlazar el mismo path en cada commit/refresh. |
+| 2 | ¿La solución es la correcta, o hay una más simple? | Sí: integrar el coordinador ya probado en los dos handlers y distinguir bind inicial/path nuevo de reload del path actual reduce trabajo sin cambiar el renderer. |
+| 3 | ¿Alcance, riesgos, rollback? | Solo `MainWindow`, sus tests de wiring y esta documentación. El rollback revierte la integración y restaura el bind directo; no cambia el modelo ni el generador ASS. |
+| 4 | ¿Impacta tests / packaging / i18n / schema de proyecto? | No cambia schema, packaging ni i18n. Mantiene directos los refreshes de estilos, settings y parse como exige el plan. |
+| 5 | ¿Criterio de «hecho» verificable (tests + humo)? | Sí: preview solicita debounce sin refresh directo, commit hace flush, bind/reload se distinguen por path, suite y ruff verdes; H4 requiere confirmación visual del usuario. |
+| 6 | Decisión: **GO** / **AJUSTAR** / **POSPONER** / **NO-GO** | **GO**. 4.1 está cerrada, el alcance es compatible y no aparece un bloqueo. |
 
 ### Instrucciones
 
@@ -1342,9 +1354,36 @@ self._ass_refresh = AssRefreshCoordinator(
 
 ### Criterio de hecho
 
-- [ ] Tests nuevos verdes; `bash test.sh` verde; ruff OK.
-- [ ] Ningún `ensure_project_ass` por cada `mouseMove` (verificable en el log DEBUG de `ensure_project_ass ok`).
+- [x] Tests nuevos verdes; `bash test.sh` verde; ruff OK.
+- [x] Ningún `ensure_project_ass` por cada `mouseMove`: el preview solo llama `request()` y el refresh queda en el callback debounced; los tests verifican que no hay refresh directo.
 - [ ] H4 confirmado por el usuario.
+
+### Estado de validación (4.2, pendiente H4)
+
+La integración ya crea `AssRefreshCoordinator` en `MainWindow`. El preview
+solicita un refresh trailing y actualiza el overlay ligero; el commit persiste,
+hace `flush()` y sincroniza el overlay. `_refresh_ass_live` enlaza el ASS solo
+cuando cambia el path y llama `reload_ass_live()` cuando el path permanece igual.
+
+Validación automatizada:
+
+```text
+[OK] Focalizados 4.2: 24 passed
+[OK] bash test.sh con venv activado: 363 passed / 1 skipped / 0 failed
+[OK] Ruff en los paths modificados
+[PENDIENTE] H4 visual
+```
+
+### Resultado parcial (4.2, pendiente H4)
+
+| Campo | Contenido |
+|-------|-----------|
+| Fecha / commit | 2026-08-30 / pendiente |
+| Hecho | Integrado `AssRefreshCoordinator` en `MainWindow`; preview debounced, commit con flush y optimización bind/reload por path. Añadidas regresiones de wiring y ASS live. |
+| Desvíos vs plan | El último path enlazado se guarda en `_bound_ass_path`; se reinicia al desvincular el ASS. Los tests de `MainWindow.__new__` requieren inicializar explícitamente ese atributo. |
+| Validación | Focalizados: `24 passed`. `bash test.sh` ejecutado con `source venv/Scripts/activate`: `363 passed / 1 skipped / 0 failed`, 2 warnings, usando `C:\ProgramacionPersonal\EasyKaraoke\venv\Scripts\python.exe`. Ruff: OK. |
+| Deja para después | Confirmar H4 visual y cerrar la Fase 4; no avanzar a Fase 5 hasta esa confirmación. |
+| Contexto para la siguiente | La integración automatizada está lista; H4 debe comprobar debounce visible, exactitud al soltar, arrastres rápidos y degradación QPainter. |
 
 ### Resultado al cerrar (Fase 4)
 

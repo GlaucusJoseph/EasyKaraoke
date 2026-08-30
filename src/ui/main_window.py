@@ -23,6 +23,7 @@ from src.ui.ass_live_messages import (
     ass_live_unavailable_body,
     ass_live_unavailable_title,
 )
+from src.ui.ass_refresh_coordinator import AssRefreshCoordinator
 from src.ui.components import (
     ControlPanel,
     LyricsEditor,
@@ -65,8 +66,14 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         self._auto_sync_worker: Optional[AutoSyncWorker] = None
         self._auto_sync_progress_dialog: Optional[QProgressDialog] = None
         self._ass_live_degrade_notified = False
+        self._bound_ass_path = None
         self._setup_ui()
         self.playback = PlaybackCoordinator(self.preview, parent=self)
+        self._ass_refresh = AssRefreshCoordinator(
+            refresh_callable=lambda: self._refresh_ass_live(force=True),
+            debounce_ms=120,
+            parent=self,
+        )
         self._connect_signals()
         self.refresh_project_state()
 
@@ -676,6 +683,7 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
     ) -> None:
         """Refresh the preview during a gesture without persisting."""
         del block_id, start_time, end_time
+        self._ass_refresh.request()
         self._sync_preview_overlay()
 
     def _on_block_timing_committed(
@@ -690,7 +698,7 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
             {"blocks": blocks_model.to_dict_list()}
         )
         self._update_save_status(self.tr("Cambios sin guardar"))
-        self._refresh_ass_live(force=True)
+        self._ass_refresh.flush()
         self._sync_preview_overlay()
 
     def _refresh_ass_live(self, *, force: bool = False) -> None:
@@ -699,10 +707,12 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         project_dir = self.project_manager.get_project_path()
         if not blocks_model or not project_dir:
             self.preview.bind_ass_live(None)
+            self._bound_ass_path = None
             return
         positioned = blocks_model.get_positioned_blocks()
         if not positioned:
             self.preview.bind_ass_live(None)
+            self._bound_ass_path = None
             return
         try:
             ass_path = ensure_project_ass(
@@ -714,12 +724,18 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         except Exception as e:
             logger.warning("ensure_project_ass failed: %s", e)
             self.preview.bind_ass_live(None)
+            self._bound_ass_path = None
             return
         if ass_path is None:
             self.preview.bind_ass_live(None)
+            self._bound_ass_path = None
             self._maybe_notify_ass_live_degraded()
             return
-        self.preview.bind_ass_live(ass_path)
+        if ass_path == self._bound_ass_path:
+            self.preview.reload_ass_live()
+        else:
+            self.preview.bind_ass_live(ass_path)
+            self._bound_ass_path = ass_path
         self._maybe_notify_ass_live_degraded()
 
     def _maybe_notify_ass_live_degraded(self) -> None:

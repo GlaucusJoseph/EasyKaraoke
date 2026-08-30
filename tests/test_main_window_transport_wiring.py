@@ -21,6 +21,7 @@ def _stub_main_window() -> MainWindow:
     window._refresh_ass_live = MagicMock()
     window._sync_preview_overlay = MagicMock()
     window._update_save_status = MagicMock()
+    window._ass_refresh = MagicMock()
     return window
 
 
@@ -102,9 +103,9 @@ class TestMainWindowTransportWiring(unittest.TestCase):
         window.project_manager.update_project_data.assert_called_once_with(
             {"blocks": model.to_dict_list()}
         )
-        window._refresh_ass_live.assert_called_once_with(force=True)
         window._sync_preview_overlay.assert_called_once_with()
         window._update_save_status.assert_called_once_with("Cambios sin guardar")
+        window._ass_refresh.flush.assert_called_once_with()
 
     def test_preview_does_not_persist(self) -> None:
         window = _stub_main_window()
@@ -113,6 +114,26 @@ class TestMainWindowTransportWiring(unittest.TestCase):
 
         window.project_manager.update_project_data.assert_not_called()
         window._sync_preview_overlay.assert_called_once_with()
+
+    def test_preview_requests_debounced_refresh(self) -> None:
+        window = _stub_main_window()
+
+        MainWindow._on_block_timing_preview(window, 1, 1.0, 2.0)
+
+        window._ass_refresh.request.assert_called_once_with()
+        window._refresh_ass_live.assert_not_called()
+        window._sync_preview_overlay.assert_called_once_with()
+
+    def test_commit_flushes_refresh(self) -> None:
+        window = _stub_main_window()
+        model = LyricsModel()
+        model.add_block("Hola", 1.0, 2.0)
+        window.timeline_widget.get_blocks_model.return_value = model
+
+        MainWindow._on_block_timing_committed(window, 1, 1.0, 2.0)
+
+        window._ass_refresh.flush.assert_called_once_with()
+        window._refresh_ass_live.assert_not_called()
 
     def test_preview_without_model_is_noop(self) -> None:
         window = _stub_main_window()

@@ -40,6 +40,7 @@ class TestMainWindowAssLiveWiring(unittest.TestCase):
         win.project_manager.get_project_path.return_value = Path("/proj")
         win.project_manager.get_project_data.return_value = {}
         win._ass_live_degrade_notified = True  # skip QMessageBox in unit tests
+        win._bound_ass_path = None
         return win
 
     @patch("src.ui.main_window.ensure_project_ass")
@@ -82,6 +83,44 @@ class TestMainWindowAssLiveWiring(unittest.TestCase):
 
         mock_ensure.assert_not_called()
         win.preview.bind_ass_live.assert_called_once_with(None)
+
+    @patch("src.ui.main_window.ensure_project_ass")
+    def test_refresh_reloads_when_path_unchanged(self, mock_ensure):
+        from src.ui.main_window import MainWindow
+
+        win = self._make_window()
+        model = LyricsModel()
+        model.add_block("Hi", 0.0, 1.0)
+        win.timeline_widget.get_blocks_model.return_value = model
+        ass_path = Path("/proj/subtitles.ass")
+        mock_ensure.return_value = ass_path
+
+        MainWindow._refresh_ass_live(win, force=True)
+        MainWindow._refresh_ass_live(win, force=True)
+
+        win.preview.bind_ass_live.assert_called_once_with(ass_path)
+        win.preview.reload_ass_live.assert_called_once_with()
+
+    @patch("src.ui.main_window.ensure_project_ass")
+    def test_refresh_binds_when_path_changes(self, mock_ensure):
+        from src.ui.main_window import MainWindow
+
+        win = self._make_window()
+        model = LyricsModel()
+        model.add_block("Hi", 0.0, 1.0)
+        win.timeline_widget.get_blocks_model.return_value = model
+        first_path = Path("/proj/first.ass")
+        second_path = Path("/proj/second.ass")
+        mock_ensure.side_effect = [first_path, second_path]
+
+        MainWindow._refresh_ass_live(win, force=True)
+        MainWindow._refresh_ass_live(win, force=True)
+
+        self.assertEqual(
+            win.preview.bind_ass_live.call_args_list,
+            [((first_path,), {}), ((second_path,), {})],
+        )
+        win.preview.reload_ass_live.assert_not_called()
 
 
 if __name__ == "__main__":
