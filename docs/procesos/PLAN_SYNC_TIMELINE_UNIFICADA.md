@@ -251,6 +251,7 @@ mismo commit que el código y sus tests.
 | 2026-08-30 | 4.1 | `[x]` | Coordinador ASS con debounce trailing, flush inmediato, revisiones monotónicas y manejo de excepciones | `371c17f` | Siguiente: 4.2 (integración en `MainWindow`) |
 | 2026-08-30 | 4.2 | `[x]` | MainWindow solicita refresh debounced durante preview, hace flush al commit y reutiliza el binding ASS cuando el path no cambia; H4 visual confirmado | `38dc95e` | Siguiente: 5.1 (comandos de undo/redo) |
 | 2026-08-30 | 5.1 | `[x]` | Comandos `QUndoCommand` para snapshots de timings de bloque y palabras, sin persistencia propia | `767345c` | Siguiente: 5.2 (pila y menú Editar) |
+| 2026-08-30 | 5.2 | `[~]` | Pila undo/redo integrada en MainWindow, menú Editar y atajos; H5 visual pendiente | `e0a4438` | Pausa H5 visual |
 
 ---
 
@@ -1384,7 +1385,7 @@ Validación automatizada:
 
 | Campo | Contenido |
 |-------|-----------|
-| Fecha / commit | 2026-08-30 / pendiente de commit |
+| Fecha / commit | 2026-08-30 / `38dc95e` |
 | Hecho | Integrado `AssRefreshCoordinator` en `MainWindow`; preview debounced, commit con flush y optimización bind/reload por path. Añadidas regresiones de wiring y ASS live. |
 | Desvíos vs plan | El último path enlazado se guarda en `_bound_ass_path`; se reinicia al desvincular el ASS. Los tests de `MainWindow.__new__` requieren inicializar explícitamente ese atributo. |
 | Validación | Focalizados: `24 passed`. `bash test.sh`: `363 passed / 1 skipped / 0 failed`, 2 warnings. Ruff: OK. H4 visual confirmado por el usuario: 5/5 checks OK. |
@@ -1395,7 +1396,7 @@ Validación automatizada:
 
 | Campo | Contenido |
 |-------|-----------|
-| Fecha / commit | 2026-08-30 / pendiente de commit |
+| Fecha / commit | 2026-08-30 / `a93fa43` |
 | Hecho | Fase 4 completa: `AssRefreshCoordinator` con debounce/flush e integración en `MainWindow` para refresco ASS live durante la edición transaccional. |
 | Desvíos vs plan | No hay desvíos funcionales. Se conserva `_bound_ass_path` para diferenciar bind inicial/cambio de path frente a reload del mismo ASS. |
 | Validación | `24` tests focalizados, `363 passed / 1 skipped / 0 failed`, 2 warnings, Ruff OK y H4 visual confirmado por el usuario con 5/5 checks OK. |
@@ -1504,7 +1505,7 @@ Sin `QApplication`: `QUndoCommand` puede instanciarse sin app, pero para estar s
 
 | Campo | Contenido |
 |-------|-----------|
-| Fecha / commit | 2026-08-30 / pendiente de commit |
+| Fecha / commit | 2026-08-30 / `767345c` |
 | Hecho | Añadido `src/ui/undo_commands.py` con `SetBlockTimingCommand` y `SetWordTimingsCommand`; añadidos 4 tests en `tests/test_undo_commands.py`. |
 | Desvíos vs plan | No hay desvíos funcionales. Se copian los snapshots de palabras al construir/aplicar el comando para evitar aliasing mutable. La integración con `MainWindow` y el menú queda exclusivamente para 5.2. |
 | Validación | Focalizados: `4 passed`. Suite completa: `367 passed / 1 skipped / 0 failed`, 2 warnings. Ruff y lints en los paths tocados: OK. Humo visual: N/A; 5.1 no conecta todavía la UI. |
@@ -1587,7 +1588,7 @@ Validación automatizada:
 
 | Campo | Contenido |
 |-------|-----------|
-| Fecha / commit | 2026-08-30 / pendiente de commit |
+| Fecha / commit | 2026-08-30 / `e0a4438` |
 | Hecho | Integrado `QUndoStack` con límite 100, comandos por gesto, persistencia/flush común para redo/undo, acciones del menú Editar, atajos de teclado y soporte de undo para nudge. Añadidas regresiones de wiring y menú. |
 | Desvíos vs plan | El nudge emite `block_edit_started` desde `TimelineWidget` porque su camino de teclado no pasa por `MainWindow.keyPressEvent`; es necesario para capturar el snapshot previo. |
 | Validación | Focalizados: `29 passed`. `bash test.sh`: `372 passed / 1 skipped / 0 failed`, 2 warnings. Ruff/lints: OK. H5 visual pendiente. |
