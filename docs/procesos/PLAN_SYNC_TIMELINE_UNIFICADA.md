@@ -254,7 +254,7 @@ mismo commit que el código y sus tests.
 | 2026-08-30 | 5.2 | `[x]` | Pila undo/redo integrada en MainWindow, menú Editar y atajos; H5 visual confirmado tras corregir refresh ASS | `e0a4438`, `aeeca2f` | Siguiente: 6.1 (campos de procedencia) |
 | 2026-08-30 | 6.1 | `[x]` | Procedencia y anclas serializadas de forma retrocompatible; `update_block` admite timings de palabras | `c873492` | Siguiente: 6.2 (marcado desde UI) |
 | 2026-08-30 | 6.2 | `[x]` | Procedencia manual/auto y trazos diferenciados integrados; H6 confirmado en estados accesibles | `01a8769` | Siguiente: 6.3 (anclas explícitas en Auto-sync) |
-| 2026-08-30 | 6.3 | `[x]` | Auto-sync prioriza anclas explícitas, preserva sus timings y reporta el modo de anclaje | pendiente de commit | Siguiente: 7.1 (colocar en playhead) |
+| 2026-08-30 | 6.3 | `[x]` | Auto-sync prioriza anclas explícitas, preserva sus timings y reporta el modo de anclaje | `1504e7e` | Siguiente: 7.1 (colocar en playhead) |
 
 ---
 
@@ -1834,7 +1834,7 @@ Seguir el patrón de mocks de `tests/test_auto_sync.py` (parchear `_estimate_spe
 
 | Campo | Contenido |
 |-------|-----------|
-| Fecha / commit | 2026-08-30 / pendiente de commit |
+| Fecha / commit | 2026-08-30 / `1504e7e` |
 | Hecho | `_resolve_anchor_span` prioriza al menos dos anclas posicionadas y conserva fallback legacy; `sync_lyrics_to_audio` restaura snapshots de anclas y reporta `anchor_mode`/`anchors_preserved`; tooltip de Auto-sync actualizado. Añadidos 5 tests en `tests/test_auto_sync_anchors_explicit.py`. |
 | Desvíos vs plan | No hay desvíos funcionales. La preservación usa `BlockTiming` y `apply_timing` con snapshot tomado antes del mapeo; el pipeline de WhisperX, speech-timeline, reparación y cancelación no se modifica. |
 | Validación | Focalizados: `36 passed`, incluyendo `tests/test_auto_sync.py` y `tests/test_auto_sync_cancel.py` sin cambios. `bash test.sh`: `388 passed / 1 skipped / 0 failed`, 2 warnings. Ruff/lints en paths tocados: OK. Humo visual: N/A; 6.3 no cambia el timeline visible. |
@@ -1845,7 +1845,7 @@ Seguir el patrón de mocks de `tests/test_auto_sync.py` (parchear `_estimate_spe
 
 | Campo | Contenido |
 |-------|-----------|
-| Fecha / commit | 2026-08-30 / pendiente de commit |
+| Fecha / commit | 2026-08-30 / `1504e7e` |
 | Hecho | Fase 6 completa: procedencia serializada, marcado manual/auto, visualización diferenciada, anclas explícitas y preservación durante Auto-sync. |
 | Desvíos vs plan | La activación de `anchor=True` y su marca/tooltip visual quedan enlazadas a las acciones de menú contextual de 7.3, porque 6.2 no las crea todavía. |
 | Validación | `36` tests focalizados, `388 passed / 1 skipped / 0 failed`, 2 warnings, Ruff OK; H6 validó estados manual/auto y dejó ancla como N/A por la dependencia prevista de 7.3. |
