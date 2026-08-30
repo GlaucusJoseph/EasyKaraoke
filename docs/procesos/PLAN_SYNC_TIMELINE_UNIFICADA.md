@@ -247,7 +247,7 @@ mismo commit que el código y sus tests.
 | 2026-08-29 | 1.3 | `[x]` | H1 confirmó reloj, seek y scrub; navegación por flechas quedó N/A y se ocultó el transporte duplicado del timeline | `88258d7` | Siguiente: 2.1 (`timing_ops`) |
 | 2026-08-29 | 2.1 | `[x]` | Aritmética pura de timing implementada y `_repair_word_timings` deduplicado sin romper Auto-sync | `52b0e17` | Siguiente: 3.1 (transacciones del timeline) |
 | 2026-08-29 | 3.1 | `[x]` | Drag/resize transaccional con snapshot, preview, commit único, cancelación por Escape y palabras desplazadas | `d138f15` | Siguiente: 3.2 (persistencia por gesto) |
-| 2026-08-29 | 3.2 | `[~]` | MainWindow consume preview/commit: feedback live sin persistencia y una escritura + refresh ASS al soltar; corrección de foco y teclado aplicada | `33ffd3e` | Repetir H3 visual |
+| 2026-08-29 | 3.2 | `[x]` | MainWindow consume preview/commit: feedback live sin persistencia y una escritura + refresh ASS al soltar; corrección de foco y teclado aplicada | `33ffd3e` | Siguiente: 4.1 (`AssRefreshCoordinator`) |
 
 ---
 
@@ -1011,7 +1011,7 @@ def validate_block_timing(
 
 # FASE 3 — Timeline transaccional
 
-**Estado:** `[~]`
+**Estado:** `[x]`
 
 ### Revisión previa
 
@@ -1101,7 +1101,7 @@ Patrón `TimelineWidget.__new__` + atributos mínimos + un `FakeEvent` con `posi
 | Deja para después | Conectar `block_timing_preview` y `block_timing_committed` a persistencia, ASS live y panel de estilos en 3.2. |
 | Contexto para la siguiente | 3.1 está cerrada y el timeline ya produce intents transaccionales; 3.2 debe hacer que MainWindow persista una sola vez por gesto y refresque el preview. |
 
-## 3.2 Persistencia por gesto en `MainWindow` — `[~]`
+## 3.2 Persistencia por gesto en `MainWindow` — `[x]`
 
 ### Revisión previa (3.2)
 
@@ -1169,14 +1169,14 @@ self.timeline_widget.block_timing_committed.connect(self._on_block_timing_commit
 
 - [x] Un gesto de drag = una sola escritura en `project_data`.
 - [x] Tests nuevos verdes; `bash test.sh` verde; ruff OK.
-- [ ] H3 confirmado por el usuario.
+- [x] H3 confirmado por el usuario.
 
-### Estado de validación (3.2, pendiente H3)
+### Estado de validación (3.2, cerrado)
 
 Los handlers de preview y commit están conectados en `MainWindow`. El preview
 actualiza el modelo durante el gesto sin persistir; al soltar, se escribe una
-vez en `project_data`, se regenera el ASS y se sincroniza el overlay. H3 queda
-pendiente de confirmación visual del usuario.
+vez en `project_data`, se regenera el ASS y se sincroniza el overlay. H3 quedó
+confirmado visualmente por el usuario después de corregir el foco del timeline.
 
 Resultado H3 inicial recibido del usuario:
 
@@ -1193,18 +1193,30 @@ Resultado H3 inicial recibido del usuario:
 Corrección aplicada tras este resultado: `TimelineDrawingWidget` toma foco al
 recibir un click, declara `StrongFocus` y reenvía las teclas al timeline;
 `TimelineWidget` procesa ↑/↓ localmente y mantiene Escape para cancelar. El
-indicador de cambios queda pendiente de una comprobación visual posterior.
+indicador de cambios también quedó verificado en la repetición visual.
+
+Resultado H3 final confirmado por el usuario:
+
+```text
+[OK] Arrastrar una frase: fluido
+[OK] Al soltar: se actualiza correctamente el estado de guardado
+[OK] El preview muestra la nueva posición
+[OK] Las palabras se mueven con la frase
+[OK] Resize del borde derecho: el inicio no se mueve
+[OK] Escape a mitad del arrastre: restaura la posición
+[OK] ↑/↓: nudge de ±100 ms
+```
 
 ### Resultado al cerrar (Fase 3)
 
 | Campo | Contenido |
 |-------|-----------|
-| Fecha / commit | |
-| Hecho | |
-| Desvíos vs plan | |
-| Validación | |
-| Deja para después | |
-| Contexto para la siguiente | |
+| Fecha / commit | 2026-08-30 / `33ffd3e` |
+| Hecho | Fase 3 completa: timeline transaccional con preview sin persistencia, commit único, persistencia/refresh ASS en `MainWindow`, movimiento de `word_timings`, cancelación por Escape y nudge por ↑/↓. |
+| Desvíos vs plan | El área de dibujo necesitó `StrongFocus` y foco explícito al click para recibir teclado; ↑/↓ se procesan localmente para no depender del foco del `MainWindow`. |
+| Validación | Focalizados: `18 passed`. `bash test.sh`: `353 passed / 1 skipped / 0 failed`, 2 warnings. Ruff en paths modificados: OK. H3 visual confirmado por el usuario: 7 OK. |
+| Deja para después | Añadir debounce y flush coordinado del ASS en Fase 4; actualmente el commit refresca ASS directamente. |
+| Contexto para la siguiente | Fase 3 está cerrada; 4.1 debe crear `AssRefreshCoordinator` con debounce de 120 ms y flush inmediato. |
 
 ---
 
