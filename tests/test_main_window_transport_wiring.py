@@ -20,6 +20,7 @@ def _stub_main_window() -> MainWindow:
     window.control_panel = MagicMock()
     window._refresh_ass_live = MagicMock()
     window._sync_preview_overlay = MagicMock()
+    window._update_save_status = MagicMock()
     return window
 
 
@@ -103,6 +104,7 @@ class TestMainWindowTransportWiring(unittest.TestCase):
         )
         window._refresh_ass_live.assert_called_once_with(force=True)
         window._sync_preview_overlay.assert_called_once_with()
+        window._update_save_status.assert_called_once_with("Cambios sin guardar")
 
     def test_preview_does_not_persist(self) -> None:
         window = _stub_main_window()

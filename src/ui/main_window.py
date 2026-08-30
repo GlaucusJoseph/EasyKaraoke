@@ -689,6 +689,7 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         self.project_manager.update_project_data(
             {"blocks": blocks_model.to_dict_list()}
         )
+        self._update_save_status(self.tr("Cambios sin guardar"))
         self._refresh_ass_live(force=True)
         self._sync_preview_overlay()
 

@@ -173,6 +173,20 @@ class TestTimelineTransactions(unittest.TestCase):
 
         self.assertTrue(event.accepted)
 
+    def test_arrow_keys_nudge_selected_block(self) -> None:
+        widget, _model = _transaction_timeline()
+        widget.shift_selected_block_time = MagicMock()
+
+        up_event = FakeKeyEvent(Qt.Key.Key_Up)
+        down_event = FakeKeyEvent(Qt.Key.Key_Down)
+        widget.keyPressEvent(up_event)
+        widget.keyPressEvent(down_event)
+
+        widget.shift_selected_block_time.assert_any_call(0.1)
+        widget.shift_selected_block_time.assert_any_call(-0.1)
+        self.assertTrue(up_event.accepted)
+        self.assertTrue(down_event.accepted)
+
     def test_drag_moves_word_timings(self) -> None:
         widget, model = _transaction_timeline()
         block = model.get_block(1)

@@ -67,6 +67,7 @@ class TimelineDrawingWidget(QWidget):
         """
         super().__init__(parent)
         self.timeline_widget = timeline_widget
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setStyleSheet("background-color: #2b2b2b;")
         # Mouse tracking disabled (no tooltip to save resources)
         self.setMouseTracking(False)
@@ -77,6 +78,7 @@ class TimelineDrawingWidget(QWidget):
 
     def mousePressEvent(self, event):
         """Forward mouse press events to timeline widget."""
+        self.setFocus()
         self.timeline_widget._handle_drawing_widget_mouse_press(event)
 
     def mouseMoveEvent(self, event):

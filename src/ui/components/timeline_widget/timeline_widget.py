@@ -1534,6 +1534,14 @@ class TimelineWidget(TimelinePaintMixin, QWidget):
         if event.key() == Qt.Key.Key_Escape and self.cancel_active_edit():
             event.accept()
             return
+        if event.key() == Qt.Key.Key_Up:
+            self.shift_selected_block_time(0.1)
+            event.accept()
+            return
+        if event.key() == Qt.Key.Key_Down:
+            self.shift_selected_block_time(-0.1)
+            event.accept()
+            return
         super().keyPressEvent(event)
 
     def _handle_drawing_widget_wheel(self, event):

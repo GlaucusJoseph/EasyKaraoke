@@ -1178,6 +1178,23 @@ actualiza el modelo durante el gesto sin persistir; al soltar, se escribe una
 vez en `project_data`, se regenera el ASS y se sincroniza el overlay. H3 queda
 pendiente de confirmación visual del usuario.
 
+Resultado H3 inicial recibido del usuario:
+
+```text
+[OK] Arrastrar una frase: fluido
+[N/D] Al soltar: el usuario observa autosave; no confirma el indicador "Cambios sin guardar"
+[OK] El preview muestra la nueva posición
+[OK] Las palabras se mueven con la frase en el resultado final de Manual Sync
+[OK] Resize del borde derecho: el inicio no se mueve
+[KO] Escape a mitad del arrastre: no hacía nada
+[KO] ↑/↓: no hacían nada mientras el timeline no tenía el foco
+```
+
+Corrección aplicada tras este resultado: `TimelineDrawingWidget` toma foco al
+recibir un click, declara `StrongFocus` y reenvía las teclas al timeline;
+`TimelineWidget` procesa ↑/↓ localmente y mantiene Escape para cancelar. El
+indicador de cambios queda pendiente de una comprobación visual posterior.
+
 ### Resultado al cerrar (Fase 3)
 
 | Campo | Contenido |
