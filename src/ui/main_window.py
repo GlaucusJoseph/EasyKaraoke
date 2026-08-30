@@ -238,8 +238,8 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         self.word_timings_dock = QDockWidget(self.tr("Detalle de palabras"), self)
         self.word_timings_dock.setObjectName("wordTimingsDock")
         self.word_timings_dock.setFeatures(
-            QDockWidget.DockWidgetFeature.Closable
-            | QDockWidget.DockWidgetFeature.Movable
+            QDockWidget.DockWidgetFeature.DockWidgetClosable
+            | QDockWidget.DockWidgetFeature.DockWidgetMovable
         )
         self.word_timings_dock.setWidget(self.word_timings_panel)
         self.addDockWidget(
