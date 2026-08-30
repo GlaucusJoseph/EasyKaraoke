@@ -54,7 +54,7 @@ Nace de: auditoría ago 2026 (tres `QMediaPlayer` independientes; preview↔time
 |-----|----------|
 | Reloj maestro | **`PlaybackCoordinator`** envolviendo el `QMediaPlayer` del preview. **Un solo audio** en toda la app |
 | `QMediaPlayer` del timeline | **Se apaga** en la pantalla principal (`owns_audio=False`). El timeline conserva waveform + playhead + scrub |
-| Superficie de sync de frases | **Timeline principal**: drag (mover), resize (bordes), colocar (rail/playhead), nudge (↑/↓) |
+| Superficie de sync de frases | **Timeline principal**: drag desde el rail (colocación obligatoria), drag del cuerpo (mover), resize (bordes), colocar en playhead (alternativa), nudge (↑/↓) |
 | Sync de palabras | **Panel no modal** `WordTimingsPanel` (QDockWidget inferior), abierto por click derecho / acción del bloque. **No** se pintan todas las palabras del proyecto en el timeline general |
 | Edición | **Transaccional**: `started` → `preview` (N veces) → `committed` (1 vez). Persistencia y undo **solo en commit** |
 | Undo/redo | **`QUndoStack`** con `Ctrl+Z` / `Ctrl+Y`. Un gesto = un comando |
@@ -216,7 +216,7 @@ cerrar en el propio plan dentro del mismo commit.
 
 | Fecha | Fase | Estado | Resumen (1 línea) | Commit / PR | Seguimiento |
 |-------|------|--------|-------------------|-------------|-------------|
-| 2026-08-26 | — | `[x]` | Plan creado (reloj único + timeline transaccional + panel palabras + retirada modal) | plan only | → 0.1 |
+| 2026-08-29 | — | `[x]` | Plan creado y decisión UX fijada: drag-and-drop rail → timeline obligatorio; `M`/doble click/menú como alternativas | plan only | → 0.1 |
 
 ---
 
@@ -1399,7 +1399,7 @@ def select_next_unpositioned_block(self) -> Optional[LyricBlock]:
 | `test_select_next_unpositioned_skips_positioned` | orden de documento |
 | `test_place_without_selection_returns_none` | sin excepción |
 
-## 7.2 Rail visual de bloques sin colocar — `[ ]`
+## 7.2 Rail visual y drag-and-drop de bloques sin colocar — `[ ]`
 
 ### Archivos
 
@@ -1434,7 +1434,9 @@ def chip_at(chips, x: int, y: int, *, rail_y: int, rail_height: int = RAIL_HEIGH
 3. Ajustar `_update_minimum_height` y `_get_timeline_area` / offsets de filas para reservar `RAIL_HEIGHT` cuando hay al menos un bloque sin colocar. Cuando no hay ninguno, el rail no ocupa espacio.
 4. En `_find_block_at_position`, **excluir** los bloques no posicionados (ya no tienen cuerpo en el canvas) y delegar el hit-test del rail a `chip_at`.
 5. Click en un chip → `select_block(block_id)` (para poder usar `M` / el botón). Doble click en un chip → `place_selected_block_at()`.
-6. Drag de un chip al canvas (opcional, subtarea 7.2.b): al soltar dentro del área del timeline, colocar en el tiempo del punto de suelta. Si sale del área, cancelar. Si esto complica el diff, dejarlo como 7.2.b separada con su propio commit.
+6. Implementar el drag-and-drop de cada chip al canvas como **requisito obligatorio de esta fase**: al iniciar el drag, conservar el `block_id`; mientras se arrastra, mostrar un indicador del tiempo de destino; al soltar dentro del área válida del timeline, colocar el bloque en el tiempo del punto de suelta mediante `place_block`; si se suelta fuera del área válida, cancelar sin mutar ni persistir.
+7. El drop debe usar la misma ruta transaccional que cualquier otra edición: snapshot antes de iniciar, preview durante la interacción si aplica, un único commit al soltar y una única entrada de undo. No implementar un camino de persistencia especial para el rail.
+8. `M`, doble click sobre el chip y el menú contextual «Colocar aquí» permanecen como alternativas equivalentes para teclado, precisión y accesibilidad; no sustituyen el drag-and-drop principal.
 
 ### Tests (`tests/test_timeline_rail.py`)
 
@@ -1446,6 +1448,9 @@ def chip_at(chips, x: int, y: int, *, rail_y: int, rail_height: int = RAIL_HEIGH
 | `test_chip_at_hits_inside_bounds` | hit correcto |
 | `test_chip_at_misses_outside_rail` | `None` fuera de la banda |
 | `test_labels_are_elided_source_text_unchanged` | I10: la etiqueta puede recortarse; `block.text` no cambia |
+| `test_drag_chip_to_timeline_places_at_drop_time` | drop válido → bloque posicionado en el tiempo del drop |
+| `test_drag_chip_outside_timeline_cancels` | drop inválido → modelo y proyecto sin cambios |
+| `test_drag_chip_commits_once_and_is_undoable` | un drop → un commit y un comando de undo |
 
 ## 7.3 Menú contextual del timeline — `[ ]`
 
@@ -1478,7 +1483,9 @@ Añadir a `tests/test_timeline_placement.py` / `tests/test_main_window_sync_wiri
 [ ] Ningún bloque fantasma apilado al borde izquierdo del canvas
 [ ] Click en un chip + M: la frase aparece en el timeline en el playhead con ~2 s
 [ ] La frase colocada desaparece del rail y el contador baja
-[ ] Doble click en un chip: coloca directamente
+[ ] Arrastrar un chip desde el rail hasta el timeline: coloca la frase en el punto soltado
+[ ] Soltar un chip fuera del timeline: cancela sin cambiar nada
+[ ] Doble click en un chip: coloca directamente como alternativa
 [ ] N: salta al siguiente sin colocar
 [ ] Click derecho en una frase: menú con Colocar / Quitar tiempos / Ancla / Detalle de palabras
 [ ] Quitar tiempos de una frase con karaoke: pide confirmación y vuelve al rail
@@ -1489,6 +1496,7 @@ Añadir a `tests/test_timeline_placement.py` / `tests/test_main_window_sync_wiri
 ### Criterio de hecho
 
 - [ ] Ningún archivo nuevo en `src/ui/` supera 800 LOC.
+- [ ] El drag-and-drop rail → timeline funciona y usa la misma transacción/undo que las demás ediciones.
 - [ ] Tests nuevos verdes; `bash test.sh` verde; ruff OK.
 - [ ] H7 confirmado por el usuario.
 
