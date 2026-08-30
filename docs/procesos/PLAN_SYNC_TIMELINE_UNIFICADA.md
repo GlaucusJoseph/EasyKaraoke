@@ -257,6 +257,7 @@ mismo commit que el código y sus tests.
 | 2026-08-30 | 6.3 | `[x]` | Auto-sync prioriza anclas explícitas, preserva sus timings y reporta el modo de anclaje | `1504e7e` | Siguiente: 7.1 (colocar en playhead) |
 | 2026-08-30 | 7.1 | `[x]` | Colocación/recolocación desde playhead con `M`, `N` y botón; conserva duración y reutiliza commit/undo | `883bb9f`, `7c6afe0` | Siguiente: 7.2 (rail y drag-and-drop) |
 | 2026-08-30 | 7.2 | `[x]` | Rail de no colocados con chips, selección, doble click y drag-and-drop transaccional | `4d60b88` | Siguiente: 7.3 (menú contextual) |
+| 2026-08-30 | 7.3 | `[~]` | Menú contextual por objetivo, limpieza I12, anclas y aviso visual de solapes integrados; corregida API de `QContextMenuEvent` | `e1a6ab9`, `3868f99` | Gate H7 contextual pendiente |
 
 ---
 
@@ -2091,7 +2092,7 @@ Añadir a `tests/test_timeline_placement.py` / `tests/test_main_window_sync_wiri
 
 | Campo | Contenido |
 |-------|-----------|
-| Fecha / commit | 2026-08-30 / `e1a6ab9` |
+| Fecha / commit | 2026-08-30 / `e1a6ab9`, `3868f99` |
 | Hecho | El timeline reenvía `contextMenuEvent`; ofrece acciones según bloque, chip o fondo; `MainWindow` gestiona colocación, limpieza I12, confirmación de palabra, toggle de ancla y navegación. Los solapes se detectan sin mutar y se muestran en ámbar con tooltip. |
 | Desvíos vs plan | «Detalle de palabras…» emite la señal y queda reservado para Fase 8, sin abrir todavía un diálogo. El menú no persiste directamente: delega en señales y comandos existentes. |
 | Validación | Focalizados: `48 passed`. `bash test.sh`: `415 passed / 1 skipped / 0 failed`, 2 warnings. Ruff/lints en paths tocados: OK. H7 contextual pendiente. |
