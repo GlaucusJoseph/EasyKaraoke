@@ -118,7 +118,9 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
             self._on_place_block_requested
         )
         # Connect ControlPanel file_loaded signal to waveform and preview loading.
-        self.control_panel.file_loaded.connect(self.timeline_widget.load_audio_file)
+        self.control_panel.file_loaded.connect(
+            self.timeline_widget.load_waveform_for_file
+        )
         self.control_panel.file_loaded.connect(self._on_media_loaded_for_preview)
         # Connect LyricsEditor blocks_parsed signal to TimelineWidget, ControlPanel, StylePanel, Preview
         self.lyrics_editor.blocks_parsed.connect(self.timeline_widget.update_blocks)

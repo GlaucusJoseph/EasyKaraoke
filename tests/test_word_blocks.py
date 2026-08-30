@@ -5,10 +5,15 @@ from __future__ import annotations
 import unittest
 
 from src.core.word_blocks import (
+    apply_timings_to_word_blocks_model,
     build_word_blocks_model,
+    upsert_word_timing,
     word_timings_from_block_model,
 )
 from src.models import LyricBlock, WordTiming
+from src.ui.components.word_timings_panel.word_timings_panel import (
+    highlight_word_in_block_html,
+)
 
 
 class TestWordBlocks(unittest.TestCase):
@@ -70,6 +75,34 @@ class TestWordBlocks(unittest.TestCase):
             [word.text for word in model.get_blocks()],
             block.get_words(),
         )
+
+    def test_apply_timings_updates_existing_blocks(self) -> None:
+        block = LyricBlock(id=1, text="one two", start_time=0.0, end_time=4.0)
+        model = build_word_blocks_model(block, [])
+
+        apply_timings_to_word_blocks_model(
+            model,
+            block,
+            [WordTiming("one", 0.5, 1.5)],
+        )
+
+        self.assertEqual(model.get_blocks()[0].start_time, 0.5)
+        self.assertEqual(model.get_blocks()[1].end_time, 0.1)
+
+    def test_upsert_word_timing_replaces_and_appends(self) -> None:
+        timings: list[WordTiming] = []
+
+        upsert_word_timing(timings, 0, "one", 0.0, 1.0)
+        upsert_word_timing(timings, 0, "one", 0.5, 1.5)
+
+        self.assertEqual(len(timings), 1)
+        self.assertEqual(timings[0].start_time, 0.5)
+
+    def test_highlight_word_in_block_html(self) -> None:
+        html = highlight_word_in_block_html("hello world", 1)
+
+        self.assertIn("world", html)
+        self.assertIn("background-color", html)
 
 
 if __name__ == "__main__":

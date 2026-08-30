@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Optional
 
 from PyQt6.QtCore import Qt, pyqtSignal
@@ -20,6 +21,22 @@ from src.core.word_blocks import (
 )
 from src.models import LyricBlock, WordTiming
 from src.ui.components.timeline_widget.timeline_widget import TimelineWidget
+
+
+def highlight_word_in_block_html(block_text: str, current_word_index: int) -> str:
+    """Return HTML with the current word highlighted."""
+    words = re.findall(r"\S+", block_text)
+    highlighted = []
+    for index, word in enumerate(words):
+        if index == current_word_index:
+            highlighted.append(
+                f'<span style="background-color: #4d6d4d; padding: 2px 5px; '
+                f'border-radius: 3px; color: white; text-shadow: -1px -1px 0 #000, '
+                f'1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000;">{word}</span>'
+            )
+        else:
+            highlighted.append(word)
+    return " ".join(highlighted)
 
 
 def format_word_time(seconds: float) -> str:
@@ -74,7 +91,6 @@ class WordTimingsPanel(QWidget):
             parent=self,
             show_word_blocks=True,
             word_blocks_selectable=True,
-            owns_audio=False,
         )
         layout.addWidget(self.timeline_widget, 1)
 

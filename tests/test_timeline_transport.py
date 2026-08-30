@@ -56,12 +56,9 @@ class TestTimelineTransport(unittest.TestCase):
         widget.speed_decrease_button.setEnabled.assert_called_once_with(True)
         widget.speed_increase_button.setEnabled.assert_called_once_with(True)
 
-    def test_play_emits_transport_when_not_owning_audio(self) -> None:
+    def test_play_emits_transport_request(self) -> None:
         widget = _bare_timeline()
-        widget._owns_audio = False
         widget._is_playing = False
-        player = object()
-        widget.media_player = player
 
         with patch.object(
             TimelineWidget, "transport_play_requested", MagicMock()
@@ -70,7 +67,6 @@ class TestTimelineTransport(unittest.TestCase):
 
         signal.emit.assert_called_once_with()
         self.assertTrue(widget._is_playing)
-        self.assertIs(widget.media_player, player)
 
     def test_set_playhead_updates_active_block(self) -> None:
         model = LyricsModel()
@@ -82,29 +78,11 @@ class TestTimelineTransport(unittest.TestCase):
 
         self.assertEqual(widget._active_block_id, block.id)
 
-    def test_non_owning_media_setup_does_not_create_player(self) -> None:
+    def test_load_waveform_for_file_delegates_to_waveform_loader(self) -> None:
         widget = TimelineWidget.__new__(TimelineWidget)
-        widget._owns_audio = False
-
-        with patch(
-            "src.ui.components.timeline_widget.timeline_widget.QAudioOutput"
-        ) as audio_output, patch(
-            "src.ui.components.timeline_widget.timeline_widget.QMediaPlayer"
-        ) as media_player:
-            widget._setup_media_player()
-
-        self.assertIsNone(widget.audio_output)
-        self.assertIsNone(widget.media_player)
-        audio_output.assert_not_called()
-        media_player.assert_not_called()
-
-    def test_non_owning_load_only_loads_waveform(self) -> None:
-        widget = TimelineWidget.__new__(TimelineWidget)
-        widget._owns_audio = False
-        widget.media_player = object()
         widget.load_waveform = MagicMock()
 
-        widget.load_audio_file("song.mp3")
+        widget.load_waveform_for_file("song.mp3")
 
         widget.load_waveform.assert_called_once_with("song.mp3")
 

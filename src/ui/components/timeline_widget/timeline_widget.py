@@ -4,8 +4,7 @@ import logging
 from pathlib import Path
 from typing import Optional
 
-from PyQt6.QtCore import QEvent, Qt, QTimer, QUrl, pyqtSignal
-from PyQt6.QtMultimedia import QAudioOutput, QMediaPlayer
+from PyQt6.QtCore import QEvent, Qt, pyqtSignal
 from PyQt6.QtWidgets import (
     QHBoxLayout,
     QLabel,
@@ -50,10 +49,6 @@ class TimelineWidget(TimelinePaintMixin, QWidget):
     seek_requested = pyqtSignal(float)  # Emits position in seconds
     # Signal emitted when user clicks on timeline (to pause playback)
     timeline_clicked = pyqtSignal(float)  # Emits position in seconds
-    # Signal emitted when a block's timing is updated
-    block_timing_changed = pyqtSignal(
-        int, float, float
-    )  # Emits block_id, start_time, end_time
     # Signal emitted when a block is selected
     block_selected = pyqtSignal(object)  # Emits LyricBlock or None
     # Transport requests used when the timeline is a playback view.
@@ -78,7 +73,6 @@ class TimelineWidget(TimelinePaintMixin, QWidget):
         restricted_time_range: Optional[tuple[float, float]] = None,
         show_word_blocks: bool = True,
         word_blocks_selectable: bool = True,
-        owns_audio: bool = True,
     ):
         """Initialize the timeline widget.
 
@@ -88,11 +82,9 @@ class TimelineWidget(TimelinePaintMixin, QWidget):
             restricted_time_range: Optional tuple (min_time, max_time) to restrict visible/reproducible range
             show_word_blocks: Whether to show word blocks (default: True)
             word_blocks_selectable: Whether word blocks can be selected/dragged (default: True)
-            owns_audio: Whether this widget creates and controls its own media player
         """
         super().__init__(parent)
         self.project_manager = project_manager
-        self._owns_audio = owns_audio
         self._blocks_model: Optional[LyricsModel] = None
         self._duration: float = 0.0  # Duration in seconds
         self._current_position: float = 0.0  # Current playback position in seconds
@@ -155,26 +147,13 @@ class TimelineWidget(TimelinePaintMixin, QWidget):
         # Waveform loader thread
         self._waveform_loader: Optional[WaveformLoaderThread] = None
 
-        # Media player para reproducción de audio independiente
-        self.media_player: Optional[QMediaPlayer] = None
-        self.audio_output: Optional[QAudioOutput] = None
-
-        # Timer para actualizar posición durante reproducción
-        # Use a 50ms refresh interval for smooth timeline playback.
-        self.position_timer = QTimer()
-        self.position_timer.timeout.connect(self._update_position)
-        self.position_timer.setInterval(50)  # 50ms para actualización suave
-
         # Control de velocidad de reproducción
         # Keep the speed presets shared with the word editor.
-        self._playback_speed = 1.0
+        self._rate = 1.0
         self._available_speeds = [0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 2.0]
 
         # Estado de reproducción para control interno
         self._is_playing = False
-
-        # Flag para evitar loops infinitos entre media player y timeline
-        self._updating_from_player = False  # Flag para evitar loops
 
         self._setup_ui()
 
@@ -207,26 +186,11 @@ class TimelineWidget(TimelinePaintMixin, QWidget):
         self._scrollbar.valueChanged.connect(self._on_scrollbar_changed)
         # Scrollbar will be positioned and shown in _update_scrollbar()
 
-        self._setup_media_player()
-
         # Set minimum height for timeline (will adjust based on blocks)
         self._update_minimum_height()
 
         # Set background color
         self.setStyleSheet("background-color: #2b2b2b;")
-
-    def _setup_media_player(self) -> None:
-        """Create the timeline media player only when audio ownership is enabled."""
-        self.audio_output = None
-        self.media_player = None
-        if not self._owns_audio:
-            return
-
-        self.audio_output = QAudioOutput()
-        self.media_player = QMediaPlayer()
-        self.media_player.setAudioOutput(self.audio_output)
-        self.media_player.durationChanged.connect(self._on_duration_changed)
-        self.media_player.errorOccurred.connect(self._on_media_error)
 
     def _update_timeline_display(self):
         """Update the timeline drawing widget display."""
@@ -324,14 +288,10 @@ class TimelineWidget(TimelinePaintMixin, QWidget):
     def _retranslate_ui(self):
         """Retranslate UI elements when language changes."""
         if hasattr(self, "play_button") and self.play_button:
-            is_playing = (
-                hasattr(self, "media_player")
-                and self.media_player
-                and self.media_player.playbackState()
-                == QMediaPlayer.PlaybackState.PlayingState
-            )
             self.play_button.setText(
-                "⏸ " + self.tr("Pause") if is_playing else "▶ " + self.tr("Play")
+                "⏸ " + self.tr("Pause")
+                if self._is_playing
+                else "▶ " + self.tr("Play")
             )
         if hasattr(self, "stop_button") and self.stop_button:
             self.stop_button.setText("⏹ " + self.tr("Stop"))
@@ -343,28 +303,6 @@ class TimelineWidget(TimelinePaintMixin, QWidget):
             self.speed_label.setToolTip(self.tr("Current playback speed"))
         if hasattr(self, "time_label") and self.time_label:
             self.time_label.setToolTip(self.tr("Current time / Total duration"))
-
-    def _on_duration_changed(self, duration_ms: int):
-        """Handle duration change from media player."""
-        if not self._owns_audio:
-            return
-        duration_sec = duration_ms / 1000.0
-        if duration_sec > 0:
-            self._duration = duration_sec
-            self.set_duration(duration_sec)  # Actualizar visualización
-            # Habilitar controles cuando se carga un archivo válido
-            self._enable_playback_controls(True)
-            # Actualizar label de tiempo
-            self._update_time_label()
-
-    def _on_media_error(self, error, error_string):
-        """Handle media player errors."""
-        logger.error("Error en media player del timeline: %s", error_string)
-        # Deshabilitar controles si hay error
-        self._enable_playback_controls(False)
-        # Detener reproducción si está reproduciendo
-        if self._is_playing:
-            self.pause()
 
     def _get_timeline_area(self) -> tuple[int, int]:
         """
@@ -657,27 +595,8 @@ class TimelineWidget(TimelinePaintMixin, QWidget):
         self._update_timeline_display()
 
     def set_position(self, position: float):
-        """
-        Set the current playback position and seek owned audio when applicable.
-
-        Args:
-            position: Position in seconds
-        """
+        """Set the displayed playback position."""
         self.set_playhead_position(position)
-
-        # Actualizar posición del media player SOLO si no viene del player
-        # Esto evita loops infinitos
-        if (
-            self._owns_audio
-            and self.media_player
-            and self.media_player.source().isValid()
-            and not self._updating_from_player
-        ):
-            position_ms = int(self._current_position * 1000)
-            current_ms = self.media_player.position()
-            # Solo actualizar si hay diferencia significativa (más de 50ms)
-            if abs(current_ms - position_ms) > 50:
-                self.media_player.setPosition(position_ms)
 
     def zoom_to_time_range(
         self, start_time: float, end_time: float, padding: float = 0.5
@@ -793,132 +712,31 @@ class TimelineWidget(TimelinePaintMixin, QWidget):
         self._waveform_loader.loading_failed.connect(self._on_waveform_failed)
         self._waveform_loader.start()
 
-    def load_audio_file(self, file_path: str):
-        """
-        Cargar archivo de audio para reproducción y/o visualización.
-
-        Cuando ``owns_audio`` es falso, este método solo carga la waveform.
-        La duración y el transporte llegan desde el playback coordinator.
-
-        Args:
-            file_path: Ruta al archivo de audio/video original (no preview.mp4)
-        """
+    def load_waveform_for_file(self, file_path: str):
+        """Load only the waveform for a media file."""
         self.load_waveform(file_path)
-        if not self._owns_audio:
-            return
-
-        # El modo con audio propio mantiene el comportamiento del modal.
-        if not self.media_player:
-            logger.error("Media player no está inicializado")
-            return
-
-        # Luego cargar el archivo en el media player para reproducción
-        if file_path and Path(file_path).exists():
-            try:
-                url = QUrl.fromLocalFile(file_path)
-                self.media_player.setSource(url)
-                # La duración se establecerá automáticamente cuando durationChanged se emita
-                # Los controles se habilitarán en _on_duration_changed() cuando se cargue la duración
-            except Exception as e:
-                logger.error("Error al cargar archivo en media player: %s", e)
-                # Si hay error, limpiar el estado
-                self.media_player.setSource(QUrl())
-                self._duration = 0.0
-                self._current_position = 0.0
-                self._enable_playback_controls(False)
-                self._update_time_label()
-        else:
-            # Si el archivo no existe o es inválido, limpiar el media player
-            self.media_player.setSource(QUrl())
-            self._duration = 0.0
-            self._current_position = 0.0
-            # Detener cualquier reproducción en curso
-            if self._is_playing:
-                self.pause()
-            # Deshabilitar controles si no hay archivo
-            self._enable_playback_controls(False)
-            # Actualizar label de tiempo
-            self._update_time_label()
-            # Actualizar visualización
-            self.update()
 
     def play(self):
-        """Iniciar reproducción de audio."""
-        if not self._owns_audio:
-            self._is_playing = True
-            if hasattr(self, "play_button"):
-                self.play_button.setText("⏸ " + self.tr("Pause"))
-            self.transport_play_requested.emit()
-            return
-
-        if self.media_player and self._duration > 0:
-            self.media_player.play()
-            self.position_timer.start()  # Iniciar actualización de posición
-            self._is_playing = True
-            if hasattr(self, "play_button"):
-                self.play_button.setText("⏸ " + self.tr("Pause"))
+        """Request playback from the shared coordinator."""
+        self._is_playing = True
+        if hasattr(self, "play_button"):
+            self.play_button.setText("⏸ " + self.tr("Pause"))
+        self.transport_play_requested.emit()
 
     def pause(self):
-        """Pausar reproducción de audio."""
-        if not self._owns_audio:
-            self._is_playing = False
-            if hasattr(self, "play_button"):
-                self.play_button.setText("▶ " + self.tr("Play"))
-            self.transport_pause_requested.emit()
-            return
-
-        if self.media_player:
-            self.media_player.pause()
-            self.position_timer.stop()  # Detener actualización de posición
-            self._is_playing = False
-            if hasattr(self, "play_button"):
-                self.play_button.setText("▶ " + self.tr("Play"))
+        """Request a pause from the shared coordinator."""
+        self._is_playing = False
+        if hasattr(self, "play_button"):
+            self.play_button.setText("▶ " + self.tr("Play"))
+        self.transport_pause_requested.emit()
 
     def stop(self):
-        """Detener reproducción y resetear posición."""
-        if not self._owns_audio:
-            self._is_playing = False
-            if hasattr(self, "play_button"):
-                self.play_button.setText("▶ " + self.tr("Play"))
-            self.set_playhead_position(0.0)
-            self.transport_stop_requested.emit()
-            return
-
-        if self.media_player:
-            self.media_player.stop()
-            self.position_timer.stop()
-            self._is_playing = False
-            # Actualizar botón de play/pause
-            if hasattr(self, "play_button"):
-                self.play_button.setText("▶ " + self.tr("Play"))
-            # Resetear posición a 0
-            self.set_position(0.0)
-
-    def _update_position(self):
-        """Actualizar posición visual durante reproducción."""
-        if not self.media_player or not self._is_playing:
-            return
-
-        # Marcar que estamos actualizando desde el player
-        self._updating_from_player = True
-
-        try:
-            position_ms = self.media_player.position()
-            position_sec = position_ms / 1000.0
-
-            # Actualizar posición visual (esto NO actualizará el player por el flag)
-            self.set_position(position_sec)
-
-            # Actualizar label de tiempo
-            self._update_time_label()
-
-            # Verificar si llegamos al final
-            duration_ms = self.media_player.duration()
-            if duration_ms > 0 and position_ms >= duration_ms - 100:
-                self.pause()
-        finally:
-            # Siempre resetear el flag
-            self._updating_from_player = False
+        """Request a stop from the shared coordinator."""
+        self._is_playing = False
+        if hasattr(self, "play_button"):
+            self.play_button.setText("▶ " + self.tr("Play"))
+        self.set_playhead_position(0.0)
+        self.transport_stop_requested.emit()
 
     def _toggle_playback(self):
         """Alternar entre reproducir y pausar."""
@@ -934,7 +752,7 @@ class TimelineWidget(TimelinePaintMixin, QWidget):
     def _decrease_speed(self):
         """Disminuir velocidad de reproducción."""
         try:
-            current_idx = self._available_speeds.index(self._playback_speed)
+            current_idx = self._available_speeds.index(self._rate)
             if current_idx > 0:
                 new_speed = self._available_speeds[current_idx - 1]
                 self.set_playback_speed(new_speed)
@@ -945,7 +763,7 @@ class TimelineWidget(TimelinePaintMixin, QWidget):
     def _increase_speed(self):
         """Aumentar velocidad de reproducción."""
         try:
-            current_idx = self._available_speeds.index(self._playback_speed)
+            current_idx = self._available_speeds.index(self._rate)
             if current_idx < len(self._available_speeds) - 1:
                 new_speed = self._available_speeds[current_idx + 1]
                 self.set_playback_speed(new_speed)
@@ -955,9 +773,7 @@ class TimelineWidget(TimelinePaintMixin, QWidget):
 
     def set_playback_speed(self, speed: float):
         """Establecer velocidad de reproducción."""
-        self._playback_speed = speed
-        if self._owns_audio and self.media_player:
-            self.media_player.setPlaybackRate(speed)
+        self._rate = float(speed)
 
         # Actualizar label de velocidad
         if hasattr(self, "speed_label"):
@@ -973,7 +789,7 @@ class TimelineWidget(TimelinePaintMixin, QWidget):
             self, "speed_increase_button"
         ):
             try:
-                current_idx = self._available_speeds.index(speed)
+                current_idx = self._available_speeds.index(self._rate)
                 self.speed_decrease_button.setEnabled(current_idx > 0)
                 self.speed_increase_button.setEnabled(
                     current_idx < len(self._available_speeds) - 1
@@ -982,8 +798,7 @@ class TimelineWidget(TimelinePaintMixin, QWidget):
                 self.speed_decrease_button.setEnabled(True)
                 self.speed_increase_button.setEnabled(True)
 
-        if not self._owns_audio:
-            self.transport_rate_requested.emit(speed)
+        self.transport_rate_requested.emit(self._rate)
 
     def _update_time_label(self):
         """Actualizar label de tiempo actual / duración."""
@@ -1044,18 +859,9 @@ class TimelineWidget(TimelinePaintMixin, QWidget):
             if self._is_playing:
                 self.stop()
 
-            # Limpiar media player
-            if self.media_player:
-                self.media_player.stop()
-                self.media_player.setSource(QUrl())
-
-            # Detener timer
-            if self.position_timer.isActive():
-                self.position_timer.stop()
-
             # Resetear estado de reproducción
             self._is_playing = False
-            self._playback_speed = 1.0
+            self._rate = 1.0
 
             # Deshabilitar controles
             self._enable_playback_controls(False)
@@ -1647,12 +1453,6 @@ class TimelineWidget(TimelinePaintMixin, QWidget):
             new_timing.start_time,
             new_timing.end_time,
         )
-        self.block_timing_changed.emit(
-            self._dragging_block_id,
-            new_timing.start_time,
-            new_timing.end_time,
-        )
-
         # Update display
         self._update_timeline_display()
 

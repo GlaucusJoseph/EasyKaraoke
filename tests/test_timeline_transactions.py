@@ -118,9 +118,7 @@ class TestTimelineTransactions(unittest.TestCase):
             TimelineWidget, "block_timing_preview", MagicMock()
         ) as preview, patch.object(
             TimelineWidget, "block_timing_committed", MagicMock()
-        ) as committed, patch.object(
-            TimelineWidget, "block_timing_changed", MagicMock()
-        ):
+        ) as committed:
             widget._handle_drawing_widget_mouse_move(FakeMouseEvent(20.0))
             widget._handle_drawing_widget_mouse_move(FakeMouseEvent(30.0))
 
@@ -200,9 +198,7 @@ class TestTimelineTransactions(unittest.TestCase):
         widget._drag_start_time = 1.0
         widget._drag_original_timing = widget.get_block_timing(block.id)
 
-        with patch.object(
-            TimelineWidget, "block_timing_preview", MagicMock()
-        ), patch.object(TimelineWidget, "block_timing_changed", MagicMock()):
+        with patch.object(TimelineWidget, "block_timing_preview", MagicMock()):
             widget._handle_drawing_widget_mouse_move(FakeMouseEvent(20.0))
 
         self.assertEqual(
@@ -239,9 +235,7 @@ class TestTimelineTransactions(unittest.TestCase):
         widget._resize_edge = "left"
         widget._drag_original_timing = widget.get_block_timing(block.id)
 
-        with patch.object(
-            TimelineWidget, "block_timing_preview", MagicMock()
-        ), patch.object(TimelineWidget, "block_timing_changed", MagicMock()):
+        with patch.object(TimelineWidget, "block_timing_preview", MagicMock()):
             widget._handle_drawing_widget_mouse_move(FakeMouseEvent(25.0))
 
         self.assertEqual(block.end_time, 3.0)
