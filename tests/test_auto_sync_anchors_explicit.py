@@ -60,22 +60,24 @@ class TestExplicitAutoSyncAnchors(unittest.TestCase):
         self.assertEqual(report["anchor_mode"], "explicit")
         self.assertEqual(report["align_engine"], "wav2vec2.forced_align.global_star")
 
-    def test_single_explicit_anchor_falls_back_to_legacy(self) -> None:
+    def test_single_explicit_anchor_is_a_hard_cut(self) -> None:
         model = LyricsModel()
-        model.add_block("first", 2.0, 3.0, anchor=True)
-        model.add_block("last", 7.0, 8.0)
+        first = model.add_block("first", 2.0, 3.0, anchor=True)
+        last = model.add_block("last", 7.0, 8.0)
 
         report = self._sync(
             model,
             [
                 {"words": [{"word": "first", "start": 2.1, "end": 2.8}]},
-                {"words": [{"word": "last", "start": 7.1, "end": 7.8}]},
+                {"words": [{"word": "last", "start": 5.0, "end": 6.0}]},
             ],
         )
 
-        self.assertEqual(report["anchor_span"], [2.0, 8.0])
-        self.assertEqual(report["anchor_mode"], "legacy")
+        self.assertEqual(report["anchor_span"], [2.0, 3.0])
+        self.assertEqual(report["anchor_mode"], "explicit")
         self.assertEqual(report["align_engine"], "wav2vec2.forced_align.global_star")
+        self.assertEqual((first.start_time, first.end_time), (2.0, 3.0))
+        self.assertEqual((last.start_time, last.end_time), (5.0, 6.0))
 
     def test_no_anchors_and_unpositioned_edges_gives_none(self) -> None:
         model = LyricsModel()

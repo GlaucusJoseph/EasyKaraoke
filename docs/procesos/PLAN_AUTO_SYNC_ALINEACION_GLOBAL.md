@@ -159,6 +159,7 @@ Empezá por la primera fase pendiente y continuá hasta cerrar el ciclo o un STO
 | 2026-08-31 | 2 | `[x]` | Spike global CTC + `<star>` medido; localización real no aceptable | AJUSTAR | Fase 2b: anclas duras |
 | 2026-08-31 | 2b | `[x]` | Cortes 1ª+última: intro fijada; interior mejora en mezcla | GO | Fase 3 con cortes; 0 anclas = degradación |
 | 2026-08-30 | 3 | `[x]` | Backend global + path productivo con cortes 1ª/última; sin anclas = ventanas dudosas | pendiente | Fase 4 |
+| 2026-08-30 | 4 | `[x]` | Multi-ancla: 1/N cortes duros; no-monótona se descarta; degradación por tramo | pendiente | Fase 5 |
 
 ---
 
@@ -624,7 +625,7 @@ marca dudosa sin romper.
 
 # FASE 4 — Anclas como restricciones duras (multi-ancla)
 
-**Estado:** `[ ]`
+**Estado:** `[x]`
 
 ### Revisión previa
 
@@ -650,20 +651,27 @@ Que **cualquier subconjunto** de bloques posicionados (no solo 1ª/última) act�
 
 ## Criterio de hecho
 
-- [ ] Cortes multi-ancla implementados y validados.
-- [ ] Cada tramo se alinea aislado; monotonía global intacta.
-- [ ] Anclas preservadas exactamente + tests.
-- [ ] Suite verde; commit(s).
+- [x] Cortes multi-ancla implementados y validados.
+- [x] Cada tramo se alinea aislado; monotonía global intacta.
+- [x] Anclas preservadas exactamente + tests.
+- [x] Suite verde; commit(s).
 
 ## Resultado al cerrar
 
 ```
-Fecha:
-Hecho:
-Desvíos:
-Validación:
-Deja para después:
-Contexto siguiente:
+Fecha: 2026-08-30
+Hecho: resolve_anchor_cuts acepta cualquier subconjunto monótono de anclas
+explícitas (1 o N); sin explícitas sigue el fallback 1ª+última. Cada tramo
+interior se alinea aislado; si un tramo falla, solo ese degrada a ventanas.
+Anclas congeladas se restauran tras el pulido.
+Desvíos: 0 anclas sigue siendo degradación a ventanas (mandato 2b), no
+unconstrained. Una sola ancla explícita ya no cae a legacy 1ª+última: parte
+[0, ancla) y (ancla, fin]. Ancla no-monótona se omite como barrera, se
+realinea y se marca `nonmonotonic_anchor`.
+Validación: 475 passed, 1 skipped. Tests 0/1/N anclas + no-monótona.
+Deja para después: coherencia temporal del stem (Fase 5).
+Contexto siguiente: Fase 5 — no usar vocals si duración/offset no cuadra
+con la mezcla; reportar el motivo.
 ```
 
 ---

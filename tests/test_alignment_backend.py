@@ -15,6 +15,7 @@ from src.core.alignment.base import (
 from src.core.alignment.cuts import (
     first_last_cuts_from_blocks,
     resolve_alignment_spans,
+    resolve_anchor_cuts,
 )
 from src.core.alignment.tokens import (
     build_align_tokens,
@@ -141,6 +142,53 @@ class TestAnchorCuts(unittest.TestCase):
         self.assertEqual(spans[0]["block_indices"], [0, 1, 2])
         self.assertEqual((spans[0]["start"], spans[0]["end"]), (0.0, 10.0))
 
+    def test_resolve_anchor_cuts_legacy_first_last(self):
+        model = LyricsModel()
+        model.add_block("A", 1.0, 2.0)
+        model.add_block("B")
+        model.add_block("C", 8.0, 9.0)
+        cuts, dropped, source = resolve_anchor_cuts(model.get_blocks())
+        self.assertEqual(source, "legacy")
+        self.assertEqual(dropped, [])
+        self.assertEqual([cut.index for cut in cuts], [0, 2])
+
+    def test_resolve_anchor_cuts_keeps_monotonic_explicit(self):
+        model = LyricsModel()
+        model.add_block("A", 1.0, 2.0, anchor=True)
+        model.add_block("B")
+        model.add_block("C", 5.0, 6.0, anchor=True)
+        model.add_block("D")
+        model.add_block("E", 8.0, 9.0, anchor=True)
+        cuts, dropped, source = resolve_anchor_cuts(model.get_blocks())
+        self.assertEqual(source, "explicit")
+        self.assertEqual(dropped, [])
+        self.assertEqual([cut.index for cut in cuts], [0, 2, 4])
+
+    def test_resolve_anchor_cuts_drops_nonmonotonic_explicit(self):
+        model = LyricsModel()
+        model.add_block("A", 1.0, 2.0, anchor=True)
+        inverted = model.add_block("B", 0.5, 0.8, anchor=True)
+        model.add_block("C", 8.0, 9.0, anchor=True)
+        cuts, dropped, source = resolve_anchor_cuts(model.get_blocks())
+        self.assertEqual(source, "explicit")
+        self.assertEqual(dropped, [inverted.id])
+        self.assertEqual([cut.index for cut in cuts], [0, 2])
+
+    def test_single_explicit_cut_opens_leading_and_trailing_windows(self):
+        model = LyricsModel()
+        model.add_block("A")
+        model.add_block("B", 4.0, 5.0, anchor=True)
+        model.add_block("C")
+        cuts, dropped, source = resolve_anchor_cuts(model.get_blocks())
+        self.assertEqual(source, "explicit")
+        self.assertEqual(dropped, [])
+        spans = resolve_alignment_spans(3, cuts, duration=10.0)
+        self.assertEqual([span["kind"] for span in spans], ["align", "frozen", "align"])
+        self.assertEqual(spans[0]["block_indices"], [0])
+        self.assertEqual((spans[0]["start"], spans[0]["end"]), (0.0, 4.0))
+        self.assertEqual(spans[2]["block_indices"], [2])
+        self.assertEqual((spans[2]["start"], spans[2]["end"]), (5.0, 10.0))
+
 
 class TestTokenAlignmentMapping(unittest.TestCase):
     def test_groups_tokens_by_block_identity(self):
@@ -203,6 +251,68 @@ class TestGlobalSyncMocked(unittest.TestCase):
         self.assertEqual((middle.start_time, middle.end_time), (4.0, 5.0))
         self.assertEqual(middle.word_timings[0].word, "middle")
         self.assertEqual((last.start_time, last.end_time), (8.0, 9.0))
+
+    def test_multiple_explicit_anchors_align_each_interior_window(self):
+        model = LyricsModel()
+        first = model.add_block("A", 1.0, 2.0, anchor=True)
+        second = model.add_block("B")
+        third = model.add_block("C", 5.0, 6.0, anchor=True)
+        fourth = model.add_block("D")
+        last = model.add_block("E", 8.0, 9.0, anchor=True)
+        backend = ScriptedAlignmentBackend(
+            {second.id: (3.0, 4.0), fourth.id: (6.5, 7.5)}
+        )
+
+        report = self._sync(model, backend)
+
+        self.assertEqual(report["align_engine"], ENGINE_GLOBAL)
+        self.assertEqual(report["anchor_mode"], "explicit")
+        self.assertEqual(len(backend.calls), 2)
+        self.assertEqual(backend.calls[0]["window"], (2.0, 5.0))
+        self.assertEqual(backend.calls[1]["window"], (6.0, 8.0))
+        self.assertEqual((first.start_time, first.end_time), (1.0, 2.0))
+        self.assertEqual((second.start_time, second.end_time), (3.0, 4.0))
+        self.assertEqual((third.start_time, third.end_time), (5.0, 6.0))
+        self.assertEqual((fourth.start_time, fourth.end_time), (6.5, 7.5))
+        self.assertEqual((last.start_time, last.end_time), (8.0, 9.0))
+        self.assertEqual(report["anchors_preserved"], [first.id, third.id, last.id])
+
+    def test_nonmonotonic_anchor_is_dropped_and_realigned(self):
+        model = LyricsModel()
+        first = model.add_block("A", 1.0, 2.0, anchor=True)
+        inverted = model.add_block("B", 0.5, 0.8, anchor=True)
+        last = model.add_block("C", 8.0, 9.0, anchor=True)
+        backend = ScriptedAlignmentBackend({inverted.id: (4.0, 5.0)})
+
+        report = self._sync(model, backend)
+
+        self.assertEqual(report["dropped_anchor_ids"], [inverted.id])
+        self.assertIn("nonmonotonic_anchor", report["blocks"][1]["reasons"])
+        self.assertEqual((first.start_time, first.end_time), (1.0, 2.0))
+        self.assertEqual((inverted.start_time, inverted.end_time), (4.0, 5.0))
+        self.assertEqual((last.start_time, last.end_time), (8.0, 9.0))
+        self.assertEqual(len(backend.calls), 1)
+        self.assertEqual(backend.calls[0]["window"], (2.0, 8.0))
+
+    def test_single_explicit_anchor_splits_leading_and_trailing(self):
+        model = LyricsModel()
+        leading = model.add_block("A")
+        anchor = model.add_block("B", 4.0, 5.0, anchor=True)
+        trailing = model.add_block("C")
+        backend = ScriptedAlignmentBackend(
+            {leading.id: (1.0, 2.0), trailing.id: (6.0, 7.0)}
+        )
+
+        report = self._sync(model, backend)
+
+        self.assertEqual(report["anchor_mode"], "explicit")
+        self.assertEqual(report["anchor_span"], [4.0, 5.0])
+        self.assertEqual(len(backend.calls), 2)
+        self.assertEqual(backend.calls[0]["window"], (0.0, 4.0))
+        self.assertEqual(backend.calls[1]["window"], (5.0, 10.0))
+        self.assertEqual((leading.start_time, leading.end_time), (1.0, 2.0))
+        self.assertEqual((anchor.start_time, anchor.end_time), (4.0, 5.0))
+        self.assertEqual((trailing.start_time, trailing.end_time), (6.0, 7.0))
 
     def test_backend_failure_degrades_to_windows(self):
         model = LyricsModel()

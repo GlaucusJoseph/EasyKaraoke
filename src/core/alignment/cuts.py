@@ -50,6 +50,49 @@ def first_last_cuts_from_blocks(
     ]
 
 
+def resolve_anchor_cuts(
+    blocks: Sequence[LyricBlock],
+) -> tuple[list[AnchorCut], list[int], str]:
+    """Return hard cuts from explicit anchors, else legacy first+last.
+
+    Non-monotonic explicit anchors are omitted from the cut list (ids returned
+    separately) so the remaining barriers still split the audio. Zero usable
+    cuts means the caller must degrade — never unconstrained global align.
+    """
+    explicit: list[tuple[int, LyricBlock]] = []
+    for index, block in enumerate(blocks):
+        if not (block.text or "").strip():
+            continue
+        if getattr(block, "anchor", False) and block.is_positioned():
+            explicit.append((index, block))
+
+    if not explicit:
+        legacy = first_last_cuts_from_blocks(blocks)
+        if legacy:
+            return legacy, [], "legacy"
+        return [], [], "none"
+
+    kept: list[AnchorCut] = []
+    dropped: list[int] = []
+    for index, block in explicit:
+        start = float(block.start_time)
+        end = float(block.end_time)
+        if end <= start:
+            dropped.append(block.id)
+            continue
+        candidate = AnchorCut(index=index, start=start, end=end)
+        if kept and (
+            candidate.index <= kept[-1].index or candidate.start < kept[-1].end
+        ):
+            dropped.append(block.id)
+            continue
+        kept.append(candidate)
+
+    if not kept:
+        return [], dropped, "none"
+    return kept, dropped, "explicit"
+
+
 def resolve_alignment_spans(
     n_blocks: int,
     anchors: Sequence[AnchorCut],

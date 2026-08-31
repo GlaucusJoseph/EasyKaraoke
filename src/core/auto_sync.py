@@ -17,8 +17,8 @@ from typing import Callable, List, Optional, Sequence, Tuple
 from src.core.alignment.base import AlignmentBackend, AlignmentError
 from src.core.alignment.cuts import (
     AnchorCut,
-    first_last_cuts_from_blocks,
     resolve_alignment_spans,
+    resolve_anchor_cuts,
 )
 from src.core.alignment.tokens import (
     build_align_tokens,
@@ -543,6 +543,7 @@ def build_quality_report(
     suspicious_block_ids: Optional[Sequence[int]] = None,
     degradation_step: Optional[str] = None,
     align_engine: Optional[str] = None,
+    dropped_anchor_ids: Optional[Sequence[int]] = None,
 ) -> dict:
     """Classify each block after sync: exact | partial | failed.
 
@@ -571,6 +572,7 @@ def build_quality_report(
         violations_by_id.setdefault(violation.block_id, []).append(violation.code)
     normalized_ids = set(normalized_block_ids or [])
     suspicious_ids = set(suspicious_block_ids or [])
+    dropped_ids = set(dropped_anchor_ids or [])
     seg_by_id = {}
     if segments_in:
         for seg in segments_in:
@@ -602,6 +604,8 @@ def build_quality_report(
                 reasons.append("monotonicity_normalized")
             if block.id in suspicious_ids:
                 reasons.append("duration_limit")
+            if block.id in dropped_ids:
+                reasons.append("nonmonotonic_anchor")
             seg = seg_by_id.get(block.id)
             if seg is not None and block.is_positioned():
                 try:
@@ -637,6 +641,7 @@ def build_quality_report(
         "invariant_violations": violations_to_dict(invariant_violations),
         "degradation_step": degradation_step,
         "align_engine": align_engine,
+        "dropped_anchor_ids": list(dropped_ids),
     }
 
 
@@ -770,11 +775,19 @@ def _align_with_global_cuts(
     device: str,
     duration: float,
     progress: Callable[[str], None],
-) -> List[dict]:
-    """Freeze cut blocks and align each interior window independently."""
+    audio_path: Optional[str] = None,
+    model_name: str = _ASR_MODEL_DEFAULT,
+) -> Tuple[List[dict], Optional[str], bool]:
+    """Freeze cut blocks and align each interior window independently.
+
+    A failed interior window degrades to speech-clock/equal-split **inside
+    that window only**; other cuts stay barriers.
+    """
     progress("aligning")
     spans = resolve_alignment_spans(len(blocks), cuts, duration)
     segments: List[dict] = []
+    degradation_step: Optional[str] = None
+    windows_fallback = False
     for span in spans:
         if span["kind"] == "frozen":
             block = blocks[span["block_indices"][0]]
@@ -791,41 +804,69 @@ def _align_with_global_cuts(
         interior = [blocks[index] for index in span["block_indices"]]
         if not any((block.text or "").strip() for block in interior):
             continue
-        if backend is None:
-            raise AutoSyncError("No hay backend de alineación global para el interior.")
+        window = (span["start"], span["end"])
         progress("mapping")
-        segments.extend(
-            _align_span_with_backend(
+        try:
+            if backend is None:
+                raise AutoSyncError(
+                    "No hay backend de alineación global para el interior."
+                )
+            segments.extend(
+                _align_span_with_backend(
+                    interior,
+                    backend,
+                    audio,
+                    language=language,
+                    device=device,
+                    window=window,
+                )
+            )
+        except (AlignmentError, AutoSyncError, ValueError, RuntimeError) as exc:
+            if not audio_path:
+                raise
+            logger.warning(
+                "Auto-sync: span [%.3f, %.3f) failed (%s); degrading that window",
+                window[0],
+                window[1],
+                exc,
+            )
+            window_segments, fallback = _align_with_windows(
                 interior,
-                backend,
-                audio,
+                audio_path,
                 language=language,
                 device=device,
-                window=(span["start"], span["end"]),
+                model_name=model_name,
+                duration=duration,
+                span=window,
+                progress=progress,
             )
-        )
-    return segments
+            segments.extend(window_segments)
+            degradation_step = "global_failed"
+            windows_fallback = windows_fallback or fallback
+    return segments, degradation_step, windows_fallback
 
 
 def _usable_global_cuts(
     blocks: Sequence[LyricBlock],
     duration: float,
-) -> Optional[List[AnchorCut]]:
-    cuts = first_last_cuts_from_blocks(blocks)
-    if cuts is None:
-        return None
-    if cuts[-1].start >= float(duration):
-        logger.warning(
-            "Auto-sync: last anchor starts at or beyond audio duration; "
-            "degrading to windows"
-        )
-        return None
+) -> Tuple[Optional[List[AnchorCut]], List[int], str]:
+    cuts, dropped, source = resolve_anchor_cuts(blocks)
+    if not cuts:
+        return None, dropped, source
+    kept: List[AnchorCut] = []
+    for cut in cuts:
+        if cut.start >= float(duration):
+            dropped.append(blocks[cut.index].id)
+            continue
+        kept.append(cut)
+    if not kept:
+        return None, dropped, "none" if source != "explicit" else source
     try:
-        resolve_alignment_spans(len(blocks), cuts, float(duration))
+        resolve_alignment_spans(len(blocks), kept, float(duration))
     except ValueError as exc:
         logger.warning("Auto-sync: hard cuts unusable (%s); degrading", exc)
-        return None
-    return cuts
+        return None, dropped, source
+    return kept, dropped, source
 
 
 def sync_lyrics_to_audio(
@@ -842,9 +883,10 @@ def sync_lyrics_to_audio(
 ) -> dict:
     """Align fixed user lyrics to ``audio_path``.
 
-    Productive path: first+last positioned phrases are hard cuts; the interior
-    is aligned with a global CTC backend. Without those cuts, speech-clock
-    windows are a marked-dubious degradation step — never unconstrained global.
+    Productive path: positioned anchors (any monotonic subset; legacy first+last
+    if none are marked) are hard cuts. Each interior window is aligned with the
+    global CTC backend. Without usable cuts, speech-clock windows are a
+    marked-dubious degradation step — never unconstrained global.
 
     Mutates ``lyrics_model`` in place (caller should pass a clone).
     ``model_name`` selects the ASR model used only for degraded windows;
@@ -899,41 +941,29 @@ def sync_lyrics_to_audio(
             device = "cpu"
 
     span = _resolve_anchor_span(blocks)
-    cuts = _usable_global_cuts(blocks, float(duration))
-    explicit_anchor_count = sum(
-        1
-        for block in blocks
-        if getattr(block, "anchor", False) and block.is_positioned()
+    cuts, dropped_anchor_ids, cut_source = _usable_global_cuts(
+        blocks, float(duration)
     )
-    anchor_mode = (
-        "explicit"
-        if explicit_anchor_count >= 2 and span is not None
-        else "legacy"
-        if span is not None
-        else "none"
-    )
+    anchor_mode = cut_source if cuts else "none"
     frozen_snapshots = {}
     if cuts is not None:
         frozen_snapshots = {
             blocks[cut.index].id: timing_from_block(blocks[cut.index])
             for cut in cuts
         }
-    anchor_snapshots = {
-        block.id: timing_from_block(block)
-        for block in blocks
-        if getattr(block, "anchor", False) and block.is_positioned()
-    }
-    if span is not None:
+    if cuts:
         logger.info(
-            "Auto-sync anchors A+: span [%.3f, %.3f]", span[0], span[1]
+            "Auto-sync hard cuts: %s n=%d span [%.3f, %.3f]",
+            cut_source,
+            len(cuts),
+            cuts[0].start,
+            cuts[-1].end,
         )
 
     asr_name = (model_name or _ASR_MODEL_DEFAULT).strip() or _ASR_MODEL_DEFAULT
-    pre_sync = {block.id: timing_from_block(block) for block in blocks}
     windows_fallback = False
     degradation_step: Optional[str] = None
     align_engine = ENGINE_GLOBAL
-    segments: Optional[List[dict]] = None
     report_segments: Optional[List[dict]] = None
 
     if cuts is None:
@@ -952,75 +982,39 @@ def sync_lyrics_to_audio(
         )
         report_segments = segments
     else:
-        try:
-            spans = resolve_alignment_spans(len(blocks), cuts, float(duration))
-            needs_align = any(span["kind"] == "align" for span in spans)
-            if not needs_align:
-                _progress("mapping")
-                report_segments = _align_with_global_cuts(
-                    blocks,
-                    cuts,
-                    None,
-                    None,
-                    language=lang,
-                    device=device,
-                    duration=float(duration),
-                    progress=_progress,
-                )
+        spans = resolve_alignment_spans(len(blocks), cuts, float(duration))
+        needs_align = any(item["kind"] == "align" for item in spans)
+        backend = alignment_backend
+        audio = None
+        if needs_align:
+            if backend is None:
+                from src.core.alignment.wav2vec2 import Wav2Vec2ForcedAlignBackend
+
+                backend = Wav2Vec2ForcedAlignBackend()
+                audio = _load_align_audio(audio_path)
             else:
-                if alignment_backend is None:
-                    from src.core.alignment.wav2vec2 import Wav2Vec2ForcedAlignBackend
+                import numpy as np
 
-                    alignment_backend = Wav2Vec2ForcedAlignBackend()
-                    audio = _load_align_audio(audio_path)
-                else:
-                    import numpy as np
-
-                    audio = np.zeros(
-                        max(1, int(float(duration) * _WHISPERX_SR)),
-                        dtype=np.float32,
-                    )
-                report_segments = _align_with_global_cuts(
-                    blocks,
-                    cuts,
-                    alignment_backend,
-                    audio,
-                    language=lang,
-                    device=device,
-                    duration=float(duration),
-                    progress=_progress,
+                audio = np.zeros(
+                    max(1, int(float(duration) * _WHISPERX_SR)),
+                    dtype=np.float32,
                 )
-        except (AlignmentError, AutoSyncError, ValueError, RuntimeError) as exc:
-            logger.warning(
-                "Auto-sync global align failed (%s); degrading to windows",
-                exc,
-            )
-            _restore_timings(lyrics_model, pre_sync)
+        report_segments, span_degraded, span_fallback = _align_with_global_cuts(
+            blocks,
+            cuts,
+            backend,
+            audio,
+            language=lang,
+            device=device,
+            duration=float(duration),
+            progress=_progress,
+            audio_path=audio_path,
+            model_name=asr_name,
+        )
+        if span_degraded:
+            degradation_step = span_degraded
             align_engine = ENGINE_WINDOWS
-            degradation_step = "global_failed"
-            interior = []
-            if cuts is not None:
-                first_idx, last_idx = cuts[0].index, cuts[-1].index
-                interior = [
-                    blocks[index]
-                    for index in range(first_idx + 1, last_idx)
-                    if (blocks[index].text or "").strip()
-                ]
-            window_span: Optional[AnchorSpan] = None
-            if cuts is not None and interior:
-                window_span = (cuts[0].end, cuts[-1].start)
-            target_blocks = interior or blocks
-            segments, windows_fallback = _align_with_windows(
-                target_blocks,
-                audio_path,
-                language=lang,
-                device=device,
-                model_name=asr_name,
-                duration=float(duration),
-                span=window_span or span,
-                progress=_progress,
-            )
-            report_segments = segments
+        windows_fallback = span_fallback
 
     invariant_violations = [
         *verify_monotonic(blocks),
@@ -1038,7 +1032,11 @@ def sync_lyrics_to_audio(
             )
 
     _restore_timings(lyrics_model, frozen_snapshots)
-    anchors_preserved = _restore_timings(lyrics_model, anchor_snapshots)
+    anchors_preserved = [
+        block_id
+        for block_id in frozen_snapshots
+        if getattr(lyrics_model.get_block(block_id), "anchor", False)
+    ]
 
     report = build_quality_report(
         lyrics_model,
@@ -1050,8 +1048,12 @@ def sync_lyrics_to_audio(
         suspicious_block_ids=suspicious_block_ids,
         degradation_step=degradation_step,
         align_engine=align_engine,
+        dropped_anchor_ids=dropped_anchor_ids,
     )
-    report["anchor_span"] = list(span) if span is not None else None
+    if cuts:
+        report["anchor_span"] = [cuts[0].start, cuts[-1].end]
+    else:
+        report["anchor_span"] = list(span) if span is not None else None
     report["anchor_mode"] = anchor_mode
     report["anchors_preserved"] = anchors_preserved
     if report["positioned"] == 0:
