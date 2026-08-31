@@ -119,21 +119,23 @@ señala **qué palabra** revisar. `quality_mode` pasa a significar algo.
 
 ### Regla del usuario sobre terminal (PRIORITARIA)
 
-> El usuario pidió: **"No ejecutes tú los comandos de terminal. Pídeme que los
-> ejecute; yo lo haré si hace falta."** Por lo tanto, en este ciclo el agente
-> **prepara** los comandos (tests, pytest focalizados, ruff, scripts de eval,
-> `git add/commit`) y **pide al usuario que los ejecute**, pegando el comando
-> exacto y esperando el resultado. El agente **no** corre terminal por su cuenta
-> salvo que el usuario lo autorice explícitamente en el chat para ese paso.
+> El usuario autoriza al agente a ejecutar por su cuenta comandos de terminal
+> **seguros y reversibles**: tests, pytest focalizados, ruff, scripts de eval,
+> inspecciones de Git y commits lógicos del trabajo realizado. El agente debe
+> pedir confirmación antes de comandos peligrosos o destructivos (por ejemplo
+> `git reset --hard`, `git clean`, borrados masivos, force push, cambios
+> irreversibles o acciones externas). Si un comando seguro falla por permisos,
+> autenticación o una decisión de producto, debe informar y detenerse en ese
+> punto.
 
 ### Qué puede hacer el agente sin preguntar
 
 - Crear/editar código, tests, fixtures y docs de este ciclo.
-- Redactar los comandos a ejecutar y **pedir** al usuario que los corra (ver regla
-  de arriba); interpretar la salida que el usuario pegue.
-- Preparar **commits lógicos** por subtarea/fase (mensaje claro; un tema por
-  commit; estilo `sync(plan …): …` o `feat/fix(auto-sync): …` como en el
-  historial) y **pedir** al usuario que los ejecute.
+- Ejecutar los comandos seguros necesarios y analizar sus resultados: tests,
+  pytest focalizados, ruff, scripts de eval e inspecciones de Git.
+- Preparar y crear **commits lógicos** por subtarea/fase (mensaje claro; un tema
+  por commit; estilo `sync(plan …): …` o `feat/fix(auto-sync): …` como en el
+  historial). No hacer push salvo que el usuario lo pida explícitamente.
 - **Avanzar a la siguiente fase** cuando el criterio de hecho esté cumplido y
   Resultado al cerrar + Bitácora estén rellenados.
 - Actualizar este plan (`[x]` / `[~]` / `[-]`, bitácora, desvíos).
@@ -193,15 +195,18 @@ Lee y ejecuta el plan operativo:
 docs/procesos/PLAN_AUTO_SYNC_PRECISION_PALABRA.md
 
 Reglas de trabajo (respetalas siempre):
-- NO ejecutes comandos de terminal por tu cuenta. Preparalos y PEDIME que los
-  corra (pegá el comando exacto); yo te paso la salida.
+- Ejecutá por tu cuenta los comandos seguros necesarios: tests, pytest
+  focalizados, ruff, scripts de eval, inspecciones Git y commits lógicos.
+- Pedime confirmación antes de comandos peligrosos o destructivos: `git reset
+  --hard`, `git clean`, borrados masivos, force push, cambios irreversibles o
+  acciones externas. No hagas push sin que te lo pida explícitamente.
 - Aplicá cambios de código/tests/fixtures/docs con las herramientas de edición.
 - Trabajá fase por fase: no avances sin cumplir el Criterio de hecho y rellenar
   Resultado al cerrar + Bitácora.
 - Por cada subtarea/fase: (1) escribí/actualizá tests primero cuando aplique,
-  (2) pedime que corra los tests focalizados y `bash test.sh`, (3) corregí según
-  la salida, (4) pedime que corra ruff, (5) prepará el commit lógico y pedime que
-  lo ejecute, (6) actualizá el plan.
+  (2) ejecutá los tests focalizados y `bash test.sh`, (3) corregí según la
+  salida, (4) ejecutá ruff, (5) prepará y creá el commit lógico, (6) actualizá
+  el plan.
 - Generá tests nuevos para blindar cada invariante y cada regresión encontrada.
 - STOP solo ante DECISIÓN BLOQUEANTE o ítems marcados así en el plan.
 - No reintroduzcas matching guloso, dual-engine, MFA ni UVR embebido.
@@ -216,9 +221,9 @@ ciclo o un STOP.
 
 ```
 Retomá docs/procesos/PLAN_AUTO_SYNC_PRECISION_PALABRA.md en la primera fase con
-estado [ ] o [~]. Respetá la regla de terminal (pedime ejecutar; no corras vos).
-Mostrame el diff propuesto, luego los comandos a correr, y esperá mi salida antes
-de marcar [x].
+estado [ ] o [~]. Ejecutá los comandos seguros necesarios y pedime confirmación
+solo para acciones peligrosas o destructivas. Mostrame el diff propuesto antes
+de cambios importantes y no marques [x] sin validar tests, lint y criterios.
 ```
 
 ---
