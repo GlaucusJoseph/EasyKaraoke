@@ -48,16 +48,23 @@ Current local Phase 0 fixture: `original_satire`, generated from
 `example/subtitles.ass`. Its reference points to the ignored mix in
 `example/`; the ignored vocals stem can be evaluated with
 `auto_sync_eval.py --audio "example/1_Original Satire (128kbit_AAC)_(Vocals).wav"`.
+The product eval seeds the first and last reference phrases as hard anchors by
+default, so it exercises the final global-with-cuts path. Use
+`--anchors none` only to measure the marked degraded windows path.
 
 ## Metrics
 
 - `%` bloques posicionados
 - MAE / mediana onset **frase** (ms) — primary (`phrase_ref_quality=exact_from_concat`)
 - MAE / mediana onset **palabra** (ms) — secondary; word refs are equal-split approx
+- MAE / mediana **frontera de palabra** (ms) — only meaningful with a strong
+  word reference; `original_satire` has no word reference
 - **Block 0 onset abs err** (ms) — critical for intro fixture (`block0_onset_abs_err_ms`)
 - conteo failed
 - `monotonicity_violations`, `nesting_count`, `overlap_count`,
   `overlap_seconds`, `max_word_duration`
+- `mean_word_confidence` / `low_conf_word_count` — placeholders until Phase 1
+  exposes CTC confidence in the product report
 - wall-clock (s)
 
 ## Intro fixture (Fase 0 — PLAN_AUTO_SYNC_INTRO_VENTANAS)
@@ -80,11 +87,24 @@ Expected with **current** product path (equal-split full duration):
 ## Product eval
 
 ```bash
-# short clip (no intro)
-build_tools/auto_sync_spike/.venv_spike/Scripts/python \
+# Real product path: global CTC with first/last hard cuts
+venv/Scripts/python \
   build_tools/auto_sync_eval.py --fixture es_mix_synthetic
 
-# intro clip
+# Real fixture, using the mix
+venv/Scripts/python \
+  build_tools/auto_sync_eval.py --fixture original_satire \
+  --audio "example/Original Satire (128kbit_AAC).m4a" \
+  --diagnostic-out build_tools/auto_sync_spike/fixtures/phase0_original_satire_mix_diagnostic.json
+
+# Real fixture, using the vocals stem (baseline before offset correction)
+venv/Scripts/python \
+  build_tools/auto_sync_eval.py --fixture original_satire \
+  --audio "example/1_Original Satire (128kbit_AAC)_(Vocals).wav" \
+  --out build_tools/auto_sync_spike/fixtures/phase0_original_satire_vocals_result.json \
+  --diagnostic-out build_tools/auto_sync_spike/fixtures/phase0_original_satire_vocals_diagnostic.json
+
+# Intro clip
 build_tools/auto_sync_spike/.venv_spike/Scripts/python \
   build_tools/auto_sync_eval.py --fixture es_mix_synthetic_intro
 ```
@@ -93,12 +113,20 @@ To capture the Phase 0 diagnostic artifact explicitly:
 
 ```bash
 venv/Scripts/python build_tools/auto_sync_eval.py \
-  --fixture es_mix_synthetic \
-  --diagnostic-out build_tools/auto_sync_spike/fixtures/phase0_diagnostic.json
+  --fixture original_satire \
+  --audio "example/Original Satire (128kbit_AAC).m4a" \
+  --diagnostic-out build_tools/auto_sync_spike/fixtures/phase0_original_satire_mix_diagnostic.json
 ```
 
-The artifact contains the input segments, raw WhisperX output, final block
-timings, quality report, and structural metrics. It is ignored by git.
+For this phase, the exact real-song baseline commands are the two
+`original_satire` commands above. They measure phrase onset MAE, word onset
+MAE when references exist, word-boundary MAE when a strong reference exists,
+structural order invariants, maximum word duration, wall-clock, and the
+quality-report confidence placeholders. The vocals run is intentionally a
+separate baseline: the current product path has no stem offset correction, so
+its difference from the mix quantifies the pre-Phase-2 clock problem. The
+artifact contains captured global alignment segments, final block timings,
+quality report, and structural metrics. It is ignored by git.
 
 Results: `eval_whisperx_product_*_result.json` (gitignored).
 Use `--audio` to compare another local source, such as the vocals stem, and

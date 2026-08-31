@@ -233,7 +233,7 @@ de cambios importantes y no marques [x] sin validar tests, lint y criterios.
 | Fecha | Fase | Estado | Resumen (1 línea) | Commit / PR | Seguimiento |
 |-------|------|--------|-------------------|-------------|-------------|
 | 2026-08-31 | — | `[x]` | Plan creado tras revisión verificada del motor cerrado | plan only | Fase 0 |
-| | 0 | `[ ]` | | | |
+| 2026-08-31 | 0 | `[x]` | Baseline global-con-cortes de mezcla y vocals, con métricas word-level honestas | commit lógico Fase 0 | Fase 1 |
 | | 1 | `[ ]` | | | |
 | | 2 | `[ ]` | | | |
 | | 3 | `[ ]` | | | |
@@ -319,7 +319,7 @@ default, ventanas solapadas como camino principal.
 
 # FASE 0 — Baseline honesto del motor final + métricas de palabra/confianza
 
-**Estado:** `[ ]`
+**Estado:** `[x]`
 
 ### Revisión previa
 
@@ -359,16 +359,51 @@ para tener contra qué comparar cada fase.
 
 ## Criterio de hecho
 
-- [ ] Métricas de palabra/confianza implementadas (o placeholders documentados).
-- [ ] Eval ejercita el camino global-con-cortes (no solo ventanas).
-- [ ] Baseline numérico del **motor final** sobre mezcla y vocals guardado.
-- [ ] Desfase del stem cuantificado sobre este fixture.
-- [ ] Bitácora + Resultado al cerrar.
+- [x] Métricas de palabra/confianza implementadas (o placeholders documentados).
+- [x] Eval ejercita el camino global-con-cortes (no solo ventanas).
+- [x] Baseline numérico del **motor final** sobre mezcla y vocals guardado.
+- [x] Desfase del stem cuantificado sobre este fixture.
+- [x] Bitácora + Resultado al cerrar.
 
 ## Resultado al cerrar
 
-```
-(rellenar al cerrar)
+```text
+Fecha: 2026-08-31
+
+Hecho:
+- `build_tools/auto_sync_spike/metrics.py` ahora calcula MAE/mediana de
+  fronteras de palabra y propaga agregados de confianza si el report los
+  expone; sin report de confianza devuelve placeholders `null`.
+- `build_tools/auto_sync_eval.py` ejecuta por defecto el camino productivo
+  global CTC con cortes duros en la primera y última frase de `reference.json`.
+  `--anchors none` conserva la medición explícita del camino degradado.
+- Se capturaron diagnósticos locales del motor final:
+  `phase0_original_satire_mix_diagnostic.json` y
+  `phase0_original_satire_vocals_diagnostic.json`.
+- Se documentaron los comandos y las métricas en `fixtures/README.md`.
+
+Baseline reproducible sobre `original_satire` (anclas 1ª+última):
+- Mezcla: 80/80 bloques posicionados, frase onset MAE 5075.5 ms,
+  mediana 4345.6 ms, wall-clock 23.324 s.
+- Vocals: 80/80 bloques posicionados, frase onset MAE 3882.4 ms,
+  mediana 2960.6 ms, wall-clock 23.277 s.
+- Ambos: `monotonicity_violations=0`, `nesting_count=0`,
+  `overlap_count=0`, `max_word_duration=2.0 s`, block 0 onset error 0 ms
+  (ancla congelada).
+- `word_onset_mae_ms`, `word_boundary_mae_ms`, `mean_word_confidence` y
+  `low_conf_word_count` son `null`: la referencia real no tiene tiempos de
+  palabra y Fase 1 aún no expone scores CTC en el report.
+- El desfase observado previamente para el stem de este fixture es 7.874 s;
+  esta fase lo registra como baseline y no intenta corregirlo.
+
+Desvíos:
+- `bash test.sh` invoca el Python global sin PyQt6/torch y falla en
+  colección. La misma suite con `venv/Scripts/python -m pytest tests/ -q`
+  pasó: 482 passed, 1 skipped.
+- Ruff pasó mediante `venv/Scripts/python -m ruff`.
+
+Deja para después: confianza CTC real y detección/aplicación automática del
+offset (Fases 1 y 2).
 ```
 
 ---

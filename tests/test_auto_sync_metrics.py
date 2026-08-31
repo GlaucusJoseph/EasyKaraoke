@@ -11,6 +11,8 @@ from build_tools.auto_sync_spike.metrics import (
     order_metrics,
     phrase_onset_pairs_for_indices,
     span_order_metrics,
+    summarize_run,
+    word_boundary_pairs,
 )
 
 
@@ -100,6 +102,55 @@ class TestOrderMetrics(unittest.TestCase):
         clean = phrase_onset_pairs_for_indices(predicted, references, [2])
         self.assertAlmostEqual(mae_ms(interior), 875.0, places=1)
         self.assertAlmostEqual(mae_ms(clean), 110.0, places=1)
+
+    def test_word_boundary_metrics_and_confidence_are_reported(self):
+        predicted = [
+            _block(0.0, 2.0, [(0.1, 0.6), (0.7, 1.9)]),
+        ]
+        reference = [
+            {
+                "ref_start": 0.0,
+                "ref_end": 2.0,
+                "ref_words": [
+                    {"start": 0.0, "end": 0.5},
+                    {"start": 0.5, "end": 2.0},
+                ],
+            }
+        ]
+
+        boundaries = word_boundary_pairs(predicted, reference)
+        self.assertEqual(boundaries, [(0.6, 0.5), (1.9, 2.0)])
+
+        report = summarize_run(
+            engine="test",
+            model_name="mock",
+            language="es",
+            wall_clock_s=0.1,
+            predicted_blocks=predicted,
+            reference_blocks=reference,
+            extra={
+                "quality_report": {
+                    "mean_word_confidence": 0.75,
+                    "low_conf_word_count": 1,
+                }
+            },
+        )
+        self.assertAlmostEqual(report["word_boundary_mae_ms"], 100.0)
+        self.assertEqual(report["word_boundary_pairs_n"], 2)
+        self.assertEqual(report["mean_word_confidence"], 0.75)
+        self.assertEqual(report["low_conf_word_count"], 1)
+
+    def test_confidence_metrics_are_placeholders_without_quality_report(self):
+        report = summarize_run(
+            engine="test",
+            model_name="mock",
+            language="es",
+            wall_clock_s=0.1,
+            predicted_blocks=[],
+            reference_blocks=[],
+        )
+        self.assertIsNone(report["mean_word_confidence"])
+        self.assertIsNone(report["low_conf_word_count"])
 
 
 if __name__ == "__main__":

@@ -196,6 +196,36 @@ def word_onset_pairs(
     return pairs
 
 
+def word_boundary_pairs(
+    predicted_blocks: Sequence[Any],
+    reference_blocks: Sequence[dict],
+) -> List[Tuple[float, float]]:
+    """Word end-time pairs when both sides have words (index-aligned)."""
+    pairs: List[Tuple[float, float]] = []
+    n = min(len(predicted_blocks), len(reference_blocks))
+    for i in range(n):
+        block = predicted_blocks[i]
+        ref_words = reference_blocks[i].get("ref_words") or []
+        wts = getattr(block, "word_timings", None) or []
+        m = min(len(wts), len(ref_words))
+        for j in range(m):
+            pairs.append((float(wts[j].end_time), float(ref_words[j]["end"])))
+    return pairs
+
+
+def _confidence_metrics(quality_report: Optional[dict]) -> dict:
+    """Read confidence aggregates when the product report provides them."""
+    if not quality_report:
+        return {
+            "mean_word_confidence": None,
+            "low_conf_word_count": None,
+        }
+    return {
+        "mean_word_confidence": quality_report.get("mean_word_confidence"),
+        "low_conf_word_count": quality_report.get("low_conf_word_count"),
+    }
+
+
 def summarize_run(
     *,
     engine: str,
@@ -211,6 +241,7 @@ def summarize_run(
         predicted_blocks, reference_blocks
     )
     word_pairs = word_onset_pairs(predicted_blocks, reference_blocks)
+    boundary_pairs = word_boundary_pairs(predicted_blocks, reference_blocks)
     report = {
         "engine": engine,
         "model_name": model_name,
@@ -230,9 +261,18 @@ def summarize_run(
         "word_onset_median_ae_ms": (
             round(median_ae_ms(word_pairs), 1) if word_pairs else None
         ),
+        "word_boundary_mae_ms": (
+            round(mae_ms(boundary_pairs), 1) if boundary_pairs else None
+        ),
+        "word_boundary_median_ae_ms": (
+            round(median_ae_ms(boundary_pairs), 1) if boundary_pairs else None
+        ),
         "word_pairs_n": len(word_pairs),
+        "word_boundary_pairs_n": len(boundary_pairs),
         "phrase_pairs_n": len(phrase_pairs),
     }
+    quality_report = (extra or {}).get("quality_report")
+    report.update(_confidence_metrics(quality_report))
     report.update(order_metrics(predicted_blocks))
     if extra:
         report.update(extra)

@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Baseline the current product Auto-sync path on a chosen fixture.
 
-Used in PLAN_AUTO_SYNC_INTRO_VENTANAS Fase 0 to photograph equal-split
-failure on the intro fixture (block 0 onset ≈ 0 while ref_start ≈ 10 s).
+Used in PLAN_AUTO_SYNC_PRECISION_PALABRA Fase 0 to photograph the final
+global-with-hard-cuts product path. The first and last reference phrases are
+seeded as frozen anchors by default; ``--anchors none`` explicitly exercises
+the degraded windows path.
 
   build_tools/auto_sync_spike/.venv_spike/Scripts/python \\
     build_tools/auto_sync_eval.py --fixture es_mix_synthetic_intro
@@ -41,6 +43,12 @@ def main() -> int:
         help="Fixture id stem (default: es_mix_synthetic)",
     )
     parser.add_argument("--device", default="cpu")
+    parser.add_argument(
+        "--anchors",
+        choices=("none", "first-last"),
+        default="first-last",
+        help="Seed first/last reference phrases as hard anchors (default: first-last).",
+    )
     parser.add_argument(
         "--audio",
         type=Path,
@@ -83,11 +91,20 @@ def main() -> int:
 
     lyrics = json.loads(lyrics_path.read_text(encoding="utf-8"))
     model = LyricsModel()
-    for block in lyrics["blocks"]:
-        model.add_block(block["text"], 0.0, 0.0)
+    use_anchors = args.anchors == "first-last"
+    last_index = len(lyrics["blocks"]) - 1
+    for index, block in enumerate(lyrics["blocks"]):
+        is_anchor = use_anchors and index in (0, last_index)
+        model.add_block(
+            block["text"],
+            float(ref["blocks"][index]["ref_start"]) if is_anchor else 0.0,
+            float(ref["blocks"][index]["ref_end"]) if is_anchor else 0.0,
+            anchor=is_anchor,
+        )
 
     captured: dict = {}
     original_align = auto_sync._run_whisperx_align
+    original_global_align = auto_sync._align_span_with_backend
 
     def capture_align(audio_path, segments, *, language, device):
         captured["segments_in"] = [dict(segment) for segment in segments]
@@ -100,15 +117,32 @@ def main() -> int:
         captured["align_result"] = result
         return result
 
+    def capture_global_align(interior, backend, audio, *, language, device, window):
+        result = original_global_align(
+            interior,
+            backend,
+            audio,
+            language=language,
+            device=device,
+            window=window,
+        )
+        captured.setdefault("global_segments", []).extend(result)
+        return result
+
     auto_sync._run_whisperx_align = capture_align
+    auto_sync._align_span_with_backend = capture_global_align
     try:
         t0 = time.perf_counter()
         report_q = auto_sync.sync_lyrics_to_audio(
-            model, str(audio), language="es", device=args.device
+            model,
+            str(audio),
+            language=ref.get("language", "es"),
+            device=args.device,
         )
         wall = time.perf_counter() - t0
     finally:
         auto_sync._run_whisperx_align = original_align
+        auto_sync._align_span_with_backend = original_global_align
 
     blocks = model.get_blocks()
     block0 = blocks[0] if blocks else None
@@ -124,7 +158,7 @@ def main() -> int:
     metrics = summarize_run(
         engine="whisperx.product_sync",
         model_name="wav2vec2-align",
-        language="es",
+        language=ref.get("language", "es"),
         wall_clock_s=wall,
         predicted_blocks=blocks,
         reference_blocks=ref["blocks"],
@@ -139,6 +173,7 @@ def main() -> int:
                 captured.get("segments_in", [])
             ),
             "quality_report": report_q,
+            "anchors": args.anchors,
             "block0_predicted_start": pred0_start,
             "block0_ref_start": ref0_start,
             "block0_onset_abs_err_ms": onset0_err_ms,
@@ -166,6 +201,7 @@ def main() -> int:
         "audio": str(audio),
         "segments_in": captured.get("segments_in", []),
         "align_result": captured.get("align_result"),
+        "global_segments": captured.get("global_segments", []),
         "final_blocks": metrics["predicted"],
         "metrics": {
             key: metrics[key]
@@ -177,6 +213,10 @@ def main() -> int:
                 "max_word_duration",
                 "phrase_onset_mae_ms",
                 "phrase_onset_median_ae_ms",
+                "word_onset_mae_ms",
+                "word_boundary_mae_ms",
+                "mean_word_confidence",
+                "low_conf_word_count",
             )
         },
         "reference_order_metrics": metrics["reference_order_metrics"],
@@ -211,7 +251,11 @@ def main() -> int:
         print(f"\nINTRO GATE OK: block0 |err|={onset0_err_ms} ms <= {INTRO_ONSET_MAX_MS}")
 
     # Gate vs legacy baseline only for the short no-intro fixture
-    if args.fixture == "es_mix_synthetic" and BASELINE.is_file():
+    if (
+        args.fixture == "es_mix_synthetic"
+        and args.anchors == "none"
+        and BASELINE.is_file()
+    ):
         base = json.loads(BASELINE.read_text(encoding="utf-8"))
         b_mae = base.get("phrase_onset_mae_ms")
         w_mae = metrics.get("phrase_onset_mae_ms")
