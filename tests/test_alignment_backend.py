@@ -109,6 +109,14 @@ class TestAlignTokens(unittest.TestCase):
             [(1, 3), (4, 6)],
         )
 
+    def test_extracts_bounded_confidence_from_log_scores(self):
+        spans = extract_token_spans(
+            [0, 1, 1, 0],
+            [0.0, -0.69314718056, -0.69314718056, 0.0],
+            [1],
+        )
+        self.assertAlmostEqual(spans[0]["score"], 0.5, places=6)
+
 
 class TestAnchorCuts(unittest.TestCase):
     def test_first_last_from_positioned_blocks(self):
@@ -211,6 +219,29 @@ class TestTokenAlignmentMapping(unittest.TestCase):
         by_id = {seg["_block_id"]: seg for seg in result["segments"]}
         self.assertEqual(by_id[first.id]["start"], 1.0)
         self.assertEqual(by_id[second.id]["words"][0]["word"], "Mundo")
+
+    def test_groups_token_scores_by_word_and_block(self):
+        model = LyricsModel()
+        block = model.add_block("Hola mundo")
+        tokens = [
+            AlignToken(kind="lyric", char="H", block_id=block.id, word_index=0),
+            AlignToken(kind="lyric", char="o", block_id=block.id, word_index=0),
+            AlignToken(kind="lyric", char="m", block_id=block.id, word_index=1),
+        ]
+        alignment = TokenAlignment(
+            tokens=[
+                AlignedToken(tokens[0], 1.0, 1.1, score=0.2),
+                AlignedToken(tokens[1], 1.1, 1.2, score=0.4),
+                AlignedToken(tokens[2], 1.4, 1.5, score=0.8),
+            ],
+            duration=2.0,
+        )
+
+        result = token_alignment_to_segments(model.get_blocks(), alignment)
+        segment = result["segments"][0]
+        self.assertAlmostEqual(segment["words"][0]["score"], 0.3)
+        self.assertAlmostEqual(segment["words"][1]["score"], 0.8)
+        self.assertAlmostEqual(segment["score"], (0.2 + 0.4 + 0.8) / 3)
 
 
 class TestGlobalSyncMocked(unittest.TestCase):

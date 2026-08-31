@@ -450,6 +450,22 @@ class TestQualityReport(unittest.TestCase):
         self.assertEqual(report["counts"]["partial"], 1)
         self.assertIn("onset_stuck_to_window_edge", report["blocks"][0]["reasons"])
 
+    def test_quality_report_exposes_word_confidence(self):
+        model = LyricsModel()
+        block = model.add_block("Hello world", 0.0, 1.0)
+        block.word_timings = [
+            WordTiming("Hello", 0.0, 0.5, score=0.8),
+            WordTiming("world", 0.5, 1.0, score=0.2),
+        ]
+
+        report = build_quality_report(model)
+
+        self.assertAlmostEqual(report["mean_word_confidence"], 0.5)
+        self.assertEqual(report["low_conf_word_count"], 1)
+        self.assertEqual(report["blocks"][0]["word_confidences"], [0.8, 0.2])
+        self.assertEqual(report["blocks"][0]["mean_word_confidence"], 0.5)
+        self.assertEqual(report["blocks"][0]["low_conf_word_indices"], [1])
+
     def test_resolve_sync_audio_prefers_vocals(self):
         with (
             patch("src.core.auto_sync.os.path.isfile", side_effect=lambda p: True),

@@ -234,7 +234,7 @@ de cambios importantes y no marques [x] sin validar tests, lint y criterios.
 |-------|------|--------|-------------------|-------------|-------------|
 | 2026-08-31 | — | `[x]` | Plan creado tras revisión verificada del motor cerrado | plan only | Fase 0 |
 | 2026-08-31 | 0 | `[x]` | Baseline global-con-cortes de mezcla y vocals, con métricas word-level honestas | commit lógico Fase 0 | Fase 1 |
-| | 1 | `[ ]` | | | |
+| 2026-08-31 | 1 | `[x]` | Confianza CTC propagada a palabra, bloque y report sin mover tiempos | commit lógico Fase 1 | Fase 2 |
 | | 2 | `[ ]` | | | |
 | | 3 | `[ ]` | | | |
 | | 4 | `[ ]` | | | |
@@ -410,7 +410,7 @@ offset (Fases 1 y 2).
 
 # FASE 1 — Confianza CTC real en el report (sin cambiar tiempos)
 
-**Estado:** `[ ]`
+**Estado:** `[x]`
 
 Quick win reversible: exponer la confianza que el modelo **ya calcula**. No mueve
 ningún tiempo; solo enriquece el report y prepara el dudoso por palabra (Fase 5).
@@ -447,16 +447,47 @@ exponga confianza por palabra y un agregado por bloque, sin tocar los tiempos.
 
 ## Criterio de hecho
 
-- [ ] Score por token→palabra→bloque disponible en el resultado.
-- [ ] Report expone confianza (palabra/bloque) sin mover tiempos.
-- [ ] Camino de ventanas: confianza `None` documentada.
-- [ ] Tests mock verdes; sin regresión de la suite.
-- [ ] Bitácora + Resultado al cerrar.
+- [x] Score por token→palabra→bloque disponible en el resultado.
+- [x] Report expone confianza (palabra/bloque) sin mover tiempos.
+- [x] Camino de ventanas: confianza `None` documentada.
+- [x] Tests mock verdes; sin regresión de la suite.
+- [x] Bitácora + Resultado al cerrar.
 
 ## Resultado al cerrar
 
-```
-(rellenar al cerrar)
+```text
+Fecha: 2026-08-31
+
+Hecho:
+- `AlignedToken.score` se convierte desde la media de log-probabilidades CTC
+  a confianza acotada 0..1.
+- `token_alignment_to_segments` agrega confianza por palabra y por bloque;
+  `_apply_align_result_to_blocks` la conserva en `WordTiming`.
+- `WordTiming.score` es opcional y compatible con proyectos existentes; las
+  operaciones de timing preservan el score.
+- `build_quality_report` expone `word_confidences`,
+  `mean_word_confidence`, `low_conf_word_indices`,
+  `low_conf_word_count` y `low_confidence_threshold=0.5`.
+- La ruta de ventanas no aporta score CTC y queda en `null`/lista vacía.
+
+Validación:
+- Tests focalizados: 117 passed.
+- Suite completa con `venv/Scripts/python -m pytest tests/ -q`:
+  487 passed, 1 skipped, 4 warnings.
+- Ruff y diagnóstico del editor sin errores.
+- Eval real de mezcla: 80/80 bloques; `mean_word_confidence=0.1298`,
+  `low_conf_word_count=334`, `monotonicity_violations=0`,
+  `nesting_count=0`, `max_word_duration=2.0 s`.
+- Los tiempos no cambiaron respecto al baseline de Fase 0; solo se añadió
+  trazabilidad de confianza.
+
+Desvíos:
+- La advertencia existente de `torchaudio.functional.forced_align`
+  deprecado continúa sin cambiar el backend (decisión bloqueante del plan).
+
+Deja para después: usar la confianza para clasificar y navegar dudosos
+(Fase 5), después de corregir el reloj del stem (Fase 2) y conectar
+`quality_mode` (Fase 3).
 ```
 
 ---

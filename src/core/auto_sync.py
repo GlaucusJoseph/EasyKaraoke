@@ -51,6 +51,7 @@ logger = logging.getLogger(__name__)
 _WHISPERX_SR = 16000
 _DEFAULT_SPEECH_MARGIN_S = 0.5
 _ASR_MODEL_DEFAULT = "base"
+DEFAULT_LOW_WORD_CONFIDENCE_THRESHOLD = 0.5
 
 SpeechInterval = Tuple[float, float]
 AnchorSpan = Tuple[float, float]
@@ -373,6 +374,11 @@ def _map_align_words_to_display(
                 word=display_words[i],
                 start_time=float(timed[i]["start"]),
                 end_time=float(timed[i]["end"]),
+                score=(
+                    float(timed[i]["score"])
+                    if timed[i].get("score") is not None
+                    else None
+                ),
             )
             for i in range(len(display_words))
         ]
@@ -632,6 +638,7 @@ def build_quality_report(
     dropped_anchor_ids: Optional[Sequence[int]] = None,
     vocals_coherent: Optional[bool] = None,
     vocals_reject_reason: Optional[str] = None,
+    low_confidence_threshold: float = DEFAULT_LOW_WORD_CONFIDENCE_THRESHOLD,
 ) -> dict:
     """Classify each block after sync: exact | partial | failed.
 
@@ -643,11 +650,14 @@ def build_quality_report(
     - ``windows_fallback`` → mark blocks dubious (downgrade exact→partial)
     - ``degradation_step`` → mark blocks dubious (windows path / failed global)
     - onset stuck to segment window left edge → dubious / partial
+    - word scores are exposed as 0..1 CTC confidences; low words are listed
+      using ``low_confidence_threshold``
     """
     blocks = lyrics_model.get_blocks()
     per_block = []
     counts = {"exact": 0, "partial": 0, "failed": 0}
     dubious_ids: List[int] = []
+    all_word_scores: List[float] = []
     if invariant_violations is None:
         invariant_violations = [
             *verify_monotonic(blocks),
@@ -677,6 +687,12 @@ def build_quality_report(
         else:
             words = block.get_words()
             wts = block.word_timings or []
+            word_scores = [
+                float(wt.score)
+                for wt in wts
+                if wt.score is not None
+            ]
+            all_word_scores.extend(word_scores)
             valid, _ = block.validate_word_timings()
             if words and len(wts) == len(words) and valid:
                 status = "exact"
@@ -711,6 +727,25 @@ def build_quality_report(
             "status": status,
             "text": block.text,
         }
+        if block.is_positioned():
+            entry["word_confidences"] = [
+                float(wt.score) if wt.score is not None else None
+                for wt in (block.word_timings or [])
+            ]
+            scored = [
+                float(wt.score)
+                for wt in (block.word_timings or [])
+                if wt.score is not None
+            ]
+            entry["mean_word_confidence"] = (
+                sum(scored) / len(scored) if scored else None
+            )
+            entry["low_conf_word_indices"] = [
+                index
+                for index, wt in enumerate(block.word_timings or [])
+                if wt.score is not None
+                and float(wt.score) < float(low_confidence_threshold)
+            ]
         if reasons:
             entry["reasons"] = reasons
         per_block.append(entry)
@@ -727,6 +762,15 @@ def build_quality_report(
         "audio_source": audio_source,
         "invariants_ok": not invariant_violations,
         "invariant_violations": violations_to_dict(invariant_violations),
+        "mean_word_confidence": (
+            sum(all_word_scores) / len(all_word_scores)
+            if all_word_scores
+            else None
+        ),
+        "low_conf_word_count": sum(
+            score < float(low_confidence_threshold) for score in all_word_scores
+        ),
+        "low_confidence_threshold": float(low_confidence_threshold),
         "degradation_step": degradation_step,
         "align_engine": align_engine,
         "dropped_anchor_ids": list(dropped_ids),

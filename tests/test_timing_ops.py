@@ -43,6 +43,24 @@ class TestTimingOps(unittest.TestCase):
         )
         self.assertEqual((timing.start_time, timing.end_time), (1.0, 3.0))
 
+    def test_timing_repairs_preserve_word_scores(self) -> None:
+        timing = BlockTiming(
+            0.0,
+            2.0,
+            (
+                WordTiming("one", 0.0, 1.2, score=0.4),
+                WordTiming("two", 1.0, 2.0, score=0.9),
+            ),
+        )
+
+        repaired = fit_word_timings(
+            timing.word_timings,
+            start=0.0,
+            end=2.0,
+        )
+
+        self.assertEqual([word.score for word in repaired], [0.4, 0.9])
+
     def test_move_block_clamps_at_zero(self) -> None:
         timing = BlockTiming(2.0, 4.0)
 

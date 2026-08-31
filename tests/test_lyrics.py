@@ -39,6 +39,12 @@ class TestWordTiming(unittest.TestCase):
         self.assertEqual(wt.word, "")
         self.assertEqual(wt.start_time, 0.0)
         self.assertEqual(wt.end_time, 0.0)
+        self.assertIsNone(wt.score)
+
+    def test_score_roundtrip_is_optional(self):
+        wt = WordTiming("foo", 0.1, 0.3, score=0.75)
+        restored = WordTiming.from_dict(wt.to_dict())
+        self.assertEqual(restored.score, 0.75)
 
 
 class TestLyricBlock(unittest.TestCase):

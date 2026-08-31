@@ -28,6 +28,7 @@ class AlignedToken:
     token: AlignToken
     start: float
     end: float
+    # CTC confidence in the bounded 0..1 range.
     score: float = 0.0
 
 

@@ -15,6 +15,8 @@ class WordTiming:
     word: str
     start_time: float
     end_time: float
+    # Optional CTC confidence; absent for legacy/manual timings.
+    score: Optional[float] = None
 
     def duration(self) -> float:
         """Get the duration of the word in seconds."""
@@ -22,19 +24,24 @@ class WordTiming:
 
     def to_dict(self) -> Dict:
         """Convert to dictionary for serialization."""
-        return {
+        data = {
             "word": self.word,
             "start_time": self.start_time,
             "end_time": self.end_time,
         }
+        if self.score is not None:
+            data["score"] = self.score
+        return data
 
     @classmethod
     def from_dict(cls, data: Dict) -> "WordTiming":
         """Create from dictionary."""
+        score = data.get("score")
         return cls(
             word=data.get("word", ""),
             start_time=data.get("start_time", 0.0),
             end_time=data.get("end_time", 0.0),
+            score=float(score) if score is not None else None,
         )
 
 

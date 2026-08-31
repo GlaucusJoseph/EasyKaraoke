@@ -42,6 +42,7 @@ def _copy_word_timing(word_timing: WordTiming) -> WordTiming:
         word=word_timing.word,
         start_time=float(word_timing.start_time),
         end_time=float(word_timing.end_time),
+        score=word_timing.score,
     )
 
 
@@ -104,6 +105,7 @@ def move_block(
                 word=word_timing.word,
                 start_time=word_timing.start_time + effective_delta,
                 end_time=word_timing.end_time + effective_delta,
+                score=word_timing.score,
             )
             for word_timing in timing.word_timings
         ),
@@ -198,7 +200,12 @@ def fit_word_timings(
     span_end = float(end)
     if span_end <= span_start:
         return tuple(
-            WordTiming(word=word_timing.word, start_time=span_start, end_time=span_start)
+            WordTiming(
+                word=word_timing.word,
+                start_time=span_start,
+                end_time=span_start,
+                score=word_timing.score,
+            )
             for word_timing in word_timings
         )
 
@@ -220,6 +227,7 @@ def fit_word_timings(
                 word=word_timing.word,
                 start_time=word_start,
                 end_time=word_end,
+                score=word_timing.score,
             )
         )
 
@@ -232,11 +240,13 @@ def fit_word_timings(
                 word=current.word,
                 start_time=current.start_time,
                 end_time=midpoint,
+                score=current.score,
             )
             repaired[index + 1] = WordTiming(
                 word=following.word,
                 start_time=midpoint,
                 end_time=following.end_time,
+                score=following.score,
             )
 
     return tuple(repaired)

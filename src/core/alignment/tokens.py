@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import re
 from typing import Sequence
 
@@ -86,7 +87,11 @@ def extract_token_spans(
     path_scores: Sequence[float],
     target_labels: Sequence[int],
 ) -> list[dict | None]:
-    """Recover sequential target spans from the frame-wise CTC path."""
+    """Recover sequential target spans and confidence from a CTC path.
+
+    ``path_scores`` are log-softmax scores from the backend. The returned
+    ``score`` is the exponentiated mean, bounded to 0..1.
+    """
     labels = list(path_labels)
     scores = list(path_scores)
     spans: list[dict | None] = []
@@ -104,7 +109,14 @@ def extract_token_spans(
             {
                 "frame_start": start,
                 "frame_end": cursor,
-                "score": float(sum(scores[start:cursor]) / max(1, cursor - start)),
+                # The backend aligns log-softmax emissions. Convert the mean
+                # log score to a bounded 0..1 confidence for downstream use.
+                "score": math.exp(
+                    min(
+                        0.0,
+                        float(sum(scores[start:cursor]) / max(1, cursor - start)),
+                    )
+                ),
             }
         )
     return spans
@@ -114,17 +126,21 @@ def token_alignment_to_segments(
     blocks: Sequence[LyricBlock],
     alignment: TokenAlignment,
 ) -> dict:
-    """Group aligned lyric tokens back into identity-keyed block segments."""
+    """Group aligned tokens into segments with word and block confidence."""
     by_block: dict[int, dict] = {}
     for item in alignment.tokens:
         token = item.token
         if token.kind != "lyric" or token.block_id is None:
             continue
-        entry = by_block.setdefault(token.block_id, {"spans": [], "words": {}})
+        entry = by_block.setdefault(
+            token.block_id,
+            {"spans": [], "words": {}, "scores": []},
+        )
         entry["spans"].append((item.start, item.end))
+        entry["scores"].append(float(item.score))
         if token.word_index is not None:
             entry["words"].setdefault(token.word_index, []).append(
-                (item.start, item.end)
+                (item.start, item.end, float(item.score))
             )
 
     segments = []
@@ -140,8 +156,9 @@ def token_alignment_to_segments(
             words.append(
                 {
                     "word": display_words[word_index],
-                    "start": min(start for start, _ in timings),
-                    "end": max(end for _, end in timings),
+                    "start": min(start for start, _, _ in timings),
+                    "end": max(end for _, end, _ in timings),
+                    "score": sum(score for _, _, score in timings) / len(timings),
                 }
             )
         segments.append(
@@ -151,6 +168,7 @@ def token_alignment_to_segments(
                 "start": min(start for start, _ in entry["spans"]),
                 "end": max(end for _, end in entry["spans"]),
                 "words": words,
+                "score": sum(entry["scores"]) / len(entry["scores"]),
             }
         )
     return {"segments": segments}
