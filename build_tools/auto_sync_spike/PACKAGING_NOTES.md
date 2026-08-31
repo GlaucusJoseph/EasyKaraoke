@@ -42,6 +42,11 @@
 
 ## API used (product-relevant)
 
+`torchaudio.functional.forced_align` (product path, Fase 3+) works on the
+validated pin 2.8.0 and is deprecated toward 2.9. No new packages. If 2.9
+removes the API, stop and confirm a replacement — do not silently swap the
+wav2vec2 backend.
+
 ```python
 audio = whisperx.load_audio(path)
 model_a, metadata = whisperx.load_align_model(language_code="es", device=device)

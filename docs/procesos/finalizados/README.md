@@ -4,6 +4,7 @@ Planes y revisiones **cerrados**. Guías vivas (p. ej. `ASS_LIVE_DEV.md`) viven 
 
 | Documento | Descripción |
 |-----------|-------------|
+| [PLAN_AUTO_SYNC_ALINEACION_GLOBAL.md](PLAN_AUTO_SYNC_ALINEACION_GLOBAL.md) | Alineación forzada global + anclas duras + `<star>` |
 | [PLAN_AUTO_SYNC_CALIDAD.md](PLAN_AUTO_SYNC_CALIDAD.md) | Auto-sync WhisperX (letra fija); sin híbrido ni vocals |
 | [PLAN_PREVIEW_WYSIWYG.md](PLAN_PREVIEW_WYSIWYG.md) | Preview ASS en vivo + proporciones (Plan A) |
 | [PLAN_TRABAJO_MEJORAS.md](PLAN_TRABAJO_MEJORAS.md) | Ciclo 1: fases 0–11 |

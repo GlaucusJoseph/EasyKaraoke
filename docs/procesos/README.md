@@ -4,9 +4,7 @@ Planes, revisiones y bitácoras de mejora del proyecto EasyKaraoke.
 
 ## En curso
 
-| Documento | Descripción |
-|-----------|-------------|
-| [PLAN_AUTO_SYNC_ALINEACION_GLOBAL.md](PLAN_AUTO_SYNC_ALINEACION_GLOBAL.md) | Alineación forzada global + anclas duras + `<star>`; fix desorden (activo ago 2026) |
+_(Ningún plan operativo activo.)_
 
 ## Guías vivas (no son planes)
 
@@ -21,6 +19,7 @@ Planes cerrados → [finalizados/](finalizados/).
 
 | Documento | Descripción |
 |-----------|-------------|
+| [PLAN_AUTO_SYNC_ALINEACION_GLOBAL.md](finalizados/PLAN_AUTO_SYNC_ALINEACION_GLOBAL.md) | Alineación forzada global + anclas duras + `<star>` (cerrado ago 2026) |
 | [PLAN_AUTO_SYNC_INTRO_VENTANAS.md](finalizados/PLAN_AUTO_SYNC_INTRO_VENTANAS.md) | Speech-timeline + vocals + anclas A+ (cerrado ago 2026) |
 | [PLAN_AUTO_SYNC_CALIDAD.md](finalizados/PLAN_AUTO_SYNC_CALIDAD.md) | Auto-sync WhisperX letra fija (cerrado ago 2026); sin híbrido ni vocals |
 | [PLAN_PREVIEW_WYSIWYG.md](finalizados/PLAN_PREVIEW_WYSIWYG.md) | Preview ASS en vivo + proporciones (Plan A; cerrado ago 2026) |

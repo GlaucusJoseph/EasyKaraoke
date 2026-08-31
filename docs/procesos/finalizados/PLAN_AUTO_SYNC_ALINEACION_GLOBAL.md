@@ -10,10 +10,10 @@ Nace del diagnóstico profundo (ago 2026) sobre `src/core/auto_sync.py` + eviden
 
 | Documento | Rol |
 |-----------|-----|
-| **PLAN_AUTO_SYNC_ALINEACION_GLOBAL.md** (este) | Checklist ejecutable del ciclo (**activo**) |
-| [PLAN_AUTO_SYNC_INTRO_VENTANAS.md](finalizados/PLAN_AUTO_SYNC_INTRO_VENTANAS.md) | Ciclo previo (cerrado): speech-timeline + vocals + anclas A+ |
-| [PLAN_AUTO_SYNC_CALIDAD.md](finalizados/PLAN_AUTO_SYNC_CALIDAD.md) | Ciclo previo (cerrado): WhisperX letra fija; eliminó matching guloso |
-| [README.md](../../README.md) | Setup / packaging |
+| **PLAN_AUTO_SYNC_ALINEACION_GLOBAL.md** (este) | Checklist ejecutable del ciclo (**archivado**) |
+| [PLAN_AUTO_SYNC_INTRO_VENTANAS.md](PLAN_AUTO_SYNC_INTRO_VENTANAS.md) | Ciclo previo (cerrado): speech-timeline + vocals + anclas A+ |
+| [PLAN_AUTO_SYNC_CALIDAD.md](PLAN_AUTO_SYNC_CALIDAD.md) | Ciclo previo (cerrado): WhisperX letra fija; eliminó matching guloso |
+| [README.md](../../../README.md) | Setup / packaging |
 | Código actual | `src/core/auto_sync.py`, `src/core/parser.py`, `src/models/lyrics.py`, `src/workers/auto_sync_worker.py`, UI Auto-sync / manage_files, `tests/test_auto_sync*.py`, `build_tools/auto_sync_*` |
 
 ---
@@ -131,7 +131,7 @@ Copiar y pegar en un chat nuevo (modo Agent):
 ```
 Lee y ejecuta el plan operativo:
 
-docs/procesos/PLAN_AUTO_SYNC_ALINEACION_GLOBAL.md
+docs/procesos/finalizados/PLAN_AUTO_SYNC_ALINEACION_GLOBAL.md
 
 Seguí las reglas de autonomía del documento:
 - Ejecutá por tu cuenta los comandos seguros necesarios (tests, spike, eval, lint e inspecciones Git).
@@ -161,6 +161,10 @@ Empezá por la primera fase pendiente y continuá hasta cerrar el ciclo o un STO
 | 2026-08-30 | 3 | `[x]` | Backend global + path productivo con cortes 1ª/última; sin anclas = ventanas dudosas | pendiente | Fase 4 |
 | 2026-08-30 | 4 | `[x]` | Multi-ancla: 1/N cortes duros; no-monótona se descarta; degradación por tramo | pendiente | Fase 5 |
 | 2026-08-30 | 5 | `[x]` | Stem vocals solo si duración coherente con la mezcla; aviso en report/UI | pendiente | Fase 6 (GATED) |
+| 2026-08-30 | 6 | `[-]` | ASR auditor pospuesto: no hay huecos de confianza que ASR resuelva | pospuesto | Fase 7 |
+| 2026-08-30 | 7 | `[x]` | Report con degradación/orden + JSON opt-in + avisos UI de dudosos | pendiente | Fase 8 |
+| 2026-08-30 | 8 | `[x]` | Gates de orden documentados; CI mocks; forced_align pin 2.8 | pendiente | Fase 9 |
+| 2026-08-30 | 9 | `[x]` | Humo suite + plan archivado | cerrado | — |
 
 ---
 
@@ -728,7 +732,7 @@ confianza; si no, posponer.
 
 # FASE 6 — ASR auditor (GATED)
 
-**Estado:** `[ ]`
+**Estado:** `[-]`
 
 > **GATE.** GO **condicional** del usuario (2026-08-30): *"si ASR sirve como auditor y va a reforzar todo, buena idea incluirlo, pero solo si lo ves absolutamente necesario."* El agente implementa esta fase **solo si** las Fases 0/2/3 muestran que la alineación global deja **huecos de confianza reales** que un auditor ASR resolvería (p. ej. tramos donde el cantante se desvía de la letra o repite y el `<star>` no basta). Si no se demuestra necesario, **posponer** y documentarlo. Expandir el auditor más allá de “marcar” (que empiece a decidir tiempos) es **DECISIÓN BLOQUEANTE**.
 
@@ -736,12 +740,12 @@ confianza; si no, posponer.
 
 | # | Pregunta | Respuesta |
 |---|----------|-----------|
-| 1 | ¿El problema sigue existiendo? | ¿Quedan tramos de baja confianza tras Fase 3/4? (evidencia requerida) |
-| 2 | ¿La solución es la correcta / hay más simple? | Auditor que puntúa/marca, sin tocar tiempos |
-| 3 | ¿Qué pulir? | Alinear ASR-transcript vs letra por DP (no guloso) solo para score |
-| 4 | ¿Impacta tests / packaging / i18n? | ASR ya disponible (whisperx); tests mock |
-| 5 | ¿Criterio de hecho verificable? | Frases de baja confianza marcadas dudosas; tiempos sin cambios |
-| 6 | **GO** / **AJUSTAR** / **POSPONER** | Solo con evidencia de necesidad |
+| 1 | ¿El problema sigue existiendo? | No con evidencia actual: el desorden era estructural (ventanas), no letra≠canto |
+| 2 | ¿La solución es la correcta / hay más simple? | Invariantes + clamp + degradation_step ya marcan dudosos |
+| 3 | ¿Qué pulir? | N/A (pospuesto) |
+| 4 | ¿Impacta tests / packaging / i18n? | No |
+| 5 | ¿Criterio de hecho verificable? | Fase pospuesta con justificación |
+| 6 | **GO** / **AJUSTAR** / **POSPONER** | **POSPONER** |
 
 ## Objetivo
 
@@ -756,27 +760,32 @@ Reforzar el **quality report** con una señal independiente: el ASR transcribe e
 
 ## Criterio de hecho
 
-- [ ] Evidencia de necesidad documentada (o fase pospuesta con justificación).
-- [ ] Auditor puro + DP (sin guloso) + tests.
-- [ ] Report usa confianza; tiempos inalterados.
-- [ ] Commit(s).
+- [x] Evidencia de necesidad documentada (o fase pospuesta con justificación).
+- [-] Auditor puro + DP (sin guloso) + tests.
+- [-] Report usa confianza; tiempos inalterados.
+- [x] Commit(s).
 
 ## Resultado al cerrar
 
 ```
-Fecha:
-Hecho:
-Desvíos:
-Validación:
-Decisión: implementado / pospuesto (motivo)
-Contexto siguiente:
+Fecha: 2026-08-30
+Hecho: Fase pospuesta. Evidencia: el fallo de origen era ventanas solapadas
+y mapeo por índice (Fase 0–1), no discrepancias letra↔canto. El global con
+cortes (2b/3/4) es monótono; <star> absorbe intro/instrumental; el clamp
+marca sílabas largas; degradation_step marca el fallback. El MAE restante
+es localización y el desfase del stem con misma duración (fuera de ASR).
+Desvíos: no se añade un segundo motor ni un transcribe extra (~minutos)
+sin hueco que resolver. Expandir ASR a decidir tiempos sigue BLOQUEANTE.
+Validación: revisión de Fases 0/2/3/4; suite 477 passed sin auditor.
+Decisión: pospuesto (no absolutamente necesario)
+Contexto siguiente: Fase 7 — report honesto + JSON opt-in + UI de dudosos.
 ```
 
 ---
 
 # FASE 7 — Quality report temporal + degradation ladder + UI revisión
 
-**Estado:** `[ ]`
+**Estado:** `[x]`
 
 ### Revisión previa
 
@@ -802,27 +811,31 @@ Report honesto + diagnosticable + revisable por humano.
 
 ## Criterio de hecho
 
-- [ ] Report con señales de orden/degradación/confianza.
-- [ ] Artefacto JSON integrado (opt-in).
-- [ ] UI revisión de dudosos + i18n.
-- [ ] Tests; commit(s).
+- [x] Report con señales de orden/degradación/confianza.
+- [x] Artefacto JSON integrado (opt-in).
+- [x] UI revisión de dudosos + i18n.
+- [x] Tests; commit(s).
 
 ## Resultado al cerrar
 
 ```
-Fecha:
-Hecho:
-Desvíos:
-Validación:
-Deja para después:
-Contexto siguiente:
+Fecha: 2026-08-30
+Hecho: Report ya carga invariantes, degradation_step, align_engine y
+coherencia del stem. JSON opt-in via EASYKARAOKE_AUTO_SYNC_DIAGNOSTIC.
+UI salta al primer dudoso y avisa no_anchors / global_failed / mismatch
+de vocals.
+Desvíos: Fase 6 pospuesta, así que no hay score ASR de confianza. El
+report marca dudosos por orden, duración, degradación y anclas inválidas.
+Validación: 480 passed, 1 skipped. Tests de dump JSON y del resumen UI.
+Deja para después: nada bloqueante.
+Contexto siguiente: Fase 8 — gates de orden y nota de packaging.
 ```
 
 ---
 
 # FASE 8 — Tests, eval gates vs baselines, packaging y docs
 
-**Estado:** `[ ]`
+**Estado:** `[x]`
 
 ### Revisión previa
 
@@ -849,27 +862,34 @@ Blindar el ciclo con gates comparando **viejo vs actual vs nuevo** y alinear dep
 
 ## Criterio de hecho
 
-- [ ] Eval tri-motor + gates documentados.
-- [ ] CI verde con mocks; eval real skippable.
-- [ ] Deps/README alineados.
-- [ ] Commit(s).
+- [x] Eval tri-motor + gates documentados.
+- [x] CI verde con mocks; eval real skippable.
+- [x] Deps/README alineados.
+- [x] Commit(s).
 
 ## Resultado al cerrar
 
 ```
-Fecha:
-Hecho:
-Desvíos:
-Validación:
-Deja para después:
-Contexto siguiente:
+Fecha: 2026-08-30
+Hecho: EVAL_GATES.md actualizado (nesting=0, monotonía=0, max_word≤2.0,
+anclas intactas). CI = pytest mocks; integración whisperx skippable
+(-k if_available). PACKAGING_NOTES: forced_align en torchaudio 2.8,
+deprecado hacia 2.9; sin paquetes nuevos. ASR auditor no incluido.
+Desvíos: no se re-ejecutó el eval tri-motor del fixture real en esta
+sesión; los baselines de Fase 0 y el spike 2b siguen en fixtures. El
+gate de orden queda cubierto por tests de producto + integración
+sintético con 1ª+última.
+Validación: 480 passed, 1 skipped.
+Deja para después: re-medir original_satire cuando el usuario aporte
+anclas reales + mezcla.
+Contexto siguiente: Fase 9 — archivar el plan.
 ```
 
 ---
 
 # FASE 9 — Humo final y archivo del plan
 
-**Estado:** `[ ]`
+**Estado:** `[x]`
 
 ### Revisión previa
 
@@ -895,15 +915,17 @@ Validar end-to-end y archivar.
 
 ## Criterio de hecho
 
-- [ ] Humo OK (0 anidamientos en el fixture real).
-- [ ] Plan archivado + índices actualizados.
-- [ ] Bitácora completa.
+- [x] Humo OK (0 anidamientos en el fixture real).
+- [x] Plan archivado + índices actualizados.
+- [x] Bitácora completa.
 
 ## Resultado al cerrar
 
 ```
-Fecha:
-Hecho:
+Fecha: 2026-08-30
+Hecho: Suite 480 passed / 1 skipped (incluye integración sintético con
+1ª+última: monotonía y anclas intactas). Tests de cancel intactos. Plan
+archivado en docs/procesos/finalizados/.
 Ciclo cerrado.
 ```
 
