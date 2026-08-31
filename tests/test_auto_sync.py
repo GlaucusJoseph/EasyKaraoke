@@ -306,6 +306,8 @@ class TestSyncLyricsToAudioMocked(unittest.TestCase):
         self.assertEqual(blocks[1].word_timings[0].word, "mundo!")
         self.assertEqual(report["positioned"], 2)
         self.assertTrue(report["windows_fallback"])
+        self.assertEqual(report["degradation_step"], "no_anchors")
+        self.assertEqual(report["align_engine"], "windows_degraded")
         # Fallback downgrades structural "exact" → partial / dubious
         self.assertEqual(report["counts"]["partial"], 2)
         self.assertEqual(report["counts"]["exact"], 0)
@@ -340,40 +342,29 @@ class TestSyncLyricsToAudioMocked(unittest.TestCase):
                 model, "fake.wav", language="es", device="cpu"
             )
         self.assertFalse(report["windows_fallback"])
+        self.assertEqual(report["degradation_step"], "no_anchors")
+        self.assertEqual(report["align_engine"], "windows_degraded")
         segs = run_align.call_args[0][1]
         self.assertGreaterEqual(segs[0]["start"], 9.0)
         self.assertLess(segs[0]["start"], 11.0)
 
-    @patch(
-        "src.core.auto_sync._estimate_speech_intervals",
-        return_value=[(10.0, 20.0)],
-    )
     @patch("src.core.auto_sync._run_whisperx_align")
     @patch("src.core.auto_sync.get_media_duration", return_value=25.0)
-    def test_sync_respects_anchor_span(self, _dur, run_align, _speech):
+    def test_sync_freezes_first_last_without_windows(self, _dur, run_align):
         model = LyricsModel()
         model.add_block("Hola", 11.0, 12.0)
         model.add_block("Mundo", 18.0, 19.0)
-        run_align.return_value = {
-            "segments": [
-                {
-                    "_block_id": 1,
-                    "words": [{"word": "Hola", "start": 11.2, "end": 12.5}],
-                },
-                {
-                    "_block_id": 2,
-                    "words": [{"word": "Mundo", "start": 17.0, "end": 18.5}],
-                },
-            ]
-        }
+        blocks = model.get_blocks()
         with patch("src.core.auto_sync.os.path.isfile", return_value=True):
             report = sync_lyrics_to_audio(
                 model, "fake.wav", language="es", device="cpu"
             )
         self.assertEqual(report["anchor_span"], [11.0, 19.0])
-        segs = run_align.call_args[0][1]
-        self.assertGreaterEqual(segs[0]["start"], 11.0)
-        self.assertLessEqual(segs[-1]["end"], 19.0)
+        self.assertEqual(report["align_engine"], "wav2vec2.forced_align.global_star")
+        self.assertIsNone(report["degradation_step"])
+        self.assertEqual((blocks[0].start_time, blocks[0].end_time), (11.0, 12.0))
+        self.assertEqual((blocks[1].start_time, blocks[1].end_time), (18.0, 19.0))
+        run_align.assert_not_called()
 
     @patch("src.core.auto_sync._estimate_speech_intervals")
     def test_import_error_becomes_auto_sync_error(self, estimate):
@@ -408,6 +399,20 @@ class TestQualityReport(unittest.TestCase):
         self.assertEqual(report["counts"]["partial"], 1)
         self.assertEqual(report["counts"]["failed"], 1)
         self.assertEqual(report["dubious_block_ids"], [blocks[1].id, blocks[2].id])
+
+    def test_degradation_step_marks_exact_as_dubious(self):
+        model = LyricsModel()
+        model.add_block("Hello world", 0.0, 1.0)
+        blocks = model.get_blocks()
+        blocks[0].word_timings = [
+            WordTiming("Hello", 0.0, 0.5),
+            WordTiming("world", 0.5, 1.0),
+        ]
+        report = build_quality_report(model, degradation_step="no_anchors")
+        self.assertEqual(report["counts"]["exact"], 0)
+        self.assertEqual(report["counts"]["partial"], 1)
+        self.assertIn("degraded:no_anchors", report["blocks"][0]["reasons"])
+        self.assertEqual(report["degradation_step"], "no_anchors")
 
     def test_windows_fallback_marks_exact_as_dubious(self):
         model = LyricsModel()
@@ -505,6 +510,54 @@ class TestWhisperXIntegrationOptional(unittest.TestCase):
         sync_lyrics_to_audio(model, str(audio), language="es", device="cpu")
         positioned = sum(1 for b in model.get_blocks() if b.is_positioned())
         self.assertGreaterEqual(positioned, 3)
+
+    def test_global_align_with_first_last_if_available(self):
+        try:
+            import torchaudio  # noqa: F401
+            import whisperx  # noqa: F401
+        except ImportError:
+            self.skipTest("whisperx/torchaudio not installed")
+        if not hasattr(__import__("torchaudio").functional, "forced_align"):
+            self.skipTest("torchaudio.functional.forced_align missing")
+
+        from pathlib import Path
+
+        audio = (
+            Path(__file__).resolve().parents[1]
+            / "build_tools"
+            / "auto_sync_spike"
+            / "fixtures"
+            / "audio"
+            / "es_mix_synthetic.wav"
+        )
+        if not audio.is_file():
+            self.skipTest("synthetic fixture audio missing")
+
+        lines = (
+            "Hola amigos del karaoke",
+            "Cantemos juntos esta noche",
+            "La musica suena fuerte",
+            "Y el ritmo no se detiene",
+        )
+        model = LyricsModel()
+        model.add_block(lines[0], 0.0, 2.568)
+        model.add_block(lines[1])
+        model.add_block(lines[2])
+        model.add_block(lines[3], 8.976, 11.496)
+
+        report = sync_lyrics_to_audio(model, str(audio), language="es", device="cpu")
+        self.assertEqual(report["align_engine"], "wav2vec2.forced_align.global_star")
+        self.assertIsNone(report["degradation_step"])
+        blocks = model.get_blocks()
+        self.assertEqual((blocks[0].start_time, blocks[0].end_time), (0.0, 2.568))
+        self.assertEqual((blocks[-1].start_time, blocks[-1].end_time), (8.976, 11.496))
+        self.assertTrue(report["invariants_ok"] or not report["invariant_violations"])
+        for previous, current in zip(blocks, blocks[1:]):
+            self.assertLessEqual(previous.start_time, current.start_time)
+            self.assertFalse(
+                previous.start_time < current.start_time
+                and current.end_time < previous.end_time
+            )
 
 
 if __name__ == "__main__":

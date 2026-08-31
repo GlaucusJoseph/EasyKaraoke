@@ -7,19 +7,28 @@ from unittest.mock import patch
 
 from src.core.auto_sync import sync_lyrics_to_audio
 from src.models import LyricsModel, WordTiming
+from tests.test_alignment_backend import ScriptedAlignmentBackend
 
 
 class TestExplicitAutoSyncAnchors(unittest.TestCase):
     def _sync(self, model: LyricsModel, aligned_segments: list[dict]) -> dict:
-        aligned_segments = [
-            {**segment, "_block_id": index + 1}
-            for index, segment in enumerate(aligned_segments)
-        ]
+        blocks = [block for block in model.get_blocks() if (block.text or "").strip()]
+        spans = {}
+        whisperx_segments = []
+        for block, segment in zip(blocks, aligned_segments):
+            words = segment.get("words") or []
+            whisperx_segments.append({**segment, "_block_id": block.id})
+            if words:
+                spans[block.id] = (
+                    float(words[0]["start"]),
+                    float(words[-1]["end"]),
+                )
+        backend = ScriptedAlignmentBackend(spans)
         with (
             patch("src.core.auto_sync._estimate_speech_intervals", return_value=[]),
             patch(
                 "src.core.auto_sync._run_whisperx_align",
-                return_value={"segments": aligned_segments},
+                return_value={"segments": whisperx_segments},
             ),
             patch("src.core.auto_sync.get_media_duration", return_value=10.0),
             patch("src.core.auto_sync.os.path.isfile", return_value=True),
@@ -29,6 +38,7 @@ class TestExplicitAutoSyncAnchors(unittest.TestCase):
                 "fake.wav",
                 language="es",
                 device="cpu",
+                alignment_backend=backend,
             )
 
     def test_explicit_anchors_define_span(self) -> None:
@@ -48,6 +58,7 @@ class TestExplicitAutoSyncAnchors(unittest.TestCase):
 
         self.assertEqual(report["anchor_span"], [1.0, 9.0])
         self.assertEqual(report["anchor_mode"], "explicit")
+        self.assertEqual(report["align_engine"], "wav2vec2.forced_align.global_star")
 
     def test_single_explicit_anchor_falls_back_to_legacy(self) -> None:
         model = LyricsModel()
@@ -64,6 +75,7 @@ class TestExplicitAutoSyncAnchors(unittest.TestCase):
 
         self.assertEqual(report["anchor_span"], [2.0, 8.0])
         self.assertEqual(report["anchor_mode"], "legacy")
+        self.assertEqual(report["align_engine"], "wav2vec2.forced_align.global_star")
 
     def test_no_anchors_and_unpositioned_edges_gives_none(self) -> None:
         model = LyricsModel()
@@ -80,6 +92,8 @@ class TestExplicitAutoSyncAnchors(unittest.TestCase):
 
         self.assertIsNone(report["anchor_span"])
         self.assertEqual(report["anchor_mode"], "none")
+        self.assertEqual(report["align_engine"], "windows_degraded")
+        self.assertEqual(report["degradation_step"], "no_anchors")
 
     def test_anchored_block_timings_are_preserved(self) -> None:
         model = LyricsModel()

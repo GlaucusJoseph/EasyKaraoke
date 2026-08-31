@@ -158,6 +158,7 @@ Empezá por la primera fase pendiente y continuá hasta cerrar el ciclo o un STO
 | 2026-08-31 | 1 | `[x]` | Invariantes, identidad estricta, anclas preservadas y clamp de duración | pendiente | Fase 2 |
 | 2026-08-31 | 2 | `[x]` | Spike global CTC + `<star>` medido; localización real no aceptable | AJUSTAR | Fase 2b: anclas duras |
 | 2026-08-31 | 2b | `[x]` | Cortes 1ª+última: intro fijada; interior mejora en mezcla | GO | Fase 3 con cortes; 0 anclas = degradación |
+| 2026-08-30 | 3 | `[x]` | Backend global + path productivo con cortes 1ª/última; sin anclas = ventanas dudosas | pendiente | Fase 4 |
 
 ---
 
@@ -531,7 +532,7 @@ la empuja después de la 1ª a propósito. Reportar MAE interior **con** y **sin
 - [x] 0 anidamientos / 0 violaciones de monotonía.
 - [x] Interior MAE y `max_word_duration` anotados vs Fase 1 y vs unconstrained.
 - [x] Decisión GO / STOP de Fase 3 escrita.
-- [ ] Commit(s).
+- [x] Commit(s).
 
 ## Resultado al cerrar
 
@@ -560,7 +561,7 @@ anclas no usar el unconstrained de Fase 2: degradar a ventanas actuales + dudoso
 
 # FASE 3 — Core: motor de alineación global (backend sustituible)
 
-**Estado:** `[ ]`
+**Estado:** `[x]`
 
 ### Revisión previa
 
@@ -571,7 +572,7 @@ anclas no usar el unconstrained de Fase 2: degradar a ventanas actuales + dudoso
 | 3 | ¿Qué pulir? | Interfaz `AlignmentBackend`; funciones puras; errores tipados |
 | 4 | ¿Impacta tests / packaging / i18n? | Tests mock; whisperx/torchaudio ya en deps |
 | 5 | ¿Criterio de hecho verificable? | Path productivo usa global; invariantes verdes; suite verde |
-| 6 | **GO** / **AJUSTAR** / **POSPONER** | Solo tras GO Fase 2b |
+| 6 | **GO** / **AJUSTAR** / **POSPONER** | **GO** (Fase 2b) |
 
 ## Objetivo
 
@@ -592,21 +593,31 @@ Sustituir el constructor de ventanas + `whisperx.align` por bloque por un **moto
 
 ## Criterio de hecho
 
-- [ ] Path productivo usa alineación global.
-- [ ] Ventanas equal-split solo como degradación documentada.
-- [ ] Invariantes verificados antes de aplicar.
-- [ ] Tests mock + integración skippable; suite verde.
-- [ ] Commit(s).
+- [x] Path productivo usa alineación global.
+- [x] Ventanas equal-split solo como degradación documentada.
+- [x] Invariantes verificados antes de aplicar.
+- [x] Tests mock + integración skippable; suite verde.
+- [x] Commit(s).
 
 ## Resultado al cerrar
 
 ```
-Fecha:
-Hecho:
-Desvíos:
-Validación:
-Deja para después:
-Contexto siguiente:
+Fecha: 2026-08-30
+Hecho: Interfaz AlignmentBackend + Wav2Vec2ForcedAlignBackend (emisión
+chunked, <star>, forced_align). sync_lyrics_to_audio usa global con cortes
+duros 1ª+última; sin anclas degrada a ventanas speech-clock/equal-split y
+marca dudoso. Identidad 1:1 y freeze de anclas; retry con <star> extra
+antes de degradar un tramo.
+Desvíos: 0 anclas no usa unconstrained (mandato 2b). alignment_backend es
+costura de test. torchaudio.forced_align sigue deprecado hacia 2.9.
+Validación: 468 passed, 1 skipped, 4 warnings. Tests mock del backend;
+integración skippable del sintético con 1ª+última corrió en este venv y
+quedó monótona con anclas intactas (~31 s la suite completa).
+Deja para después: multi-ancla N>2 (Fase 4); coherencia del stem (Fase 5);
+artefacto JSON/UI (Fase 7).
+Contexto siguiente: Fase 4 — cualquier subconjunto monótono de anclas como
+barreras; 1 ancla parte [0, ancla) y (ancla, fin]; ancla no-monótona se
+marca dudosa sin romper.
 ```
 
 ---
