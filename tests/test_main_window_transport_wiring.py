@@ -83,6 +83,29 @@ class TestMainWindowTransportWiring(unittest.TestCase):
         window.timeline_widget.select_block.assert_called_once_with(block.id)
         window.playback.seek.assert_called_once_with(block.start_time)
 
+    def test_quality_summary_mentions_no_anchor_degradation(self) -> None:
+        window = _stub_main_window()
+        model = LyricsModel()
+        block = model.add_block("Dudoso", 7.0, 8.0)
+        window.timeline_widget.get_blocks_model.return_value = model
+        go_button = object()
+        message_box = MagicMock()
+        message_box.addButton.side_effect = [go_button, object()]
+        message_box.clickedButton.return_value = object()
+
+        with patch("src.ui.main_window.QMessageBox", return_value=message_box):
+            MainWindow._show_auto_sync_quality_summary(
+                window,
+                {
+                    "counts": {"exact": 0, "partial": 1, "failed": 0},
+                    "dubious_block_ids": [block.id],
+                    "degradation_step": "no_anchors",
+                },
+            )
+
+        text = message_box.setText.call_args.args[0]
+        self.assertIn("anclas", text.lower())
+
     def test_commit_pushes_single_command(self) -> None:
         window = _stub_main_window()
         model = LyricsModel()

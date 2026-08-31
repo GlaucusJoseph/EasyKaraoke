@@ -9,6 +9,7 @@ There is no greedy matching / SequenceMatcher in the productive path.
 
 from __future__ import annotations
 
+import json
 import logging
 import os
 import re
@@ -515,6 +516,7 @@ def _run_whisperx_align(
 
 
 DEFAULT_VOCALS_DURATION_TOLERANCE_S = 1.0
+DIAGNOSTIC_ENV = "EASYKARAOKE_AUTO_SYNC_DIAGNOSTIC"
 
 
 @dataclass(frozen=True)
@@ -535,6 +537,27 @@ class SyncAudioChoice:
             "mix_duration_s": self.mix_duration_s,
             "vocals_duration_s": self.vocals_duration_s,
         }
+
+
+def write_sync_diagnostic(
+    payload: dict,
+    path: Optional[str] = None,
+) -> Optional[str]:
+    """Dump a JSON diagnostic artifact when a path or env var is set.
+
+    Opt-in via ``EASYKARAOKE_AUTO_SYNC_DIAGNOSTIC`` (file path). Failures
+    are logged and never abort a successful sync.
+    """
+    dest = (path or os.environ.get(DIAGNOSTIC_ENV) or "").strip()
+    if not dest:
+        return None
+    try:
+        with open(dest, "w", encoding="utf-8") as handle:
+            json.dump(payload, handle, indent=2, ensure_ascii=False)
+    except OSError as exc:
+        logger.warning("Auto-sync diagnostic dump failed: %s", exc)
+        return None
+    return dest
 
 
 def resolve_sync_audio_path(
@@ -1134,4 +1157,21 @@ def sync_lyrics_to_audio(
             "Ningún bloque pudo alinearse al audio. "
             "Comprueba el idioma, el archivo principal y que la letra coincida."
         )
+    write_sync_diagnostic(
+        {
+            "align_engine": report.get("align_engine"),
+            "degradation_step": report.get("degradation_step"),
+            "anchor_mode": report.get("anchor_mode"),
+            "anchor_span": report.get("anchor_span"),
+            "dropped_anchor_ids": report.get("dropped_anchor_ids"),
+            "invariants_ok": report.get("invariants_ok"),
+            "invariant_violations": report.get("invariant_violations"),
+            "segments": report_segments,
+            "cuts": [
+                {"index": cut.index, "start": cut.start, "end": cut.end}
+                for cut in (cuts or [])
+            ],
+            "quality_report": report,
+        }
+    )
     return report

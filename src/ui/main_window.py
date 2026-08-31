@@ -515,6 +515,19 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
                 "Aviso: se usó equal-split de respaldo (sin intervalos de voz "
                 "claros). Revisa los bloques dudosos."
             )
+        if isinstance(quality_report, dict):
+            step = quality_report.get("degradation_step")
+            if step == "no_anchors":
+                msg += "\n\n" + self.tr(
+                    "Aviso: no había anclas de 1ª/última frase; se usó el "
+                    "respaldo de ventanas y el resultado queda dudoso. "
+                    "Marca esas frases para un orden garantizado."
+                )
+            elif step == "global_failed":
+                msg += "\n\n" + self.tr(
+                    "Aviso: un tramo de alineación global falló y se degradó "
+                    "a ventanas. Revisa los bloques dudosos."
+                )
         if (
             isinstance(quality_report, dict)
             and quality_report.get("vocals_reject_reason") == "duration_mismatch"

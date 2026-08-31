@@ -19,6 +19,7 @@ from src.core.auto_sync import (
     build_quality_report,
     resolve_sync_audio_path,
     sync_lyrics_to_audio,
+    write_sync_diagnostic,
 )
 from src.models import LyricBlock, LyricsModel, WordTiming
 
@@ -501,6 +502,24 @@ class TestQualityReport(unittest.TestCase):
         self.assertEqual(report["audio_source"], "main")
         self.assertFalse(report["vocals_coherent"])
         self.assertEqual(report["vocals_reject_reason"], "duration_mismatch")
+
+    def test_write_sync_diagnostic_opt_in(self):
+        import json
+        import tempfile
+        from pathlib import Path
+
+        with tempfile.TemporaryDirectory() as tmp:
+            dest = Path(tmp) / "diag.json"
+            written = write_sync_diagnostic(
+                {"align_engine": "windows_degraded", "degradation_step": "no_anchors"},
+                path=str(dest),
+            )
+            self.assertEqual(written, str(dest))
+            payload = json.loads(dest.read_text(encoding="utf-8"))
+            self.assertEqual(payload["degradation_step"], "no_anchors")
+
+    def test_write_sync_diagnostic_noop_without_path(self):
+        self.assertIsNone(write_sync_diagnostic({"x": 1}, path=""))
 
     @patch("src.core.auto_sync._estimate_speech_intervals", return_value=[])
     @patch("src.core.auto_sync._run_whisperx_align")
