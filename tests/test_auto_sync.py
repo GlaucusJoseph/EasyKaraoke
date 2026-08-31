@@ -5,6 +5,7 @@ from __future__ import annotations
 import unittest
 from unittest.mock import patch
 
+from src.core.alignment.base import AlignedToken, TokenAlignment
 from src.core.alignment.cuts import AnchorCut
 from src.core.auto_sync import (
     AutoSyncError,
@@ -14,6 +15,7 @@ from src.core.auto_sync import (
     _build_speech_clock_segments,
     _map_align_words_to_display,
     _normalize_for_match,
+    _refine_word_timings_with_backend,
     _repair_word_timings,
     _resolve_anchor_span,
     _resolve_block_overlaps,
@@ -40,6 +42,10 @@ class TestNormalizeAndRepair(unittest.TestCase):
     def test_sanitize_ctc_empty_passthrough(self):
         self.assertEqual(_sanitize_text_for_ctc(""), "")
         self.assertEqual(_sanitize_text_for_ctc("   "), "")
+
+    def test_sanitize_ctc_excludes_digits_from_ctc_target(self):
+        self.assertEqual(_sanitize_text_for_ctc("1・2"), "")
+        self.assertEqual(_sanitize_text_for_ctc("O.A 42"), "O A")
 
     def test_repair_clamps_and_splits_overlap(self):
         raw = [
@@ -249,6 +255,81 @@ class TestSpeechClockAndAnchors(unittest.TestCase):
         self.assertFalse(fallback)
         self.assertGreaterEqual(segs[0]["start"], 10.0)
         self.assertLessEqual(segs[-1]["end"], 20.0)
+
+
+class TestWordRefinement(unittest.TestCase):
+    def test_refinement_is_bounded_and_accepts_better_score(self):
+        model = LyricsModel()
+        block = model.add_block("One two", 1.0, 3.0)
+        block.word_timings = [
+            WordTiming("One", 1.0, 1.8, score=0.2),
+            WordTiming("two", 2.0, 3.0, score=0.2),
+        ]
+
+        class Backend:
+            def align_global(self, _audio, tokens, _language, _device, *, window):
+                aligned = []
+                for token in tokens:
+                    if token.kind != "lyric" or token.word_index is None:
+                        continue
+                    start, end = (
+                        (window[0] + 0.2, window[0] + 0.4)
+                        if token.word_index == 0
+                        else (window[0] + 0.8, window[0] + 1.1)
+                    )
+                    aligned.append(AlignedToken(token, start, end, score=0.9))
+                return TokenAlignment(aligned, window[1])
+
+        refined = _refine_word_timings_with_backend(
+            model.get_blocks(),
+            Backend(),
+            object(),
+            language="es",
+            device="cpu",
+            passes=1,
+        )
+
+        self.assertEqual(refined, [block.id])
+        self.assertEqual((block.start_time, block.end_time), (1.0, 3.0))
+        self.assertEqual([word.word for word in block.word_timings], ["One", "two"])
+        self.assertAlmostEqual(block.word_timings[0].start_time, 1.2)
+        self.assertAlmostEqual(block.word_timings[1].end_time, 2.1)
+        self.assertTrue(all(word.score == 0.9 for word in block.word_timings))
+
+    def test_refinement_rejects_lower_score(self):
+        model = LyricsModel()
+        block = model.add_block("One two", 1.0, 3.0)
+        original = [
+            WordTiming("One", 1.0, 1.8, score=0.9),
+            WordTiming("two", 2.0, 3.0, score=0.9),
+        ]
+        block.word_timings = original
+
+        class Backend:
+            def align_global(self, _audio, tokens, _language, _device, *, window):
+                aligned = [
+                    AlignedToken(
+                        token,
+                        window[0] + (0.2 if token.word_index == 0 else 0.8),
+                        window[0] + (0.4 if token.word_index == 0 else 1.1),
+                        score=0.1,
+                    )
+                    for token in tokens
+                    if token.kind == "lyric" and token.word_index is not None
+                ]
+                return TokenAlignment(aligned, window[1])
+
+        refined = _refine_word_timings_with_backend(
+            model.get_blocks(),
+            Backend(),
+            object(),
+            language="es",
+            device="cpu",
+            passes=1,
+        )
+
+        self.assertEqual(refined, [])
+        self.assertEqual(block.word_timings, original)
 
 
 class TestApplyAlignAndOverlaps(unittest.TestCase):

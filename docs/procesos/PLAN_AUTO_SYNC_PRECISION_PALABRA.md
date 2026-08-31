@@ -237,7 +237,7 @@ de cambios importantes y no marques [x] sin validar tests, lint y criterios.
 | 2026-08-31 | 1 | `[x]` | Confianza CTC propagada a palabra, bloque y report sin mover tiempos | commit lógico Fase 1 | Fase 2 |
 | 2026-08-31 | 2 | `[x]` | Offset validado con control conocido y reloj de mezcla corregido; el stem real queda aceptado con offset 0 | commit lógico Fase 2 (ampliación) | Fase 3 |
 | | 3 | `[x]` | `quality_mode` conectado al mismo backend; max puntúa layouts adicionales y reserva más refinamiento | commit lógico Fase 3 | Fase 4 |
-| | 4 | `[ ]` | | | |
+| | 4 | `[~]` | STOP: el refinamiento local no mejora MAE de palabra sobre la referencia manual | commit lógico Fase 4 (STOP) | Bloqueado por evidencia de idioma; Fase 5 no se ejecuta |
 | | 5 | `[ ]` | | | |
 | | 6 | `[ ]` | | | |
 | | 7 | `[ ]` | | | |
@@ -681,7 +681,7 @@ Deja para después: consumir `quality_word_refinement_passes` en la segunda
 
 # FASE 4 — Refinamiento de palabra por bloque + OOV handling
 
-**Estado:** `[ ]`
+**Estado:** `[~]` — **STOP**
 
 ### Revisión previa
 
@@ -692,7 +692,7 @@ Deja para después: consumir `quality_word_refinement_passes` en la segunda
 | 3 | ¿Qué pulir? | Que el refinamiento **nunca** salga del bloque ni rompa monotonía; gate para aceptar o descartar |
 | 4 | ¿Impacta tests / packaging / i18n? | Tests exhaustivos; sin packaging |
 | 5 | ¿Criterio de hecho verificable? | word-level MAE baja vs Fase 0/2; `nesting=0`, monotonía=0, `max_word≤2.0` intactos |
-| 6 | **GO** / **AJUSTAR** / **POSPONER** | **GO** (STOP si rompe orden o empeora sin arreglo) |
+| 6 | **GO** / **AJUSTAR** / **POSPONER** | **GO**, con STOP si empeora la referencia manual sin arreglo claro |
 
 ## Objetivo
 
@@ -719,17 +719,55 @@ actual.
 
 ## Criterio de hecho
 
-- [ ] 2ª pasada acotada al span del bloque + gate de aceptación.
-- [ ] OOV interno no roba fronteras (decisión documentada).
-- [ ] Fallback al reparto actual cuando no mejora.
+- [x] 2ª pasada acotada al span del bloque + gate de aceptación.
+- [x] OOV interno no roba fronteras (decisión documentada).
+- [x] Fallback al reparto actual cuando no mejora.
 - [ ] word-level MAE mejora vs Fase 0/2 (documentar); orden intacto.
-- [ ] Tests exhaustivos; suite verde.
-- [ ] Bitácora + Resultado al cerrar.
+- [x] Tests exhaustivos; suite verde.
+- [x] Bitácora + Resultado al cerrar.
 
 ## Resultado al cerrar
 
-```
-(rellenar al cerrar)
+```text
+Fecha: 2026-08-31 — STOP de fase
+
+Hecho:
+- `balanced`/`max` ejecutan una segunda alineación CTC por bloque usando el
+  span ya fijado; `fast` la omite.
+- La pasada local conserva los límites del bloque y solo acepta el candidato
+  si conserva cantidad, orden, duración positiva, límites y mejora la media
+  de confianza. Si falla cualquiera de esos gates, se conserva el resultado
+  anterior.
+- Los dígitos se excluyen del objetivo CTC. Por ejemplo, `1・2` no genera
+  comodines internos y cae al fallback seguro de interpolación si corresponde.
+- `refined_word_block_ids` deja trazabilidad de qué bloques fueron aceptados.
+
+Validación:
+- Tests focalizados de Fase 4: 67 passed, 4 warnings.
+- Suite completa: 500 passed, 1 skipped, 4 warnings.
+- Ruff y diagnóstico del editor sin errores.
+- Referencia manual generada desde `example/bueno/project.json`:
+  24 bloques y 286 timings de palabra; evaluación sobre
+  `example/bueno/IdentityCrisis_20260130_174735.mp4`.
+- `fast`: `word_onset_mae_ms=984.1`,
+  `word_boundary_mae_ms=991.9`, confianza media `0.15886`,
+  wall-clock `17.942 s`.
+- `balanced`: `word_onset_mae_ms=984.2`,
+  `word_boundary_mae_ms=996.7`, confianza media `0.15943`,
+  5 bloques refinados, wall-clock `36.421 s`.
+- `max`: mismos MAE/confianza y 5 bloques refinados, wall-clock `30.476 s`;
+  las invariantes finales permanecieron en monotonía 0, nesting 0 y
+  `max_word_duration=2.0 s`.
+
+Decisión bloqueante:
+- STOP. La segunda pasada sube ligeramente el score CTC, pero no mejora
+  ninguna métrica de precisión de palabra y empeora la frontera agregada.
+  El fixture manual es romaji y se alinea con idioma `es`; cambiar el idioma
+  por defecto o introducir romaji↔kana pertenece a la Fase 6 GATED y requiere
+  GO explícito. No avanzar a Fase 5 con este resultado.
+
+Deja para después: medir primero el idioma acústico correcto en Fase 6 y,
+solo con evidencia/GO, reabrir este STOP. El fallback actual queda seguro.
 ```
 
 ---

@@ -42,6 +42,18 @@ def main() -> int:
         default="es_mix_synthetic",
         help="Fixture id stem (default: es_mix_synthetic)",
     )
+    parser.add_argument(
+        "--reference-json",
+        type=Path,
+        default=None,
+        help="Optional reference JSON override for local evaluation",
+    )
+    parser.add_argument(
+        "--lyrics-json",
+        type=Path,
+        default=None,
+        help="Optional lyrics JSON override for local evaluation",
+    )
     parser.add_argument("--device", default="cpu")
     parser.add_argument(
         "--anchors",
@@ -87,8 +99,8 @@ def main() -> int:
         print("SKIP: whisperx not installed", file=sys.stderr)
         return 0
 
-    ref_path = FIXTURES / f"{args.fixture}.reference.json"
-    lyrics_path = FIXTURES / f"{args.fixture}.lyrics.json"
+    ref_path = args.reference_json or FIXTURES / f"{args.fixture}.reference.json"
+    lyrics_path = args.lyrics_json or FIXTURES / f"{args.fixture}.lyrics.json"
     out_path = args.out or FIXTURES / f"eval_whisperx_product_{args.fixture}_result.json"
 
     if not ref_path.is_file():

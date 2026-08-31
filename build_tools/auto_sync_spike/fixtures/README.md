@@ -167,6 +167,23 @@ venv/Scripts/python build_tools/auto_sync_eval.py \
 retry; `max` tries the finer target layout first and reserves more word
 refinement passes for Fase 4. No mode selects another alignment backend.
 
+Phase 4 manual word reference:
+
+The manually synchronized `example/bueno/project.json` can be converted into
+local reference/lyrics JSON files in `example/temporal`. The evaluator accepts
+them with `--reference-json` and `--lyrics-json`, so the manual timings remain
+outside Git:
+
+```bash
+venv/Scripts/python build_tools/auto_sync_eval.py \
+  --fixture identity_crisis_manual_words \
+  --reference-json example/temporal/identity_crisis.reference.json \
+  --lyrics-json example/temporal/identity_crisis.lyrics.json \
+  --quality-mode balanced \
+  --audio "example/bueno/IdentityCrisis_20260130_174735.mp4" \
+  --out example/temporal/phase4_balanced_identity_result.json
+```
+
 ## Global forced-align spike
 
 The experimental global path is intentionally outside the product path:

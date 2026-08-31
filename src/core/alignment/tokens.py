@@ -16,17 +16,20 @@ from src.models import LyricBlock
 def sanitize_text_for_ctc(text: str) -> str:
     """Sanitize lyric text for wav2vec2/CTC align only (display stays intact).
 
-    Strips punctuation / symbols that become OOV wildcards in WhisperX align
-    (upstream issues #1220 / #1449). Letters (incl. accents), digits, apostrophe
-    and hyphen are kept; whitespace is collapsed.
+    Strips punctuation / symbols and digits that become OOV wildcards in
+    WhisperX align (upstream issues #1220 / #1449). Letters (incl. accents),
+    apostrophe and hyphen are kept; whitespace is collapsed. A display word
+    that contains only removed characters is excluded from the CTC target and
+    can therefore use the safe interpolation fallback.
     """
     raw = (text or "").strip()
     if not raw:
         return raw
+    raw = re.sub(r"\d", " ", raw)
     cleaned = re.sub(r"[^\w\s'\-]", " ", raw, flags=re.UNICODE)
     cleaned = re.sub(r"_", " ", cleaned)
     cleaned = re.sub(r"\s+", " ", cleaned).strip()
-    return cleaned if cleaned else raw
+    return cleaned
 
 
 def build_align_tokens(

@@ -261,6 +261,7 @@ class TestGlobalSyncMocked(unittest.TestCase):
                 language="es",
                 device="cpu",
                 alignment_backend=backend,
+                quality_mode="fast",
             )
             run_align.assert_not_called()
             return report

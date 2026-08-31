@@ -1084,6 +1084,107 @@ def _align_span_with_backend(
     ) from last_error
 
 
+def _refine_word_timings_with_backend(
+    blocks: Sequence[LyricBlock],
+    backend: AlignmentBackend,
+    audio,
+    *,
+    language: str,
+    device: str,
+    passes: int,
+    audio_time_offset_s: float = 0.0,
+    excluded_block_ids: Optional[Sequence[int]] = None,
+) -> list[int]:
+    """Refine words inside fixed block spans, accepting only better scores."""
+    if passes <= 0:
+        return []
+    excluded_ids = set(excluded_block_ids or [])
+    refined_ids: list[int] = []
+    for block in blocks:
+        if block.id in excluded_ids or not block.is_positioned():
+            continue
+        display_words = block.get_words()
+        if not display_words:
+            continue
+        block_window = (
+            block.start_time + audio_time_offset_s,
+            block.end_time + audio_time_offset_s,
+        )
+        for _ in range(passes):
+            try:
+                tokens = build_align_tokens([block], stars_between=1)
+                alignment = backend.align_global(
+                    audio,
+                    tokens,
+                    language,
+                    device,
+                    window=block_window,
+                )
+                result = token_alignment_to_segments([block], alignment)
+                segments = result.get("segments") or []
+                if len(segments) != 1:
+                    break
+                aligned_words = deepcopy(segments[0].get("words") or [])
+                _shift_segment_times(aligned_words, -audio_time_offset_s)
+                timed_words = [
+                    word
+                    for word in aligned_words
+                    if word.get("start") is not None and word.get("end") is not None
+                ]
+                if len(timed_words) != len(display_words):
+                    break
+                candidate = _repair_word_timings(
+                    _map_align_words_to_display(
+                        display_words,
+                        timed_words,
+                        block.start_time,
+                        block.end_time,
+                    ),
+                    block.start_time,
+                    block.end_time,
+                )
+                original_word_timings = block.word_timings
+                block.word_timings = candidate
+                valid, _ = block.validate_word_timings()
+                block.word_timings = original_word_timings
+                if not valid or len(candidate) != len(display_words):
+                    break
+                if any(
+                    word.start_time < block.start_time - 1e-9
+                    or word.end_time > block.end_time + 1e-9
+                    for word in candidate
+                ):
+                    break
+                candidate_scores = [
+                    float(word.score)
+                    for word in candidate
+                    if word.score is not None
+                ]
+                current_scores = [
+                    float(word.score)
+                    for word in block.word_timings or []
+                    if word.score is not None
+                ]
+                candidate_mean = (
+                    sum(candidate_scores) / len(candidate_scores)
+                    if candidate_scores
+                    else -1.0
+                )
+                current_mean = (
+                    sum(current_scores) / len(current_scores)
+                    if current_scores
+                    else -1.0
+                )
+                if candidate_mean <= current_mean + 1e-6:
+                    break
+                block.word_timings = candidate
+                if block.id not in refined_ids:
+                    refined_ids.append(block.id)
+            except (AlignmentError, AutoSyncError, ValueError, RuntimeError):
+                break
+    return refined_ids
+
+
 def _align_with_global_cuts(
     blocks: List[LyricBlock],
     cuts: Sequence[AnchorCut],
@@ -1299,6 +1400,8 @@ def sync_lyrics_to_audio(
     degradation_step: Optional[str] = None
     align_engine = ENGINE_GLOBAL
     report_segments: Optional[List[dict]] = None
+    backend = alignment_backend
+    audio = None
     audio_time_offset_s = 0.0
     if audio_source == "vocals" and (audio_meta or {}).get(
         "vocals_offset_applied", False
@@ -1326,8 +1429,6 @@ def sync_lyrics_to_audio(
     else:
         spans = resolve_alignment_spans(len(blocks), cuts, float(duration))
         needs_align = any(item["kind"] == "align" for item in spans)
-        backend = alignment_backend
-        audio = None
         if needs_align:
             if backend is None:
                 from src.core.alignment.wav2vec2 import Wav2Vec2ForcedAlignBackend
@@ -1377,6 +1478,23 @@ def sync_lyrics_to_audio(
             )
 
     _restore_timings(lyrics_model, frozen_snapshots)
+    refined_block_ids: list[int] = []
+    if (
+        cuts
+        and backend is not None
+        and audio is not None
+        and quality_profile.word_refinement_passes > 0
+    ):
+        refined_block_ids = _refine_word_timings_with_backend(
+            blocks,
+            backend,
+            audio,
+            language=lang,
+            device=device,
+            passes=quality_profile.word_refinement_passes,
+            audio_time_offset_s=audio_time_offset_s,
+            excluded_block_ids=frozen_snapshots,
+        )
     anchors_preserved = [
         block_id
         for block_id in frozen_snapshots
@@ -1408,6 +1526,7 @@ def sync_lyrics_to_audio(
         quality_profile.word_refinement_passes
     )
     report["quality_extra_scoring"] = quality_profile.extra_scoring
+    report["refined_word_block_ids"] = refined_block_ids
     if audio_meta:
         report["mix_duration_s"] = audio_meta.get("mix_duration_s")
         report["vocals_duration_s"] = audio_meta.get("vocals_duration_s")
