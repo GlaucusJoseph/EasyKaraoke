@@ -240,7 +240,7 @@ de cambios importantes y no marques [x] sin validar tests, lint y criterios.
 | | 4 | `[~]` | STOP: el refinamiento local no mejora MAE de palabra sobre la referencia manual | commit lógico Fase 4 (STOP) | Bloqueado por evidencia de idioma; Fase 5 no se ejecuta |
 | 2026-08-31 | 6 | `[x]` | ja vs es medido: romaji con wav2vec2 japonés empeora MAE/confianza; conversión POSPONER | commit lógico Fase 6 | Conversión gated; Fase 5 desbloqueada como UX |
 | 2026-08-31 | 5 | `[x]` | Report marca palabras dudosas y la UI salta a la primera; exact→partial usa confianza CTC | commit lógico Fase 5 | Fase 7 |
-| | 7 | `[ ]` | | | |
+| 2026-08-31 | 7 | `[x]` | Gates de orden/palabra/offset documentados; README alineado; sin deps nuevas | commit lógico Fase 7 | Fase 8 |
 | | 8 | `[ ]` | | | |
 
 ---
@@ -933,7 +933,7 @@ phase6_fast_es_identity_result.json y phase6_fast_ja_identity_result.json.
 
 # FASE 7 — Tests, eval gates (word-level), packaging y docs
 
-**Estado:** `[ ]`
+**Estado:** `[x]`
 
 ### Revisión previa
 
@@ -964,15 +964,38 @@ Blindar el ciclo con gates comparando **Fase 0 vs actual** y alinear deps/docs.
 
 ## Criterio de hecho
 
-- [ ] Eval + gates word-level documentados.
-- [ ] CI verde con mocks; eval real skippable.
-- [ ] Sin deps nuevas; README/docs alineados.
-- [ ] Bitácora + Resultado al cerrar.
+- [x] Eval + gates word-level documentados.
+- [x] CI verde con mocks; eval real skippable.
+- [x] Sin deps nuevas; README/docs alineados.
+- [x] Bitácora + Resultado al cerrar.
 
 ## Resultado al cerrar
 
-```
-(rellenar al cerrar)
+```text
+Fecha: 2026-08-31 — cierre de fase
+
+Hecho:
+- `EVAL_GATES.md` añade techos de frase/palabra/offset/confianza de este
+  ciclo. El MAE de palabra usa el baseline `es` de identity_crisis
+  (984.1 ms): Fase 0 no tenía referencia de palabra.
+- CI sigue siendo pytest+ruff con mocks (sin descargar wav2vec2). El eval
+  real sale 0/SKIP si falta whisperx.
+- Packaging: ninguna dep nativa/pesada nueva (offset = numpy/scipy/librosa
+  ya presentes; refinamiento e idioma = mismo torchaudio/WhisperX).
+- README describe offset del stem, quality_mode como esfuerzo, confianza
+  CTC, salto a palabra dudosa e idioma vs alfabeto de la letra.
+
+Validación:
+- Suite: 510 passed, 1 skipped (sesión Fase 5; esta fase no toca runtime).
+- Ruff sobre el árbol de CI no se reabre aquí; los archivos de docs no
+  cambian el linter.
+
+Desvíos:
+- El gate de palabra es no-regresión contra el techo `es`, no una mejora
+  vs Fase 0 (esa métrica era `null`). La mejora de fronteras queda gated
+  a conversión romaji (Fase 6 POSPONER).
+
+Deja para después: humo final y archivo (Fase 8).
 ```
 
 ---

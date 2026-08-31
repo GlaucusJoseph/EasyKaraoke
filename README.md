@@ -23,7 +23,7 @@ Software de escritorio para crear videos de karaoke con sincronización manual, 
 ### Requisitos
 - Python 3.13+
 - FFmpeg (opcional, se descarga automáticamente)
-- **Auto-sync:** `whisperx==3.8.6` y `torch` (en `requirements.txt` / `requirements-autosync.txt`). Camino: **letra del usuario = verdad de texto**; ASR solo aporta intervalos de voz; WhisperX align fija tiempos. Preferente: pista **vocals** del proyecto si existe; si no, mezcla (archivo principal). Opcional: marcar a mano la **1ª y última** frase (anclas A+) para acotar intro/outro. **No** hay UVR embebido (vos aportás el stem). Modelos wav2vec2 se **descargan la primera vez** (~360 MB ES). Modos de calidad: Rápido / Equilibrado (default) / Máxima calidad.
+- **Auto-sync:** `whisperx==3.8.6` y `torch` (en `requirements.txt` / `requirements-autosync.txt`). Camino: **letra del usuario = verdad de texto**; ASR solo aporta intervalos de voz; WhisperX align (wav2vec2) fija tiempos. Preferente: pista **vocals** si es coherente en duración **y** desfase (correlación cruzada; si no, se usa la mezcla con motivo). Opcional: marcar a mano la **1ª y última** frase (anclas) para cortes duros. **No** hay UVR embebido. Modelos wav2vec2 se **descargan la primera vez**. Modos de calidad (`fast` / `balanced` / `max`): esfuerzo del **mismo** backend, no un Whisper más grande. El report expone confianza CTC y la UI puede saltar a la primera **palabra** dudosa. El idioma del alineador debe coincidir con el alfabeto de la letra (`auto` → Español; romaji no usa el modelo japonés).
 
 ### Instalación desde Código
 ```bash
@@ -108,7 +108,7 @@ Si ejecutas `download_ffmpeg.py` una vez, FFmpeg queda en `ffmpeg/` y todos los 
 - **Librerías:** `whisperx` y `torch` vía `hiddenimports` en `easykaraoke.spec`.
 - **Modelos de alineación (wav2vec2 por idioma):** No se empaquetan. Se **descargan en runtime** la primera vez (caché torch hub, p. ej. `~/.cache/torch/hub/checkpoints/`). El instalable no incluye pesos grandes.
 - **Nota de tamaño:** WhisperX arrastra un árbol pesado (torchaudio, transformers, …). CI usa `requirements-lock.txt` **sin** pinear whisperx (los tests mockean Auto-sync). Instala `requirements.txt` o `-autosync` para usar Auto-sync en local/build (`whisperx==3.8.6`).
-- **Audio:** preferí pista de **vocales** si el proyecto la tiene; si no, archivo principal. La letra del usuario es la verdad de texto. Ventanas = speech-timeline (± anclas 1ª/última); equal-split solo como fallback.
+- **Audio:** preferí pista de **vocales** si el proyecto la tiene y el desfase es fiable; si no, archivo principal (reloj de la mezcla). La letra del usuario es la verdad de texto. Camino feliz = CTC global + anclas; ventanas = degradación marcada.
 ### Preview ASS en vivo y PyInstaller
 - **Preview oficial:** soft-subs ASS (libass) regenerados al editar — mismo archivo conceptual que el export. **Generate Preview** (MP4 quemado) es opcional.
 - **Nativos:** `libasslite` + `libasslite_bundle` se empaquetan con `collect_all` en `easykaraoke.spec` (~+5 MiB DLLs). Si faltan en runtime, la UI degrada a overlay aproximado + aviso (sin crash).

@@ -1,22 +1,45 @@
-# Eval gates (PLAN_AUTO_SYNC_ALINEACION_GLOBAL Fase 8)
+# Eval gates (PLAN_AUTO_SYNC_PRECISION_PALABRA Fase 7)
 
-Documented thresholds for local / optional CI eval (requires whisperx + fixture audio).
-CI itself stays mock-only.
+Documented thresholds for local / optional eval (requires whisperx + fixture audio).
+CI itself stays mock-only (`pytest` without downloading wav2vec2).
+`build_tools/auto_sync_eval.py` exits `0` with `SKIP` if whisperx is missing.
+
+## Order (inherited, must not regress)
 
 | Fixture / path | Gate | Threshold |
 |----------------|------|-----------|
 | Productive path (any fixture) | `nesting_count` | **= 0** |
 | Productive path (any fixture) | `monotonicity_violations` | **= 0** |
-| Productive path | `max_word_duration` | **≤ 2.0 s** after clamp (Fase 1) |
+| Productive path | `max_word_duration` | **≤ 2.0 s** after clamp |
 | `es_mix_synthetic` with 1ª+última ancladas | first/last intact | `block0` times equal to the frozen anchors |
-| `es_mix_synthetic_intro` | `block0_onset_abs_err_ms` | **≤ 1000 ms** (legacy intro gate; with anchors, err = 0) |
-| Unit / CI | backend mock, cortes, vocals mismatch, diagnostic JSON, cancel | `pytest` (no GPU) |
+| `es_mix_synthetic_intro` | `block0_onset_abs_err_ms` | **≤ 1000 ms** (with anchors, err = 0) |
+| Unit / CI | backend mock, cortes, vocals offset, diagnostic JSON, cancel, dubious-word jump | `pytest` (no GPU) |
 
-The unconstrained global of Fase 2 is **not** a product path. Without anchors the windows fallback is marked `degradation_step=no_anchors`.
+Without anchors the windows fallback is marked `degradation_step=no_anchors`.
+
+## Fine precision (this cycle)
+
+Fase 0 `original_satire` has **no** word reference, so `word_onset_mae_ms` is
+`null` there. Word-level ceilings use the later manual fixture.
+
+| Fixture / path | Gate | Threshold |
+|----------------|------|-----------|
+| `original_satire` mix (Fase 0) | `phrase_onset_mae_ms` | **≤ 5075.5 ms** (no-regression vs mix baseline) |
+| `original_satire` vocals + mix (Fase 2) | `phrase_onset_mae_ms` | **≤ 3882.4 ms** |
+| `original_satire` vocals + mix | `vocals_offset_estimated_s` | reported; applied only if correlation is reliable and \|offset\| ≤ 15 s |
+| `identity_crisis` manual words, `language=es`, `fast` | `word_onset_mae_ms` | **≤ 984.1 ms** (es baseline; Fase 0 had no word MAE) |
+| `identity_crisis` same | `word_boundary_mae_ms` | **≤ 991.9 ms** |
+| Productive global path | `mean_word_confidence` | not `null`; `low_conf_word_count` listed |
+| Productive global path | `align_language` | equals the requested code (`auto`/empty → `es`) |
+| `identity_crisis` `language=ja` | word MAE / confidence | **worse than es** without romaji→kana (do not treat as product target) |
+
+Word-level MAE did **not** beat the es baseline in this cycle (Fase 4 STOP;
+Fase 6 POSPONER conversion). The gate is no-regression of order plus no
+silent loss of the es word ceiling, not a claim of finer words.
 
 ```bash
 # CI-like (mocks):
-venv/Scripts/python -m pytest tests/test_auto_sync.py tests/test_alignment_backend.py tests/test_auto_sync_cancel.py -q
+venv/Scripts/python -m pytest tests/test_auto_sync.py tests/test_alignment_backend.py tests/test_auto_sync_cancel.py tests/test_main_window_transport_wiring.py -q
 
 # Optional real models (skipped in CI if audio/deps missing):
 venv/Scripts/python -m pytest tests/test_auto_sync.py -q -k if_available
@@ -30,6 +53,10 @@ export EASYKARAOKE_AUTO_SYNC_DIAGNOSTIC=build_tools/auto_sync_spike/fixtures/run
 
 Exit codes from `auto_sync_eval.py`: `0` OK, `1` missing audio/ref, `2` short baseline regression, `3` intro onset gate fail.
 
-## Packaging (torchaudio)
+## Packaging
 
-`Wav2Vec2ForcedAlignBackend` uses `torchaudio.functional.forced_align` (validated on 2.8.0; deprecated toward 2.9). No new heavy packages. If a future torchaudio drop removes the API, that is a **DECISIÓN BLOQUEANTE** (plan item 2 / 6) before swapping backends.
+No new heavy/native packages in this cycle:
+
+- Stem offset: numpy / scipy / librosa already in `requirements.txt`
+- Word refinement and language models: same WhisperX wav2vec2 + torchaudio
+- `Wav2Vec2ForcedAlignBackend` uses `torchaudio.functional.forced_align` (validated on 2.8.0; deprecated toward 2.9). If a future torchaudio drop removes the API, that is a **DECISIÓN BLOQUEANTE** before swapping backends.
