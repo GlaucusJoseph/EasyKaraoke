@@ -238,8 +238,8 @@ de cambios importantes y no marques [x] sin validar tests, lint y criterios.
 | 2026-08-31 | 2 | `[x]` | Offset validado con control conocido y reloj de mezcla corregido; el stem real queda aceptado con offset 0 | commit lógico Fase 2 (ampliación) | Fase 3 |
 | | 3 | `[x]` | `quality_mode` conectado al mismo backend; max puntúa layouts adicionales y reserva más refinamiento | commit lógico Fase 3 | Fase 4 |
 | | 4 | `[~]` | STOP: el refinamiento local no mejora MAE de palabra sobre la referencia manual | commit lógico Fase 4 (STOP) | Bloqueado por evidencia de idioma; Fase 5 no se ejecuta |
+| 2026-08-31 | 6 | `[x]` | ja vs es medido: romaji con wav2vec2 japonés empeora MAE/confianza; conversión POSPONER | commit lógico Fase 6 | Conversión gated; Fase 5 desbloqueada como UX |
 | | 5 | `[ ]` | | | |
-| | 6 | `[ ]` | | | |
 | | 7 | `[ ]` | | | |
 | | 8 | `[ ]` | | | |
 
@@ -305,7 +305,7 @@ de cambios importantes y no marques [x] sin validar tests, lint y criterios.
 | 3 | `quality_mode` real (fast/balanced/max) | Feature | Conectar la preferencia; definir esfuerzo por modo (mismo backend) |
 | 4 | Refinamiento de palabra por bloque + OOV handling | Feature | 2ª pasada acotada; sin romper orden; fallback al reparto actual |
 | 5 | Dudoso por palabra + UX de revisión | UX | Report y UI marcan la palabra, no solo el bloque |
-| 6 | Idioma acústico / romaji (GATED) | Calidad | Respetar preferencia; conversión fonética solo con GO |
+| 6 | Idioma acústico / romaji (GATED) | Calidad | Medido ja vs es; conversión fonética POSPONER |
 | 7 | Tests + eval gates (word-level) + packaging + docs | Calidad/Infra | Gates nuevos sin regresión de orden |
 | 8 | Humo final + archivar plan | Cierre | Mover a `finalizados/` |
 
@@ -821,7 +821,7 @@ dudosas y permitir revisarlas rápido en la UI (word timings panel / timeline).
 
 # FASE 6 — Idioma acústico / romaji (GATED)
 
-**Estado:** `[ ]`
+**Estado:** `[x]` — conversión fonética `[-]` (POSPONER, sin GO)
 
 > **GATE.** Cambiar el idioma por default o implementar conversión fonética
 > (romaji↔kana, o G2P) es **DECISIÓN BLOQUEANTE**. Esta fase primero **mide** el
@@ -855,14 +855,54 @@ datos, si vale un sub-ciclo de conversión fonética (gated).
 
 ## Criterio de hecho
 
-- [ ] Comparativa de idioma documentada (o fase pospuesta con justificación).
-- [ ] Decisión GO/POSPONER de conversión fonética escrita.
-- [ ] Bitácora + Resultado al cerrar.
+- [x] Comparativa de idioma documentada (o fase pospuesta con justificación).
+- [x] Decisión GO/POSPONER de conversión fonética escrita.
+- [x] Bitácora + Resultado al cerrar.
 
 ## Resultado al cerrar
 
-```
-(rellenar al cerrar)
+```text
+Fecha: 2026-08-31 — medición cerrada; conversión POSPONER
+
+Hecho:
+- `resolve_align_language` respeta códigos existentes (`ja`, `en`, …) y
+  mantiene el default `es` para vacío/`auto`. No se cambia el idioma por
+  defecto.
+- El report expone `align_language`. `auto_sync_eval.py` admite `--language`.
+- `lyric_dictionary_coverage` cuantifica OOV del diccionario CTC.
+- Tooltip de Preferencias: el modelo debe coincidir con el alfabeto de la
+  letra; romaji no usa 日本語.
+
+Comparativa `identity_crisis` (referencia manual de palabra, `fast`):
+- Vocabulario ja de WhisperX vs letra romaji: 163/1274 caracteres en
+  diccionario (12.8%). Letras latinas reales del modelo: `A`, `C`, `P`.
+- `es`: word_onset_mae_ms=984.1, word_boundary_mae_ms=991.9,
+  phrase_onset_mae_ms=1223.7, mean_word_confidence=0.15886,
+  low_conf_word_count=257, wall-clock 19.123 s, 19 exact / 5 partial.
+- `ja`: word_onset_mae_ms=4776.4, word_boundary_mae_ms=4835.1,
+  phrase_onset_mae_ms=5088.1, mean_word_confidence=0.01684,
+  low_conf_word_count=261, wall-clock 31.749 s, 18 exact / 6 partial.
+- Ambos: 24/24 bloques, monotonía 0, nesting 0, max_word_duration=2.0 s.
+
+Decisión:
+- POSPONER conversión romaji↔kana y NO cambiar el default a `ja`.
+  El idioma acústico “correcto” sin convertir la letra empeora ~5× el MAE
+  de palabra y ~10× la confianza, porque el romaji cae casi todo a comodín.
+  Implementar G2P/romaji→kana sigue siendo DECISIÓN BLOQUEANTE (posible
+  dependencia y reescritura del objetivo CTC, no de la letra display).
+
+Validación:
+- Tests focalizados + suite: 506 passed, 1 skipped.
+- Ruff sin errores.
+
+Desvíos:
+- No se midió `en` como extra: la palanca del plan era ja vs es y el OOV
+  del diccionario ja ya explica el fallo.
+
+Deja para después: Fase 5 (dudoso por palabra) queda desbloqueada como UX
+sobre la confianza ya expuesta. Reabrir el STOP de Fase 4 solo con GO de
+conversión y evidencia de MAE. Artefactos locales en example/temporal:
+phase6_fast_es_identity_result.json y phase6_fast_ja_identity_result.json.
 ```
 
 ---

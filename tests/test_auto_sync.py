@@ -21,6 +21,7 @@ from src.core.auto_sync import (
     _resolve_block_overlaps,
     _sanitize_text_for_ctc,
     build_quality_report,
+    resolve_align_language,
     resolve_quality_profile,
     resolve_sync_audio_path,
     sync_lyrics_to_audio,
@@ -123,6 +124,15 @@ class TestSpeechClockAndAnchors(unittest.TestCase):
         self.assertEqual(maximum.word_refinement_passes, 2)
         self.assertTrue(maximum.extra_scoring)
         self.assertEqual(resolve_quality_profile("unknown").mode, "balanced")
+
+    def test_align_language_keeps_requested_code_and_defaults_auto_to_es(self):
+        self.assertEqual(resolve_align_language("ja"), "ja")
+        self.assertEqual(resolve_align_language("EN"), "en")
+        self.assertEqual(resolve_align_language("es"), "es")
+        self.assertEqual(resolve_align_language(None), "es")
+        self.assertEqual(resolve_align_language(""), "es")
+        self.assertEqual(resolve_align_language("auto"), "es")
+        self.assertEqual(resolve_align_language(" AUTO "), "es")
 
     def test_global_offset_shifts_backend_window_and_output_to_mix_clock(self):
         model = LyricsModel()

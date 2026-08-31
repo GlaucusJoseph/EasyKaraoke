@@ -22,6 +22,7 @@ from src.core.alignment.tokens import (
     extract_token_spans,
     token_alignment_to_segments,
 )
+from src.core.alignment.wav2vec2 import lyric_dictionary_coverage
 from src.core.auto_sync import ENGINE_GLOBAL, ENGINE_WINDOWS, sync_lyrics_to_audio
 from src.models import LyricsModel
 
@@ -244,8 +245,45 @@ class TestTokenAlignmentMapping(unittest.TestCase):
         self.assertAlmostEqual(segment["score"], (0.2 + 0.4 + 0.8) / 3)
 
 
+class TestLyricDictionaryCoverage(unittest.TestCase):
+    def test_latin_lyrics_cover_latin_dictionary(self):
+        model = LyricsModel()
+        model.add_block("Ake no myojo")
+        tokens = build_align_tokens(model.get_blocks())
+        latin = {chr(code): index for index, code in enumerate(range(ord("a"), ord("z") + 1), start=1)}
+        latin["|"] = 0
+        coverage = lyric_dictionary_coverage(tokens, latin)
+        self.assertGreaterEqual(coverage["in_dictionary_rate"], 0.9)
+        self.assertEqual(coverage["oov"], 0)
+
+    def test_romaji_is_almost_all_oov_in_japanese_wav2vec2_latin_subset(self):
+        # Real WhisperX ja vocab latin letters are only A, C, P, I (plus digits).
+        model = LyricsModel()
+        model.add_block("Ake no myojo bakero TOKYO")
+        tokens = build_align_tokens(model.get_blocks())
+        ja_latin = {"a": 16, "c": 17, "p": 18, "i": 2340, "|": 4, "-": 5}
+        coverage = lyric_dictionary_coverage(tokens, ja_latin)
+        self.assertGreater(coverage["lyric_chars"], 10)
+        self.assertLess(coverage["in_dictionary_rate"], 0.25)
+
+    def test_kana_lyrics_cover_kana_dictionary(self):
+        model = LyricsModel()
+        model.add_block("あけの")
+        tokens = build_align_tokens(model.get_blocks())
+        kana = {"あ": 22, "け": 33, "の": 61, "|": 4}
+        coverage = lyric_dictionary_coverage(tokens, kana)
+        self.assertEqual(coverage["oov"], 0)
+        self.assertEqual(coverage["in_dictionary_rate"], 1.0)
+
+
 class TestGlobalSyncMocked(unittest.TestCase):
-    def _sync(self, model: LyricsModel, backend: AlignmentBackend) -> dict:
+    def _sync(
+        self,
+        model: LyricsModel,
+        backend: AlignmentBackend,
+        *,
+        language: str = "es",
+    ) -> dict:
         with (
             patch("src.core.auto_sync.get_media_duration", return_value=10.0),
             patch("src.core.auto_sync.os.path.isfile", return_value=True),
@@ -258,7 +296,7 @@ class TestGlobalSyncMocked(unittest.TestCase):
             report = sync_lyrics_to_audio(
                 model,
                 "fake.wav",
-                language="es",
+                language=language,
                 device="cpu",
                 alignment_backend=backend,
                 quality_mode="fast",
@@ -283,6 +321,31 @@ class TestGlobalSyncMocked(unittest.TestCase):
         self.assertEqual((middle.start_time, middle.end_time), (4.0, 5.0))
         self.assertEqual(middle.word_timings[0].word, "middle")
         self.assertEqual((last.start_time, last.end_time), (8.0, 9.0))
+        self.assertEqual(report["align_language"], "es")
+
+    def test_requested_align_language_is_forwarded_and_not_rewritten_to_es(self):
+        model = LyricsModel()
+        model.add_block("first", 1.0, 2.0)
+        middle = model.add_block("middle")
+        model.add_block("last", 8.0, 9.0)
+        backend = ScriptedAlignmentBackend({middle.id: (4.0, 5.0)})
+
+        report = self._sync(model, backend, language="ja")
+
+        self.assertEqual(backend.calls[0]["language"], "ja")
+        self.assertEqual(report["align_language"], "ja")
+
+    def test_auto_align_language_stays_spanish_default(self):
+        model = LyricsModel()
+        model.add_block("first", 1.0, 2.0)
+        middle = model.add_block("middle")
+        model.add_block("last", 8.0, 9.0)
+        backend = ScriptedAlignmentBackend({middle.id: (4.0, 5.0)})
+
+        report = self._sync(model, backend, language="auto")
+
+        self.assertEqual(backend.calls[0]["language"], "es")
+        self.assertEqual(report["align_language"], "es")
 
     def test_multiple_explicit_anchors_align_each_interior_window(self):
         model = LyricsModel()

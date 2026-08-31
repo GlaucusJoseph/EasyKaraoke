@@ -97,6 +97,21 @@ def resolve_quality_profile(quality_mode: Optional[str]) -> AutoSyncQualityProfi
     return _QUALITY_PROFILES.get(mode, _QUALITY_PROFILES["balanced"])
 
 
+DEFAULT_ALIGN_LANGUAGE = "es"
+
+
+def resolve_align_language(language: Optional[str]) -> str:
+    """Normalize the wav2vec2 language code without changing the product default.
+
+    Empty/``auto`` stay Spanish. Changing that default or converting
+    romaji↔kana is a gated product decision.
+    """
+    lang = (language or DEFAULT_ALIGN_LANGUAGE).strip().lower()
+    if lang in ("", "auto"):
+        return DEFAULT_ALIGN_LANGUAGE
+    return lang
+
+
 class AutoSyncError(Exception):
     """WhisperX auto-sync failed (deps, OOM, audio, or align)."""
 
@@ -1347,9 +1362,9 @@ def sync_lyrics_to_audio(
     if not audio_path or not os.path.isfile(audio_path):
         raise AutoSyncError(f"Archivo de audio no encontrado: {audio_path!r}")
 
-    lang = (language or "es").strip().lower()
-    if lang in ("", "auto"):
-        lang = "es"
+    lang = resolve_align_language(language)
+    requested = None if language is None else str(language).strip().lower()
+    if requested in (None, "", "auto"):
         logger.info("Auto-sync: language auto/empty → using %s for align", lang)
 
     blocks = lyrics_model.get_blocks()
@@ -1522,6 +1537,7 @@ def sync_lyrics_to_audio(
     report["anchor_mode"] = anchor_mode
     report["anchors_preserved"] = anchors_preserved
     report["quality_mode"] = quality_profile.mode
+    report["align_language"] = lang
     report["quality_word_refinement_passes"] = (
         quality_profile.word_refinement_passes
     )

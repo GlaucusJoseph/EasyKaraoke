@@ -67,6 +67,7 @@ default, so it exercises the final global-with-cuts path. Use
   product report (null on the degraded windows path)
 - `quality_mode` / `quality_word_refinement_passes` — selected effort profile;
   all modes keep the same wav2vec2 backend
+- `align_language` — wav2vec2 language actually used (`auto`/empty → `es`)
 - wall-clock (s)
 
 ## Intro fixture (Fase 0 — PLAN_AUTO_SYNC_INTRO_VENTANAS)
@@ -183,6 +184,34 @@ venv/Scripts/python build_tools/auto_sync_eval.py \
   --audio "example/bueno/IdentityCrisis_20260130_174735.mp4" \
   --out example/temporal/phase4_balanced_identity_result.json
 ```
+
+Phase 6 acoustic language comparison (same fixture, `fast`, no conversion):
+
+```bash
+venv/Scripts/python build_tools/auto_sync_eval.py \
+  --fixture identity_crisis_manual_words \
+  --reference-json example/temporal/identity_crisis.reference.json \
+  --lyrics-json example/temporal/identity_crisis.lyrics.json \
+  --quality-mode fast \
+  --language es \
+  --audio "example/bueno/IdentityCrisis_20260130_174735.mp4" \
+  --out example/temporal/phase6_fast_es_identity_result.json
+
+venv/Scripts/python build_tools/auto_sync_eval.py \
+  --fixture identity_crisis_manual_words \
+  --reference-json example/temporal/identity_crisis.reference.json \
+  --lyrics-json example/temporal/identity_crisis.lyrics.json \
+  --quality-mode fast \
+  --language ja \
+  --audio "example/bueno/IdentityCrisis_20260130_174735.mp4" \
+  --out example/temporal/phase6_fast_ja_identity_result.json
+```
+
+`--language` overrides the reference JSON and selects the WhisperX wav2vec2
+model. It does not rewrite lyrics. On this romaji fixture, `ja` is worse
+than `es` (word onset MAE 4776.4 ms vs 984.1 ms) because ~87% of lyric
+characters are outside the Japanese CTC dictionary. Phonetic conversion
+stays gated; the product default remains `es`.
 
 ## Global forced-align spike
 

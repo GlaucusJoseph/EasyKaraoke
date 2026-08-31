@@ -80,6 +80,11 @@ def main() -> int:
         help="Auto-sync effort profile (default: balanced)",
     )
     parser.add_argument(
+        "--language",
+        default=None,
+        help="Override the reference wav2vec2 language code (default: reference JSON)",
+    )
+    parser.add_argument(
         "--diagnostic-out",
         type=Path,
         default=None,
@@ -146,6 +151,8 @@ def main() -> int:
             anchor=is_anchor,
         )
 
+    language = args.language or ref.get("language", "es")
+
     captured: dict = {}
     original_align = auto_sync._run_whisperx_align
     original_global_align = auto_sync._align_span_with_backend
@@ -192,7 +199,7 @@ def main() -> int:
         report_q = auto_sync.sync_lyrics_to_audio(
             model,
             str(sync_audio),
-            language=ref.get("language", "es"),
+            language=language,
             device=args.device,
             audio_source=audio_source,
             audio_meta=audio_meta,
@@ -217,7 +224,7 @@ def main() -> int:
     metrics = summarize_run(
         engine="whisperx.product_sync",
         model_name="wav2vec2-align",
-        language=ref.get("language", "es"),
+        language=language,
         wall_clock_s=wall,
         predicted_blocks=blocks,
         reference_blocks=ref["blocks"],
@@ -260,6 +267,7 @@ def main() -> int:
         "fixture_id": ref.get("id"),
         "engine": "whisperx.product_sync",
         "audio": str(audio),
+        "language": language,
         "segments_in": captured.get("segments_in", []),
         "align_result": captured.get("align_result"),
         "global_segments": captured.get("global_segments", []),

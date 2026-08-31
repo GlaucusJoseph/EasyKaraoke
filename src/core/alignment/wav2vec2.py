@@ -30,6 +30,37 @@ def _dictionary_labels(metadata: dict) -> dict[str, int]:
     return {str(key).lower(): int(value) for key, value in metadata["dictionary"].items()}
 
 
+def _token_dictionary_key(char: str) -> str:
+    return "|" if char == " " else char.lower()
+
+
+def lyric_dictionary_coverage(
+    tokens: Sequence[AlignToken],
+    dictionary: dict[str, int],
+    *,
+    blank_id: int = 0,
+) -> dict[str, Any]:
+    """Count lyric characters that exist in the CTC dictionary (spaces ignored)."""
+    total = 0
+    in_dictionary = 0
+    for token in tokens:
+        if token.kind != "lyric":
+            continue
+        char = token.char or ""
+        if not char or char == " ":
+            continue
+        total += 1
+        label = dictionary.get(_token_dictionary_key(char))
+        if label is not None and label != blank_id:
+            in_dictionary += 1
+    return {
+        "lyric_chars": total,
+        "in_dictionary": in_dictionary,
+        "oov": total - in_dictionary,
+        "in_dictionary_rate": (in_dictionary / total) if total else None,
+    }
+
+
 def _tokens_to_labels(
     tokens: Sequence[AlignToken],
     dictionary: dict[str, int],
@@ -42,8 +73,7 @@ def _tokens_to_labels(
             labels.append(wildcard_id)
             continue
         char = token.char or ""
-        key = "|" if char == " " else char.lower()
-        label = dictionary.get(key, wildcard_id)
+        label = dictionary.get(_token_dictionary_key(char), wildcard_id)
         if label == blank_id:
             label = wildcard_id
         labels.append(label)
