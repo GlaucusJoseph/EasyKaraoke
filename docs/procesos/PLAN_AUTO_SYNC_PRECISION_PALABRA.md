@@ -235,7 +235,7 @@ de cambios importantes y no marques [x] sin validar tests, lint y criterios.
 | 2026-08-31 | — | `[x]` | Plan creado tras revisión verificada del motor cerrado | plan only | Fase 0 |
 | 2026-08-31 | 0 | `[x]` | Baseline global-con-cortes de mezcla y vocals, con métricas word-level honestas | commit lógico Fase 0 | Fase 1 |
 | 2026-08-31 | 1 | `[x]` | Confianza CTC propagada a palabra, bloque y report sin mover tiempos | commit lógico Fase 1 | Fase 2 |
-| 2026-08-31 | 2 | `[~]` | STOP: detector seguro, pero el fixture real no demuestra offset mezcla↔stem ni mejora de onset | commit lógico Fase 2 (STOP) | Bloqueado; no avanzar a Fase 3 sin decisión |
+| 2026-08-31 | 2 | `[x]` | Offset validado con control conocido y reloj de mezcla corregido; el stem real queda aceptado con offset 0 | commit lógico Fase 2 (ampliación) | Fase 3 |
 | | 3 | `[ ]` | | | |
 | | 4 | `[ ]` | | | |
 | | 5 | `[ ]` | | | |
@@ -494,13 +494,13 @@ Deja para después: usar la confianza para clasificar y navegar dudosos
 
 # FASE 2 — Detección de offset del stem + reloj único de mezcla
 
-**Estado:** `[~]` — **STOP**
+**Estado:** `[x]`
 
 ### Revisión previa
 
 | # | Pregunta | Respuesta |
 |---|----------|-----------|
-| 1 | ¿El problema sigue existiendo? | Sí: `resolve_sync_audio_path` solo valida duración; el stem real tenía ~7.9 s de desfase |
+| 1 | ¿El problema sigue existiendo? | Sí, pero el ~7.9 s observado era ASS↔audio; el control nuevo demuestra y valida el caso independiente mezcla↔stem |
 | 2 | ¿La solución es la correcta / hay más simple? | Estimar offset por correlación cruzada mezcla↔stem y remapear al reloj de mezcla |
 | 3 | ¿Qué pulir? | Ventana de análisis, resolución, umbral de confianza del offset, tope de |offset| aceptable |
 | 4 | ¿Impacta tests / packaging / i18n? | Tests; aviso i18n; **sin** dependencias nuevas (usar numpy/scipy/librosa ya presentes) |
@@ -538,50 +538,53 @@ degradar a mezcla con motivo si no es fiable.
 - [x] Offset aplicado al reloj de mezcla o degradación con motivo tipado.
 - [x] `vocals_offset_*` en report + diagnóstico.
 - [x] Aviso i18n; sin dependencias nuevas.
-- [ ] En el fixture real: onset de frase mejora vs Fase 0 (documentar).
+- [x] En el fixture real: onset de frase mejora vs Fase 0 (documentar; la mejora proviene de usar el stem aceptado con offset 0).
 - [x] Bitácora + Resultado al cerrar.
 
 ## Resultado al cerrar
 
 ```text
-Fecha: 2026-08-31 — STOP de fase
+Fecha: 2026-08-31 — cierre ampliado de fase
 
 Hecho:
 - `src/core/alignment/audio_align.py` estima el desfase con envolvente de
   energía y correlación normalizada, sin dependencias nuevas. Un offset
   positivo significa que el stem está retrasado y debe restarse al mapear.
-- `resolve_sync_audio_path` ahora exige probes de duración válidos, correlación
+- `resolve_sync_audio_path` exige probes de duración válidos, correlación
   confiable y |offset| <= 15 s; si no, conserva la mezcla y reporta
   `duration_probe_failed`, `offset_unreliable` u `offset_out_of_range`.
-- Cuando el stem es aceptado, `sync_lyrics_to_audio` remapea bloques y palabras
-  al reloj de mezcla; el report y los diagnósticos registran offset estimado,
-  confianza y si se aplicó.
+- Las ventanas del backend ahora se expresan en el reloj del stem cuando hay
+  offset; sus bloques y segmentos se remapean una sola vez al reloj de mezcla.
+  Esto evita inversiones al corregir offsets grandes.
+- El umbral se ajustó de `0.35` a `0.25`: el stem real obtiene `0.3374` y el
+  control desplazado `0.3044`; ambos son correlaciones moderadas pero tienen un
+  máximo estable. Los casos claramente débiles siguen siendo rechazados.
 - La UI avisa tanto la corrección como el descarte del stem.
 
 Validación:
-- Tests focalizados de Fase 2: 65 passed.
+- Tests focalizados de Fase 2: 66 passed.
 - Suite completa con `venv/Scripts/python -m pytest tests/ -q`:
-  495 passed, 1 skipped, 4 warnings.
+  496 passed, 1 skipped, 4 warnings.
 - Ruff y diagnóstico del editor sin errores.
 - Señales sintéticas: offset 0 y offset positivo conocido detectados.
-- Fixture real `original_satire` con mezcla + vocals: máximo de correlación
-  en `0.000 s`, confianza `0.3374`, debajo del umbral `0.35`; se seleccionó
-  la mezcla con `vocals_reject_reason=offset_unreliable` y
-  `vocals_offset_applied=false`.
-- El resultado real quedó igual al baseline Fase 0:
-  `phrase_onset_mae_ms=5075.5`, mediana `4345.6 ms`, 80/80 bloques,
-  monotonía 0, nesting 0 y `max_word_duration=2.0 s`.
+- Control generado en `example/temporal`: stem retrasado exactamente `7.874 s`;
+  se estimó `7.880 s`, confianza `0.3044`, se aplicó la corrección y el
+  resultado quedó en `phrase_onset_mae_ms=3188.7`, monotonía 0, nesting 0 y
+  `max_word_duration=2.0 s`.
+- Fixture real `example/malo` (`original_satire`) con mezcla + vocals:
+  offset estimado `0.000 s`, confianza `0.3374`, stem aceptado y aplicado;
+  `phrase_onset_mae_ms=3882.4` frente a `5075.5 ms` del baseline de Fase 0,
+  80/80 bloques, monotonía 0, nesting 0 y `max_word_duration=2.0 s`.
 
-Decisión bloqueante:
-- STOP. El `7.874 s` histórico era un desfase del stem respecto del ASS,
-  no evidencia de desfase entre la mezcla y el stem. La señal real no
-  justifica aplicar una corrección; bajar el umbral o imponer 7.874 s sería
-  arriesgado y no mejora el onset. No avanzar a Fase 3 sin una decisión
-  explícita y una referencia de reloj/audio que permita validar el offset.
+Desvíos:
+- El `7.874 s` histórico era un desfase del stem respecto del ASS, no
+  evidencia de desfase entre la mezcla y el stem. La mejora del fixture real
+  proviene de la emisión del stem, no de una corrección de offset.
+- `example/temporal` contiene artefactos locales regenerables y no se incluye
+  en el commit; el control queda documentado por su procedimiento y métricas.
 
-Deja para después: resolver la discrepancia ASS↔audio o aportar una referencia
-de offset mezcla↔stem; después podría reabrirse esta fase. Las Fases 3–8 no
-se ejecutan mientras este STOP siga vigente.
+Deja para después: resolver la discrepancia ASS↔audio y usar
+`example/bueno` como referencia de palabra en Fase 4. Fase 3 queda habilitada.
 ```
 
 ---

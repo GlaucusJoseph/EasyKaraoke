@@ -5,8 +5,10 @@ from __future__ import annotations
 import unittest
 from unittest.mock import patch
 
+from src.core.alignment.cuts import AnchorCut
 from src.core.auto_sync import (
     AutoSyncError,
+    _align_with_global_cuts,
     _apply_align_result_to_blocks,
     _build_equal_split_segments,
     _build_speech_clock_segments,
@@ -101,6 +103,59 @@ class TestEqualSplitAndMapping(unittest.TestCase):
 
 
 class TestSpeechClockAndAnchors(unittest.TestCase):
+    def test_global_offset_shifts_backend_window_and_output_to_mix_clock(self):
+        model = LyricsModel()
+        first = model.add_block("First", 2.0, 3.0)
+        middle = model.add_block("Middle", 0.0, 0.0)
+        last = model.add_block("Last", 17.0, 18.0)
+        cuts = [
+            AnchorCut(index=0, start=2.0, end=3.0),
+            AnchorCut(index=2, start=17.0, end=18.0),
+        ]
+        received_windows = []
+
+        def fake_align(interior, _backend, _audio, **kwargs):
+            received_windows.append(kwargs["window"])
+            interior[0].start_time = 9.0
+            interior[0].end_time = 10.0
+            return [
+                {
+                    "_block_id": interior[0].id,
+                    "start": 9.0,
+                    "end": 10.0,
+                    "words": [],
+                }
+            ]
+
+        with patch(
+            "src.core.auto_sync._align_span_with_backend",
+            side_effect=fake_align,
+        ):
+            segments, degraded, fallback = _align_with_global_cuts(
+                model.get_blocks(),
+                cuts,
+                object(),
+                object(),
+                language="es",
+                device="cpu",
+                duration=20.0,
+                progress=lambda _step: None,
+                audio_time_offset_s=5.0,
+            )
+
+        self.assertEqual(received_windows, [(8.0, 22.0)])
+        self.assertAlmostEqual(middle.start_time, 4.0)
+        self.assertAlmostEqual(middle.end_time, 5.0)
+        aligned_segment = next(
+            segment for segment in segments if segment["_block_id"] == middle.id
+        )
+        self.assertAlmostEqual(aligned_segment["start"], 4.0)
+        self.assertAlmostEqual(aligned_segment["end"], 5.0)
+        self.assertIsNone(degraded)
+        self.assertFalse(fallback)
+        self.assertAlmostEqual(first.start_time, 2.0)
+        self.assertAlmostEqual(last.start_time, 17.0)
+
     def test_resolve_anchor_span_requires_first_and_last(self):
         model = LyricsModel()
         model.add_block("First", 0.0, 0.0)

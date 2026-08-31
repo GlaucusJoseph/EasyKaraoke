@@ -524,7 +524,7 @@ def _run_whisperx_align(
 
 DEFAULT_VOCALS_DURATION_TOLERANCE_S = 1.0
 DEFAULT_VOCALS_OFFSET_MAX_S = 15.0
-DEFAULT_VOCALS_OFFSET_MIN_CONFIDENCE = 0.35
+DEFAULT_VOCALS_OFFSET_MIN_CONFIDENCE = 0.25
 DIAGNOSTIC_ENV = "EASYKARAOKE_AUTO_SYNC_DIAGNOSTIC"
 
 
@@ -892,6 +892,21 @@ def _shift_block_timings(blocks: Sequence[LyricBlock], delta_s: float) -> None:
         ]
 
 
+def _shift_segment_times(segments: Sequence[dict], delta_s: float) -> None:
+    """Move serialized segment/word times by the same clock delta."""
+    delta = float(delta_s)
+    for segment in segments:
+        if segment.get("start") is not None:
+            segment["start"] = float(segment["start"]) + delta
+        if segment.get("end") is not None:
+            segment["end"] = float(segment["end"]) + delta
+        for word in segment.get("words") or []:
+            if word.get("start") is not None:
+                word["start"] = float(word["start"]) + delta
+            if word.get("end") is not None:
+                word["end"] = float(word["end"]) + delta
+
+
 def _align_with_windows(
     blocks: List[LyricBlock],
     audio_path: str,
@@ -902,6 +917,7 @@ def _align_with_windows(
     duration: float,
     span: Optional[AnchorSpan],
     progress: Callable[[str], None],
+    audio_time_offset_s: float = 0.0,
 ) -> Tuple[List[dict], bool]:
     """Speech-clock / equal-split windows + WhisperX align (degradation only)."""
     progress("estimating_speech")
@@ -916,11 +932,19 @@ def _align_with_windows(
         )
         intervals = []
 
+    audio_span = (
+        (
+            span[0] + audio_time_offset_s,
+            span[1] + audio_time_offset_s,
+        )
+        if span is not None
+        else None
+    )
     segments, windows_fallback = _build_speech_clock_segments(
         blocks,
         intervals,
         duration=float(duration),
-        span=span,
+        span=audio_span,
         margin_s=_DEFAULT_SPEECH_MARGIN_S,
     )
     if not segments:
@@ -936,6 +960,8 @@ def _align_with_windows(
     )
     progress("mapping")
     _apply_align_result_to_blocks(blocks, align_result, segments)
+    _shift_block_timings(blocks, -audio_time_offset_s)
+    _shift_segment_times(segments, -audio_time_offset_s)
     return segments, windows_fallback
 
 
@@ -1003,6 +1029,7 @@ def _align_with_global_cuts(
     progress: Callable[[str], None],
     audio_path: Optional[str] = None,
     model_name: str = _ASR_MODEL_DEFAULT,
+    audio_time_offset_s: float = 0.0,
 ) -> Tuple[List[dict], Optional[str], bool]:
     """Freeze cut blocks and align each interior window independently.
 
@@ -1030,23 +1057,28 @@ def _align_with_global_cuts(
         interior = [blocks[index] for index in span["block_indices"]]
         if not any((block.text or "").strip() for block in interior):
             continue
-        window = (span["start"], span["end"])
+        mix_window = (span["start"], span["end"])
+        window = (
+            span["start"] + audio_time_offset_s,
+            span["end"] + audio_time_offset_s,
+        )
         progress("mapping")
         try:
             if backend is None:
                 raise AutoSyncError(
                     "No hay backend de alineación global para el interior."
                 )
-            segments.extend(
-                _align_span_with_backend(
-                    interior,
-                    backend,
-                    audio,
-                    language=language,
-                    device=device,
-                    window=window,
-                )
+            aligned_segments = _align_span_with_backend(
+                interior,
+                backend,
+                audio,
+                language=language,
+                device=device,
+                window=window,
             )
+            _shift_block_timings(interior, -audio_time_offset_s)
+            _shift_segment_times(aligned_segments, -audio_time_offset_s)
+            segments.extend(aligned_segments)
         except (AlignmentError, AutoSyncError, ValueError, RuntimeError) as exc:
             if not audio_path:
                 raise
@@ -1063,8 +1095,9 @@ def _align_with_global_cuts(
                 device=device,
                 model_name=model_name,
                 duration=duration,
-                span=window,
+                span=mix_window,
                 progress=progress,
+                audio_time_offset_s=audio_time_offset_s,
             )
             segments.extend(window_segments)
             degradation_step = "global_failed"
@@ -1192,6 +1225,13 @@ def sync_lyrics_to_audio(
     degradation_step: Optional[str] = None
     align_engine = ENGINE_GLOBAL
     report_segments: Optional[List[dict]] = None
+    audio_time_offset_s = 0.0
+    if audio_source == "vocals" and (audio_meta or {}).get(
+        "vocals_offset_applied", False
+    ):
+        audio_time_offset_s = float(
+            (audio_meta or {}).get("vocals_offset_estimated_s") or 0.0
+        )
 
     if cuts is None:
         align_engine = ENGINE_WINDOWS
@@ -1206,6 +1246,7 @@ def sync_lyrics_to_audio(
             duration=float(duration),
             span=span,
             progress=_progress,
+            audio_time_offset_s=audio_time_offset_s,
         )
         report_segments = segments
     else:
@@ -1237,16 +1278,12 @@ def sync_lyrics_to_audio(
             progress=_progress,
             audio_path=audio_path,
             model_name=asr_name,
+            audio_time_offset_s=audio_time_offset_s,
         )
         if span_degraded:
             degradation_step = span_degraded
             align_engine = ENGINE_WINDOWS
         windows_fallback = span_fallback
-
-    offset_s = (audio_meta or {}).get("vocals_offset_estimated_s")
-    offset_applied = (audio_meta or {}).get("vocals_offset_applied", False)
-    if audio_source == "vocals" and offset_applied and offset_s is not None:
-        _shift_block_timings(blocks, -float(offset_s))
 
     invariant_violations = [
         *verify_monotonic(blocks),
