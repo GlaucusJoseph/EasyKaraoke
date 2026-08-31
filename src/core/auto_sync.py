@@ -12,6 +12,7 @@ from __future__ import annotations
 import logging
 import os
 import re
+from dataclasses import dataclass
 from typing import Callable, List, Optional, Sequence, Tuple
 
 from src.core.alignment.base import AlignmentBackend, AlignmentError
@@ -513,21 +514,83 @@ def _run_whisperx_align(
         raise AutoSyncError(f"WhisperX align falló: {exc}") from exc
 
 
+DEFAULT_VOCALS_DURATION_TOLERANCE_S = 1.0
+
+
+@dataclass(frozen=True)
+class SyncAudioChoice:
+    """Resolved mix vs vocals stem, with optional coherence metadata."""
+
+    path: str
+    audio_source: str
+    vocals_coherent: Optional[bool] = None
+    reject_reason: Optional[str] = None
+    mix_duration_s: Optional[float] = None
+    vocals_duration_s: Optional[float] = None
+
+    def to_report(self) -> dict:
+        return {
+            "vocals_coherent": self.vocals_coherent,
+            "vocals_reject_reason": self.reject_reason,
+            "mix_duration_s": self.mix_duration_s,
+            "vocals_duration_s": self.vocals_duration_s,
+        }
+
+
 def resolve_sync_audio_path(
     main_audio: Optional[str],
     vocals_file: Optional[str] = None,
-) -> tuple[str, str]:
-    """Prefer usable vocals stem; otherwise main mix.
+    *,
+    duration_tolerance_s: float = DEFAULT_VOCALS_DURATION_TOLERANCE_S,
+) -> SyncAudioChoice:
+    """Prefer a temporally coherent vocals stem; otherwise the main mix.
 
-    Returns ``(path, audio_source)`` where ``audio_source`` is
-    ``\"vocals\"`` or ``\"main\"``.
+    A stem whose duration differs from the mix by more than
+    ``duration_tolerance_s`` is rejected so timings stay on the mix clock.
     """
-    if vocals_file and os.path.isfile(vocals_file):
-        return vocals_file, "vocals"
-    if main_audio and os.path.isfile(main_audio):
-        return main_audio, "main"
-    raise AutoSyncError(
-        f"Archivo de audio no encontrado: {vocals_file or main_audio!r}"
+    mix_ok = bool(main_audio and os.path.isfile(main_audio))
+    vocals_ok = bool(vocals_file and os.path.isfile(vocals_file))
+    if not vocals_ok:
+        if mix_ok:
+            return SyncAudioChoice(path=main_audio, audio_source="main")
+        raise AutoSyncError(
+            f"Archivo de audio no encontrado: {vocals_file or main_audio!r}"
+        )
+    if not mix_ok:
+        return SyncAudioChoice(path=vocals_file, audio_source="vocals")
+
+    mix_duration = get_media_duration(main_audio)
+    vocals_duration = get_media_duration(vocals_file)
+    if (
+        mix_duration is not None
+        and vocals_duration is not None
+        and abs(vocals_duration - mix_duration) > duration_tolerance_s
+    ):
+        logger.warning(
+            "Auto-sync: vocals duration %.3fs vs mix %.3fs (tol %.3fs); using mix",
+            vocals_duration,
+            mix_duration,
+            duration_tolerance_s,
+        )
+        return SyncAudioChoice(
+            path=main_audio,
+            audio_source="main",
+            vocals_coherent=False,
+            reject_reason="duration_mismatch",
+            mix_duration_s=mix_duration,
+            vocals_duration_s=vocals_duration,
+        )
+    coherent = (
+        True
+        if mix_duration is not None and vocals_duration is not None
+        else None
+    )
+    return SyncAudioChoice(
+        path=vocals_file,
+        audio_source="vocals",
+        vocals_coherent=coherent,
+        mix_duration_s=mix_duration,
+        vocals_duration_s=vocals_duration,
     )
 
 
@@ -544,6 +607,8 @@ def build_quality_report(
     degradation_step: Optional[str] = None,
     align_engine: Optional[str] = None,
     dropped_anchor_ids: Optional[Sequence[int]] = None,
+    vocals_coherent: Optional[bool] = None,
+    vocals_reject_reason: Optional[str] = None,
 ) -> dict:
     """Classify each block after sync: exact | partial | failed.
 
@@ -642,6 +707,8 @@ def build_quality_report(
         "degradation_step": degradation_step,
         "align_engine": align_engine,
         "dropped_anchor_ids": list(dropped_ids),
+        "vocals_coherent": vocals_coherent,
+        "vocals_reject_reason": vocals_reject_reason,
     }
 
 
@@ -880,6 +947,7 @@ def sync_lyrics_to_audio(
     progress_callback: Optional[Callable[[str], None]] = None,
     audio_source: Optional[str] = None,
     alignment_backend: Optional[AlignmentBackend] = None,
+    audio_meta: Optional[dict] = None,
 ) -> dict:
     """Align fixed user lyrics to ``audio_path``.
 
@@ -1049,6 +1117,8 @@ def sync_lyrics_to_audio(
         degradation_step=degradation_step,
         align_engine=align_engine,
         dropped_anchor_ids=dropped_anchor_ids,
+        vocals_coherent=(audio_meta or {}).get("vocals_coherent"),
+        vocals_reject_reason=(audio_meta or {}).get("vocals_reject_reason"),
     )
     if cuts:
         report["anchor_span"] = [cuts[0].start, cuts[-1].end]
@@ -1056,6 +1126,9 @@ def sync_lyrics_to_audio(
         report["anchor_span"] = list(span) if span is not None else None
     report["anchor_mode"] = anchor_mode
     report["anchors_preserved"] = anchors_preserved
+    if audio_meta:
+        report["mix_duration_s"] = audio_meta.get("mix_duration_s")
+        report["vocals_duration_s"] = audio_meta.get("vocals_duration_s")
     if report["positioned"] == 0:
         raise AutoSyncError(
             "Ningún bloque pudo alinearse al audio. "

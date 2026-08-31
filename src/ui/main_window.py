@@ -411,7 +411,7 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         if hasattr(self.control_panel, "get_vocals_file_path"):
             vocals_path = self.control_panel.get_vocals_file_path()
         try:
-            sync_audio, audio_source = resolve_sync_audio_path(audio_file, vocals_path)
+            choice = resolve_sync_audio_path(audio_file, vocals_path)
         except Exception as exc:  # noqa: BLE001
             QMessageBox.warning(
                 self,
@@ -427,11 +427,12 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
             whisper_lang = None
         self._auto_sync_worker = AutoSyncWorker(
             lyrics_model=blocks_model,
-            audio_path=sync_audio,
+            audio_path=choice.path,
             language=whisper_lang,
             model_name=get_whisper_model() or "base",
             quality_mode=get_auto_sync_quality_mode(),
-            audio_source=audio_source,
+            audio_source=choice.audio_source,
+            audio_meta=choice.to_report(),
         )
         self._auto_sync_worker.progress_updated.connect(self._on_auto_sync_progress)
         self._auto_sync_worker.sync_finished.connect(self._on_auto_sync_finished)
@@ -513,6 +514,14 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
             msg += "\n\n" + self.tr(
                 "Aviso: se usó equal-split de respaldo (sin intervalos de voz "
                 "claros). Revisa los bloques dudosos."
+            )
+        if (
+            isinstance(quality_report, dict)
+            and quality_report.get("vocals_reject_reason") == "duration_mismatch"
+        ):
+            msg += "\n\n" + self.tr(
+                "Aviso: el stem de vocales se descartó porque su duración no "
+                "coincide con la mezcla. Se alineó contra la mezcla."
             )
 
         if dubious:

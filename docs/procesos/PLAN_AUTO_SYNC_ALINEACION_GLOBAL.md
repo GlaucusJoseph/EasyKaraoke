@@ -160,6 +160,7 @@ Empezá por la primera fase pendiente y continuá hasta cerrar el ciclo o un STO
 | 2026-08-31 | 2b | `[x]` | Cortes 1ª+última: intro fijada; interior mejora en mezcla | GO | Fase 3 con cortes; 0 anclas = degradación |
 | 2026-08-30 | 3 | `[x]` | Backend global + path productivo con cortes 1ª/última; sin anclas = ventanas dudosas | pendiente | Fase 4 |
 | 2026-08-30 | 4 | `[x]` | Multi-ancla: 1/N cortes duros; no-monótona se descarta; degradación por tramo | pendiente | Fase 5 |
+| 2026-08-30 | 5 | `[x]` | Stem vocals solo si duración coherente con la mezcla; aviso en report/UI | pendiente | Fase 6 (GATED) |
 
 ---
 
@@ -678,7 +679,7 @@ con la mezcla; reportar el motivo.
 
 # FASE 5 — Reloj único + validación de coherencia del stem vocals
 
-**Estado:** `[ ]`
+**Estado:** `[x]`
 
 ### Revisión previa
 
@@ -703,19 +704,24 @@ Que el stem vocals solo se use si es **temporalmente coherente** con la mezcla (
 
 ## Criterio de hecho
 
-- [ ] Validación de coherencia del stem implementada.
-- [ ] Report refleja audio usado + motivo si se degrada.
-- [ ] Tests; commit(s).
+- [x] Validación de coherencia del stem implementada.
+- [x] Report refleja audio usado + motivo si se degrada.
+- [x] Tests; commit(s).
 
 ## Resultado al cerrar
 
 ```
-Fecha:
-Hecho:
-Desvíos:
-Validación:
-Deja para después:
-Contexto siguiente:
+Fecha: 2026-08-30
+Hecho: resolve_sync_audio_path compara duración stem vs mezcla (tol. 1.0 s).
+Mismatch → mezcla + vocals_reject_reason=duration_mismatch en el report y
+aviso i18n en el diálogo de Auto-sync. Stem coherente se sigue prefiriendo.
+Desvíos: no detecta desfase con la misma duración (el stem original_satire
+~7.9 s). Eso queda como límite documentado; un offset detector sería otro
+ciclo. Umbral 1.0 s decidido como detalle no bloqueante.
+Validación: 477 passed, 1 skipped. Tests coherente / mismatch / sin stem.
+Deja para después: ASR auditor (Fase 6, GATED); artefacto JSON de core (Fase 7).
+Contexto siguiente: Fase 6 — implementar solo con evidencia de huecos de
+confianza; si no, posponer.
 ```
 
 ---

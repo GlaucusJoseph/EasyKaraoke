@@ -450,19 +450,57 @@ class TestQualityReport(unittest.TestCase):
         self.assertIn("onset_stuck_to_window_edge", report["blocks"][0]["reasons"])
 
     def test_resolve_sync_audio_prefers_vocals(self):
-        with patch("src.core.auto_sync.os.path.isfile", side_effect=lambda p: True):
-            path, src = resolve_sync_audio_path("main.wav", "vocals.wav")
-        self.assertEqual(path, "vocals.wav")
-        self.assertEqual(src, "vocals")
+        with (
+            patch("src.core.auto_sync.os.path.isfile", side_effect=lambda p: True),
+            patch("src.core.auto_sync.get_media_duration", return_value=10.0),
+        ):
+            choice = resolve_sync_audio_path("main.wav", "vocals.wav")
+        self.assertEqual(choice.path, "vocals.wav")
+        self.assertEqual(choice.audio_source, "vocals")
+        self.assertTrue(choice.vocals_coherent)
+        self.assertIsNone(choice.reject_reason)
 
     def test_resolve_sync_audio_falls_back_to_main(self):
         def exists(p):
             return p == "main.wav"
 
         with patch("src.core.auto_sync.os.path.isfile", side_effect=exists):
-            path, src = resolve_sync_audio_path("main.wav", "missing_vocals.wav")
-        self.assertEqual(path, "main.wav")
-        self.assertEqual(src, "main")
+            choice = resolve_sync_audio_path("main.wav", "missing_vocals.wav")
+        self.assertEqual(choice.path, "main.wav")
+        self.assertEqual(choice.audio_source, "main")
+
+    def test_resolve_sync_audio_rejects_duration_mismatch(self):
+        def duration(path):
+            return 12.0 if path == "main.wav" else 4.0
+
+        with (
+            patch("src.core.auto_sync.os.path.isfile", return_value=True),
+            patch("src.core.auto_sync.get_media_duration", side_effect=duration),
+        ):
+            choice = resolve_sync_audio_path("main.wav", "vocals.wav")
+        self.assertEqual(choice.path, "main.wav")
+        self.assertEqual(choice.audio_source, "main")
+        self.assertFalse(choice.vocals_coherent)
+        self.assertEqual(choice.reject_reason, "duration_mismatch")
+        self.assertEqual(choice.to_report()["vocals_reject_reason"], "duration_mismatch")
+
+    def test_quality_report_records_vocals_rejection(self):
+        model = LyricsModel()
+        model.add_block("Hello world", 0.0, 1.0)
+        blocks = model.get_blocks()
+        blocks[0].word_timings = [
+            WordTiming("Hello", 0.0, 0.5),
+            WordTiming("world", 0.5, 1.0),
+        ]
+        report = build_quality_report(
+            model,
+            audio_source="main",
+            vocals_coherent=False,
+            vocals_reject_reason="duration_mismatch",
+        )
+        self.assertEqual(report["audio_source"], "main")
+        self.assertFalse(report["vocals_coherent"])
+        self.assertEqual(report["vocals_reject_reason"], "duration_mismatch")
 
     @patch("src.core.auto_sync._estimate_speech_intervals", return_value=[])
     @patch("src.core.auto_sync._run_whisperx_align")
