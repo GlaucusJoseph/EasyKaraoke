@@ -4,7 +4,9 @@ Planes, revisiones y bitácoras de mejora del proyecto EasyKaraoke.
 
 ## En curso
 
-_(Ningún plan operativo activo.)_
+| Documento | Descripción |
+|-----------|-------------|
+| [PLAN_AUTO_SYNC_PRECISION_PALABRA.md](PLAN_AUTO_SYNC_PRECISION_PALABRA.md) | Precisión fina Auto-sync: offset de stem, `quality_mode` real, confianza CTC y refinamiento de palabra (encima del motor global cerrado) |
 
 ## Guías vivas (no son planes)
 

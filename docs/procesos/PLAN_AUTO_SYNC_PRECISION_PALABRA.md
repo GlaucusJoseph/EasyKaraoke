@@ -1,0 +1,794 @@
+# Plan — Auto-sync: precisión fina (offset de stem, modos reales y palabras)
+
+Documento operativo para **subir la exactitud fina** del Auto-sync tras cerrar
+[PLAN_AUTO_SYNC_ALINEACION_GLOBAL.md](finalizados/PLAN_AUTO_SYNC_ALINEACION_GLOBAL.md).
+Ese ciclo **garantizó el orden** (monotonía dura, 0 anidamientos, anclas como
+cortes) pero **no** garantiza que cada palabra caiga en su sitio. El usuario lo
+confirma: "mejoró, pero está lejos de ser perfecto; no solo hay bloques malos,
+las palabras especialmente no están perfectas".
+
+Prioridad: **exactitud fina real y honesta** (onset de frase y fronteras de
+palabra), **sin** romper las garantías de orden ya conseguidas. Velocidad
+terciaria (5–10 min por canción sigue siendo aceptable).
+
+Nace de la revisión post-cierre (ago 2026) verificada contra el código:
+`src/core/auto_sync.py`, `src/core/alignment/*`, `src/core/sync_invariants.py`,
+`src/utils/config.py`, `src/ui/**`. Hallazgos confirmados que motivan el ciclo:
+
+1. **`quality_mode` es no-op.** `sync_lyrics_to_audio` hace `del quality_mode`
+   (línea ~997). "Máxima calidad" en la UI **no cambia** la alineación. El único
+   uso de `model_name` es el ASR de las **ventanas degradadas**
+   (`_estimate_speech_intervals`), y ahí el texto se descarta. En el camino feliz
+   (anclas + global OK) el modelo Whisper **ni siquiera se descarga**.
+2. **Validación de vocals incompleta.** `resolve_sync_audio_path` solo compara
+   **duración** (tol. 1.0 s). No detecta **desfase (offset)** con misma duración;
+   el propio plan anterior midió ~7.9 s de desfase en el stem real. Y si
+   `get_media_duration` devuelve `None` en cualquiera de los dos archivos, el stem
+   se usa igual con `vocals_coherent=None`.
+3. **Palabras = caracteres CTC agrupados.** `build_align_tokens` emite 1 token por
+   carácter; `token_alignment_to_segments` reagrupa por `word_index`; si el conteo
+   no cuadra, `_map_align_words_to_display` reparte la frase **en partes iguales**.
+   El clamp de 2.0 s recorta y marca dudoso, pero **no reubica** la palabra.
+4. **OOV → comodín dentro de la palabra.** En `wav2vec2.py`, todo carácter fuera
+   del diccionario del modelo se mapea a `wildcard_id` ("coincide con cualquier
+   frame"). Dígitos/símbolos dentro de una palabra (p. ej. `1・2`, `O.A`) pueden
+   absorber audio arbitrario y correr fronteras vecinas.
+5. **Confianza no se usa.** `forced_align` devuelve `scores` por token
+   (`extract_token_spans` ya los promedia), pero el report **no** los usa: el
+   estado exacto/parcial se decide solo por conteo de palabras y validación.
+6. **Idioma acústico.** El default es `es` (`lang = language or "es"`, "auto"→es).
+   Letras romanizadas (romaji japonés del fixture real) se alinean con un wav2vec2
+   **español**: escenario adverso conocido.
+7. **Sin baseline del motor final.** El plan anterior cerró Fase 8 sin re-ejecutar
+   el eval del motor global-con-cortes sobre la canción real; los diagnósticos en
+   `fixtures/` son de Fase 0/1 (camino de ventanas anterior).
+
+**Documentos relacionados**
+
+| Documento | Rol |
+|-----------|-----|
+| **PLAN_AUTO_SYNC_PRECISION_PALABRA.md** (este) | Checklist ejecutable del ciclo (**en curso**) |
+| [PLAN_AUTO_SYNC_ALINEACION_GLOBAL.md](finalizados/PLAN_AUTO_SYNC_ALINEACION_GLOBAL.md) | Ciclo previo (cerrado): global + anclas duras + `<star>` |
+| [PLAN_AUTO_SYNC_INTRO_VENTANAS.md](finalizados/PLAN_AUTO_SYNC_INTRO_VENTANAS.md) | Ciclo previo (cerrado): speech-timeline + vocals + anclas A+ |
+| [PLAN_AUTO_SYNC_CALIDAD.md](finalizados/PLAN_AUTO_SYNC_CALIDAD.md) | Ciclo previo (cerrado): WhisperX letra fija; eliminó matching guloso |
+| [README.md](../../README.md) | Setup / packaging |
+| Código actual | `src/core/auto_sync.py`, `src/core/alignment/{base,tokens,cuts,wav2vec2}.py`, `src/core/sync_invariants.py`, `src/core/media.py`, `src/utils/config.py`, `src/workers/auto_sync_worker.py`, `src/ui/**`, `tests/test_auto_sync*.py`, `build_tools/auto_sync_spike/*`, `build_tools/auto_sync_eval.py` |
+
+---
+
+## Camino único (fijado)
+
+El ciclo anterior invirtió el diseño (una alineación global monótona, anclas como
+cortes). **No lo tocamos.** Este ciclo **añade capas de precisión encima** de ese
+motor, sin reintroducir nada prohibido:
+
+```
+Reloj de la mezcla                        = VERDAD TEMPORAL única (todo se expresa aquí)
+Stem vocals (si coherente EN FASE Y OFFSET) = mejor emisión, remapeada al reloj de mezcla
+Alineación global CTC + <star> + anclas   = TIEMPOS gruesos por frase (ya existe; monótono)
+Refinamiento de palabra por bloque         = FRONTERAS finas dentro del span del bloque
+   (2ª pasada acotada, sin salir del bloque, sin romper monotonía)
+Confianza CTC por token/palabra            = SEÑAL: marca dudoso a nivel palabra, no solo bloque
+quality_mode (fast|balanced|max)           = PALANCA REAL de esfuerzo/refinamiento
+Idioma acústico correcto                   = modelo wav2vec2 adecuado (romaji = decisión aparte)
+Verificación de INVARIANTES (sin cambios)  = monotonía · no anidamiento · identidad · anclas
+→ LyricBlock.start/end + WordTiming + report honesto (con confianza real)
+```
+
+| Qué | Decisión |
+|-----|----------|
+| Motor de orden | **Intacto.** Global CTC + `<star>` + anclas duras del ciclo anterior. No se reabre |
+| Offset del stem | **Detección automática** (correlación cruzada mezcla↔stem sobre una ventana común) + remapeo al reloj de mezcla. Umbral configurable; si no se puede estimar con confianza → degradar a mezcla con motivo |
+| `quality_mode` | **Se conecta de verdad.** Deja de ser `del quality_mode`. Define esfuerzo: `fast` (sin 2ª pasada), `balanced` (2ª pasada estándar), `max` (2ª pasada + refuerzo/scoring extra). No se equipara a "modelo Whisper más grande" |
+| Palabras | **Refinamiento local acotado** dentro del span ya fijado del bloque. Nunca sale del bloque, nunca rompe monotonía. Fallback al reparto actual si el refinamiento no supera un gate |
+| OOV en palabra | **Sanitización mejorada:** dígitos/símbolos internos no deben robar audio; evaluar mapear a comodín *entre* palabras, no dentro, o excluir la palabra del scoring fino |
+| Confianza | **Real, desde scores CTC.** Por token → por palabra → por bloque. Alimenta el report y el marcado dudoso a nivel palabra |
+| Idioma acústico | Preferencia ya existe; se **respeta** y se documenta. Romaji→kana es **DECISIÓN BLOQUEANTE** (gated), no default |
+| Texto = verdad | Intacto: `get_words()` / display nunca se reescriben |
+| Matching guloso / SequenceMatcher / dual-engine / MFA / UVR embebido | **Prohibido** (heredado) |
+| Cambiar el backend wav2vec2 de WhisperX | **DECISIÓN BLOQUEANTE** (heredado) |
+
+### Por qué estas capas y no "reentrenar / cambiar de motor"
+
+- El motor global ya ordena bien; el error restante es **localización** (onset de
+  frase) y **fronteras de palabra**. Ambos se atacan con capas baratas encima:
+  arreglar el reloj (offset), afinar dentro del bloque (2ª pasada) y **medir la
+  confianza que el modelo ya calcula**.
+- Cambiar de backend o reentrenar es caro, arriesgado y **bloqueante** por diseño
+  del ciclo anterior. No entra sin GO explícito y evidencia.
+
+### Qué **no** es este ciclo
+
+- No reabre el motor de orden (global + anclas + `<star>`).
+- No reintroduce matching guloso, dual-engine, MFA ni UVR embebido.
+- No mete paquetes nativos/pesados nuevos (se reusa torch/torchaudio/whisperx).
+- No hace que el ASR **decida** tiempos (sigue como mucho auditor).
+- No convierte romaji↔kana por default (gated).
+- No reescribe la letra ni el modelo de datos salvo lo mínimo.
+
+### Expectativa
+
+Con el reloj corregido (offset), el onset de frase deja de arrastrar el desfase
+del stem. Con la 2ª pasada acotada, las fronteras de palabra mejoran sin poder
+romper el orden. Con la confianza real, el report deja de "celebrar exacto" y
+señala **qué palabra** revisar. `quality_mode` pasa a significar algo.
+
+---
+
+## Cómo usar este documento (autonomía del agente)
+
+### Regla del usuario sobre terminal (PRIORITARIA)
+
+> El usuario pidió: **"No ejecutes tú los comandos de terminal. Pídeme que los
+> ejecute; yo lo haré si hace falta."** Por lo tanto, en este ciclo el agente
+> **prepara** los comandos (tests, pytest focalizados, ruff, scripts de eval,
+> `git add/commit`) y **pide al usuario que los ejecute**, pegando el comando
+> exacto y esperando el resultado. El agente **no** corre terminal por su cuenta
+> salvo que el usuario lo autorice explícitamente en el chat para ese paso.
+
+### Qué puede hacer el agente sin preguntar
+
+- Crear/editar código, tests, fixtures y docs de este ciclo.
+- Redactar los comandos a ejecutar y **pedir** al usuario que los corra (ver regla
+  de arriba); interpretar la salida que el usuario pegue.
+- Preparar **commits lógicos** por subtarea/fase (mensaje claro; un tema por
+  commit; estilo `sync(plan …): …` o `feat/fix(auto-sync): …` como en el
+  historial) y **pedir** al usuario que los ejecute.
+- **Avanzar a la siguiente fase** cuando el criterio de hecho esté cumplido y
+  Resultado al cerrar + Bitácora estén rellenados.
+- Actualizar este plan (`[x]` / `[~]` / `[-]`, bitácora, desvíos).
+- Decidir detalles de implementación no bloqueantes (nombres de helpers, umbrales,
+  tolerancias, status codes internos) y documentarlos.
+- Generar tests adicionales para blindar cada invariante nuevo y cada regresión.
+
+### Cuándo **debe detenerse** (DECISIÓN BLOQUEANTE)
+
+1. **Offset (Fase 2):** si la detección de offset requiere un paquete pesado nuevo,
+   o resulta inestable/peor que no corregir en canciones típicas sin mitigación
+   clara → STOP y reportar.
+2. **quality_mode (Fase 3):** si `max` implica descargar/usar un backend de
+   alineación distinto al wav2vec2 de WhisperX → **STOP** (cambio de backend es
+   bloqueante). `max` debe lograrse con más esfuerzo del **mismo** motor.
+3. **Refinamiento de palabra (Fase 4):** si la 2ª pasada rompe monotonía/anidamiento
+   o empeora el onset de frase frente a Fase 0 sin arreglo claro → STOP de esa fase
+   (mantener el reparto actual como fallback), no forzar.
+4. **Romaji↔kana (Fase 6):** implementar conversión fonética o cambiar idioma por
+   default es **DECISIÓN BLOQUEANTE**; solo con GO explícito y evidencia.
+5. **Packaging:** cualquier dependencia nativa/pesada nueva que infle el instalable
+   → STOP y confirmar.
+6. Reintroducir matching guloso, dual-engine, MFA o UVR embebido → **STOP**.
+7. Que el ASR **decida** tiempos (más allá de auditor) → **STOP**.
+8. Cualquier ítem marcado **DECISIÓN BLOQUEANTE** en una fase.
+
+Si no es bloqueante: decidir, documentar el desvío, seguir.
+
+### Ritual — Revisión previa
+
+| # | Pregunta | Respuesta |
+|---|----------|-----------|
+| 1 | ¿El problema sigue existiendo? | Sí / No / Parcial |
+| 2 | ¿La solución es la correcta / hay más simple? | … |
+| 3 | ¿Qué pulir? | … |
+| 4 | ¿Impacta tests / packaging / i18n? | … |
+| 5 | ¿Criterio de hecho verificable? | … |
+| 6 | **GO** / **AJUSTAR** / **POSPONER** | … |
+
+### Ritual — Resultado al cerrar
+
+Fecha/commit · Hecho · Desvíos · Validación · Deja para después · Contexto para la siguiente.
+
+### Leyenda
+
+`[ ]` Pendiente · `[~]` En curso · `[x]` Hecho · `[-]` Cancelado
+
+---
+
+## Prompt para poner al agente a trabajar
+
+Copiar y pegar en un chat nuevo (modo Agent):
+
+```
+Lee y ejecuta el plan operativo:
+
+docs/procesos/PLAN_AUTO_SYNC_PRECISION_PALABRA.md
+
+Reglas de trabajo (respetalas siempre):
+- NO ejecutes comandos de terminal por tu cuenta. Preparalos y PEDIME que los
+  corra (pegá el comando exacto); yo te paso la salida.
+- Aplicá cambios de código/tests/fixtures/docs con las herramientas de edición.
+- Trabajá fase por fase: no avances sin cumplir el Criterio de hecho y rellenar
+  Resultado al cerrar + Bitácora.
+- Por cada subtarea/fase: (1) escribí/actualizá tests primero cuando aplique,
+  (2) pedime que corra los tests focalizados y `bash test.sh`, (3) corregí según
+  la salida, (4) pedime que corra ruff, (5) prepará el commit lógico y pedime que
+  lo ejecute, (6) actualizá el plan.
+- Generá tests nuevos para blindar cada invariante y cada regresión encontrada.
+- STOP solo ante DECISIÓN BLOQUEANTE o ítems marcados así en el plan.
+- No reintroduzcas matching guloso, dual-engine, MFA ni UVR embebido.
+- No cambies el backend wav2vec2 de WhisperX ni el motor de orden del ciclo previo.
+- La conversión romaji↔kana y cambiar el idioma por default son BLOQUEANTES.
+
+Empezá por la Fase 0 (baseline honesto del motor final) y seguí hasta cerrar el
+ciclo o un STOP.
+```
+
+### Prompt corto de continuación (retomar a mitad)
+
+```
+Retomá docs/procesos/PLAN_AUTO_SYNC_PRECISION_PALABRA.md en la primera fase con
+estado [ ] o [~]. Respetá la regla de terminal (pedime ejecutar; no corras vos).
+Mostrame el diff propuesto, luego los comandos a correr, y esperá mi salida antes
+de marcar [x].
+```
+
+---
+
+## Bitácora
+
+| Fecha | Fase | Estado | Resumen (1 línea) | Commit / PR | Seguimiento |
+|-------|------|--------|-------------------|-------------|-------------|
+| 2026-08-31 | — | `[x]` | Plan creado tras revisión verificada del motor cerrado | plan only | Fase 0 |
+| | 0 | `[ ]` | | | |
+| | 1 | `[ ]` | | | |
+| | 2 | `[ ]` | | | |
+| | 3 | `[ ]` | | | |
+| | 4 | `[ ]` | | | |
+| | 5 | `[ ]` | | | |
+| | 6 | `[ ]` | | | |
+| | 7 | `[ ]` | | | |
+| | 8 | `[ ]` | | | |
+
+---
+
+## Diagnóstico (origen → qué cambia)
+
+### Origen del error fino (confirmado con código)
+
+1. **Reloj contaminado por el stem.** `resolve_sync_audio_path` acepta el stem si
+   la **duración** cuadra (`abs(vocals_duration - mix_duration) > 1.0` → rechaza),
+   pero **no** mira el offset. Un stem con mismo largo y +7.9 s de desfase pasa como
+   coherente y desplaza **todas** las frases. Además, si `get_media_duration`
+   devuelve `None`, se usa el stem sin chequear (`vocals_coherent=None`).
+2. **Palabras por reparto.** Cuando el nº de spans CTC ≠ nº de palabras display,
+   `_map_align_words_to_display` cae a `_interpolate_word_timings` (reparto igual).
+   Es correcto para no romper, pero **no** localiza la palabra.
+3. **OOV interno.** `_tokens_to_labels` mapea char OOV → `wildcard_id`; el comodín
+   casa cualquier frame no-blank, así que `1・2`, `O.A`, etc., pueden "comerse"
+   audio y correr las fronteras de las palabras contiguas.
+4. **Sin confianza en el report.** `build_quality_report` clasifica por conteo y
+   `validate_word_timings`; ignora `scores` de `forced_align` (que ya se calculan y
+   promedian en `extract_token_spans`).
+5. **`quality_mode` muerto.** `del quality_mode`; la palanca de la UI no hace nada
+   en el camino global.
+6. **Idioma fijo `es`.** Correcto para español; adverso para romaji.
+
+### Conservar
+
+- Motor de orden: global CTC + `<star>` + anclas duras. Invariantes y clamp.
+- Letra = verdad; `get_words()` / display intactos.
+- `AutoSyncWorker` (clone, cancel=discard, apply en GUI).
+- Report estructural + artefacto JSON opt-in + salto a dudosos en UI.
+
+### Cambiar / añadir
+
+- Offset del stem + reloj único de mezcla (Fase 2).
+- `quality_mode` conectado y con semántica real (Fase 3).
+- Confianza CTC real por token/palabra + OOV handling (Fase 3/4).
+- Refinamiento de palabra por bloque, acotado (Fase 4).
+- Marcado dudoso **por palabra** + UX de revisión (Fase 5).
+- Idioma acústico documentado; romaji gated (Fase 6).
+
+### Métricas objetivo del ciclo (además de las de orden ya existentes)
+
+- `phrase_onset_mae_ms` (frase) — debe **bajar** vs Fase 0 con offset corregido.
+- `word_onset_mae_ms` / `word_boundary_mae_ms` (palabra) — **nuevas**, medibles
+  contra una referencia de palabra fuerte cuando exista.
+- `mean_word_confidence` / `low_conf_word_count` — desde scores CTC.
+- `vocals_offset_estimated_s` / `vocals_offset_applied` — trazabilidad del reloj.
+- Sin regresión: `nesting_count = 0`, `monotonicity_violations = 0`,
+  `max_word_duration ≤ 2.0` (gates heredados).
+
+---
+
+## Mapa de fases
+
+| Fase | Sección | Tipo | Notas |
+|------|---------|------|-------|
+| 0 | Baseline honesto del motor final + métricas de palabra/confianza | Proceso | Re-medir global-con-cortes sobre el fixture real; instrumentar word-level |
+| 1 | Confianza CTC real en el report (sin cambiar tiempos) | Feature | Quick win: exponer scores que ya existen; base para dudoso por palabra |
+| 2 | Detección de offset del stem + reloj único de mezcla | Feature | Correlación cruzada; remapeo; degradar con motivo si no fiable |
+| 3 | `quality_mode` real (fast/balanced/max) | Feature | Conectar la preferencia; definir esfuerzo por modo (mismo backend) |
+| 4 | Refinamiento de palabra por bloque + OOV handling | Feature | 2ª pasada acotada; sin romper orden; fallback al reparto actual |
+| 5 | Dudoso por palabra + UX de revisión | UX | Report y UI marcan la palabra, no solo el bloque |
+| 6 | Idioma acústico / romaji (GATED) | Calidad | Respetar preferencia; conversión fonética solo con GO |
+| 7 | Tests + eval gates (word-level) + packaging + docs | Calidad/Infra | Gates nuevos sin regresión de orden |
+| 8 | Humo final + archivar plan | Cierre | Mover a `finalizados/` |
+
+Orden: **0 → 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8**. Fase 6 es GATED (puede quedar `[-]`).
+
+**Cancelado a propósito (no reabrir sin GO):** matching guloso, dual-engine, MFA,
+UVR embebido, cambio de backend wav2vec2, ASR que decida tiempos, romaji↔kana por
+default, ventanas solapadas como camino principal.
+
+---
+
+# FASE 0 — Baseline honesto del motor final + métricas de palabra/confianza
+
+**Estado:** `[ ]`
+
+### Revisión previa
+
+| # | Pregunta | Respuesta |
+|---|----------|-----------|
+| 1 | ¿El problema sigue existiendo? | Sí: no hay números del motor global-con-cortes sobre la canción real; los diagnósticos guardados son de Fase 0/1 del ciclo previo (ventanas) |
+| 2 | ¿La solución es la correcta / hay más simple? | Sin baseline honesto, cualquier mejora es a ciegas. Primero medir |
+| 3 | ¿Qué pulir? | Métricas de **palabra** y **confianza**, no solo onset de frase |
+| 4 | ¿Impacta tests / packaging / i18n? | Solo `build_tools/auto_sync_spike/*` + fixtures (audio gitignored) |
+| 5 | ¿Criterio de hecho verificable? | Números reproducibles del motor actual sobre `original_satire` (mezcla y vocals) con métricas de palabra/confianza |
+| 6 | **GO** / **AJUSTAR** / **POSPONER** | **GO** |
+
+## Objetivo
+
+Fotografiar el estado real del **motor productivo actual** (global + anclas +
+`<star>`) sobre el fixture real, con métricas nuevas de **palabra** y **confianza**,
+para tener contra qué comparar cada fase.
+
+## Instrucciones
+
+1. Extender `build_tools/auto_sync_spike/metrics.py` con métricas de palabra
+   (`word_onset_mae_ms`, `word_boundary_mae_ms` cuando haya ref fuerte) y de
+   confianza (`mean_word_confidence`, `low_conf_word_count`) — estas últimas leídas
+   del resultado si el report ya las expone (depende de Fase 1; en Fase 0 pueden ser
+   placeholders si aún no existen).
+2. Adaptar `build_tools/auto_sync_eval.py` para ejercitar el **camino global con
+   cortes** (anclas 1ª+última desde `reference.json`), no solo el legacy de
+   ventanas. Documentar cómo forzar anclas en el modelo de prueba.
+3. Correr el eval sobre `original_satire`:
+   - Mezcla: `example/Original Satire (128kbit_AAC).m4a`.
+   - Vocals: `example/1_Original Satire (128kbit_AAC)_(Vocals).wav`.
+   - Anotar: onset de frase, orden (nesting/monotonía), `max_word_duration`,
+     word-level (si hay ref), wall-clock, y el desfase observado del stem.
+4. Guardar el diagnóstico JSON del motor final (nombre distinto a los de Fase 0/1
+   del ciclo previo para no confundir).
+5. Documentar en `fixtures/README.md` el comando exacto y qué mide.
+
+## Criterio de hecho
+
+- [ ] Métricas de palabra/confianza implementadas (o placeholders documentados).
+- [ ] Eval ejercita el camino global-con-cortes (no solo ventanas).
+- [ ] Baseline numérico del **motor final** sobre mezcla y vocals guardado.
+- [ ] Desfase del stem cuantificado sobre este fixture.
+- [ ] Bitácora + Resultado al cerrar.
+
+## Resultado al cerrar
+
+```
+(rellenar al cerrar)
+```
+
+---
+
+# FASE 1 — Confianza CTC real en el report (sin cambiar tiempos)
+
+**Estado:** `[ ]`
+
+Quick win reversible: exponer la confianza que el modelo **ya calcula**. No mueve
+ningún tiempo; solo enriquece el report y prepara el dudoso por palabra (Fase 5).
+
+### Revisión previa
+
+| # | Pregunta | Respuesta |
+|---|----------|-----------|
+| 1 | ¿El problema sigue existiendo? | Sí: `scores` de `forced_align` se promedian en `extract_token_spans` pero no llegan al report |
+| 2 | ¿La solución es la correcta / hay más simple? | Propagar score por token → palabra → bloque; es la señal más barata y honesta |
+| 3 | ¿Qué pulir? | No romper el contrato del report; score opcional (None en camino de ventanas) |
+| 4 | ¿Impacta tests / packaging / i18n? | Tests report + tokens; sin packaging |
+| 5 | ¿Criterio de hecho verificable? | Report incluye confianza por palabra/bloque; tests lo verifican con backend mock |
+| 6 | **GO** / **AJUSTAR** / **POSPONER** | **GO** |
+
+## Objetivo
+
+Que `AlignedToken.score` viaje hasta `WordTiming` / segmentos y `build_quality_report`
+exponga confianza por palabra y un agregado por bloque, sin tocar los tiempos.
+
+## Instrucciones
+
+1. En `src/core/alignment/tokens.py::token_alignment_to_segments`, agregar el score
+   por palabra (media de los tokens de esa palabra) y por bloque (agregado).
+2. Propagar el score a través de `_apply_align_result_to_blocks` /
+   `_map_align_words_to_display` hasta `WordTiming` (si el modelo lo soporta) o, si
+   `WordTiming` no debe cambiar, guardarlo en una estructura paralela indexada por
+   `_block_id`/word_index para el report.
+3. En `build_quality_report`, añadir `mean_word_confidence`, `low_conf_word_count`
+   y umbral configurable; **no** cambiar la clasificación exacta/parcial todavía
+   (eso es Fase 5) — solo exponer.
+4. Camino de ventanas degradadas: confianza `None` (no hay scores CTC). Documentar.
+5. Tests con backend mock que devuelve scores conocidos → verificar agregados.
+
+## Criterio de hecho
+
+- [ ] Score por token→palabra→bloque disponible en el resultado.
+- [ ] Report expone confianza (palabra/bloque) sin mover tiempos.
+- [ ] Camino de ventanas: confianza `None` documentada.
+- [ ] Tests mock verdes; sin regresión de la suite.
+- [ ] Bitácora + Resultado al cerrar.
+
+## Resultado al cerrar
+
+```
+(rellenar al cerrar)
+```
+
+---
+
+# FASE 2 — Detección de offset del stem + reloj único de mezcla
+
+**Estado:** `[ ]`
+
+### Revisión previa
+
+| # | Pregunta | Respuesta |
+|---|----------|-----------|
+| 1 | ¿El problema sigue existiendo? | Sí: `resolve_sync_audio_path` solo valida duración; el stem real tenía ~7.9 s de desfase |
+| 2 | ¿La solución es la correcta / hay más simple? | Estimar offset por correlación cruzada mezcla↔stem y remapear al reloj de mezcla |
+| 3 | ¿Qué pulir? | Ventana de análisis, resolución, umbral de confianza del offset, tope de |offset| aceptable |
+| 4 | ¿Impacta tests / packaging / i18n? | Tests; aviso i18n; **sin** dependencias nuevas (usar numpy/scipy/librosa ya presentes) |
+| 5 | ¿Criterio de hecho verificable? | Stem desfasado → offset detectado y aplicado (o rechazado con motivo); onset de frase mejora vs Fase 0 |
+| 6 | **GO** / **AJUSTAR** / **POSPONER** | **GO** |
+
+## Objetivo
+
+Que el stem vocals solo aporte tiempos si es **coherente en fase**, y que la salida
+viva siempre en el **reloj de la mezcla**: estimar el offset y compensarlo, o
+degradar a mezcla con motivo si no es fiable.
+
+## Instrucciones
+
+1. Helper puro (p. ej. `src/core/alignment/audio_align.py`):
+   `estimate_stem_offset(mix, vocals, sr) -> (offset_s, confidence)` por correlación
+   cruzada sobre una ventana común (submuestrear/energía/onset envelope si hace
+   falta por memoria). Usar numpy/scipy/librosa ya presentes; **sin** deps nuevas.
+2. Ampliar `resolve_sync_audio_path` (o el flujo en `sync_lyrics_to_audio`):
+   - Si el stem es coherente en duración y el offset se estima con confianza:
+     usar el stem para emisión y **restar el offset** al mapear tiempos al reloj de
+     mezcla.
+   - Si el offset supera un tope o la confianza es baja, o `get_media_duration`
+     devuelve `None`: **degradar a mezcla** con `vocals_reject_reason` claro
+     (`offset_unreliable` / `offset_out_of_range` / `duration_probe_failed`).
+3. Registrar `vocals_offset_estimated_s` y `vocals_offset_applied` en el report y en
+   el diagnóstico JSON.
+4. Aviso i18n en el diálogo de Auto-sync cuando se corrige o se rechaza el stem.
+5. Tests: stem alineado (offset≈0), stem desfasado (offset detectado+aplicado),
+   offset gigante (rechazo), probe de duración fallida (rechazo), sin stem (mezcla).
+
+## Criterio de hecho
+
+- [ ] `estimate_stem_offset` puro + tests con señales sintéticas de offset conocido.
+- [ ] Offset aplicado al reloj de mezcla o degradación con motivo tipado.
+- [ ] `vocals_offset_*` en report + diagnóstico.
+- [ ] Aviso i18n; sin dependencias nuevas.
+- [ ] En el fixture real: onset de frase mejora vs Fase 0 (documentar).
+- [ ] Bitácora + Resultado al cerrar.
+
+## Resultado al cerrar
+
+```
+(rellenar al cerrar)
+```
+
+---
+
+# FASE 3 — `quality_mode` real (fast / balanced / max)
+
+**Estado:** `[ ]`
+
+### Revisión previa
+
+| # | Pregunta | Respuesta |
+|---|----------|-----------|
+| 1 | ¿El problema sigue existiendo? | Sí: `del quality_mode`; la palanca de la UI no hace nada en el camino global |
+| 2 | ¿La solución es la correcta / hay más simple? | Conectar `quality_mode` a parámetros reales de esfuerzo del **mismo** backend |
+| 3 | ¿Qué pulir? | Qué cambia cada modo (chunk/overlap de emisión, activar 2ª pasada de Fase 4, scoring extra) sin cambiar de backend |
+| 4 | ¿Impacta tests / packaging / i18n? | Tests; tooltip de UI ya existe; sin packaging |
+| 5 | ¿Criterio de hecho verificable? | `max` produce refinamiento medible vs `fast`; ninguno cambia de backend |
+| 6 | **GO** / **AJUSTAR** / **POSPONER** | **GO** (STOP si `max` exige otro backend/paquete) |
+
+## Objetivo
+
+Que `quality_mode` deje de ser no-op y module el **esfuerzo** del motor actual:
+sin cambiar el backend wav2vec2 y sin equipararlo a "modelo Whisper más grande".
+
+## Instrucciones
+
+1. Definir el contrato de modos (documentado en el código y aquí):
+   - `fast`: alineación global tal cual, **sin** 2ª pasada de palabra (Fase 4).
+   - `balanced`: 2ª pasada de palabra estándar.
+   - `max`: 2ª pasada + parámetros de emisión más finos (p. ej. menor overlap/paso o
+     chunking más denso) + scoring/logging extra. **Mismo** backend.
+2. Reemplazar `del quality_mode` por un mapeo `quality_mode → parámetros` que se
+   pase al backend / a la etapa de refinamiento. Mantener `model_name` solo para el
+   ASR de ventanas degradadas (documentar que no aplica al camino feliz).
+3. Actualizar el tooltip de Preferencias para reflejar qué hace de verdad cada modo
+   (evitar prometer "modelo más grande").
+4. Tests: `max` vs `fast` producen distinto nivel de refinamiento medible; ninguno
+   dispara descarga de otro backend.
+
+## Criterio de hecho
+
+- [ ] `quality_mode` conectado (no más `del`).
+- [ ] Semántica por modo documentada; `max` no cambia de backend (verificado).
+- [ ] Tooltip UI honesto.
+- [ ] Tests de diferenciación de modos; suite verde.
+- [ ] Bitácora + Resultado al cerrar.
+
+## Resultado al cerrar
+
+```
+(rellenar al cerrar)
+```
+
+---
+
+# FASE 4 — Refinamiento de palabra por bloque + OOV handling
+
+**Estado:** `[ ]`
+
+### Revisión previa
+
+| # | Pregunta | Respuesta |
+|---|----------|-----------|
+| 1 | ¿El problema sigue existiendo? | Sí: palabras por reparto igual cuando el conteo no cuadra; OOV interno roba audio |
+| 2 | ¿La solución es la correcta / hay más simple? | 2ª pasada acotada dentro del span del bloque + sanitizar OOV para no comer fronteras |
+| 3 | ¿Qué pulir? | Que el refinamiento **nunca** salga del bloque ni rompa monotonía; gate para aceptar o descartar |
+| 4 | ¿Impacta tests / packaging / i18n? | Tests exhaustivos; sin packaging |
+| 5 | ¿Criterio de hecho verificable? | word-level MAE baja vs Fase 0/2; `nesting=0`, monotonía=0, `max_word≤2.0` intactos |
+| 6 | **GO** / **AJUSTAR** / **POSPONER** | **GO** (STOP si rompe orden o empeora sin arreglo) |
+
+## Objetivo
+
+Afinar las **fronteras de palabra** dentro del span ya fijado de cada bloque, sin
+poder salir del bloque ni romper el orden global, con fallback seguro al reparto
+actual.
+
+## Instrucciones
+
+1. 2ª pasada de alineación **restringida al span del bloque** (reusar el backend con
+   `window=(block.start, block.end)`), tokenizando solo las palabras de ese bloque.
+2. OOV handling: revisar `_tokens_to_labels` / `sanitize_text_for_ctc` para que
+   dígitos/símbolos internos (p. ej. `1・2`, `O.A`) no se conviertan en comodín
+   "tragón" dentro de la palabra; opciones a evaluar y documentar: excluir esos
+   caracteres del scoring fino, o tratarlos como separador en vez de comodín.
+3. Gate de aceptación: aplicar el refinamiento solo si mejora un criterio medible
+   (p. ej. mayor confianza media y sin violar límites); si no, **conservar** el
+   reparto/`_map_align_words_to_display` actual.
+4. Garantías: tras refinar, re-verificar invariantes; ninguna palabra fuera del
+   bloque; monotonía intra-bloque; respetar el clamp de 2.0 s.
+5. Enlazar con Fase 3: `fast` omite esta pasada; `balanced`/`max` la aplican.
+6. Tests: bloque con conteo desalineado, bloque con OOV interno, refinamiento que
+   mejora (se aplica), refinamiento que empeora (se descarta), invariantes intactos.
+
+## Criterio de hecho
+
+- [ ] 2ª pasada acotada al span del bloque + gate de aceptación.
+- [ ] OOV interno no roba fronteras (decisión documentada).
+- [ ] Fallback al reparto actual cuando no mejora.
+- [ ] word-level MAE mejora vs Fase 0/2 (documentar); orden intacto.
+- [ ] Tests exhaustivos; suite verde.
+- [ ] Bitácora + Resultado al cerrar.
+
+## Resultado al cerrar
+
+```
+(rellenar al cerrar)
+```
+
+---
+
+# FASE 5 — Dudoso por palabra + UX de revisión
+
+**Estado:** `[ ]`
+
+### Revisión previa
+
+| # | Pregunta | Respuesta |
+|---|----------|-----------|
+| 1 | ¿El problema sigue existiendo? | Sí: el report marca dudoso por **bloque**; no señala **qué palabra** revisar |
+| 2 | ¿La solución es la correcta / hay más simple? | Usar la confianza de Fase 1 para marcar palabras y saltar a ellas en la UI |
+| 3 | ¿Qué pulir? | Umbral de baja confianza; que la UI navegue a la palabra, no solo al bloque |
+| 4 | ¿Impacta tests / packaging / i18n? | Tests report + UI mock; strings i18n |
+| 5 | ¿Criterio de hecho verificable? | Report lista palabras dudosas; UI salta a la primera palabra dudosa |
+| 6 | **GO** / **AJUSTAR** / **POSPONER** | **GO** |
+
+## Objetivo
+
+Convertir la confianza real (Fase 1) en una señal accionable: marcar **palabras**
+dudosas y permitir revisarlas rápido en la UI (word timings panel / timeline).
+
+## Instrucciones
+
+1. `build_quality_report`: por bloque, lista de `word_index` dudosos (baja confianza
+   o duración recortada por clamp). Umbral configurable.
+2. Degradar `exact→partial` cuando haya palabras dudosas (ahora sí, apoyado en datos
+   reales, no solo en `windows_fallback`).
+3. UI: extender el salto a dudosos existente (`main_window`) para navegar a la
+   primera **palabra** dudosa (reusar `word_timings_panel` / timeline).
+4. i18n de los mensajes nuevos.
+5. Tests: agregador con palabras dudosas; UI mock del salto a palabra.
+
+## Criterio de hecho
+
+- [ ] Report marca palabras dudosas (no solo bloques).
+- [ ] UI salta a la primera palabra dudosa + i18n.
+- [ ] Clasificación exacta/parcial usa confianza real.
+- [ ] Tests; suite verde.
+- [ ] Bitácora + Resultado al cerrar.
+
+## Resultado al cerrar
+
+```
+(rellenar al cerrar)
+```
+
+---
+
+# FASE 6 — Idioma acústico / romaji (GATED)
+
+**Estado:** `[ ]`
+
+> **GATE.** Cambiar el idioma por default o implementar conversión fonética
+> (romaji↔kana, o G2P) es **DECISIÓN BLOQUEANTE**. Esta fase primero **mide** el
+> impacto del idioma acústico correcto usando la preferencia ya existente; solo si
+> se demuestra necesario y con GO explícito se implementa conversión.
+
+### Revisión previa
+
+| # | Pregunta | Respuesta |
+|---|----------|-----------|
+| 1 | ¿El problema sigue existiendo? | Parcial: la letra del fixture es romaji japonés alineado con wav2vec2 español |
+| 2 | ¿La solución es la correcta / hay más simple? | Primero: respetar/medir la preferencia de idioma. Conversión fonética es otro nivel |
+| 3 | ¿Qué pulir? | Documentar el efecto del idioma; no forzar romaji↔kana sin evidencia |
+| 4 | ¿Impacta tests / packaging / i18n? | Depende: medición no; conversión sí (posible dep) → BLOQUEANTE |
+| 5 | ¿Criterio de hecho verificable? | Comparativa de word-level con idioma es vs idioma acústico correcto |
+| 6 | **GO** / **AJUSTAR** / **POSPONER** | **POSPONER por default** (medir; implementar solo con GO) |
+
+## Objetivo
+
+Cuantificar cuánto del error fino viene del idioma acústico equivocado y decidir, con
+datos, si vale un sub-ciclo de conversión fonética (gated).
+
+## Instrucciones
+
+1. Medir el fixture real con `language` = idioma acústico correcto vs `es` (usar la
+   preferencia existente; el modelo wav2vec2 por idioma lo descarga WhisperX).
+2. Documentar la diferencia de word-level MAE / confianza.
+3. Si la mejora es grande y se pide GO: diseñar conversión fonética como sub-fase
+   **con** su propia revisión previa y evaluación de packaging (posible dep) →
+   BLOQUEANTE. Si no: `[-]` y documentar.
+
+## Criterio de hecho
+
+- [ ] Comparativa de idioma documentada (o fase pospuesta con justificación).
+- [ ] Decisión GO/POSPONER de conversión fonética escrita.
+- [ ] Bitácora + Resultado al cerrar.
+
+## Resultado al cerrar
+
+```
+(rellenar al cerrar)
+```
+
+---
+
+# FASE 7 — Tests, eval gates (word-level), packaging y docs
+
+**Estado:** `[ ]`
+
+### Revisión previa
+
+| # | Pregunta | Respuesta |
+|---|----------|-----------|
+| 1 | ¿El problema sigue existiendo? | Debe quedar cubierto por gates que no regresen en silencio |
+| 2 | ¿La solución es la correcta / hay más simple? | Gates de palabra/confianza + no regresión de orden |
+| 3 | ¿Qué pulir? | CI sin GPU (mocks); eval real skippable |
+| 4 | ¿Impacta tests / packaging / i18n? | tests + `auto_sync_eval` + EVAL_GATES + README |
+| 5 | ¿Criterio de hecho verificable? | Gates: word-level MAE ≤ baseline Fase 0; orden intacto |
+| 6 | **GO** / **AJUSTAR** / **POSPONER** | **GO** |
+
+## Objetivo
+
+Blindar el ciclo con gates comparando **Fase 0 vs actual** y alinear deps/docs.
+
+## Instrucciones
+
+1. Eval sobre el fixture real: reportar word-level + onset + confianza + offset.
+2. Gates en `EVAL_GATES.md`: `nesting=0`, `monotonía=0`, `max_word≤2.0`
+   (heredados) + `word_onset_mae_ms ≤ baseline Fase 0` + offset aplicado cuando
+   corresponde.
+3. CI: mocks (sin modelos); eval real skippable sin deps/audio.
+4. Packaging: confirmar que no se añadió ninguna dep pesada nueva (offset con
+   numpy/scipy/librosa; refinamiento con el mismo torchaudio).
+5. README/docs: describir offset del stem, `quality_mode` real, confianza y dudoso
+   por palabra.
+
+## Criterio de hecho
+
+- [ ] Eval + gates word-level documentados.
+- [ ] CI verde con mocks; eval real skippable.
+- [ ] Sin deps nuevas; README/docs alineados.
+- [ ] Bitácora + Resultado al cerrar.
+
+## Resultado al cerrar
+
+```
+(rellenar al cerrar)
+```
+
+---
+
+# FASE 8 — Humo final y archivo del plan
+
+**Estado:** `[ ]`
+
+### Revisión previa
+
+| # | Pregunta | Respuesta |
+|---|----------|-----------|
+| 1 | ¿El problema sigue existiendo? | No si el ciclo cerró bien (precisión fina medible sin regresión de orden) |
+| 2 | ¿La solución es la correcta / hay más simple? | Cierre + archivo |
+| 3 | ¿Qué pulir? | Bitácora; README de procesos |
+| 4 | ¿Impacta tests / packaging / i18n? | Mover a finalizados |
+| 5 | ¿Criterio de hecho verificable? | Humo eval + `bash test.sh` + cancel |
+| 6 | **GO** / **AJUSTAR** / **POSPONER** | **GO** |
+
+## Objetivo
+
+Validar end-to-end y archivar.
+
+## Instrucciones
+
+1. Humo: eval fixture real (orden + onset + palabra) + cancel discard + `bash test.sh`.
+2. `docs/procesos/README.md`: sacar de "En curso"; añadir a finalizados.
+3. Mover a `docs/procesos/finalizados/PLAN_AUTO_SYNC_PRECISION_PALABRA.md` y ajustar
+   links.
+4. Commit de cierre (pedir al usuario que lo ejecute).
+
+## Criterio de hecho
+
+- [ ] Humo OK (orden intacto; word-level mejorado vs Fase 0).
+- [ ] Plan archivado + índices actualizados.
+- [ ] Bitácora completa.
+
+## Resultado al cerrar
+
+```
+(rellenar al cerrar)
+```
+
+---
+
+## Fuera de alcance (recordatorio)
+
+- Reabrir el motor de orden (global + anclas + `<star>`).
+- Matching guloso ASR↔letra / `SequenceMatcher`.
+- Dual-engine / MFA / stable-ts.
+- UVR / separación embebida (el usuario aporta vocals).
+- Cambiar el backend wav2vec2 de WhisperX.
+- ASR que **decida** tiempos (como mucho auditor).
+- Romaji↔kana o cambio de idioma por default sin GO (BLOQUEANTE).
+- Dependencias nativas/pesadas nuevas que inflen el instalable.
+
+---
+
+## Definición de éxito del ciclo
+
+1. **Baseline honesto** del motor final medido sobre la canción real (Fase 0).
+2. **Confianza real** (scores CTC) expuesta en el report, por palabra y bloque.
+3. **Offset del stem** detectado y compensado (o degradado con motivo); onset de
+   frase mejora vs Fase 0 cuando el stem estaba desfasado.
+4. **`quality_mode` significa algo**: `max` refina de verdad, sin cambiar backend.
+5. **Fronteras de palabra** mejoran (word-level MAE ↓) sin romper orden
+   (`nesting=0`, `monotonía=0`, `max_word≤2.0`).
+6. **Dudoso por palabra** + UX de revisión que salta a la palabra, no solo al bloque.
+7. Idioma acústico documentado; romaji tratado como decisión gated.
+8. Sin dependencias pesadas nuevas; suite `bash test.sh` verde; STOP solo en
+   bloqueantes.
