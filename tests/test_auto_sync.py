@@ -470,12 +470,19 @@ class TestQualityReport(unittest.TestCase):
         with (
             patch("src.core.auto_sync.os.path.isfile", side_effect=lambda p: True),
             patch("src.core.auto_sync.get_media_duration", return_value=10.0),
+            patch("src.core.auto_sync._load_align_audio", return_value=[]),
+            patch(
+                "src.core.auto_sync.estimate_stem_offset",
+                return_value=(0.0, 1.0),
+            ),
         ):
             choice = resolve_sync_audio_path("main.wav", "vocals.wav")
         self.assertEqual(choice.path, "vocals.wav")
         self.assertEqual(choice.audio_source, "vocals")
         self.assertTrue(choice.vocals_coherent)
         self.assertIsNone(choice.reject_reason)
+        self.assertTrue(choice.vocals_offset_applied)
+        self.assertEqual(choice.vocals_offset_estimated_s, 0.0)
 
     def test_resolve_sync_audio_falls_back_to_main(self):
         def exists(p):
@@ -500,6 +507,98 @@ class TestQualityReport(unittest.TestCase):
         self.assertFalse(choice.vocals_coherent)
         self.assertEqual(choice.reject_reason, "duration_mismatch")
         self.assertEqual(choice.to_report()["vocals_reject_reason"], "duration_mismatch")
+
+    def test_resolve_sync_audio_rejects_duration_probe_failure(self):
+        with (
+            patch("src.core.auto_sync.os.path.isfile", return_value=True),
+            patch("src.core.auto_sync.get_media_duration", return_value=None),
+        ):
+            choice = resolve_sync_audio_path("main.wav", "vocals.wav")
+
+        self.assertEqual(choice.path, "main.wav")
+        self.assertEqual(choice.reject_reason, "duration_probe_failed")
+        self.assertFalse(choice.vocals_coherent)
+
+    def test_resolve_sync_audio_applies_reliable_offset(self):
+        with (
+            patch("src.core.auto_sync.os.path.isfile", return_value=True),
+            patch("src.core.auto_sync.get_media_duration", return_value=10.0),
+            patch("src.core.auto_sync._load_align_audio", return_value=[]),
+            patch(
+                "src.core.auto_sync.estimate_stem_offset",
+                return_value=(1.25, 0.8),
+            ),
+        ):
+            choice = resolve_sync_audio_path("main.wav", "vocals.wav")
+
+        self.assertEqual(choice.path, "vocals.wav")
+        self.assertEqual(choice.vocals_offset_estimated_s, 1.25)
+        self.assertEqual(choice.vocals_offset_confidence, 0.8)
+        self.assertTrue(choice.vocals_offset_applied)
+
+    def test_resolve_sync_audio_rejects_unreliable_offset(self):
+        with (
+            patch("src.core.auto_sync.os.path.isfile", return_value=True),
+            patch("src.core.auto_sync.get_media_duration", return_value=10.0),
+            patch("src.core.auto_sync._load_align_audio", return_value=[]),
+            patch(
+                "src.core.auto_sync.estimate_stem_offset",
+                return_value=(1.25, 0.2),
+            ),
+        ):
+            choice = resolve_sync_audio_path("main.wav", "vocals.wav")
+
+        self.assertEqual(choice.path, "main.wav")
+        self.assertEqual(choice.reject_reason, "offset_unreliable")
+        self.assertFalse(choice.vocals_offset_applied)
+
+    def test_resolve_sync_audio_rejects_offset_out_of_range(self):
+        with (
+            patch("src.core.auto_sync.os.path.isfile", return_value=True),
+            patch("src.core.auto_sync.get_media_duration", return_value=30.0),
+            patch("src.core.auto_sync._load_align_audio", return_value=[]),
+            patch(
+                "src.core.auto_sync.estimate_stem_offset",
+                return_value=(20.0, 0.9),
+            ),
+        ):
+            choice = resolve_sync_audio_path("main.wav", "vocals.wav")
+
+        self.assertEqual(choice.path, "main.wav")
+        self.assertEqual(choice.reject_reason, "offset_out_of_range")
+
+    @patch("src.core.auto_sync._estimate_speech_intervals", return_value=[])
+    @patch("src.core.auto_sync._run_whisperx_align")
+    @patch("src.core.auto_sync.get_media_duration", return_value=4.0)
+    def test_sync_maps_vocals_output_to_mix_clock(self, _dur, run_align, _speech):
+        model = LyricsModel()
+        block = model.add_block("Hola", 0.0, 0.0)
+        run_align.return_value = {
+            "segments": [
+                {
+                    "_block_id": block.id,
+                    "words": [{"word": "Hola", "start": 2.0, "end": 3.0}],
+                }
+            ]
+        }
+
+        with patch("src.core.auto_sync.os.path.isfile", return_value=True):
+            report = sync_lyrics_to_audio(
+                model,
+                "vocals.wav",
+                language="es",
+                device="cpu",
+                audio_source="vocals",
+                audio_meta={
+                    "vocals_offset_estimated_s": 1.25,
+                    "vocals_offset_applied": True,
+                },
+            )
+
+        self.assertAlmostEqual(block.start_time, 0.75)
+        self.assertAlmostEqual(block.end_time, 1.75)
+        self.assertTrue(report["vocals_offset_applied"])
+        self.assertEqual(report["vocals_offset_estimated_s"], 1.25)
 
     def test_quality_report_records_vocals_rejection(self):
         model = LyricsModel()

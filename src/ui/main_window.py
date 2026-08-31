@@ -536,6 +536,27 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
                 "Aviso: el stem de vocales se descartó porque su duración no "
                 "coincide con la mezcla. Se alineó contra la mezcla."
             )
+        if (
+            isinstance(quality_report, dict)
+            and quality_report.get("vocals_offset_applied")
+        ):
+            offset = quality_report.get("vocals_offset_estimated_s")
+            msg += "\n\n" + self.tr(
+                "Aviso: se corrigió automáticamente el desfase del stem de "
+                "vocales ({offset:.3f} s) y los tiempos quedaron en el reloj "
+                "de la mezcla."
+            ).format(offset=float(offset or 0.0))
+        if isinstance(quality_report, dict) and quality_report.get(
+            "vocals_reject_reason"
+        ) in {
+            "duration_probe_failed",
+            "offset_unreliable",
+            "offset_out_of_range",
+        }:
+            msg += "\n\n" + self.tr(
+                "Aviso: el stem de vocales se descartó porque su desfase no "
+                "pudo validarse con seguridad. Se alineó contra la mezcla."
+            )
 
         if dubious:
             box = QMessageBox(self)

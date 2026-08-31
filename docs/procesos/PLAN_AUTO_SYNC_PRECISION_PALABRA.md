@@ -235,7 +235,7 @@ de cambios importantes y no marques [x] sin validar tests, lint y criterios.
 | 2026-08-31 | — | `[x]` | Plan creado tras revisión verificada del motor cerrado | plan only | Fase 0 |
 | 2026-08-31 | 0 | `[x]` | Baseline global-con-cortes de mezcla y vocals, con métricas word-level honestas | commit lógico Fase 0 | Fase 1 |
 | 2026-08-31 | 1 | `[x]` | Confianza CTC propagada a palabra, bloque y report sin mover tiempos | commit lógico Fase 1 | Fase 2 |
-| | 2 | `[ ]` | | | |
+| 2026-08-31 | 2 | `[~]` | STOP: detector seguro, pero el fixture real no demuestra offset mezcla↔stem ni mejora de onset | commit lógico Fase 2 (STOP) | Bloqueado; no avanzar a Fase 3 sin decisión |
 | | 3 | `[ ]` | | | |
 | | 4 | `[ ]` | | | |
 | | 5 | `[ ]` | | | |
@@ -494,7 +494,7 @@ Deja para después: usar la confianza para clasificar y navegar dudosos
 
 # FASE 2 — Detección de offset del stem + reloj único de mezcla
 
-**Estado:** `[ ]`
+**Estado:** `[~]` — **STOP**
 
 ### Revisión previa
 
@@ -534,17 +534,54 @@ degradar a mezcla con motivo si no es fiable.
 
 ## Criterio de hecho
 
-- [ ] `estimate_stem_offset` puro + tests con señales sintéticas de offset conocido.
-- [ ] Offset aplicado al reloj de mezcla o degradación con motivo tipado.
-- [ ] `vocals_offset_*` en report + diagnóstico.
-- [ ] Aviso i18n; sin dependencias nuevas.
+- [x] `estimate_stem_offset` puro + tests con señales sintéticas de offset conocido.
+- [x] Offset aplicado al reloj de mezcla o degradación con motivo tipado.
+- [x] `vocals_offset_*` en report + diagnóstico.
+- [x] Aviso i18n; sin dependencias nuevas.
 - [ ] En el fixture real: onset de frase mejora vs Fase 0 (documentar).
-- [ ] Bitácora + Resultado al cerrar.
+- [x] Bitácora + Resultado al cerrar.
 
 ## Resultado al cerrar
 
-```
-(rellenar al cerrar)
+```text
+Fecha: 2026-08-31 — STOP de fase
+
+Hecho:
+- `src/core/alignment/audio_align.py` estima el desfase con envolvente de
+  energía y correlación normalizada, sin dependencias nuevas. Un offset
+  positivo significa que el stem está retrasado y debe restarse al mapear.
+- `resolve_sync_audio_path` ahora exige probes de duración válidos, correlación
+  confiable y |offset| <= 15 s; si no, conserva la mezcla y reporta
+  `duration_probe_failed`, `offset_unreliable` u `offset_out_of_range`.
+- Cuando el stem es aceptado, `sync_lyrics_to_audio` remapea bloques y palabras
+  al reloj de mezcla; el report y los diagnósticos registran offset estimado,
+  confianza y si se aplicó.
+- La UI avisa tanto la corrección como el descarte del stem.
+
+Validación:
+- Tests focalizados de Fase 2: 65 passed.
+- Suite completa con `venv/Scripts/python -m pytest tests/ -q`:
+  495 passed, 1 skipped, 4 warnings.
+- Ruff y diagnóstico del editor sin errores.
+- Señales sintéticas: offset 0 y offset positivo conocido detectados.
+- Fixture real `original_satire` con mezcla + vocals: máximo de correlación
+  en `0.000 s`, confianza `0.3374`, debajo del umbral `0.35`; se seleccionó
+  la mezcla con `vocals_reject_reason=offset_unreliable` y
+  `vocals_offset_applied=false`.
+- El resultado real quedó igual al baseline Fase 0:
+  `phrase_onset_mae_ms=5075.5`, mediana `4345.6 ms`, 80/80 bloques,
+  monotonía 0, nesting 0 y `max_word_duration=2.0 s`.
+
+Decisión bloqueante:
+- STOP. El `7.874 s` histórico era un desfase del stem respecto del ASS,
+  no evidencia de desfase entre la mezcla y el stem. La señal real no
+  justifica aplicar una corrección; bajar el umbral o imponer 7.874 s sería
+  arriesgado y no mejora el onset. No avanzar a Fase 3 sin una decisión
+  explícita y una referencia de reloj/audio que permita validar el offset.
+
+Deja para después: resolver la discrepancia ASS↔audio o aportar una referencia
+de offset mezcla↔stem; después podría reabrirse esta fase. Las Fases 3–8 no
+se ejecutan mientras este STOP siga vigente.
 ```
 
 ---

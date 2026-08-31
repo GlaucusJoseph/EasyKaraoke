@@ -128,6 +128,17 @@ its difference from the mix quantifies the pre-Phase-2 clock problem. The
 artifact contains captured global alignment segments, final block timings,
 quality report, and structural metrics. It is ignored by git.
 
+Phase 2 comparison, with automatic stem validation and clock remapping:
+
+```bash
+venv/Scripts/python build_tools/auto_sync_eval.py \
+  --fixture original_satire \
+  --audio "example/1_Original Satire (128kbit_AAC)_(Vocals).wav" \
+  --mix-audio "example/Original Satire (128kbit_AAC).m4a" \
+  --out build_tools/auto_sync_spike/fixtures/phase2_original_satire_vocals_result.json \
+  --diagnostic-out build_tools/auto_sync_spike/fixtures/phase2_original_satire_vocals_diagnostic.json
+```
+
 Results: `eval_whisperx_product_*_result.json` (gitignored).
 Use `--audio` to compare another local source, such as the vocals stem, and
 `--out` to avoid replacing the mix result.

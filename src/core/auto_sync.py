@@ -16,6 +16,7 @@ import re
 from dataclasses import dataclass
 from typing import Callable, List, Optional, Sequence, Tuple
 
+from src.core.alignment.audio_align import estimate_stem_offset
 from src.core.alignment.base import AlignmentBackend, AlignmentError
 from src.core.alignment.cuts import (
     AnchorCut,
@@ -522,6 +523,8 @@ def _run_whisperx_align(
 
 
 DEFAULT_VOCALS_DURATION_TOLERANCE_S = 1.0
+DEFAULT_VOCALS_OFFSET_MAX_S = 15.0
+DEFAULT_VOCALS_OFFSET_MIN_CONFIDENCE = 0.35
 DIAGNOSTIC_ENV = "EASYKARAOKE_AUTO_SYNC_DIAGNOSTIC"
 
 
@@ -535,6 +538,9 @@ class SyncAudioChoice:
     reject_reason: Optional[str] = None
     mix_duration_s: Optional[float] = None
     vocals_duration_s: Optional[float] = None
+    vocals_offset_estimated_s: Optional[float] = None
+    vocals_offset_confidence: Optional[float] = None
+    vocals_offset_applied: bool = False
 
     def to_report(self) -> dict:
         return {
@@ -542,6 +548,9 @@ class SyncAudioChoice:
             "vocals_reject_reason": self.reject_reason,
             "mix_duration_s": self.mix_duration_s,
             "vocals_duration_s": self.vocals_duration_s,
+            "vocals_offset_estimated_s": self.vocals_offset_estimated_s,
+            "vocals_offset_confidence": self.vocals_offset_confidence,
+            "vocals_offset_applied": self.vocals_offset_applied,
         }
 
 
@@ -576,6 +585,8 @@ def resolve_sync_audio_path(
 
     A stem whose duration differs from the mix by more than
     ``duration_tolerance_s`` is rejected so timings stay on the mix clock.
+    Matching duration is not sufficient: the stem is also cross-correlated
+    against the mix and rejected when its offset cannot be trusted.
     """
     mix_ok = bool(main_audio and os.path.isfile(main_audio))
     vocals_ok = bool(vocals_file and os.path.isfile(vocals_file))
@@ -590,10 +601,20 @@ def resolve_sync_audio_path(
 
     mix_duration = get_media_duration(main_audio)
     vocals_duration = get_media_duration(vocals_file)
+    if mix_duration is None or vocals_duration is None:
+        logger.warning(
+            "Auto-sync: unable to probe mix/vocals duration; using mix"
+        )
+        return SyncAudioChoice(
+            path=main_audio,
+            audio_source="main",
+            vocals_coherent=False,
+            reject_reason="duration_probe_failed",
+            mix_duration_s=mix_duration,
+            vocals_duration_s=vocals_duration,
+        )
     if (
-        mix_duration is not None
-        and vocals_duration is not None
-        and abs(vocals_duration - mix_duration) > duration_tolerance_s
+        abs(vocals_duration - mix_duration) > duration_tolerance_s
     ):
         logger.warning(
             "Auto-sync: vocals duration %.3fs vs mix %.3fs (tol %.3fs); using mix",
@@ -609,17 +630,69 @@ def resolve_sync_audio_path(
             mix_duration_s=mix_duration,
             vocals_duration_s=vocals_duration,
         )
-    coherent = (
-        True
-        if mix_duration is not None and vocals_duration is not None
-        else None
-    )
+
+    try:
+        mix_waveform = _load_align_audio(main_audio)
+        vocals_waveform = _load_align_audio(vocals_file)
+        offset_s, confidence = estimate_stem_offset(
+            mix_waveform,
+            vocals_waveform,
+            _WHISPERX_SR,
+        )
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("Auto-sync: vocals offset estimation failed: %s", exc)
+        return SyncAudioChoice(
+            path=main_audio,
+            audio_source="main",
+            vocals_coherent=False,
+            reject_reason="offset_unreliable",
+            mix_duration_s=mix_duration,
+            vocals_duration_s=vocals_duration,
+        )
+
+    if offset_s is None or confidence < DEFAULT_VOCALS_OFFSET_MIN_CONFIDENCE:
+        logger.warning(
+            "Auto-sync: vocals offset unreliable (offset=%s confidence=%.3f); "
+            "using mix",
+            offset_s,
+            confidence,
+        )
+        return SyncAudioChoice(
+            path=main_audio,
+            audio_source="main",
+            vocals_coherent=False,
+            reject_reason="offset_unreliable",
+            mix_duration_s=mix_duration,
+            vocals_duration_s=vocals_duration,
+            vocals_offset_estimated_s=offset_s,
+            vocals_offset_confidence=confidence,
+        )
+    if abs(offset_s) > DEFAULT_VOCALS_OFFSET_MAX_S:
+        logger.warning(
+            "Auto-sync: vocals offset %.3fs exceeds %.3fs; using mix",
+            offset_s,
+            DEFAULT_VOCALS_OFFSET_MAX_S,
+        )
+        return SyncAudioChoice(
+            path=main_audio,
+            audio_source="main",
+            vocals_coherent=False,
+            reject_reason="offset_out_of_range",
+            mix_duration_s=mix_duration,
+            vocals_duration_s=vocals_duration,
+            vocals_offset_estimated_s=offset_s,
+            vocals_offset_confidence=confidence,
+        )
+
     return SyncAudioChoice(
         path=vocals_file,
         audio_source="vocals",
-        vocals_coherent=coherent,
+        vocals_coherent=True,
         mix_duration_s=mix_duration,
         vocals_duration_s=vocals_duration,
+        vocals_offset_estimated_s=offset_s,
+        vocals_offset_confidence=confidence,
+        vocals_offset_applied=True,
     )
 
 
@@ -798,6 +871,25 @@ def _restore_timings(lyrics_model: LyricsModel, snapshots: dict) -> list[int]:
         if apply_timing(lyrics_model, block_id, timing):
             restored.append(block_id)
     return restored
+
+
+def _shift_block_timings(blocks: Sequence[LyricBlock], delta_s: float) -> None:
+    """Move aligned output onto the mix clock without changing lyric text."""
+    delta = float(delta_s)
+    for block in blocks:
+        if not block.is_positioned():
+            continue
+        block.start_time += delta
+        block.end_time += delta
+        block.word_timings = [
+            WordTiming(
+                word=word.word,
+                start_time=word.start_time + delta,
+                end_time=word.end_time + delta,
+                score=word.score,
+            )
+            for word in block.word_timings
+        ]
 
 
 def _align_with_windows(
@@ -1151,6 +1243,11 @@ def sync_lyrics_to_audio(
             align_engine = ENGINE_WINDOWS
         windows_fallback = span_fallback
 
+    offset_s = (audio_meta or {}).get("vocals_offset_estimated_s")
+    offset_applied = (audio_meta or {}).get("vocals_offset_applied", False)
+    if audio_source == "vocals" and offset_applied and offset_s is not None:
+        _shift_block_timings(blocks, -float(offset_s))
+
     invariant_violations = [
         *verify_monotonic(blocks),
         *verify_no_nesting(blocks),
@@ -1196,6 +1293,19 @@ def sync_lyrics_to_audio(
     if audio_meta:
         report["mix_duration_s"] = audio_meta.get("mix_duration_s")
         report["vocals_duration_s"] = audio_meta.get("vocals_duration_s")
+        report["vocals_offset_estimated_s"] = audio_meta.get(
+            "vocals_offset_estimated_s"
+        )
+        report["vocals_offset_confidence"] = audio_meta.get(
+            "vocals_offset_confidence"
+        )
+        report["vocals_offset_applied"] = bool(
+            audio_meta.get("vocals_offset_applied", False)
+        )
+    else:
+        report["vocals_offset_estimated_s"] = None
+        report["vocals_offset_confidence"] = None
+        report["vocals_offset_applied"] = False
     if report["positioned"] == 0:
         raise AutoSyncError(
             "Ningún bloque pudo alinearse al audio. "

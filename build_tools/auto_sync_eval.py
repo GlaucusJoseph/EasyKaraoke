@@ -56,6 +56,12 @@ def main() -> int:
         help="Optional audio override; otherwise use the reference audio field",
     )
     parser.add_argument(
+        "--mix-audio",
+        type=Path,
+        default=None,
+        help="Optional mix path used to validate and remap an --audio vocals stem",
+    )
+    parser.add_argument(
         "--diagnostic-out",
         type=Path,
         default=None,
@@ -88,6 +94,26 @@ def main() -> int:
     if not audio.is_file():
         print(f"ERROR: missing {audio}", file=sys.stderr)
         return 1
+    sync_audio = audio
+    audio_source = None
+    audio_meta = None
+    if args.mix_audio is not None:
+        mix_audio = args.mix_audio.resolve()
+        if not mix_audio.is_file():
+            print(f"ERROR: missing mix audio {mix_audio}", file=sys.stderr)
+            return 1
+        if mix_audio != audio:
+            try:
+                choice = auto_sync.resolve_sync_audio_path(
+                    str(mix_audio),
+                    str(audio),
+                )
+            except Exception as exc:  # noqa: BLE001
+                print(f"ERROR: could not resolve mix/stem audio: {exc}", file=sys.stderr)
+                return 1
+            sync_audio = Path(choice.path).resolve()
+            audio_source = choice.audio_source
+            audio_meta = choice.to_report()
 
     lyrics = json.loads(lyrics_path.read_text(encoding="utf-8"))
     model = LyricsModel()
@@ -135,9 +161,11 @@ def main() -> int:
         t0 = time.perf_counter()
         report_q = auto_sync.sync_lyrics_to_audio(
             model,
-            str(audio),
+            str(sync_audio),
             language=ref.get("language", "es"),
             device=args.device,
+            audio_source=audio_source,
+            audio_meta=audio_meta,
         )
         wall = time.perf_counter() - t0
     finally:
@@ -164,6 +192,8 @@ def main() -> int:
         reference_blocks=ref["blocks"],
         extra={
             "fixture_id": ref.get("id"),
+            "requested_audio": str(audio),
+            "selected_audio": str(sync_audio),
             "intro_pad_s": ref.get("intro_pad_s", 0.0),
             "reference_order_metrics": span_order_metrics(
                 (block["ref_start"], block["ref_end"])
