@@ -494,6 +494,7 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
             "Exactos: {exact}\n"
             "Parciales / dudosos: {partial}\n"
             "Fallidos: {failed}\n"
+            "Palabras de baja confianza: {low_conf}\n"
             "Audio usado: {audio_source}\n\n"
             "Consejo: una pista de vocales y marcar a mano la 1ª y última "
             "frase suelen mejorar intro/outro.\n"
@@ -502,6 +503,12 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
             exact=counts.get("exact", 0),
             partial=counts.get("partial", 0),
             failed=counts.get("failed", 0),
+            low_conf=(
+                quality_report.get("low_conf_word_count")
+                if isinstance(quality_report, dict)
+                else None
+            )
+            or 0,
             audio_source=(
                 quality_report.get("audio_source")
                 if isinstance(quality_report, dict)
@@ -563,25 +570,63 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
             box.setWindowTitle(self.tr("Auto-sync"))
             box.setIcon(QMessageBox.Icon.Information)
             box.setText(msg)
+            word_targets = (
+                list(quality_report.get("dubious_word_targets") or [])
+                if isinstance(quality_report, dict)
+                else []
+            )
             go_btn = box.addButton(
-                self.tr("Ir al primer bloque dudoso"),
+                self.tr("Ir a la primera palabra dudosa")
+                if word_targets
+                else self.tr("Ir al primer bloque dudoso"),
                 QMessageBox.ButtonRole.AcceptRole,
             )
             box.addButton(QMessageBox.StandardButton.Ok)
             box.exec()
             if box.clickedButton() is go_btn:
-                self.timeline_widget.select_block(dubious[0])
-                block = None
-                model = self.timeline_widget.get_blocks_model()
-                if model:
-                    for b in model.get_blocks():
-                        if b.id == dubious[0]:
-                            block = b
-                            break
-                if block and block.is_positioned():
-                    self.playback.seek(block.start_time)
+                self._jump_to_dubious_review(
+                    quality_report if isinstance(quality_report, dict) else {},
+                    dubious,
+                )
         else:
             QMessageBox.information(self, self.tr("Auto-sync"), msg)
+
+    def _jump_to_dubious_review(
+        self, quality_report: dict, dubious_block_ids: list
+    ) -> None:
+        """Select the first dubious word (or block) and seek the playhead there."""
+        targets = list(quality_report.get("dubious_word_targets") or [])
+        word_index = None
+        if targets:
+            block_id = int(targets[0]["block_id"])
+            word_index = int(targets[0]["word_index"])
+        elif dubious_block_ids:
+            block_id = int(dubious_block_ids[0])
+        else:
+            return
+
+        self.timeline_widget.select_block(block_id)
+        model = self.timeline_widget.get_blocks_model()
+        block = model.get_block(block_id) if model else None
+        if block is None or not block.is_positioned():
+            return
+        seek_to = float(block.start_time)
+        if (
+            word_index is not None
+            and block.word_timings
+            and 0 <= word_index < len(block.word_timings)
+        ):
+            seek_to = float(block.word_timings[word_index].start_time)
+            panel = self.__dict__.get("word_timings_panel")
+            dock = self.__dict__.get("word_timings_dock")
+            if panel is not None and dock is not None:
+                panel.open_for_block(
+                    block,
+                    media_duration=self.playback.duration(),
+                    focus_word_index=word_index,
+                )
+                dock.show()
+        self.playback.seek(seek_to)
 
     def _on_auto_sync_finished(
         self, success: bool, message: str, blocks_data: object = None

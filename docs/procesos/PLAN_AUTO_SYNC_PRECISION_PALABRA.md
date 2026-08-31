@@ -239,7 +239,7 @@ de cambios importantes y no marques [x] sin validar tests, lint y criterios.
 | | 3 | `[x]` | `quality_mode` conectado al mismo backend; max puntúa layouts adicionales y reserva más refinamiento | commit lógico Fase 3 | Fase 4 |
 | | 4 | `[~]` | STOP: el refinamiento local no mejora MAE de palabra sobre la referencia manual | commit lógico Fase 4 (STOP) | Bloqueado por evidencia de idioma; Fase 5 no se ejecuta |
 | 2026-08-31 | 6 | `[x]` | ja vs es medido: romaji con wav2vec2 japonés empeora MAE/confianza; conversión POSPONER | commit lógico Fase 6 | Conversión gated; Fase 5 desbloqueada como UX |
-| | 5 | `[ ]` | | | |
+| 2026-08-31 | 5 | `[x]` | Report marca palabras dudosas y la UI salta a la primera; exact→partial usa confianza CTC | commit lógico Fase 5 | Fase 7 |
 | | 7 | `[ ]` | | | |
 | | 8 | `[ ]` | | | |
 
@@ -774,7 +774,7 @@ solo con evidencia/GO, reabrir este STOP. El fallback actual queda seguro.
 
 # FASE 5 — Dudoso por palabra + UX de revisión
 
-**Estado:** `[ ]`
+**Estado:** `[x]`
 
 ### Revisión previa
 
@@ -805,16 +805,40 @@ dudosas y permitir revisarlas rápido en la UI (word timings panel / timeline).
 
 ## Criterio de hecho
 
-- [ ] Report marca palabras dudosas (no solo bloques).
-- [ ] UI salta a la primera palabra dudosa + i18n.
-- [ ] Clasificación exacta/parcial usa confianza real.
-- [ ] Tests; suite verde.
-- [ ] Bitácora + Resultado al cerrar.
+- [x] Report marca palabras dudosas (no solo bloques).
+- [x] UI salta a la primera palabra dudosa + i18n.
+- [x] Clasificación exacta/parcial usa confianza real.
+- [x] Tests; suite verde.
+- [x] Bitácora + Resultado al cerrar.
 
 ## Resultado al cerrar
 
-```
-(rellenar al cerrar)
+```text
+Fecha: 2026-08-31 — cierre de fase
+
+Hecho:
+- `build_quality_report` une baja confianza CTC y palabras recortadas por
+  el clamp de 2.0 s en `dubious_word_indices` / `dubious_word_targets`.
+- Un bloque estructuralmente exacto pasa a `partial` si hay palabras de
+  baja confianza (`low_word_confidence`). Palabras sin score (camino de
+  ventanas) no inventan dudosos.
+- El diálogo de Auto-sync muestra el conteo de baja confianza y, si hay
+  targets de palabra, el botón «Ir a la primera palabra dudosa» abre el
+  panel de word timings, selecciona esa palabra y busca su onset.
+- Sin targets de palabra se conserva el salto al primer bloque dudoso.
+
+Validación:
+- Tests focalizados de report/UI: 121 passed.
+- Suite completa: 510 passed, 1 skipped, 4 warnings.
+- Ruff y diagnóstico del editor sin errores.
+
+Desvíos:
+- Con el umbral 0.5 y confianza media ~0.16 del fixture romaji, casi
+  todas las palabras puntúan como dudosas. Es honesto, no un fallo del
+  marcado; el umbral sigue configurable.
+
+Deja para después: gates de eval/docs (Fase 7). El MAE de palabra no
+mejoró; esta fase solo vuelve accionable la confianza ya medida.
 ```
 
 ---

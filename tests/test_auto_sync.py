@@ -626,6 +626,41 @@ class TestQualityReport(unittest.TestCase):
         self.assertEqual(report["blocks"][0]["word_confidences"], [0.8, 0.2])
         self.assertEqual(report["blocks"][0]["mean_word_confidence"], 0.5)
         self.assertEqual(report["blocks"][0]["low_conf_word_indices"], [1])
+        self.assertEqual(report["blocks"][0]["dubious_word_indices"], [1])
+        self.assertEqual(report["counts"]["exact"], 0)
+        self.assertEqual(report["counts"]["partial"], 1)
+        self.assertIn("low_word_confidence", report["blocks"][0]["reasons"])
+        self.assertEqual(
+            report["dubious_word_targets"],
+            [{"block_id": block.id, "word_index": 1}],
+        )
+
+    def test_high_word_confidence_keeps_exact_status(self):
+        model = LyricsModel()
+        block = model.add_block("Hello world", 0.0, 1.0)
+        block.word_timings = [
+            WordTiming("Hello", 0.0, 0.5, score=0.9),
+            WordTiming("world", 0.5, 1.0, score=0.8),
+        ]
+        report = build_quality_report(model)
+        self.assertEqual(report["counts"]["exact"], 1)
+        self.assertEqual(report["dubious_word_targets"], [])
+        self.assertEqual(report["blocks"][0]["dubious_word_indices"], [])
+
+    def test_clamped_word_is_listed_as_dubious_target(self):
+        model = LyricsModel()
+        block = model.add_block("Hello world", 0.0, 3.0)
+        block.word_timings = [
+            WordTiming("Hello", 0.0, 0.5, score=0.9),
+            WordTiming("world", 0.5, 2.6, score=0.9),
+        ]
+        report = build_quality_report(model)
+        self.assertEqual(report["counts"]["partial"], 1)
+        self.assertEqual(
+            report["dubious_word_targets"],
+            [{"block_id": block.id, "word_index": 1}],
+        )
+        self.assertEqual(report["blocks"][0]["dubious_word_indices"], [1])
 
     def test_resolve_sync_audio_prefers_vocals(self):
         with (

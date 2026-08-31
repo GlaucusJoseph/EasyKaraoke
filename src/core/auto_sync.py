@@ -778,12 +778,14 @@ def build_quality_report(
     - ``degradation_step`` → mark blocks dubious (windows path / failed global)
     - onset stuck to segment window left edge → dubious / partial
     - word scores are exposed as 0..1 CTC confidences; low words are listed
-      using ``low_confidence_threshold``
+      using ``low_confidence_threshold`` and downgrade exact→partial
+    - words that exceeded the duration clamp are listed as dubious too
     """
     blocks = lyrics_model.get_blocks()
     per_block = []
     counts = {"exact": 0, "partial": 0, "failed": 0}
     dubious_ids: List[int] = []
+    dubious_word_targets: List[dict] = []
     all_word_scores: List[float] = []
     if invariant_violations is None:
         invariant_violations = [
@@ -798,6 +800,12 @@ def build_quality_report(
     normalized_ids = set(normalized_block_ids or [])
     suspicious_ids = set(suspicious_block_ids or [])
     dropped_ids = set(dropped_anchor_ids or [])
+    clamped_words_by_id: dict[int, list[int]] = {}
+    for violation in invariant_violations:
+        if violation.code == "word_duration_limit" and violation.word_index is not None:
+            clamped_words_by_id.setdefault(violation.block_id, []).append(
+                int(violation.word_index)
+            )
     seg_by_id = {}
     if segments_in:
         for seg in segments_in:
@@ -809,6 +817,8 @@ def build_quality_report(
         if not (block.text or "").strip():
             continue
         reasons: List[str] = []
+        low_conf_indices: List[int] = []
+        dubious_word_indices: List[int] = []
         if not block.is_positioned():
             status = "failed"
         else:
@@ -826,6 +836,14 @@ def build_quality_report(
             else:
                 status = "partial"
 
+            low_conf_indices = [
+                index
+                for index, wt in enumerate(wts)
+                if wt.score is not None
+                and float(wt.score) < float(low_confidence_threshold)
+            ]
+            if low_conf_indices:
+                reasons.append("low_word_confidence")
             if windows_fallback:
                 reasons.append("windows_fallback")
             if degradation_step:
@@ -847,6 +865,9 @@ def build_quality_report(
                     pass
             if reasons and status == "exact":
                 status = "partial"
+            dubious_word_indices = sorted(
+                set(low_conf_indices) | set(clamped_words_by_id.get(block.id, []))
+            )
 
         counts[status] += 1
         entry = {
@@ -867,12 +888,12 @@ def build_quality_report(
             entry["mean_word_confidence"] = (
                 sum(scored) / len(scored) if scored else None
             )
-            entry["low_conf_word_indices"] = [
-                index
-                for index, wt in enumerate(block.word_timings or [])
-                if wt.score is not None
-                and float(wt.score) < float(low_confidence_threshold)
-            ]
+            entry["low_conf_word_indices"] = low_conf_indices
+            entry["dubious_word_indices"] = dubious_word_indices
+            for word_index in dubious_word_indices:
+                dubious_word_targets.append(
+                    {"block_id": block.id, "word_index": word_index}
+                )
         if reasons:
             entry["reasons"] = reasons
         per_block.append(entry)
@@ -883,6 +904,7 @@ def build_quality_report(
         "counts": counts,
         "blocks": per_block,
         "dubious_block_ids": dubious_ids,
+        "dubious_word_targets": dubious_word_targets,
         "positioned": counts["exact"] + counts["partial"],
         "total_text_blocks": counts["exact"] + counts["partial"] + counts["failed"],
         "windows_fallback": windows_fallback,

@@ -83,6 +83,49 @@ class TestMainWindowTransportWiring(unittest.TestCase):
         window.timeline_widget.select_block.assert_called_once_with(block.id)
         window.playback.seek.assert_called_once_with(block.start_time)
 
+    def test_dubious_jump_opens_word_panel_and_seeks_word(self) -> None:
+        window = _stub_main_window()
+        window.word_timings_panel = MagicMock()
+        window.word_timings_dock = MagicMock()
+        window.playback.duration.return_value = 20.0
+        model = LyricsModel()
+        block = model.add_block("Hello world", 7.0, 8.0)
+        block.word_timings = [
+            WordTiming("Hello", 7.0, 7.4, score=0.9),
+            WordTiming("world", 7.4, 8.0, score=0.1),
+        ]
+        window.timeline_widget.get_blocks_model.return_value = model
+        go_button = object()
+        message_box = MagicMock()
+        message_box.addButton.side_effect = [go_button, object()]
+        message_box.clickedButton.return_value = go_button
+
+        with patch("src.ui.main_window.QMessageBox", return_value=message_box):
+            MainWindow._show_auto_sync_quality_summary(
+                window,
+                {
+                    "counts": {"exact": 0, "partial": 1, "failed": 0},
+                    "dubious_block_ids": [block.id],
+                    "dubious_word_targets": [
+                        {"block_id": block.id, "word_index": 1}
+                    ],
+                    "low_conf_word_count": 1,
+                },
+            )
+
+        window.timeline_widget.select_block.assert_called_once_with(block.id)
+        window.word_timings_panel.open_for_block.assert_called_once_with(
+            block,
+            media_duration=20.0,
+            focus_word_index=1,
+        )
+        window.word_timings_dock.show.assert_called_once_with()
+        window.playback.seek.assert_called_once_with(7.4)
+        self.assertEqual(
+            message_box.addButton.call_args_list[0].args[0],
+            "Ir a la primera palabra dudosa",
+        )
+
     def test_quality_summary_mentions_no_anchor_degradation(self) -> None:
         window = _stub_main_window()
         model = LyricsModel()

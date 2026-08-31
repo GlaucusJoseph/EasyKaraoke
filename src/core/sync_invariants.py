@@ -20,6 +20,7 @@ class SyncViolation:
     block_id: int
     other_block_id: int | None = None
     detail: str = ""
+    word_index: int | None = None
 
     def to_dict(self) -> dict:
         result = {
@@ -30,6 +31,8 @@ class SyncViolation:
             result["other_block_id"] = self.other_block_id
         if self.detail:
             result["detail"] = self.detail
+        if self.word_index is not None:
+            result["word_index"] = self.word_index
         return result
 
 
@@ -119,6 +122,7 @@ def verify_duration_limits(
                         code="word_duration_limit",
                         block_id=block.id,
                         detail=f"word {index} exceeds {max_word_duration:.3f}s",
+                        word_index=index,
                     )
                 )
     return violations

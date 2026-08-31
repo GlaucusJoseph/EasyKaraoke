@@ -68,6 +68,24 @@ class TestWordTimingsPanel(unittest.TestCase):
             word_blocks_selectable=True,
         )
 
+    def test_open_for_block_selects_focus_word(self) -> None:
+        block = LyricBlock(id=7, text="one two", start_time=2.0, end_time=4.0)
+        block.word_timings = [
+            WordTiming("one", 2.0, 3.0),
+            WordTiming("two", 3.0, 4.0),
+        ]
+        panel = _panel()
+        word_model = MagicMock()
+        word_model.get_blocks.return_value = [
+            LyricBlock(id=11, text="one", start_time=2.0, end_time=3.0),
+            LyricBlock(id=12, text="two", start_time=3.0, end_time=4.0),
+        ]
+        panel.timeline_widget.get_blocks_model.return_value = word_model
+
+        panel.open_for_block(block, media_duration=12.0, focus_word_index=1)
+
+        panel.timeline_widget.select_block.assert_called_once_with(12)
+
     def test_internal_commit_emits_word_timings(self) -> None:
         block = LyricBlock(id=7, text="one two", start_time=0.0, end_time=2.0)
         panel = _panel(block)

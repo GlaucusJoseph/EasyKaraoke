@@ -93,6 +93,7 @@ class TestSyncInvariants(unittest.TestCase):
 
         self.assertEqual(len(violations), 1)
         self.assertEqual(violations[0].code, "word_duration_limit")
+        self.assertEqual(violations[0].word_index, 0)
         self.assertEqual(suspicious, [1])
         self.assertEqual(blocks.get_blocks()[0].word_timings[0].end_time, 2.0)
 

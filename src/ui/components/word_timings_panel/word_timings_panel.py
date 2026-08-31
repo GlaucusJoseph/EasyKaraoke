@@ -140,14 +140,19 @@ class WordTimingsPanel(QWidget):
         self.timeline_widget.transport_stop_requested.connect(self._stop_block)
         self.timeline_widget.transport_rate_requested.connect(self.playback.set_rate)
 
-    def open_for_block(self, block: LyricBlock, *, media_duration: float) -> None:
+    def open_for_block(
+        self,
+        block: LyricBlock,
+        *,
+        media_duration: float,
+        focus_word_index: Optional[int] = None,
+    ) -> None:
         """Show the supplied block without mutating its persisted timings."""
         self._block = block
         self._media_duration = max(0.0, float(media_duration))
         self._range_playback_requested = False
         if self._saved_playback_rate is None:
             self._saved_playback_rate = self.playback.rate()
-        words = block.get_words()
         self._auto_snapshot = (
             tuple(block.word_timings) if block.timing_source == "auto" else None
         )
@@ -175,6 +180,11 @@ class WordTimingsPanel(QWidget):
         # clip the positioned word row below the drawing area's controls.
         self.timeline_widget.setMinimumHeight(170)
         self.timeline_widget.set_playback_speed(0.25)
+        if focus_word_index is not None:
+            word_model = self.timeline_widget.get_blocks_model()
+            word_blocks = word_model.get_blocks() if word_model else []
+            if 0 <= int(focus_word_index) < len(word_blocks):
+                self.timeline_widget.select_block(word_blocks[int(focus_word_index)].id)
 
     def _update_block_labels(self) -> None:
         """Refresh the header and warning for the currently edited block."""
