@@ -12,7 +12,6 @@ import json
 import re
 from pathlib import Path
 
-
 _OVERRIDE_TAG_RE = re.compile(r"\{[^}]*\}")
 
 

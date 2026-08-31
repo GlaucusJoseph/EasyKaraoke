@@ -21,7 +21,7 @@ sys.path.insert(0, str(REPO_ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from metrics import summarize_run  # noqa: E402
-from src.core.auto_sync import sync_lyrics_to_audio  # noqa: E402
+
 from src.models import LyricsModel  # noqa: E402
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"

@@ -155,7 +155,8 @@ Empezá por la primera fase pendiente y continuá hasta cerrar el ciclo o un STO
 | 2026-08-30 | — | `[x]` | Plan creado tras diagnóstico de desorden + evidencia subtitles.ass | plan only | Fase 0 |
 | 2026-08-30 | dec | `[x]` | Camino: alineación forzada global + anclas duras; ASR auditor GATED | plan only | Este documento |
 | 2026-08-30 | 0 | `[x]` | Fixture `original_satire`, métricas, diagnósticos y baselines medidos | pendiente | Fase 1 en curso |
-| 2026-08-31 | 1 | `[~]` | Invariantes, identidad estricta, anclas preservadas y clamp de duración | pendiente | Implementación |
+| 2026-08-31 | 1 | `[x]` | Invariantes, identidad estricta, anclas preservadas y clamp de duración | pendiente | Fase 2 |
+| 2026-08-31 | 2 | `[~]` | Spike global CTC + `<star>` pendiente de implementar y medir | pendiente | Diseño/implementación |
 
 ---
 
@@ -342,7 +343,7 @@ Contexto siguiente: Implementar invariantes puras, mapeo estricto por
 
 # FASE 1 — Estabilización defensiva (invariantes + mapeo por identidad + anclas al reparsear)
 
-**Estado:** `[~]`
+**Estado:** `[x]`
 
 Quick win **reversible** que no cambia el motor: fuerza orden sobre el pipeline actual, arregla el mapeo frágil y tapa la fuga de anclas. Además construye la **red de seguridad de invariantes** que la Fase 3 reutilizará. Esta fase, por sí sola, ya debería eliminar el anidamiento del `.ass`.
 
@@ -379,22 +380,29 @@ Quick win **reversible** que no cambia el motor: fuerza orden sobre el pipeline 
 
 ## Criterio de hecho
 
-- [ ] Módulo de invariantes + tests.
-- [ ] Mapeo por identidad estricto + test anti-desplazamiento.
-- [ ] `anchor` preservado al reparsear + test.
-- [ ] Clamp de duración absurda + test.
-- [ ] En el fixture real: `nesting_count = 0` y sin violaciones de monotonía.
-- [ ] Suite verde; commit(s).
+- [x] Módulo de invariantes + tests.
+- [x] Mapeo por identidad estricto + test anti-desplazamiento.
+- [x] `anchor` preservado al reparsear + test.
+- [x] Clamp de duración absurda + test.
+- [x] En el fixture real: `nesting_count = 0` y sin violaciones de monotonía.
+- [x] Suite verde; commit(s).
 
 ## Resultado al cerrar
 
 ```
-Fecha:
-Hecho:
-Desvíos:
-Validación:
-Deja para después:
-Contexto siguiente:
+Fecha: 2026-08-31
+Hecho: Invariantes puros, mapping estricto por `_block_id`, transferencia
+validada de identidad cuando WhisperX descarta claves privadas, preservación
+de `anchor`/`timing_source` y clamp de spans extremos.
+Desvíos: Los límites de palabra de 2.0 s marcan bloques dudosos y recortan
+solo la palabra extrema; no alteran el texto. El `.ass` real tiene una
+referencia anidada, pero el output final defensivo queda sin anidamiento.
+Validación: 55 tests focalizados passed, 1 skipped; suite completa con el
+venv del proyecto: 448 passed, 1 skipped, 2 warnings. Evaluación real del
+stem: 80/80 bloques, monotonía 0, nesting 0, `max_word_duration=2.0`.
+Deja para después: Sustituir ventanas por el spike global y definir el
+degradation ladder.
+Contexto siguiente: Fase 2 — `forced_align` global con `<star>` en CPU.
 ```
 
 ---

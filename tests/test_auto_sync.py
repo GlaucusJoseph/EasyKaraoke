@@ -193,6 +193,7 @@ class TestApplyAlignAndOverlaps(unittest.TestCase):
         align_result = {
             "segments": [
                 {
+                    "_block_id": blocks[0].id,
                     "start": 0.05,
                     "end": 0.95,
                     "words": [
@@ -201,6 +202,7 @@ class TestApplyAlignAndOverlaps(unittest.TestCase):
                     ],
                 },
                 {
+                    "_block_id": blocks[1].id,
                     "start": 1.1,
                     "end": 1.8,
                     "words": [
@@ -216,6 +218,46 @@ class TestApplyAlignAndOverlaps(unittest.TestCase):
         self.assertEqual(len(blocks[1].word_timings), 2)
         valid, err = blocks[0].validate_word_timings()
         self.assertTrue(valid, msg=err)
+
+    def test_apply_maps_swapped_output_by_identity_not_index(self):
+        model = LyricsModel()
+        model.add_block("Hello", 0.0, 0.0)
+        model.add_block("World", 0.0, 0.0)
+        blocks = model.get_blocks()
+        segments_in = [
+            {"text": "Hello", "start": 0.0, "end": 1.0, "_block_id": 1},
+            {"text": "World", "start": 1.0, "end": 2.0, "_block_id": 2},
+        ]
+        align_result = {
+            "segments": [
+                {
+                    "_block_id": 2,
+                    "words": [{"word": "World", "start": 2.0, "end": 2.5}],
+                },
+                {
+                    "_block_id": 1,
+                    "words": [{"word": "Hello", "start": 1.0, "end": 1.5}],
+                },
+            ]
+        }
+
+        _apply_align_result_to_blocks(blocks, align_result, segments_in)
+
+        self.assertEqual(blocks[0].start_time, 1.0)
+        self.assertEqual(blocks[1].start_time, 2.0)
+
+    def test_apply_rejects_missing_output_identity(self):
+        model = LyricsModel()
+        model.add_block("Hello", 0.0, 0.0)
+        blocks = model.get_blocks()
+        segments_in = [{"text": "Hello", "start": 0.0, "end": 1.0, "_block_id": 1}]
+
+        with self.assertRaises(AutoSyncError):
+            _apply_align_result_to_blocks(
+                blocks,
+                {"segments": [{"words": [{"word": "Hello", "start": 0.1, "end": 0.5}]}]},
+                segments_in,
+            )
 
     def test_resolve_overlaps_splits_midpoint(self):
         a = LyricBlock(id=1, text="A", start_time=0.0, end_time=1.5)
@@ -245,9 +287,11 @@ class TestSyncLyricsToAudioMocked(unittest.TestCase):
         run_align.return_value = {
             "segments": [
                 {
+                    "_block_id": 1,
                     "words": [{"word": "Hola", "start": 0.2, "end": 0.8}],
                 },
                 {
+                    "_block_id": 2,
                     "words": [{"word": "mundo", "start": 2.1, "end": 3.5}],
                 },
             ]
@@ -281,8 +325,14 @@ class TestSyncLyricsToAudioMocked(unittest.TestCase):
         model.add_block("Mundo", 0.0, 0.0)
         run_align.return_value = {
             "segments": [
-                {"words": [{"word": "Hola", "start": 10.2, "end": 12.0}]},
-                {"words": [{"word": "Mundo", "start": 15.0, "end": 18.0}]},
+                {
+                    "_block_id": 1,
+                    "words": [{"word": "Hola", "start": 10.2, "end": 12.0}],
+                },
+                {
+                    "_block_id": 2,
+                    "words": [{"word": "Mundo", "start": 15.0, "end": 18.0}],
+                },
             ]
         }
         with patch("src.core.auto_sync.os.path.isfile", return_value=True):
@@ -306,8 +356,14 @@ class TestSyncLyricsToAudioMocked(unittest.TestCase):
         model.add_block("Mundo", 18.0, 19.0)
         run_align.return_value = {
             "segments": [
-                {"words": [{"word": "Hola", "start": 11.2, "end": 12.5}]},
-                {"words": [{"word": "Mundo", "start": 17.0, "end": 18.5}]},
+                {
+                    "_block_id": 1,
+                    "words": [{"word": "Hola", "start": 11.2, "end": 12.5}],
+                },
+                {
+                    "_block_id": 2,
+                    "words": [{"word": "Mundo", "start": 17.0, "end": 18.5}],
+                },
             ]
         }
         with patch("src.core.auto_sync.os.path.isfile", return_value=True):
@@ -409,7 +465,7 @@ class TestQualityReport(unittest.TestCase):
     def test_zero_positioned_raises(self, _dur, run_align, _speech):
         model = LyricsModel()
         model.add_block("Hola", 0.0, 0.0)
-        run_align.return_value = {"segments": [{"words": []}]}
+        run_align.return_value = {"segments": [{"_block_id": 1, "words": []}]}
         with patch("src.core.auto_sync.os.path.isfile", return_value=True):
             with self.assertRaises(AutoSyncError):
                 sync_lyrics_to_audio(model, "fake.wav", language="es", device="cpu")

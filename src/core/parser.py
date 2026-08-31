@@ -153,6 +153,8 @@ def parse_lyrics_with_preserved_timings(
                     group=prev_block.group,
                     styles=prev_block.styles.copy(),
                     style_mode=getattr(prev_block, "style_mode", "global"),
+                    timing_source=getattr(prev_block, "timing_source", "none"),
+                    anchor=getattr(prev_block, "anchor", False),
                 )
                 # También preservamos la sincronización palabra por palabra
                 new_block.word_timings = [wt for wt in prev_block.word_timings]
@@ -182,6 +184,8 @@ def parse_lyrics_with_preserved_timings(
                             group=prev_block.group,
                             styles=prev_block.styles.copy(),
                             style_mode=getattr(prev_block, "style_mode", "global"),
+                            timing_source=getattr(prev_block, "timing_source", "none"),
+                            anchor=getattr(prev_block, "anchor", False),
                         )
                         new_block.word_timings = [wt for wt in prev_block.word_timings]
                     else:

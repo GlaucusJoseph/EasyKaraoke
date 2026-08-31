@@ -14,6 +14,15 @@ import re
 from typing import Callable, List, Optional, Sequence, Tuple
 
 from src.core.media import get_media_duration
+from src.core.sync_invariants import (
+    clamp_suspicious_durations,
+    enforce_monotonic,
+    verify_duration_limits,
+    verify_identity_mapping,
+    verify_monotonic,
+    verify_no_nesting,
+    violations_to_dict,
+)
 from src.core.timing_ops import (
     apply_timing,
     fit_word_timings,
@@ -379,23 +388,33 @@ def _apply_align_result_to_blocks(
     align_result: dict,
     segments_in: List[dict],
 ) -> None:
-    """Write WhisperX align segments onto LyricBlocks (text unchanged)."""
+    """Write WhisperX segments onto blocks using a strict ID mapping."""
     by_id = {b.id: b for b in blocks}
     out_segments = align_result.get("segments") or []
+    if not verify_identity_mapping(blocks, segments_in):
+        raise AutoSyncError("El mapeo de segmentos de entrada no es 1:1 por _block_id.")
 
-    for i, seg_in in enumerate(segments_in):
-        block_id = seg_in.get("_block_id")
-        block = by_id.get(block_id) if block_id is not None else None
-        if block is None and i < len(blocks):
-            block = blocks[i]
-        if block is None:
-            continue
+    out_by_id = {}
+    for segment in out_segments:
+        block_id = segment.get("_block_id")
+        if block_id is None or block_id in out_by_id:
+            raise AutoSyncError(
+                "WhisperX no devolvió un _block_id único para cada segmento."
+            )
+        out_by_id[block_id] = segment
+
+    expected_ids = {segment["_block_id"] for segment in segments_in}
+    if set(out_by_id) != expected_ids:
+        raise AutoSyncError(
+            "El resultado de WhisperX no conserva la identidad 1:1 de los bloques."
+        )
+
+    for seg_in in segments_in:
+        block_id = seg_in["_block_id"]
+        block = by_id[block_id]
 
         display_words = block.get_words()
-        if i >= len(out_segments):
-            continue
-
-        seg = out_segments[i]
+        seg = out_by_id[block_id]
         align_words = seg.get("words") or []
         timed = [
             w
@@ -430,6 +449,31 @@ def _import_whisperx():
     return whisperx
 
 
+def _attach_align_identity(align_result: dict, segments_in: Sequence[dict]) -> dict:
+    """Restore IDs when WhisperX drops private input keys.
+
+    WhisperX 3.8.6 does not preserve ``_block_id`` in its output. The only
+    permitted sidecar transfer is a length- and text-validated one-to-one
+    transfer; an unvalidated index fallback is rejected.
+    """
+    output = align_result.get("segments") or []
+    if all(segment.get("_block_id") is not None for segment in output):
+        return align_result
+    if len(output) != len(segments_in):
+        raise AutoSyncError(
+            "WhisperX omitió _block_id y cambió la cantidad de segmentos."
+        )
+    for segment_in, segment_out in zip(segments_in, output):
+        expected = _sanitize_text_for_ctc(segment_in.get("text", ""))
+        actual = _sanitize_text_for_ctc(segment_out.get("text", ""))
+        if actual and actual != expected:
+            raise AutoSyncError(
+                "WhisperX devolvió segmentos en un orden/texto incompatible."
+            )
+        segment_out["_block_id"] = segment_in.get("_block_id")
+    return align_result
+
+
 def _run_whisperx_align(
     audio_path: str,
     segments: List[dict],
@@ -453,7 +497,7 @@ def _run_whisperx_align(
             }
             for s in segments
         ]
-        return whisperx.align(
+        result = whisperx.align(
             clean,
             model_a,
             metadata,
@@ -461,6 +505,7 @@ def _run_whisperx_align(
             device,
             return_char_alignments=False,
         )
+        return _attach_align_identity(result, segments)
     except AutoSyncError:
         raise
     except Exception as exc:  # noqa: BLE001 — surface as typed sync failure
@@ -492,6 +537,9 @@ def build_quality_report(
     segments_in: Optional[Sequence[dict]] = None,
     audio_source: Optional[str] = None,
     edge_tol_s: float = 0.08,
+    invariant_violations: Optional[Sequence[object]] = None,
+    normalized_block_ids: Optional[Sequence[int]] = None,
+    suspicious_block_ids: Optional[Sequence[int]] = None,
 ) -> dict:
     """Classify each block after sync: exact | partial | failed.
 
@@ -507,6 +555,18 @@ def build_quality_report(
     per_block = []
     counts = {"exact": 0, "partial": 0, "failed": 0}
     dubious_ids: List[int] = []
+    if invariant_violations is None:
+        invariant_violations = [
+            *verify_monotonic(blocks),
+            *verify_no_nesting(blocks),
+            *verify_duration_limits(blocks),
+        ]
+    invariant_violations = list(invariant_violations)
+    violations_by_id = {}
+    for violation in invariant_violations:
+        violations_by_id.setdefault(violation.block_id, []).append(violation.code)
+    normalized_ids = set(normalized_block_ids or [])
+    suspicious_ids = set(suspicious_block_ids or [])
     seg_by_id = {}
     if segments_in:
         for seg in segments_in:
@@ -531,6 +591,11 @@ def build_quality_report(
 
             if windows_fallback:
                 reasons.append("windows_fallback")
+            reasons.extend(violations_by_id.get(block.id, []))
+            if block.id in normalized_ids:
+                reasons.append("monotonicity_normalized")
+            if block.id in suspicious_ids:
+                reasons.append("duration_limit")
             seg = seg_by_id.get(block.id)
             if seg is not None and block.is_positioned():
                 try:
@@ -562,6 +627,8 @@ def build_quality_report(
         "total_text_blocks": counts["exact"] + counts["partial"] + counts["failed"],
         "windows_fallback": windows_fallback,
         "audio_source": audio_source,
+        "invariants_ok": not invariant_violations,
+        "invariant_violations": violations_to_dict(invariant_violations),
     }
 
 
@@ -693,6 +760,13 @@ def sync_lyrics_to_audio(
     )
     _progress("mapping")
     _apply_align_result_to_blocks(blocks, align_result, segments)
+    invariant_violations = [
+        *verify_monotonic(blocks),
+        *verify_no_nesting(blocks),
+        *verify_duration_limits(blocks),
+    ]
+    suspicious_block_ids = clamp_suspicious_durations(blocks)
+    normalized_block_ids = enforce_monotonic(blocks)
     _resolve_block_overlaps(blocks)
 
     # Re-repair word timings after block boundary edits
@@ -712,6 +786,9 @@ def sync_lyrics_to_audio(
         windows_fallback=windows_fallback,
         segments_in=segments,
         audio_source=audio_source,
+        invariant_violations=invariant_violations,
+        normalized_block_ids=normalized_block_ids,
+        suspicious_block_ids=suspicious_block_ids,
     )
     report["anchor_span"] = list(span) if span is not None else None
     report["anchor_mode"] = anchor_mode

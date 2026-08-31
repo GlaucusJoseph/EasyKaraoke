@@ -77,6 +77,8 @@ class TestParseLyricsWithPreservedTimings(unittest.TestCase):
         prev.get_blocks()[0].group = "Verse"
         prev.get_blocks()[0].styles = {"font_size": 60}
         prev.get_blocks()[0].style_mode = "individual"
+        prev.get_blocks()[0].timing_source = "manual"
+        prev.get_blocks()[0].anchor = True
 
         model = parse_lyrics_with_preserved_timings("Hello\n\nWorld", prev)
         blocks = model.get_blocks()
@@ -86,6 +88,8 @@ class TestParseLyricsWithPreservedTimings(unittest.TestCase):
         self.assertEqual(blocks[0].group, "Verse")
         self.assertEqual(blocks[0].styles["font_size"], 60)
         self.assertEqual(blocks[0].style_mode, "individual")
+        self.assertEqual(blocks[0].timing_source, "manual")
+        self.assertTrue(blocks[0].anchor)
         self.assertEqual(blocks[1].start_time, 3.0)
 
     def test_whitespace_only_change_preserves_timings(self):

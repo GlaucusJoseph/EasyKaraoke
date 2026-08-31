@@ -22,6 +22,7 @@ sys.path.insert(0, str(REPO_ROOT))
 sys.path.insert(0, str(SPIKE))
 
 from metrics import span_order_metrics, summarize_run  # noqa: E402
+
 from src.core import auto_sync  # noqa: E402
 from src.models import LyricsModel  # noqa: E402
 

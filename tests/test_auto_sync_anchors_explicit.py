@@ -11,6 +11,10 @@ from src.models import LyricsModel, WordTiming
 
 class TestExplicitAutoSyncAnchors(unittest.TestCase):
     def _sync(self, model: LyricsModel, aligned_segments: list[dict]) -> dict:
+        aligned_segments = [
+            {**segment, "_block_id": index + 1}
+            for index, segment in enumerate(aligned_segments)
+        ]
         with (
             patch("src.core.auto_sync._estimate_speech_intervals", return_value=[]),
             patch(
