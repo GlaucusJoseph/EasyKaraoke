@@ -4,9 +4,7 @@ Planes, revisiones y bitácoras de mejora del proyecto EasyKaraoke.
 
 ## En curso
 
-| Documento | Descripción |
-|-----------|-------------|
-| [PLAN_AUTO_SYNC_PRECISION_PALABRA.md](PLAN_AUTO_SYNC_PRECISION_PALABRA.md) | Precisión fina Auto-sync: offset de stem, `quality_mode` real, confianza CTC y refinamiento de palabra (encima del motor global cerrado) |
+Ningún plan operativo abierto.
 
 ## Guías vivas (no son planes)
 
@@ -21,6 +19,7 @@ Planes cerrados → [finalizados/](finalizados/).
 
 | Documento | Descripción |
 |-----------|-------------|
+| [PLAN_AUTO_SYNC_PRECISION_PALABRA.md](finalizados/PLAN_AUTO_SYNC_PRECISION_PALABRA.md) | Precisión fina Auto-sync: offset, `quality_mode`, confianza CTC y dudoso por palabra (cerrado ago 2026; MAE de palabra gated) |
 | [PLAN_AUTO_SYNC_ALINEACION_GLOBAL.md](finalizados/PLAN_AUTO_SYNC_ALINEACION_GLOBAL.md) | Alineación forzada global + anclas duras + `<star>` (cerrado ago 2026) |
 | [PLAN_AUTO_SYNC_INTRO_VENTANAS.md](finalizados/PLAN_AUTO_SYNC_INTRO_VENTANAS.md) | Speech-timeline + vocals + anclas A+ (cerrado ago 2026) |
 | [PLAN_AUTO_SYNC_CALIDAD.md](finalizados/PLAN_AUTO_SYNC_CALIDAD.md) | Auto-sync WhisperX letra fija (cerrado ago 2026); sin híbrido ni vocals |

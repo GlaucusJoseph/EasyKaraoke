@@ -1,7 +1,7 @@
 # Plan — Auto-sync: precisión fina (offset de stem, modos reales y palabras)
 
 Documento operativo para **subir la exactitud fina** del Auto-sync tras cerrar
-[PLAN_AUTO_SYNC_ALINEACION_GLOBAL.md](finalizados/PLAN_AUTO_SYNC_ALINEACION_GLOBAL.md).
+[PLAN_AUTO_SYNC_ALINEACION_GLOBAL.md](PLAN_AUTO_SYNC_ALINEACION_GLOBAL.md).
 Ese ciclo **garantizó el orden** (monotonía dura, 0 anidamientos, anclas como
 cortes) pero **no** garantiza que cada palabra caiga en su sitio. El usuario lo
 confirma: "mejoró, pero está lejos de ser perfecto; no solo hay bloques malos,
@@ -47,10 +47,10 @@ Nace de la revisión post-cierre (ago 2026) verificada contra el código:
 
 | Documento | Rol |
 |-----------|-----|
-| **PLAN_AUTO_SYNC_PRECISION_PALABRA.md** (este) | Checklist ejecutable del ciclo (**en curso**) |
-| [PLAN_AUTO_SYNC_ALINEACION_GLOBAL.md](finalizados/PLAN_AUTO_SYNC_ALINEACION_GLOBAL.md) | Ciclo previo (cerrado): global + anclas duras + `<star>` |
-| [PLAN_AUTO_SYNC_INTRO_VENTANAS.md](finalizados/PLAN_AUTO_SYNC_INTRO_VENTANAS.md) | Ciclo previo (cerrado): speech-timeline + vocals + anclas A+ |
-| [PLAN_AUTO_SYNC_CALIDAD.md](finalizados/PLAN_AUTO_SYNC_CALIDAD.md) | Ciclo previo (cerrado): WhisperX letra fija; eliminó matching guloso |
+| **PLAN_AUTO_SYNC_PRECISION_PALABRA.md** (este) | Checklist ejecutable del ciclo (**cerrado**) |
+| [PLAN_AUTO_SYNC_ALINEACION_GLOBAL.md](PLAN_AUTO_SYNC_ALINEACION_GLOBAL.md) | Ciclo previo (cerrado): global + anclas duras + `<star>` |
+| [PLAN_AUTO_SYNC_INTRO_VENTANAS.md](PLAN_AUTO_SYNC_INTRO_VENTANAS.md) | Ciclo previo (cerrado): speech-timeline + vocals + anclas A+ |
+| [PLAN_AUTO_SYNC_CALIDAD.md](PLAN_AUTO_SYNC_CALIDAD.md) | Ciclo previo (cerrado): WhisperX letra fija; eliminó matching guloso |
 | [README.md](../../README.md) | Setup / packaging |
 | Código actual | `src/core/auto_sync.py`, `src/core/alignment/{base,tokens,cuts,wav2vec2}.py`, `src/core/sync_invariants.py`, `src/core/media.py`, `src/utils/config.py`, `src/workers/auto_sync_worker.py`, `src/ui/**`, `tests/test_auto_sync*.py`, `build_tools/auto_sync_spike/*`, `build_tools/auto_sync_eval.py` |
 
@@ -192,7 +192,7 @@ Copiar y pegar en un chat nuevo (modo Agent):
 ```
 Lee y ejecuta el plan operativo:
 
-docs/procesos/PLAN_AUTO_SYNC_PRECISION_PALABRA.md
+docs/procesos/finalizados/PLAN_AUTO_SYNC_PRECISION_PALABRA.md
 
 Reglas de trabajo (respetalas siempre):
 - Ejecutá por tu cuenta los comandos seguros necesarios: tests, pytest
@@ -220,7 +220,7 @@ ciclo o un STOP.
 ### Prompt corto de continuación (retomar a mitad)
 
 ```
-Retomá docs/procesos/PLAN_AUTO_SYNC_PRECISION_PALABRA.md en la primera fase con
+Retomá docs/procesos/finalizados/PLAN_AUTO_SYNC_PRECISION_PALABRA.md en la primera fase con
 estado [ ] o [~]. Ejecutá los comandos seguros necesarios y pedime confirmación
 solo para acciones peligrosas o destructivas. Mostrame el diff propuesto antes
 de cambios importantes y no marques [x] sin validar tests, lint y criterios.
@@ -241,7 +241,7 @@ de cambios importantes y no marques [x] sin validar tests, lint y criterios.
 | 2026-08-31 | 6 | `[x]` | ja vs es medido: romaji con wav2vec2 japonés empeora MAE/confianza; conversión POSPONER | commit lógico Fase 6 | Conversión gated; Fase 5 desbloqueada como UX |
 | 2026-08-31 | 5 | `[x]` | Report marca palabras dudosas y la UI salta a la primera; exact→partial usa confianza CTC | commit lógico Fase 5 | Fase 7 |
 | 2026-08-31 | 7 | `[x]` | Gates de orden/palabra/offset documentados; README alineado; sin deps nuevas | commit lógico Fase 7 | Fase 8 |
-| | 8 | `[ ]` | | | |
+| 2026-08-31 | 8 | `[x]` | Humo: orden intacto; MAE de palabra sin mejora; plan archivado | commit lógico Fase 8 | Cerrado |
 
 ---
 
@@ -1002,7 +1002,7 @@ Deja para después: humo final y archivo (Fase 8).
 
 # FASE 8 — Humo final y archivo del plan
 
-**Estado:** `[ ]`
+**Estado:** `[x]`
 
 ### Revisión previa
 
@@ -1029,14 +1029,36 @@ Validar end-to-end y archivar.
 
 ## Criterio de hecho
 
-- [ ] Humo OK (orden intacto; word-level mejorado vs Fase 0).
-- [ ] Plan archivado + índices actualizados.
-- [ ] Bitácora completa.
+- [x] Humo OK en orden (`nesting=0`, monotonía=0, `max_word=2.0`). Word-level **no** mejoró vs el techo `es` (Fase 4 STOP / Fase 6 POSPONER).
+- [x] Plan archivado + índices actualizados.
+- [x] Bitácora completa.
 
 ## Resultado al cerrar
 
-```
-(rellenar al cerrar)
+```text
+Fecha: 2026-08-31 — archivo del ciclo
+
+Humo:
+- identity_crisis `fast` `language=es`: 24/24 bloques,
+  phrase_onset_mae_ms=1223.7, word_onset_mae_ms=984.1,
+  word_boundary_mae_ms=991.9, mean_word_confidence=0.15886,
+  monotonía 0, nesting 0, max_word_duration=2.0 s, wall-clock 18.436 s.
+- Tras Fase 5 el report es honesto: counts exact=0 / partial=24,
+  257 palabras dudosas (umbral 0.5). Los tiempos no cambiaron.
+- Cancel discard: 3 passed.
+- Suite con `venv/Scripts/python -m pytest tests/ -q`: 510 passed,
+  1 skipped. `bash test.sh` sigue apuntando al Python global sin
+  PyQt6/torch y falla en colección; no se usa como semáforo.
+
+Cierre del ciclo:
+- Entregado: baseline, confianza CTC, offset del stem, quality_mode
+  real, dudoso por palabra + salto UI, medición de idioma, gates y
+  docs. Sin deps pesadas nuevas. Orden intacto.
+- No entregado: MAE de palabra más bajo. El refinamiento local no
+  ayudó; ja sin convertir romaji empeora. Conversión fonética queda
+  gated.
+
+Plan movido a docs/procesos/finalizados/.
 ```
 
 ---

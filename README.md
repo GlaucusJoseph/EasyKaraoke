@@ -36,7 +36,7 @@ bash run.sh --reload # Con hot reload
 
 **Tests:** `bash test.sh` (pytest). CI (GitHub Actions) corre `ruff` + pytest; `tests/ci_known_failures.txt` puede deselectar fallos temporales si hace falta.
 
-**Procesos / revisiones:** [docs/procesos/](docs/procesos/) — planes en curso y [finalizados](docs/procesos/finalizados/).
+**Procesos / revisiones:** [docs/procesos/](docs/procesos/) — [finalizados](docs/procesos/finalizados/) (ningún plan operativo abierto).
 
 **Archivos de dependencias**
 | Archivo | Uso |
