@@ -1,0 +1,410 @@
+{
+  "id": "original_satire",
+  "language": "es",
+  "audio": "../../../example/Original Satire (128kbit_AAC).m4a",
+  "audio_note": "Local user-provided audio; phrase timings derived from ASS. Word timings are not included and remain weak/unknown.",
+  "phrase_ref_quality": "from_ass_dialogue",
+  "word_ref_quality": "not_available",
+  "blocks": [
+    {
+      "text": "YEAH\n UTAKATA  HOJICHA  MATTARI  SHITE  DOUSHITA?",
+      "ref_start": 10.51,
+      "ref_end": 14.22
+    },
+    {
+      "text": "SARUMANE  NO  HIDOI  YOUGISHA\n WAAI",
+      "ref_start": 12.58,
+      "ref_end": 13.84
+    },
+    {
+      "text": "MODERU  KĒSU  MITSUME  CHOROI",
+      "ref_start": 15.29,
+      "ref_end": 16.7
+    },
+    {
+      "text": "1・2 YAYAYAI MOHOUTOUJISHA",
+      "ref_start": 17.93,
+      "ref_end": 18.65
+    },
+    {
+      "text": "HYAKUBUN  WA  IKKEN  NI  SHIKAZU  NANONI  RONPA",
+      "ref_start": 20.6,
+      "ref_end": 22.49
+    },
+    {
+      "text": "CHANTO  MITE  MONO  IE  HONMA",
+      "ref_start": 23.28,
+      "ref_end": 24.99
+    },
+    {
+      "text": "BAKA  NE  TONDA  HYONNA  ONPA\n KANZEN  HANZAI",
+      "ref_start": 26.46,
+      "ref_end": 29.45
+    },
+    {
+      "text": "KONYA  SO  HIGH",
+      "ref_start": 29.51,
+      "ref_end": 30.26
+    },
+    {
+      "text": "DONNA  MONDAI",
+      "ref_start": 31.3,
+      "ref_end": 31.91
+    },
+    {
+      "text": "HATENA  DARAKE",
+      "ref_start": 34.16,
+      "ref_end": 34.86
+    },
+    {
+      "text": "MACHIGAI  KAZU  ARU  HAIKAI  WIFI",
+      "ref_start": 36.65,
+      "ref_end": 38.62
+    },
+    {
+      "text": "BACHIGAI  GYOUKAI  NYA  YAI  YAI  YAI",
+      "ref_start": 39.35,
+      "ref_end": 41.06
+    },
+    {
+      "text": "SUGU  UTSU  NOMU  NO  WAY!",
+      "ref_start": 42.0,
+      "ref_end": 43.11
+    },
+    {
+      "text": "BARERU FUTEI  NI  WA  O.A",
+      "ref_start": 44.94,
+      "ref_end": 46.89
+    },
+    {
+      "text": "AKUMA  NO  SHOUMEI",
+      "ref_start": 47.35,
+      "ref_end": 48.72
+    },
+    {
+      "text": "HATE  NO  KARUMA  KA  ITAMI  O  SHIRE",
+      "ref_start": 50.03,
+      "ref_end": 52.14
+    },
+    {
+      "text": "TAMARANAI  NE!  TAMARANAIDE!",
+      "ref_start": 53.93,
+      "ref_end": 55.28
+    },
+    {
+      "text": "KOKO  WA  SANZU  WATARANAIDE!",
+      "ref_start": 56.22,
+      "ref_end": 57.45
+    },
+    {
+      "text": "HAMARANAI  NE?  HAMARANAIDE!",
+      "ref_start": 59.24,
+      "ref_end": 60.63
+    },
+    {
+      "text": "OVA  KAMORANAIDE!",
+      "ref_start": 61.84,
+      "ref_end": 62.76
+    },
+    {
+      "text": "YAWARAKAI  NE?  ATATAKAI  NE?",
+      "ref_start": 64.25,
+      "ref_end": 65.86
+    },
+    {
+      "text": "OPP  KOJINSA  DESHO?",
+      "ref_start": 66.94,
+      "ref_end": 67.47
+    },
+    {
+      "text": "KARAMAWARI  NE?  TAKAWARAI  NE?  AZAWARAI  NE?",
+      "ref_start": 70.02,
+      "ref_end": 71.27
+    },
+    {
+      "text": "CHIJIMI  YUKU  UTSUWA  NE?",
+      "ref_start": 72.27,
+      "ref_end": 72.96
+    },
+    {
+      "text": "SABITSUITA",
+      "ref_start": 75.55,
+      "ref_end": 76.66
+    },
+    {
+      "text": "JIBUN  NO  BUKI  GA  NANI  KA  MO  WASURESARI",
+      "ref_start": 77.62,
+      "ref_end": 79.71
+    },
+    {
+      "text": "KAMITSUITA  JIDAI  BY  BYE  BYE  BYE",
+      "ref_start": 80.34,
+      "ref_end": 82.15
+    },
+    {
+      "text": "BY  BYE  BYE  BYE",
+      "ref_start": 83.46,
+      "ref_end": 84.52
+    },
+    {
+      "text": "TONCHIN  KAN  MAZATTE  YO  KOUGEKI",
+      "ref_start": 85.91,
+      "ref_end": 88.32
+    },
+    {
+      "text": "CHUN  CHUN  CHUN  TE  NO  NARU  HOU  E",
+      "ref_start": 88.32,
+      "ref_end": 90.37
+    },
+    {
+      "text": "BAN  BAN  BAN  9-MIRI  KOUKEI",
+      "ref_start": 91.22,
+      "ref_end": 92.75
+    },
+    {
+      "text": "ZUN  ZUN  ZUN  NUN  NUN  NUN",
+      "ref_start": 93.68,
+      "ref_end": 95.22
+    },
+    {
+      "text": "IKIRI  MIKIRI  HASSHA  DAZO  MITSUKETA  ESA",
+      "ref_start": 96.37,
+      "ref_end": 98.06
+    },
+    {
+      "text": "SAA  DOUSHIYOU  FUDAN  NO  USA",
+      "ref_start": 99.53,
+      "ref_end": 101.19
+    },
+    {
+      "text": "HARASU  TAME  DAREKA  O  KIZUTSUKERU  NO  SA",
+      "ref_start": 101.7,
+      "ref_end": 103.37
+    },
+    {
+      "text": "YOU SAY YOU  DON’T KNOW",
+      "ref_start": 104.37,
+      "ref_end": 104.9
+    },
+    {
+      "text": "1・2 PAANCHI",
+      "ref_start": 107.31,
+      "ref_end": 109.0
+    },
+    {
+      "text": "\"YUUUTSU  SHINU\"  ALWAYS",
+      "ref_start": 109.73,
+      "ref_end": 110.61
+    },
+    {
+      "text": "DATSURAKU  MATSU  SHOU  REESU",
+      "ref_start": 112.4,
+      "ref_end": 113.56
+    },
+    {
+      "text": "KITAI  HAZURE  NO  KOKKEI",
+      "ref_start": 115.56,
+      "ref_end": 117.08
+    },
+    {
+      "text": "KYOUSEI  DEKINU  SEI  NO  BOUREI",
+      "ref_start": 117.95,
+      "ref_end": 119.12
+    },
+    {
+      "text": "KAMAWANAIDE!  (USO)  KAMAWANAINE!",
+      "ref_start": 120.43,
+      "ref_end": 121.47
+    },
+    {
+      "text": "BOKU  WA  HITORI  ETSU  NI  HITARE!",
+      "ref_start": 123.1,
+      "ref_end": 124.89
+    },
+    {
+      "text": "NAKATAGAI  NE?  HARA  KAWARI  NE!  JUNBAN  NI",
+      "ref_start": 125.78,
+      "ref_end": 126.94
+    },
+    {
+      "text": "IJIMENAI  DE!",
+      "ref_start": 128.47,
+      "ref_end": 129.29
+    },
+    {
+      "text": "YAWARAKAI  NE?  ATATAKAI  NE?",
+      "ref_start": 131.13,
+      "ref_end": 132.13
+    },
+    {
+      "text": "OPP  SAWARITAI  NE?",
+      "ref_start": 133.84,
+      "ref_end": 134.81
+    },
+    {
+      "text": "BAKA  WARAI  NE?  HESO  MAGARI  NE?  HANASAKARI  NE?",
+      "ref_start": 136.48,
+      "ref_end": 138.1
+    },
+    {
+      "text": "CHIJIMI  YUKU  UTSUWA  NE?",
+      "ref_start": 139.55,
+      "ref_end": 141.36
+    },
+    {
+      "text": "SABITSUITA",
+      "ref_start": 141.83,
+      "ref_end": 142.69
+    },
+    {
+      "text": "JIBUN  NO  KIMOCHI  NANI  KA  MO  WASURESARI",
+      "ref_start": 144.86,
+      "ref_end": 147.24
+    },
+    {
+      "text": "KAMITSUITA  ITAI  BY  BYE  BYE  BYE",
+      "ref_start": 147.24,
+      "ref_end": 148.84
+    },
+    {
+      "text": "BY  BYE  BYE  BYE",
+      "ref_start": 149.89,
+      "ref_end": 151.66
+    },
+    {
+      "text": "MONDAY,  TUESDAY,  WEDNESDAY\n THURSDAY,  FRIDAY",
+      "ref_start": 152.99,
+      "ref_end": 155.88
+    },
+    {
+      "text": "SATURDAY,  SUNDAY,  HOLIDAY\n SHUUN, BUN SHUN",
+      "ref_start": 157.26,
+      "ref_end": 161.73
+    },
+    {
+      "text": "ICHIKIJI  IKURA?",
+      "ref_start": 161.73,
+      "ref_end": 162.05
+    },
+    {
+      "text": "KURUWASU  TASHA  NO  JINSEI  WA?",
+      "ref_start": 164.39,
+      "ref_end": 165.89
+    },
+    {
+      "text": "KAMI  NOMIZO  SHIRU  HATE",
+      "ref_start": 167.2,
+      "ref_end": 168.43
+    },
+    {
+      "text": "BREAK!",
+      "ref_start": 169.72,
+      "ref_end": 169.82
+    },
+    {
+      "text": "SUGU  UTSU  NOMU  NO  WAY!",
+      "ref_start": 172.75,
+      "ref_end": 173.64
+    },
+    {
+      "text": "BARERU FUTEI  WA  O.A",
+      "ref_start": 175.51,
+      "ref_end": 177.54
+    },
+    {
+      "text": "AKUMA  NO  SHOUMEI",
+      "ref_start": 177.9,
+      "ref_end": 178.82
+    },
+    {
+      "text": "HATE  NO  KARUMA  NO  SHOUGEKI",
+      "ref_start": 183.25,
+      "ref_end": 184.76
+    },
+    {
+      "text": "\"YUUUTSU  SHINU\"  ALWAYS",
+      "ref_start": 185.93,
+      "ref_end": 186.95
+    },
+    {
+      "text": "DATSURAKU  MATSU  SHOU  REESU",
+      "ref_start": 188.6,
+      "ref_end": 189.85
+    },
+    {
+      "text": "KITAI  HAZURE  NO  KOKKEI",
+      "ref_start": 191.62,
+      "ref_end": 193.69
+    },
+    {
+      "text": "KYOUSEI  DEKINU  SEI  NO  BOUREI",
+      "ref_start": 193.95,
+      "ref_end": 195.78
+    },
+    {
+      "text": "TAMARANAI  NE!  TAMARANAIDE!",
+      "ref_start": 196.81,
+      "ref_end": 197.85
+    },
+    {
+      "text": "KOKO  KAKURIYO  MA  NO  KAKUSHIGO!",
+      "ref_start": 199.52,
+      "ref_end": 201.85
+    },
+    {
+      "text": "HAMARANAI  NE?  HAMARANAIDE!",
+      "ref_start": 201.98,
+      "ref_end": 203.32
+    },
+    {
+      "text": "MAYAKU  WA  KORE",
+      "ref_start": 205.01,
+      "ref_end": 205.8
+    },
+    {
+      "text": "ONGAKU  DESHO!",
+      "ref_start": 207.35,
+      "ref_end": 207.85
+    },
+    {
+      "text": "YAWARAKAI  NE?  ATATAKAI  NE?",
+      "ref_start": 210.0,
+      "ref_end": 211.19
+    },
+    {
+      "text": "OPPAPI  KOJIMA  YOSHIO",
+      "ref_start": 212.7,
+      "ref_end": 214.06
+    },
+    {
+      "text": "KARAMAWARI  NE?  TAKAWARAI  NE?  AZAWARAI  NE?",
+      "ref_start": 215.75,
+      "ref_end": 218.0
+    },
+    {
+      "text": "CHIJIMI  YUKU  UTSUWA  NE?",
+      "ref_start": 218.03,
+      "ref_end": 218.83
+    },
+    {
+      "text": "SABITSUITA",
+      "ref_start": 220.7,
+      "ref_end": 221.04
+    },
+    {
+      "text": "JIBUN  MIUSHINAI  WARE  O  WASURESARI",
+      "ref_start": 225.47,
+      "ref_end": 227.56
+    },
+    {
+      "text": "KAMITSUITA  MIRAI",
+      "ref_start": 228.15,
+      "ref_end": 229.25
+    },
+    {
+      "text": "BY  BYE  BYE  BYE  BY BYE BYE BYE",
+      "ref_start": 231.18,
+      "ref_end": 234.0
+    }
+  ]
+}

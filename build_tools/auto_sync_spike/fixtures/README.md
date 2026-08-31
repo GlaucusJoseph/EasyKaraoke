@@ -30,6 +30,25 @@ Expected paths on this machine:
 Optional real songs (copyrighted): keep **outside** the repo, e.g.
 `%USERPROFILE%/EasyKaraokeFixtures/<song>/` and point eval scripts via CLI later.
 
+To create a real-song reference from an existing `subtitles.ass`, keep the ASS
+and audio outside Git, then generate only the JSON metadata in this directory:
+
+```bash
+venv/Scripts/python build_tools/auto_sync_spike/build_reference_from_ass.py \
+  --ass "%USERPROFILE%/EasyKaraokeFixtures/<song>/subtitles.ass" \
+  --fixture-id real_song \
+  --audio audio/real_song.wav
+```
+
+Copy the corresponding audio to `fixtures/audio/` locally; that directory is
+gitignored. The generated phrase timings come from ASS dialogue rows; word
+timings are intentionally not inferred.
+
+Current local Phase 0 fixture: `original_satire`, generated from
+`example/subtitles.ass`. Its reference points to the ignored mix in
+`example/`; the ignored vocals stem can be evaluated with
+`auto_sync_eval.py --audio "example/1_Original Satire (128kbit_AAC)_(Vocals).wav"`.
+
 ## Metrics
 
 - `%` bloques posicionados
@@ -37,6 +56,8 @@ Optional real songs (copyrighted): keep **outside** the repo, e.g.
 - MAE / mediana onset **palabra** (ms) — secondary; word refs are equal-split approx
 - **Block 0 onset abs err** (ms) — critical for intro fixture (`block0_onset_abs_err_ms`)
 - conteo failed
+- `monotonicity_violations`, `nesting_count`, `overlap_count`,
+  `overlap_seconds`, `max_word_duration`
 - wall-clock (s)
 
 ## Intro fixture (Fase 0 — PLAN_AUTO_SYNC_INTRO_VENTANAS)
@@ -68,7 +89,20 @@ build_tools/auto_sync_spike/.venv_spike/Scripts/python \
   build_tools/auto_sync_eval.py --fixture es_mix_synthetic_intro
 ```
 
+To capture the Phase 0 diagnostic artifact explicitly:
+
+```bash
+venv/Scripts/python build_tools/auto_sync_eval.py \
+  --fixture es_mix_synthetic \
+  --diagnostic-out build_tools/auto_sync_spike/fixtures/phase0_diagnostic.json
+```
+
+The artifact contains the input segments, raw WhisperX output, final block
+timings, quality report, and structural metrics. It is ignored by git.
+
 Results: `eval_whisperx_product_*_result.json` (gitignored).
+Use `--audio` to compare another local source, such as the vocals stem, and
+`--out` to avoid replacing the mix result.
 
 ## Baseline runner (legacy motor)
 

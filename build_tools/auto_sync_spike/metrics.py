@@ -3,7 +3,87 @@
 from __future__ import annotations
 
 import statistics
-from typing import Any, Iterable, List, Optional, Sequence, Tuple
+from typing import Any, List, Optional, Sequence, Tuple
+
+
+def _is_positioned(block: Any) -> bool:
+    is_pos = getattr(block, "is_positioned", None)
+    if callable(is_pos):
+        return bool(is_pos())
+    try:
+        return float(getattr(block, "end_time", 0.0)) > float(
+            getattr(block, "start_time", 0.0)
+        )
+    except (TypeError, ValueError):
+        return False
+
+
+def _span_order_metrics(spans: Sequence[Tuple[float, float]]) -> dict:
+    monotonicity_violations = sum(
+        1
+        for previous, current in zip(spans, spans[1:])
+        if current[0] < previous[0]
+    )
+    overlap_count = 0
+    overlap_seconds = 0.0
+    for previous, current in zip(spans, spans[1:]):
+        overlap = min(previous[1], current[1]) - max(previous[0], current[0])
+        if overlap > 0.0:
+            overlap_count += 1
+            overlap_seconds += overlap
+
+    nesting_count = 0
+    for outer_index, outer in enumerate(spans):
+        for inner in spans[outer_index + 1 :]:
+            if (
+                (outer[0] < inner[0] and inner[1] < outer[1])
+                or (inner[0] < outer[0] and outer[1] < inner[1])
+            ):
+                nesting_count += 1
+    return {
+        "monotonicity_violations": monotonicity_violations,
+        "nesting_count": nesting_count,
+        "overlap_count": overlap_count,
+        "overlap_seconds": round(overlap_seconds, 3),
+    }
+
+
+def span_order_metrics(intervals: Sequence[Any]) -> dict:
+    """Measure order metrics for ``(start, end)`` pairs or segment dicts."""
+    spans = []
+    for interval in intervals:
+        if isinstance(interval, dict):
+            start, end = interval.get("start"), interval.get("end")
+        else:
+            start, end = interval
+        if start is not None and end is not None and float(end) > float(start):
+            spans.append((float(start), float(end)))
+    return _span_order_metrics(spans)
+
+
+def order_metrics(predicted_blocks: Sequence[Any]) -> dict:
+    """Measure structural timing order independently from onset accuracy."""
+    positioned = [
+        block for block in predicted_blocks if _is_positioned(block)
+    ]
+    spans = [
+        (float(block.start_time), float(block.end_time))
+        for block in positioned
+    ]
+    structural = _span_order_metrics(spans)
+
+    word_durations = [
+        float(word.end_time) - float(word.start_time)
+        for block in positioned
+        for word in (getattr(block, "word_timings", None) or [])
+    ]
+    return {
+        **structural,
+        "max_word_duration": round(max(word_durations), 3)
+        if word_durations
+        else None,
+        "blocks_positioned_for_order": len(positioned),
+    }
 
 
 def mae_ms(pairs: Sequence[Tuple[float, float]]) -> Optional[float]:
@@ -107,6 +187,7 @@ def summarize_run(
         "word_pairs_n": len(word_pairs),
         "phrase_pairs_n": len(phrase_pairs),
     }
+    report.update(order_metrics(predicted_blocks))
     if extra:
         report.update(extra)
     return report

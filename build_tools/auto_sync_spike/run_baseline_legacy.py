@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run legacy openai-whisper Auto-sync once and print baseline metrics.
+"""Run the historical openai-whisper Auto-sync and print baseline metrics.
 
 Usage (from repo root, venv active):
   python build_tools/auto_sync_spike/run_baseline_legacy.py
@@ -10,8 +10,10 @@ from __future__ import annotations
 
 import argparse
 import json
+import subprocess
 import sys
 import time
+import types
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -27,6 +29,21 @@ DEFAULT_REF = FIXTURES / "es_mix_synthetic.reference.json"
 DEFAULT_LYRICS = FIXTURES / "es_mix_synthetic.lyrics.json"
 
 
+def load_legacy_sync(commit: str):
+    """Load ``sync_lyrics_to_audio`` from the historical Git revision."""
+    source = subprocess.run(
+        ["git", "show", f"{commit}:src/core/auto_sync.py"],
+        cwd=REPO_ROOT,
+        check=True,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    ).stdout
+    module = types.ModuleType("legacy_auto_sync")
+    exec(compile(source, f"{commit}:src/core/auto_sync.py", "exec"), module.__dict__)
+    return module.sync_lyrics_to_audio
+
+
 def load_lyrics(path: Path) -> LyricsModel:
     data = json.loads(path.read_text(encoding="utf-8"))
     model = LyricsModel()
@@ -40,11 +57,20 @@ def load_lyrics(path: Path) -> LyricsModel:
 
 
 def main() -> int:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", default="base", help="Whisper model name")
     parser.add_argument("--language", default="es")
+    parser.add_argument(
+        "--commit",
+        default="422ee68",
+        help="Historical Git revision containing the legacy engine",
+    )
     parser.add_argument("--reference", type=Path, default=DEFAULT_REF)
     parser.add_argument("--lyrics", type=Path, default=DEFAULT_LYRICS)
+    parser.add_argument("--audio", type=Path, default=None)
     parser.add_argument(
         "--out",
         type=Path,
@@ -54,14 +80,15 @@ def main() -> int:
     args = parser.parse_args()
 
     ref = json.loads(args.reference.read_text(encoding="utf-8"))
-    audio = (FIXTURES / ref["audio"]).resolve()
+    audio = (args.audio or (FIXTURES / ref["audio"])).resolve()
     if not audio.is_file():
         print(f"ERROR: missing audio {audio}", file=sys.stderr)
         return 1
 
     model = load_lyrics(args.lyrics)
+    legacy_sync = load_legacy_sync(args.commit)
     t0 = time.perf_counter()
-    sync_lyrics_to_audio(
+    legacy_sync(
         model,
         str(audio),
         language=args.language or None,
@@ -70,7 +97,7 @@ def main() -> int:
     wall = time.perf_counter() - t0
 
     report = summarize_run(
-        engine="openai-whisper+greedy_match",
+        engine=f"openai-whisper+greedy_match@{args.commit}",
         model_name=args.model,
         language=args.language,
         wall_clock_s=wall,
@@ -81,6 +108,7 @@ def main() -> int:
             "audio": str(audio),
             "phrase_ref_quality": ref.get("phrase_ref_quality"),
             "word_ref_quality": ref.get("word_ref_quality"),
+            "legacy_commit": args.commit,
             "predicted": [
                 {
                     "text": b.text,

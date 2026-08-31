@@ -154,6 +154,8 @@ Empezá por la primera fase pendiente y continuá hasta cerrar el ciclo o un STO
 |-------|------|--------|-------------------|-------------|-------------|
 | 2026-08-30 | — | `[x]` | Plan creado tras diagnóstico de desorden + evidencia subtitles.ass | plan only | Fase 0 |
 | 2026-08-30 | dec | `[x]` | Camino: alineación forzada global + anclas duras; ASR auditor GATED | plan only | Este documento |
+| 2026-08-30 | 0 | `[x]` | Fixture `original_satire`, métricas, diagnósticos y baselines medidos | pendiente | Fase 1 en curso |
+| 2026-08-31 | 1 | `[~]` | Invariantes, identidad estricta, anclas preservadas y clamp de duración | pendiente | Implementación |
 
 ---
 
@@ -245,7 +247,7 @@ Orden: **0 → 1 → 2 → … → 9**. No implementar Fase 3 en producto sin GO
 
 # FASE 0 — Instrumentación, fixture real y fotografía del desorden
 
-**Estado:** `[ ]`
+**Estado:** `[x]`
 
 ### Revisión previa
 
@@ -281,29 +283,66 @@ Tener un fixture **real** (la canción del `.ass`) y números del path **actual*
 
 ## Criterio de hecho
 
-- [ ] Fixture real documentado (audio local, `reference.json` desde el `.ass`).
-- [ ] Métricas de orden implementadas (monotonía, anidamiento, solape, max word dur).
-- [ ] Baseline numérico del path **actual** que exhibe el desorden.
-- [ ] Referencia del motor **viejo** sobre el mismo fixture.
-- [ ] Artefacto JSON de diagnóstico generable.
-- [ ] Bitácora + Resultado al cerrar.
+- [x] Fixture real documentado (audio local, `reference.json` desde el `.ass`).
+- [x] Métricas de orden implementadas (monotonía, anidamiento, solape, max word dur).
+- [x] Baseline numérico del path **actual** que exhibe el desorden.
+- [x] Referencia del motor **viejo** sobre el mismo fixture.
+- [x] Artefacto JSON de diagnóstico generable.
+- [x] Bitácora + Resultado al cerrar.
+
+### Estado de ejecución 2026-08-30
+
+Se implementaron las métricas estructurales en `metrics.py`, su inclusión en
+`summarize_run`, el volcado opt-in de segmentos/resultado bruto/timings finales
+en `auto_sync_eval.py` y tests unitarios. Se generó el fixture referencial
+`original_satire` (80 frases) desde `example/subtitles.ass`; el `.ass` y los
+audios de `example/` están ignorados por Git. Los fixtures sintéticos
+existentes siguen disponibles para validar el arnés.
+
+Resultados actuales del path productivo sobre el fixture real:
+
+- Mezcla: 80/80 bloques, `phrase_onset_mae_ms=17012.1`,
+  `block0_onset_abs_err_ms=10402.0`, `monotonicity_violations=0`,
+  `nesting_count=0`, `overlap_count=0`, `max_word_duration=1.745`.
+- Stem vocals: 80/80 bloques, `phrase_onset_mae_ms=2483.0`,
+  `block0_onset_abs_err_ms=7874.0`, `monotonicity_violations=0`,
+  `nesting_count=0`, `overlap_count=0`, `max_word_duration=2.905`.
+- Motor histórico `422ee68` (Whisper medium): 11/80 bloques,
+  `phrase_onset_mae_ms=127046.4`, 237.544 s de CPU y
+  `max_word_duration=4.246`. La comparación es válida como baseline de
+  cobertura/localización, pero no confirma la hipótesis de que este motor
+  ordenaba mejor para esta letra romanizada con `language=es`.
+
+Los ceros estructurales de la salida final no prueban que el camino actual
+sea correcto: `_resolve_block_overlaps` aplasta los solapes después del align.
+El artefacto conserva las ventanas de entrada, que presentan 79 solapes por
+79.0 s, y la referencia ASS contiene el caso anidado
+`10.51–14.22` / `12.58–13.84`.
 
 ## Resultado al cerrar
 
 ```
-Fecha:
-Hecho:
-Desvíos:
-Validación:
-Deja para después:
-Contexto siguiente:
+Fecha: 2026-08-31
+Hecho: Fixture `original_satire` de 80 frases desde ASS; métricas estructurales,
+diagnóstico JSON opt-in y baseline productivo mezcla/vocals; baseline histórico
+cargado desde `422ee68`.
+Desvíos: La salida final actual muestra orden perfecto porque la reparación
+existente aplasta solapes; el diagnóstico conserva las 79 ventanas solapadas.
+El stem vocals tiene un desfase de 7.874 s respecto al ASS.
+Validación: 34 tests focalizados passed, 1 skipped; mezcla 56.138 s CPU,
+vocals 58.823 s CPU; referencia ASS con 1 anidamiento; baseline histórico
+11/80 bloques posicionados.
+Deja para después: Comparación de calidad fina del motor global y validación
+formal de coherencia del stem en Fase 5.
+Contexto siguiente: Implementar invariantes puras, mapeo estricto por
+`_block_id`, preservación de anclas y clamp de duraciones absurdas.
 ```
 
 ---
 
 # FASE 1 — Estabilización defensiva (invariantes + mapeo por identidad + anclas al reparsear)
 
-**Estado:** `[ ]`
+**Estado:** `[~]`
 
 Quick win **reversible** que no cambia el motor: fuerza orden sobre el pipeline actual, arregla el mapeo frágil y tapa la fuga de anclas. Además construye la **red de seguridad de invariantes** que la Fase 3 reutilizará. Esta fase, por sí sola, ya debería eliminar el anidamiento del `.ass`.
 
