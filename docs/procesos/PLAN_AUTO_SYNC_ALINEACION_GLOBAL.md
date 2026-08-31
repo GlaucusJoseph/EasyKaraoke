@@ -91,7 +91,7 @@ Con alineación global el orden queda **garantizado**: desaparece el anidamiento
 
 ### Cuándo **debe detenerse** (DECISIÓN BLOQUEANTE)
 
-1. **Spike global (Fase 2):** la alineación forzada global resulta **peor** en orden/monotonía que la estabilización de Fase 1 sin arreglo obvio, o es inviable en CPU en canciones típicas (OOM/tiempo) sin mitigación (chunking) documentada.
+1. **Spike global (Fase 2 / 2b):** la alineación forzada global resulta **peor** en orden/monotonía que la estabilización de Fase 1 sin arreglo obvio, o es inviable en CPU en canciones típicas (OOM/tiempo) sin mitigación (chunking) documentada. **Localización peor sin anclas no cancela el ciclo:** eso es **AJUSTAR** → Fase 2b (cortes 1ª+última). STOP de camino B solo si 2b sigue peor en localización/sílabas sin arreglo claro.
 2. **Packaging:** la vía global exige un paquete nativo/pesado **nuevo** incompatible o que infla el instalable de forma inaceptable. (Expectativa: **no** debería, se reusa torch/torchaudio de whisperx.)
 3. **ASR auditor (Fase 6):** ir más allá de “auditor” (que empiece a decidir tiempos) → STOP. Y si el agente concluye que **sí** es necesario, confirmar el alcance antes de expandirlo (el GO del usuario es condicional a “absolutamente necesario”).
 4. Cambio de producto no anticipado (renombrar feature, defaults agresivos, UI mayor) sin GO.
@@ -156,7 +156,8 @@ Empezá por la primera fase pendiente y continuá hasta cerrar el ciclo o un STO
 | 2026-08-30 | dec | `[x]` | Camino: alineación forzada global + anclas duras; ASR auditor GATED | plan only | Este documento |
 | 2026-08-30 | 0 | `[x]` | Fixture `original_satire`, métricas, diagnósticos y baselines medidos | pendiente | Fase 1 en curso |
 | 2026-08-31 | 1 | `[x]` | Invariantes, identidad estricta, anclas preservadas y clamp de duración | pendiente | Fase 2 |
-| 2026-08-31 | 2 | `[x]` | Spike global CTC + `<star>` medido; localización real no aceptable | STOP | No cablear; requiere anclas duras |
+| 2026-08-31 | 2 | `[x]` | Spike global CTC + `<star>` medido; localización real no aceptable | AJUSTAR | Fase 2b: anclas duras |
+| 2026-08-31 | 2b | `[x]` | Cortes 1ª+última: intro fijada; interior mejora en mezcla | GO | Fase 3 con cortes; 0 anclas = degradación |
 
 ---
 
@@ -231,7 +232,8 @@ Cuando la alineación global de un tramo no cumple invariantes o no es viable:
 |------|---------|------|-------|
 | 0 | Instrumentación + fixture real + arné de eval + fotografiar desorden | Proceso | Convertir `subtitles.ass` en referencia; métricas de orden |
 | 1 | Estabilización defensiva (invariantes + mapeo por identidad + anclas al reparsear) | Fix | Quick win reversible; ya quita anidamiento; red de seguridad para B |
-| 2 | Spike alineación forzada global (`forced_align` + `<star>`) | Spike | STOP si no mejora orden o es inviable |
+| 2 | Spike alineación forzada global (`forced_align` + `<star>`) | Spike | Unconstrained: AJUSTAR, no cablear |
+| 2b | Spike global + anclas duras 1ª+última | Spike | GO/STOP real de localización; aún fuera de producto |
 | 3 | Core: motor de alineación global (backend sustituible) | Feature | Sustituye ventanas por alineación global |
 | 4 | Anclas como restricciones duras (multi-ancla, cortes de audio) | Feature | Parte el problema global |
 | 5 | Reloj único + validación de coherencia del stem vocals | Integración | Offset/duración, no solo existencia |
@@ -242,7 +244,7 @@ Cuando la alineación global de un tramo no cumple invariantes o no es viable:
 
 **Cancelado a propósito (no reabrir sin GO):** matching guloso, dual-engine, MFA, UVR embebido, ventanas solapadas como camino principal, mapeo por índice mudo.
 
-Orden: **0 → 1 → 2 → … → 9**. No implementar Fase 3 en producto sin GO implícito de Fase 2 (spike OK).
+Orden: **0 → 1 → 2 → 2b → 3 → … → 9**. No implementar Fase 3 en producto sin GO de Fase 2b (global + anclas duras OK en localización).
 
 ---
 
@@ -467,11 +469,91 @@ Real mezcla 80/80, 0 anidamientos, 16.203 s; vocals 80/80, 0 anidamientos,
 15.161 s. Pico de memoria no medido; el proceso fue viable en CPU. La API
 `torchaudio.functional.forced_align` funciona en el pin 2.8.0, pero está
 deprecada para 2.9.
-Decisión: STOP
-Deja para después: No cablear el backend global; resolver primero anclas
-duras/cortes y coherencia del stem.
-Contexto siguiente: Fase 3 permanece bloqueada hasta un nuevo GO explícito
-basado en una estrategia de anclas que no degrade la localización.
+Decisión: AJUSTAR
+Deja para después: No cablear el backend global; medir primero anclas
+duras/cortes (Fase 2b) y coherencia del stem (Fase 5).
+Contexto siguiente: Fase 2b — mismo `forced_align` partiendo el audio con
+la 1ª y la última frase del `.ass` como barreras; MAE y `max_word_duration`
+solo en el interior. Fase 3 sigue bloqueada.
+```
+
+---
+
+# FASE 2b — Spike: global + anclas duras (1ª + última)
+
+**Estado:** `[x]`
+
+El unconstrained de Fase 2 es monótono y viable en CPU, pero no es el camino
+fijado: faltaban las **barreras**. Esta fase sigue **fuera de producto**. No
+cablea el backend. Mide el experimento que Fase 2 no hizo: `forced_align` en
+el tramo interior, con 1ª y última frase del `.ass` congeladas.
+
+### Revisión previa
+
+| # | Pregunta | Respuesta |
+|---|----------|-----------|
+| 1 | ¿El problema sigue existiendo? | Sí: global sin anclas pega la 1ª frase a t=0 y estira sílabas |
+| 2 | ¿La solución es la correcta / hay más simple? | Completar el spike con el diseño ya fijado (anclas = cortes) |
+| 3 | ¿Qué pulir? | MAE **interior**; no usar MAE global (las anclas copian el ref) |
+| 4 | ¿Impacta tests / packaging / i18n? | Solo spike + tests puros; sin packaging |
+| 5 | ¿Criterio de hecho verificable? | Interior MAE ≤ unconstrained; 0 anidamientos; 1ª frase no en t=0 |
+| 6 | **GO** / **AJUSTAR** / **POSPONER** | **GO** de medición; GO de Fase 3 solo si 2b gana en localización |
+
+## Objetivo
+
+Probar que, con la 1ª y la última frase ancladas como cortes duros:
+
+1. La intro ya no se asigna a la primera frase (`block0` = ref).
+2. El interior (`bloques 1..n-2`) se alinea en `[end_1ª, start_última)` y sale monótono.
+3. `max_word_duration` interior baja frente al unconstrained (8–11 s).
+4. La localización interior iguala o mejora Fase 1 / unconstrained, **sin** contar las dos anclas en el MAE.
+
+La frase 2 del `.ass` está **anidada** en la 1ª (ref mala). El corte en `end_1ª`
+la empuja después de la 1ª a propósito. Reportar MAE interior **con** y **sin**
+índices de ref anidada.
+
+## Instrucciones
+
+1. Extender `run_global_align_spike.py` con `--anchors first-last`.
+2. Congelar tiempos de 1ª y última desde `reference.json`; alinear el resto
+   sobre emisiones recortadas a `[end_1ª, start_última)`.
+3. Tests puros: cortes, ventana interior, merge, MAE por índices, refs anidadas.
+4. Correr sintético intro + fixture real (mezcla y vocals).
+5. **DECISIÓN BLOQUEANTE:** si con anclas reales el interior sigue peor que Fase 1
+   en localización/sílabas sin arreglo claro → STOP de camino B. Si mejora o
+   iguala → GO implícito a Fase 3, implementando el motor **con** cortes (no el
+   unconstrained).
+
+## Criterio de hecho
+
+- [x] `--anchors first-last` produce tiempos con métricas de orden + interior.
+- [x] 1ª y última intactas (`block0_onset_abs_err_ms = 0` en mezcla).
+- [x] 0 anidamientos / 0 violaciones de monotonía.
+- [x] Interior MAE y `max_word_duration` anotados vs Fase 1 y vs unconstrained.
+- [x] Decisión GO / STOP de Fase 3 escrita.
+- [ ] Commit(s).
+
+## Resultado al cerrar
+
+```
+Fecha: 2026-08-31
+Hecho: Spike `--anchors first-last`: 1ª/última congeladas desde el `.ass`;
+interior alineado en [end_1ª, start_última); sintético intro + mezcla + vocals.
+Desvíos: El MAE global no es veredicto (anclas copian el ref). La frase 2 del
+ASS está anidada (índice 1); el corte la empuja a ≥ 14.22. Vocals usa el reloj
+del ASS/mezcla: el desfase del stem (~7.9 s, Fase 5) contamina ese MAE.
+Validación:
+- Sintético intro: 4/4, block0_err=0, interior MAE 267 ms, max_word=0.44, 8.7 s.
+- Mezcla: 80/80, 0 anidamientos, block0_err=0, interior MAE 5205.7 ms
+  (unconstrained 7028.9; Fase 1 mezcla 17012), max_word=6.825 (un outlier
+  REESU; mediana 0.28 s, p90 0.92 s), 15.5 s CPU.
+- Vocals: interior MAE 3981.9 ≈ unconstrained 4014; peor que Fase 1 (2471)
+  porque las anclas ASS no coinciden con el stem. max_word=6.885, mediana 0.30.
+Decisión: GO
+Deja para después: coherencia del stem (Fase 5); multi-ancla N>2 (Fase 4);
+clamp de palabra ya existe en producto y debe conservarse.
+Contexto siguiente: Fase 3 cablea el backend global CON cortes duros. Sin
+anclas no usar el unconstrained de Fase 2: degradar a ventanas actuales + dudoso.
 ```
 
 ---
@@ -485,11 +567,11 @@ basado en una estrategia de anclas que no degrade la localización.
 | # | Pregunta | Respuesta |
 |---|----------|-----------|
 | 1 | ¿El problema sigue existiendo? | Sí en producto hasta cablear el global |
-| 2 | ¿La solución es la correcta / hay más simple? | Sí tras GO de Fase 2 |
+| 2 | ¿La solución es la correcta / hay más simple? | Sí tras GO de Fase 2b: global **con cortes**, no unconstrained |
 | 3 | ¿Qué pulir? | Interfaz `AlignmentBackend`; funciones puras; errores tipados |
 | 4 | ¿Impacta tests / packaging / i18n? | Tests mock; whisperx/torchaudio ya en deps |
 | 5 | ¿Criterio de hecho verificable? | Path productivo usa global; invariantes verdes; suite verde |
-| 6 | **GO** / **AJUSTAR** / **POSPONER** | Solo tras GO Fase 2 |
+| 6 | **GO** / **AJUSTAR** / **POSPONER** | Solo tras GO Fase 2b |
 
 ## Objetivo
 

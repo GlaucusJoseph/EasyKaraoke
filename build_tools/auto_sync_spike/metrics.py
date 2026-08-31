@@ -99,6 +99,52 @@ def median_ae_ms(pairs: Sequence[Tuple[float, float]]) -> Optional[float]:
     return statistics.median(abs(p - r) * 1000.0 for p, r in pairs)
 
 
+def nested_reference_indices(reference_blocks: Sequence[dict]) -> List[int]:
+    """Return indices of reference phrases nested inside another phrase."""
+    spans: List[Tuple[int, float, float]] = []
+    for index, block in enumerate(reference_blocks):
+        start = block.get("ref_start")
+        end = block.get("ref_end")
+        if start is None or end is None or float(end) <= float(start):
+            continue
+        spans.append((index, float(start), float(end)))
+    nested: List[int] = []
+    for index, start, end in spans:
+        for other_index, other_start, other_end in spans:
+            if index == other_index:
+                continue
+            if other_start < start and end < other_end:
+                nested.append(index)
+                break
+    return nested
+
+
+def phrase_onset_pairs_for_indices(
+    predicted_blocks: Sequence[Any],
+    reference_blocks: Sequence[dict],
+    indices: Sequence[int],
+) -> List[Tuple[float, float]]:
+    """Onset pairs for a subset of phrase indices."""
+    pairs: List[Tuple[float, float]] = []
+    for index in indices:
+        if index >= len(predicted_blocks) or index >= len(reference_blocks):
+            continue
+        block = predicted_blocks[index]
+        ref = reference_blocks[index]
+        is_pos = getattr(block, "is_positioned", None)
+        positioned_flag = (
+            is_pos()
+            if callable(is_pos)
+            else (
+                float(getattr(block, "end_time", 0.0) or 0.0)
+                > float(getattr(block, "start_time", 0.0) or 0.0)
+            )
+        )
+        if positioned_flag:
+            pairs.append((float(block.start_time), float(ref["ref_start"])))
+    return pairs
+
+
 def phrase_onset_pairs(
     predicted_blocks: Sequence[Any],
     reference_blocks: Sequence[dict],

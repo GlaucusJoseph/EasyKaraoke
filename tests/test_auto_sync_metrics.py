@@ -5,7 +5,13 @@ from __future__ import annotations
 import unittest
 from types import SimpleNamespace
 
-from build_tools.auto_sync_spike.metrics import order_metrics, span_order_metrics
+from build_tools.auto_sync_spike.metrics import (
+    mae_ms,
+    nested_reference_indices,
+    order_metrics,
+    phrase_onset_pairs_for_indices,
+    span_order_metrics,
+)
 
 
 def _block(start: float, end: float, words: list[tuple[float, float]] = ()):
@@ -74,6 +80,26 @@ class TestOrderMetrics(unittest.TestCase):
         self.assertEqual(metrics["blocks_positioned_for_order"], 1)
         self.assertEqual(metrics["monotonicity_violations"], 0)
         self.assertIsNone(metrics["max_word_duration"])
+
+    def test_nested_reference_indices_and_interior_mae(self):
+        references = [
+            {"ref_start": 10.51, "ref_end": 14.22},
+            {"ref_start": 12.58, "ref_end": 13.84},
+            {"ref_start": 15.29, "ref_end": 16.70},
+            {"ref_start": 231.18, "ref_end": 234.0},
+        ]
+        self.assertEqual(nested_reference_indices(references), [1])
+
+        predicted = [
+            _block(10.51, 14.22),
+            _block(14.22, 15.0),
+            _block(15.4, 16.7),
+            _block(231.18, 234.0),
+        ]
+        interior = phrase_onset_pairs_for_indices(predicted, references, [1, 2])
+        clean = phrase_onset_pairs_for_indices(predicted, references, [2])
+        self.assertAlmostEqual(mae_ms(interior), 875.0, places=1)
+        self.assertAlmostEqual(mae_ms(clean), 110.0, places=1)
 
 
 if __name__ == "__main__":

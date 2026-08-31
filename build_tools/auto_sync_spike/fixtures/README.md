@@ -116,10 +116,26 @@ build_tools/auto_sync_spike/.venv_spike/Scripts/python \
 ```
 
 It uses a 30 s chunk / 2 s stitch overlap, a wildcard between lyric blocks,
-and writes `spike_global_align_*_result.json` (gitignored). The real fixture
-was measured, but the result is currently STOP: `<star>` can assign intro
-audio to the first lyric block and produce absurd word spans, so the global
-backend is not wired into production.
+and writes `spike_global_align_*_result.json` (gitignored). The unconstrained
+real fixture was measured, but wiring that path is **AJUSTAR** (not product
+GO): `<star>` can assign intro audio to the first lyric block and produce
+absurd word spans.
+
+To retry the intended architecture (hard first+last cuts, still outside
+product):
+
+```bash
+build_tools/auto_sync_spike/.venv_spike/Scripts/python \
+  build_tools/auto_sync_spike/run_global_align_spike.py \
+  --fixture original_satire \
+  --anchors first-last \
+  --audio "example/Original Satire (128kbit_AAC).m4a"
+```
+
+Results: `spike_global_anchors_*_result.json` (gitignored). Compare
+`interior_phrase_onset_mae_ms` and `interior_max_word_duration` against the
+unconstrained global run and the Phase 1 product path. Do not treat overall
+MAE as the verdict: first and last phrases are copied from the reference.
 
 ## Baseline runner (legacy motor)
 
