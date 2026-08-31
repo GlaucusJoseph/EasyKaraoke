@@ -156,7 +156,7 @@ Empezá por la primera fase pendiente y continuá hasta cerrar el ciclo o un STO
 | 2026-08-30 | dec | `[x]` | Camino: alineación forzada global + anclas duras; ASR auditor GATED | plan only | Este documento |
 | 2026-08-30 | 0 | `[x]` | Fixture `original_satire`, métricas, diagnósticos y baselines medidos | pendiente | Fase 1 en curso |
 | 2026-08-31 | 1 | `[x]` | Invariantes, identidad estricta, anclas preservadas y clamp de duración | pendiente | Fase 2 |
-| 2026-08-31 | 2 | `[~]` | Spike global CTC + `<star>` pendiente de implementar y medir | pendiente | Diseño/implementación |
+| 2026-08-31 | 2 | `[x]` | Spike global CTC + `<star>` medido; localización real no aceptable | STOP | No cablear; requiere anclas duras |
 
 ---
 
@@ -409,7 +409,7 @@ Contexto siguiente: Fase 2 — `forced_align` global con `<star>` en CPU.
 
 # FASE 2 — Spike: alineación forzada global (`forced_align` + `<star>`)
 
-**Estado:** `[ ]`
+**Estado:** `[x]`
 
 ### Revisión previa
 
@@ -445,22 +445,33 @@ Probar **fuera del path productivo** que una sola alineación forzada global sob
 
 ## Criterio de hecho
 
-- [ ] Spike produce tiempos globales con métricas de orden en el fixture real.
-- [ ] Monotonía perfecta (0 anidamientos) demostrada.
-- [ ] Notas de viabilidad CPU (tiempo/memoria) + packaging (deps).
-- [ ] Decisión GO / STOP escrita.
-- [ ] Commit(s) de scripts/notas.
+- [x] Spike produce tiempos globales con métricas de orden en el fixture real.
+- [x] Monotonía perfecta (0 anidamientos) demostrada.
+- [x] Notas de viabilidad CPU (tiempo/memoria) + packaging (deps).
+- [x] Decisión GO / STOP escrita.
+- [x] Commit(s) de scripts/notas.
 
 ## Resultado al cerrar
 
 ```
-Fecha:
-Hecho:
-Desvíos:
-Validación:
-Decisión: GO / STOP
-Deja para después:
-Contexto siguiente:
+Fecha: 2026-08-31
+Hecho: Spike global wav2vec2 + `forced_align` con `<star>`, emisión chunked
+30 s/2 s de solape y reconstrucción por `_block_id`; sintético y fixture real
+ejecutados.
+Desvíos: El resultado real es monótono, pero `<star>` deja la primera frase
+pegada al inicio. Mezcla: MAE 7028.9 ms y `max_word_duration=8.025`;
+vocals: MAE 4014.2 ms y `max_word_duration=10.767`. El problema de origen
+es además inconsistencia temporal entre ASS, mezcla y stem.
+Validación: Sintético 4/4 bloques, MAE 255.6 ms, 0 anidamientos, 8.253 s.
+Real mezcla 80/80, 0 anidamientos, 16.203 s; vocals 80/80, 0 anidamientos,
+15.161 s. Pico de memoria no medido; el proceso fue viable en CPU. La API
+`torchaudio.functional.forced_align` funciona en el pin 2.8.0, pero está
+deprecada para 2.9.
+Decisión: STOP
+Deja para después: No cablear el backend global; resolver primero anclas
+duras/cortes y coherencia del stem.
+Contexto siguiente: Fase 3 permanece bloqueada hasta un nuevo GO explícito
+basado en una estrategia de anclas que no degrade la localización.
 ```
 
 ---

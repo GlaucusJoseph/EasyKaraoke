@@ -104,6 +104,23 @@ Results: `eval_whisperx_product_*_result.json` (gitignored).
 Use `--audio` to compare another local source, such as the vocals stem, and
 `--out` to avoid replacing the mix result.
 
+## Global forced-align spike
+
+The experimental global path is intentionally outside the product path:
+
+```bash
+build_tools/auto_sync_spike/.venv_spike/Scripts/python \
+  build_tools/auto_sync_spike/run_global_align_spike.py \
+  --fixture original_satire \
+  --audio "example/Original Satire (128kbit_AAC).m4a"
+```
+
+It uses a 30 s chunk / 2 s stitch overlap, a wildcard between lyric blocks,
+and writes `spike_global_align_*_result.json` (gitignored). The real fixture
+was measured, but the result is currently STOP: `<star>` can assign intro
+audio to the first lyric block and produce absurd word spans, so the global
+backend is not wired into production.
+
 ## Baseline runner (legacy motor)
 
 ```bash
