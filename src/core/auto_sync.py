@@ -13,6 +13,7 @@ import json
 import logging
 import os
 import re
+from copy import deepcopy
 from dataclasses import dataclass
 from typing import Callable, List, Optional, Sequence, Tuple
 
@@ -56,6 +57,44 @@ DEFAULT_LOW_WORD_CONFIDENCE_THRESHOLD = 0.5
 
 SpeechInterval = Tuple[float, float]
 AnchorSpan = Tuple[float, float]
+
+
+@dataclass(frozen=True)
+class AutoSyncQualityProfile:
+    """Effort knobs for auto-sync modes; all modes use the same CTC backend."""
+
+    mode: str
+    stars_between_options: Tuple[int, ...]
+    word_refinement_passes: int
+    extra_scoring: bool
+
+
+_QUALITY_PROFILES = {
+    "fast": AutoSyncQualityProfile(
+        mode="fast",
+        stars_between_options=(1,),
+        word_refinement_passes=0,
+        extra_scoring=False,
+    ),
+    "balanced": AutoSyncQualityProfile(
+        mode="balanced",
+        stars_between_options=(1, 2),
+        word_refinement_passes=1,
+        extra_scoring=False,
+    ),
+    "max": AutoSyncQualityProfile(
+        mode="max",
+        stars_between_options=(2, 1),
+        word_refinement_passes=2,
+        extra_scoring=True,
+    ),
+}
+
+
+def resolve_quality_profile(quality_mode: Optional[str]) -> AutoSyncQualityProfile:
+    """Normalize a persisted quality mode without changing the align backend."""
+    mode = (quality_mode or "balanced").strip().lower()
+    return _QUALITY_PROFILES.get(mode, _QUALITY_PROFILES["balanced"])
 
 
 class AutoSyncError(Exception):
@@ -973,11 +1012,26 @@ def _align_span_with_backend(
     language: str,
     device: str,
     window: Tuple[float, float],
+    stars_between_options: Sequence[int] = (1, 2),
+    score_candidates: bool = False,
 ) -> List[dict]:
-    """Align one interior window; retry once with extra ``<star>`` gaps."""
+    """Align one interior window, optionally scoring multiple target layouts."""
     last_error: BaseException | None = None
     snapshots = {block.id: timing_from_block(block) for block in interior}
-    for stars_between in (1, 2):
+    options = tuple(dict.fromkeys(int(value) for value in stars_between_options))
+    if not options:
+        raise ValueError("stars_between_options must not be empty")
+    candidates: list[tuple[float, list[dict], dict]] = []
+
+    def restore_snapshots() -> None:
+        for block_id, timing in snapshots.items():
+            block = next(b for b in interior if b.id == block_id)
+            block.start_time = timing.start_time
+            block.end_time = timing.end_time
+            block.word_timings = list(timing.word_timings)
+
+    for stars_between in options:
+        restore_snapshots()
         try:
             tokens = build_align_tokens(interior, stars_between=stars_between)
             alignment = backend.align_global(
@@ -998,20 +1052,33 @@ def _align_span_with_backend(
                 last_error = AlignmentError(
                     "la alineación global no cumplió invariantes de orden"
                 )
-                for block_id, timing in snapshots.items():
-                    block = next(b for b in interior if b.id == block_id)
-                    block.start_time = timing.start_time
-                    block.end_time = timing.end_time
-                    block.word_timings = list(timing.word_timings)
                 continue
-            return align_result["segments"]
+            if not score_candidates:
+                return align_result["segments"]
+            segments = deepcopy(align_result["segments"])
+            confidence = [
+                float(segment["score"])
+                for segment in segments
+                if segment.get("score") is not None
+            ]
+            candidates.append(
+                (
+                    sum(confidence) / len(confidence) if confidence else 0.0,
+                    segments,
+                    {block.id: timing_from_block(block) for block in interior},
+                )
+            )
         except (AlignmentError, AutoSyncError, ValueError, RuntimeError) as exc:
             last_error = exc
-            for block_id, timing in snapshots.items():
-                block = next(b for b in interior if b.id == block_id)
-                block.start_time = timing.start_time
-                block.end_time = timing.end_time
-                block.word_timings = list(timing.word_timings)
+    if candidates:
+        _, segments, best_timings = max(candidates, key=lambda item: item[0])
+        for block_id, timing in best_timings.items():
+            block = next(b for b in interior if b.id == block_id)
+            block.start_time = timing.start_time
+            block.end_time = timing.end_time
+            block.word_timings = list(timing.word_timings)
+        return segments
+    restore_snapshots()
     raise AutoSyncError(
         f"Alineación global del tramo falló: {last_error}"
     ) from last_error
@@ -1030,6 +1097,8 @@ def _align_with_global_cuts(
     audio_path: Optional[str] = None,
     model_name: str = _ASR_MODEL_DEFAULT,
     audio_time_offset_s: float = 0.0,
+    stars_between_options: Sequence[int] = (1, 2),
+    score_candidates: bool = False,
 ) -> Tuple[List[dict], Optional[str], bool]:
     """Freeze cut blocks and align each interior window independently.
 
@@ -1075,6 +1144,8 @@ def _align_with_global_cuts(
                 language=language,
                 device=device,
                 window=window,
+                stars_between_options=stars_between_options,
+                score_candidates=score_candidates,
             )
             _shift_block_timings(interior, -audio_time_offset_s)
             _shift_segment_times(aligned_segments, -audio_time_offset_s)
@@ -1151,7 +1222,10 @@ def sync_lyrics_to_audio(
     Mutates ``lyrics_model`` in place (caller should pass a clone).
     ``model_name`` selects the ASR model used only for degraded windows;
     alignment uses the language-specific wav2vec2 model from WhisperX.
-    ``quality_mode`` is reserved for prefs.
+    ``quality_mode`` selects effort within the same wav2vec2 backend:
+    ``fast`` uses one target layout, ``balanced`` keeps the standard retry,
+    and ``max`` tries the finer target layout first. Word-refinement pass
+    counts are exposed for the next refinement phase.
     ``alignment_backend`` is a test seam; production constructs the wav2vec2
     backend lazily.
 
@@ -1163,7 +1237,7 @@ def sync_lyrics_to_audio(
         AutoSyncError: missing deps, bad audio, OOM, align failure, or
             zero positioned blocks.
     """
-    del quality_mode  # reserved
+    quality_profile = resolve_quality_profile(quality_mode)
 
     def _progress(code: str) -> None:
         if progress_callback is not None:
@@ -1279,6 +1353,8 @@ def sync_lyrics_to_audio(
             audio_path=audio_path,
             model_name=asr_name,
             audio_time_offset_s=audio_time_offset_s,
+            stars_between_options=quality_profile.stars_between_options,
+            score_candidates=quality_profile.extra_scoring,
         )
         if span_degraded:
             degradation_step = span_degraded
@@ -1327,6 +1403,11 @@ def sync_lyrics_to_audio(
         report["anchor_span"] = list(span) if span is not None else None
     report["anchor_mode"] = anchor_mode
     report["anchors_preserved"] = anchors_preserved
+    report["quality_mode"] = quality_profile.mode
+    report["quality_word_refinement_passes"] = (
+        quality_profile.word_refinement_passes
+    )
+    report["quality_extra_scoring"] = quality_profile.extra_scoring
     if audio_meta:
         report["mix_duration_s"] = audio_meta.get("mix_duration_s")
         report["vocals_duration_s"] = audio_meta.get("vocals_duration_s")

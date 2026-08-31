@@ -236,7 +236,7 @@ de cambios importantes y no marques [x] sin validar tests, lint y criterios.
 | 2026-08-31 | 0 | `[x]` | Baseline global-con-cortes de mezcla y vocals, con métricas word-level honestas | commit lógico Fase 0 | Fase 1 |
 | 2026-08-31 | 1 | `[x]` | Confianza CTC propagada a palabra, bloque y report sin mover tiempos | commit lógico Fase 1 | Fase 2 |
 | 2026-08-31 | 2 | `[x]` | Offset validado con control conocido y reloj de mezcla corregido; el stem real queda aceptado con offset 0 | commit lógico Fase 2 (ampliación) | Fase 3 |
-| | 3 | `[ ]` | | | |
+| | 3 | `[x]` | `quality_mode` conectado al mismo backend; max puntúa layouts adicionales y reserva más refinamiento | commit lógico Fase 3 | Fase 4 |
 | | 4 | `[ ]` | | | |
 | | 5 | `[ ]` | | | |
 | | 6 | `[ ]` | | | |
@@ -591,7 +591,7 @@ Deja para después: resolver la discrepancia ASS↔audio y usar
 
 # FASE 3 — `quality_mode` real (fast / balanced / max)
 
-**Estado:** `[ ]`
+**Estado:** `[x]`
 
 ### Revisión previa
 
@@ -626,16 +626,55 @@ sin cambiar el backend wav2vec2 y sin equipararlo a "modelo Whisper más grande"
 
 ## Criterio de hecho
 
-- [ ] `quality_mode` conectado (no más `del`).
-- [ ] Semántica por modo documentada; `max` no cambia de backend (verificado).
-- [ ] Tooltip UI honesto.
-- [ ] Tests de diferenciación de modos; suite verde.
-- [ ] Bitácora + Resultado al cerrar.
+- [x] `quality_mode` conectado (no más `del`).
+- [x] Semántica por modo documentada; `max` no cambia de backend (verificado).
+- [x] Tooltip UI honesto.
+- [x] Tests de diferenciación de modos; suite verde.
+- [x] Bitácora + Resultado al cerrar.
 
 ## Resultado al cerrar
 
-```
-(rellenar al cerrar)
+```text
+Fecha: 2026-08-31 — cierre de fase
+
+Hecho:
+- `resolve_quality_profile` normaliza `fast`, `balanced` y `max` sin cambiar
+  el backend wav2vec2 de WhisperX.
+- `fast` usa un solo layout CTC (`stars_between=1`); `balanced` conserva el
+  layout estándar y su reintento (`1,2`); `max` prueba primero el layout más
+  fino (`2,1`) y puntúa los candidatos válidos antes de escoger.
+- El report y el diagnóstico exponen `quality_mode`,
+  `quality_word_refinement_passes` y `quality_extra_scoring`. Los pases de
+  refinamiento quedan parametrizados para Fase 4; todavía no mueven palabras.
+- `model_name` sigue reservado para el ASR del camino degradado por ventanas;
+  ningún modo descarga otro backend de alineación.
+- El tooltip de Preferencias describe esfuerzo y no promete un modelo mayor.
+- `auto_sync_eval.py` admite `--quality-mode`.
+
+Validación:
+- Tests focalizados de Fase 3: 64 passed, 4 warnings.
+- Suite completa: 497 passed, 1 skipped, 4 warnings.
+- Ruff y diagnóstico del editor sin errores.
+- Eval real `example/malo/original_satire`, mismo stem y reloj:
+  `fast=16.978 s`, `max=28.973 s`; ambos 80/80 bloques,
+  `phrase_onset_mae_ms=3882.4`, monotonía 0, nesting 0 y
+  `max_word_duration=2.0 s`.
+- `max` realizó trabajo adicional de scoring (aprox. 1.7× el wall-clock),
+  pero esta canción no produjo una diferencia final de tiempos/confianza.
+  La mejora de fronteras de palabra queda para la pasada de Fase 4.
+
+Nota de ejecución:
+- `bash test.sh` sigue usando `C:\Python313\python.exe` fuera del entorno
+  virtual y falla en colección por `PyQt6`/`torch` ausentes; la misma suite
+  con `venv/Scripts/python -m pytest tests/ -q` es la validación verde.
+
+Desvíos:
+- El layout CTC más fino es una palanca de esfuerzo y no una garantía de
+  precisión; no se fuerza una mejora artificial cuando el score seleccionado
+  empata con `fast`.
+
+Deja para después: consumir `quality_word_refinement_passes` en la segunda
+  pasada acotada de palabra (Fase 4).
 ```
 
 ---

@@ -19,6 +19,7 @@ from src.core.auto_sync import (
     _resolve_block_overlaps,
     _sanitize_text_for_ctc,
     build_quality_report,
+    resolve_quality_profile,
     resolve_sync_audio_path,
     sync_lyrics_to_audio,
     write_sync_diagnostic,
@@ -103,6 +104,20 @@ class TestEqualSplitAndMapping(unittest.TestCase):
 
 
 class TestSpeechClockAndAnchors(unittest.TestCase):
+    def test_quality_profiles_change_effort_without_changing_backend(self):
+        fast = resolve_quality_profile("fast")
+        balanced = resolve_quality_profile("balanced")
+        maximum = resolve_quality_profile("max")
+
+        self.assertEqual(fast.stars_between_options, (1,))
+        self.assertEqual(balanced.stars_between_options, (1, 2))
+        self.assertEqual(maximum.stars_between_options, (2, 1))
+        self.assertEqual(fast.word_refinement_passes, 0)
+        self.assertEqual(balanced.word_refinement_passes, 1)
+        self.assertEqual(maximum.word_refinement_passes, 2)
+        self.assertTrue(maximum.extra_scoring)
+        self.assertEqual(resolve_quality_profile("unknown").mode, "balanced")
+
     def test_global_offset_shifts_backend_window_and_output_to_mix_clock(self):
         model = LyricsModel()
         first = model.add_block("First", 2.0, 3.0)

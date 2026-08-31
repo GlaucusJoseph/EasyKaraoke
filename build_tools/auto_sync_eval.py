@@ -62,6 +62,12 @@ def main() -> int:
         help="Optional mix path used to validate and remap an --audio vocals stem",
     )
     parser.add_argument(
+        "--quality-mode",
+        choices=("fast", "balanced", "max"),
+        default="balanced",
+        help="Auto-sync effort profile (default: balanced)",
+    )
+    parser.add_argument(
         "--diagnostic-out",
         type=Path,
         default=None,
@@ -143,7 +149,17 @@ def main() -> int:
         captured["align_result"] = result
         return result
 
-    def capture_global_align(interior, backend, audio, *, language, device, window):
+    def capture_global_align(
+        interior,
+        backend,
+        audio,
+        *,
+        language,
+        device,
+        window,
+        stars_between_options=(1, 2),
+        score_candidates=False,
+    ):
         result = original_global_align(
             interior,
             backend,
@@ -151,6 +167,8 @@ def main() -> int:
             language=language,
             device=device,
             window=window,
+            stars_between_options=stars_between_options,
+            score_candidates=score_candidates,
         )
         captured.setdefault("global_segments", []).extend(result)
         return result
@@ -166,6 +184,7 @@ def main() -> int:
             device=args.device,
             audio_source=audio_source,
             audio_meta=audio_meta,
+            quality_mode=args.quality_mode,
         )
         wall = time.perf_counter() - t0
     finally:

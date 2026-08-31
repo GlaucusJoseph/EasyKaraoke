@@ -63,8 +63,10 @@ default, so it exercises the final global-with-cuts path. Use
 - conteo failed
 - `monotonicity_violations`, `nesting_count`, `overlap_count`,
   `overlap_seconds`, `max_word_duration`
-- `mean_word_confidence` / `low_conf_word_count` — placeholders until Phase 1
-  exposes CTC confidence in the product report
+- `mean_word_confidence` / `low_conf_word_count` — CTC confidence from the
+  product report (null on the degraded windows path)
+- `quality_mode` / `quality_word_refinement_passes` — selected effort profile;
+  all modes keep the same wav2vec2 backend
 - wall-clock (s)
 
 ## Intro fixture (Fase 0 — PLAN_AUTO_SYNC_INTRO_VENTANAS)
@@ -122,9 +124,9 @@ For this phase, the exact real-song baseline commands are the two
 `original_satire` commands above. They measure phrase onset MAE, word onset
 MAE when references exist, word-boundary MAE when a strong reference exists,
 structural order invariants, maximum word duration, wall-clock, and the
-quality-report confidence placeholders. The vocals run is intentionally a
-separate baseline: the current product path has no stem offset correction, so
-its difference from the mix quantifies the pre-Phase-2 clock problem. The
+quality-report confidence. The vocals run is intentionally a separate
+comparison: Phase 2 validates its clock before using it, so its difference
+from the mix measures the emission quality after clock selection. The
 artifact contains captured global alignment segments, final block timings,
 quality report, and structural metrics. It is ignored by git.
 
@@ -133,8 +135,8 @@ Phase 2 comparison, with automatic stem validation and clock remapping:
 ```bash
 venv/Scripts/python build_tools/auto_sync_eval.py \
   --fixture original_satire \
-  --audio "example/1_Original Satire (128kbit_AAC)_(Vocals).wav" \
-  --mix-audio "example/Original Satire (128kbit_AAC).m4a" \
+  --audio "example/malo/1_Original Satire (128kbit_AAC)_(Vocals).wav" \
+  --mix-audio "example/malo/Original Satire (128kbit_AAC).m4a" \
   --out build_tools/auto_sync_spike/fixtures/phase2_original_satire_vocals_result.json \
   --diagnostic-out build_tools/auto_sync_spike/fixtures/phase2_original_satire_vocals_diagnostic.json
 ```
@@ -142,6 +144,28 @@ venv/Scripts/python build_tools/auto_sync_eval.py \
 Results: `eval_whisperx_product_*_result.json` (gitignored).
 Use `--audio` to compare another local source, such as the vocals stem, and
 `--out` to avoid replacing the mix result.
+
+Phase 3 quality-mode comparison:
+
+```bash
+venv/Scripts/python build_tools/auto_sync_eval.py \
+  --fixture original_satire \
+  --quality-mode fast \
+  --audio "example/malo/1_Original Satire (128kbit_AAC)_(Vocals).wav" \
+  --mix-audio "example/malo/Original Satire (128kbit_AAC).m4a" \
+  --out example/temporal/phase3_fast_result.json
+
+venv/Scripts/python build_tools/auto_sync_eval.py \
+  --fixture original_satire \
+  --quality-mode max \
+  --audio "example/malo/1_Original Satire (128kbit_AAC)_(Vocals).wav" \
+  --mix-audio "example/malo/Original Satire (128kbit_AAC).m4a" \
+  --out example/temporal/phase3_max_result.json
+```
+
+`fast` performs one target-layout attempt; `balanced` keeps the standard
+retry; `max` tries the finer target layout first and reserves more word
+refinement passes for Fase 4. No mode selects another alignment backend.
 
 ## Global forced-align spike
 

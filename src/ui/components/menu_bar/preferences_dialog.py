@@ -111,16 +111,19 @@ class PreferencesDialog(QDialog):
         )
 
         self.quality_mode_combo = QComboBox()
-        self.quality_mode_combo.addItem(self.tr("Rápido (borrador)"), "fast")
-        self.quality_mode_combo.addItem(self.tr("Equilibrado"), "balanced")
+        self.quality_mode_combo.addItem(self.tr("Rápido (una pasada)"), "fast")
         self.quality_mode_combo.addItem(
-            self.tr("Máxima calidad (5–10 min OK)"), "max"
+            self.tr("Equilibrado (reintento estándar)"), "balanced"
+        )
+        self.quality_mode_combo.addItem(
+            self.tr("Máxima calidad (refuerzo extra)"), "max"
         )
         self.quality_mode_combo.setToolTip(
             self.tr(
-                "Orientación de calidad. WhisperX alinea tu letra con un modelo "
-                "wav2vec2 por idioma (descarga en el primer uso). "
-                "Máxima calidad acepta varios minutos por canción."
+                "Define el esfuerzo del mismo alineador wav2vec2: Rápido hace "
+                "una pasada; Equilibrado permite un reintento; Máxima prueba "
+                "primero una separación más fina y prepara más refinamiento. "
+                "No cambia de backend. El modelo se descarga en el primer uso."
             )
         )
         form_layout.addRow(self.tr("Modo de calidad:"), self.quality_mode_combo)
