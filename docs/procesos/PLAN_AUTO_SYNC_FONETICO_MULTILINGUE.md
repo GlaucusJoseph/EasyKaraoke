@@ -1201,7 +1201,7 @@ Deja para después:
 
 # FASE 6 — Actividad vocal como prior duro
 
-**Estado:** `[ ]`
+**Estado:** `[ ]` (Listo para arrancar. Semáforo previo verificado: 560 passed, 1 skipped, 8 warnings, 9 subtests en 24.84s)
 
 ### Revisión previa
 
