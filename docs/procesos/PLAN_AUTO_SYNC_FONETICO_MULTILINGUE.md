@@ -1410,7 +1410,7 @@ Deja para después:
 
 # FASE 8 — Sílabas para `\kf` (GATED)
 
-**Estado:** `[ ]`
+**Estado:** `[-]`
 
 > **GATED.** Solo si Fase 3 eligió un candidato de **fonemas**. Con romanización a
 > caracteres, la silabificación es una aproximación y esta fase pasa a `[-]`.
@@ -1424,7 +1424,7 @@ Deja para después:
 | 3 | ¿Qué pulir? | El modelo de datos: una sílaba no puede romper la relación palabra↔display |
 | 4 | ¿Impacta tests / packaging / i18n? | Modelo, ASS, panel de palabras, roundtrip de proyecto |
 | 5 | ¿Criterio de hecho verificable? | ASS con `\kf` por sílaba que suma exactamente la duración de la palabra |
-| 6 | **GO** / **AJUSTAR** / **POSPONER** | Condicionado a Fase 3 |
+| 6 | **GO** / **AJUSTAR** / **POSPONER** | Omitida ([-]) según condición GATED (MMS_FA alinea caracteres romanizados, no fonemas) |
 
 ## Objetivo
 
@@ -1486,15 +1486,19 @@ sync(fase 8.2): render per-syllable kf in ASS with word fallback
 ## Resultado al cerrar
 
 ```text
-Fecha:
+Fecha: 2026-09-05
 
 Hecho:
+- Fase omitida ([-]) conforme al criterio GATED de la especificación: la Fase 3 seleccionó MMS_FA (romanización a caracteres en vez de un modelo de fonemas IPA). La silabificación por núcleo vocálico sobre caracteres romanizados no es robusta y se pospone para cuando exista un backend G2P fonémico estricto.
 
 Desvíos:
+- Ninguno (comportamiento estipulado en la cabecera de la Fase 8).
 
 Validación:
+- N/A
 
 Deja para después:
+- Silabificación fonémica cuando se incorpore un G2P basado en fonemas IPA.
 ```
 
 ---
@@ -1763,7 +1767,7 @@ Cierre del ciclo:
 | 2026-09-05 | 5 | `[x]` | Stems de primera clase (mix, vocals, music), validación con reloj de mezcla y persistencia de proyecto | `e65eb27` | Fase 6 |
 | 2026-09-05 | 6 | `[x]` | Actividad vocal en stem como prior duro (sin mover tiempos), refuerzo de star en silencios y reporte | `2593b2c` | Fase 7 |
 | 2026-09-05 | 7 | `[x]` | Idioma 'auto' por detección de escritura en motor fonético sin forzar 'es'; grafémico intacto | `0d9a212` | Fase 8 (GATED) |
-| | 8 | `[ ]` | | | |
+| 2026-09-05 | 8 | `[-]` | Fase omitida: MMS_FA alinea caracteres romanizados, no fonemas; silabificación pospuesta | — | Fase 9 |
 | | 9 | `[ ]` | | | |
 | | 10 | `[ ]` | | | |
 | | 11 | `[ ]` | | | |
