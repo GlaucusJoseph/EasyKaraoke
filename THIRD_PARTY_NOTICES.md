@@ -35,6 +35,20 @@ Exact DLL/SO filenames and versions depend on the installed
 | WhisperX + PyTorch + wav2vec2 align models | BSD/Apache-family upstreams; models download at runtime (not bundled) |
 | pyannote / faster-whisper (transitive) | Pulled by WhisperX; diarization **not used** by EasyKaraoke Auto-sync |
 
+## Alignment models (runtime download, not bundled)
+
+Catalog is `src/core/alignment/model_registry.py`. EasyKaraoke is **not** a
+commercial product (personal / free distribution; optional donations), so
+CC-BY-NC checkpoints may be used. Weights are **not** shipped in the
+installer (`INSTALLABLE_BUNDLED_WEIGHTS_MB = 0`). Adding a new native
+binary (e.g. `espeak-ng`) to the installer is STOP.
+
+| id | Unit | License | Commercial OK | Approx. download | Source |
+|----|------|---------|---------------|------------------|--------|
+| `mms_fa` | romanized | **CC-BY-NC-4.0** | no | ~1180 MB | [torchaudio MMS_FA](https://docs.pytorch.org/audio/stable/generated/torchaudio.pipelines.MMS_FA.html) — Facebook MMS, 1130 languages, native `<star>`, no word-boundary `\|` |
+| `wav2vec2_lv60_espeak_cv_ft` | phoneme (IPA) | **Apache-2.0** | yes | ~1260 MB | [facebook/wav2vec2-lv-60-espeak-cv-ft](https://huggingface.co/facebook/wav2vec2-lv-60-espeak-cv-ft) |
+| `whisperx_wav2vec2` | grapheme | **Apache-2.0** (language packs via torchaudio / WhisperX; WhisperX itself is BSD-family) | yes | ~360 MB (ES) | current product fallback until a phonetic default is flipped with evidence |
+
 ## Packaging reference
 
 - `easykaraoke.spec` — `collect_all('libasslite')` + `collect_all('libasslite_bundle')`

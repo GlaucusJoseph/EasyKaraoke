@@ -553,7 +553,7 @@ Deja para después:
 
 # FASE 1 — Licencias y selección de candidatos (DECISIÓN BLOQUEANTE)
 
-**Estado:** `[ ]`
+**Estado:** `[x]`
 
 > **Esta fase se resuelve antes de escribir una línea de backend.** Elegir el modelo
 > equivocado aquí significa tirar las Fases 3 y 4 enteras.
@@ -567,7 +567,7 @@ Deja para después:
 | 3 | ¿Qué pulir? | Dejar el catálogo de modelos como **dato estructurado y testeado**, no como comentario en un README |
 | 4 | ¿Impacta tests / packaging / i18n? | `THIRD_PARTY_NOTICES.md`, `model_registry.py`, tamaño del instalable |
 | 5 | ¿Criterio de hecho verificable? | Registro de modelos con licencia declarada + test que impide activar en producto un modelo con licencia incompatible |
-| 6 | **GO** / **AJUSTAR** / **POSPONER** | Pendiente del usuario |
+| 6 | **GO** / **AJUSTAR** / **POSPONER** | **GO** (uso personal / gratis; MMS_FA viable) |
 
 ## Objetivo
 
@@ -629,33 +629,52 @@ sync(fase 1): add alignment model registry with license policy
 
 | Pregunta | Respuesta | Fecha |
 |----------|-----------|-------|
-| ¿Distribución comercial? | | |
-| ¿MMS_FA viable? | | |
-| Candidato primario para el spike | | |
-| Candidato secundario | | |
-| Techo de instalable acordado (MB) | | |
+| ¿Distribución comercial? | **No.** Uso personal / distribución gratuita. Donaciones opcionales, no forzadas. | 2026-09-05 |
+| ¿MMS_FA viable? | **Sí.** CC-BY-NC 4.0 no bloquea este uso. `commercial_ok=False` queda registrado por si la política cambia. | 2026-09-05 |
+| Candidato primario para el spike | `mms_fa` (romanizado, 1130 idiomas, `<star>` nativo) | 2026-09-05 |
+| Candidato secundario | `wav2vec2_lv60_espeak_cv_ft` (fonema IPA, Apache-2.0) | 2026-09-05 |
+| Techo de instalable acordado (MB) | **0 MB de pesos embebidos** (sigue runtime download). **Sin binarios nativos nuevos** (`espeak-ng` embebido = STOP). | 2026-09-05 |
 
 ## Criterio de hecho
 
-- [ ] Respuesta del usuario sobre uso comercial registrada en la tabla.
-- [ ] `model_registry.py` puro, con licencia obligatoria por entrada.
-- [ ] Política de licencia aplicada en **un** punto y testeada.
-- [ ] `THIRD_PARTY_NOTICES.md` sincronizado y testeado contra el registro.
-- [ ] Techo de instalable documentado.
-- [ ] Suite verde + ruff limpio. Commit creado. Bitácora + Resultado al cerrar.
+- [x] Respuesta del usuario sobre uso comercial registrada en la tabla.
+- [x] `model_registry.py` puro, con licencia obligatoria por entrada.
+- [x] Política de licencia aplicada en **un** punto y testeada.
+- [x] `THIRD_PARTY_NOTICES.md` sincronizado y testeado contra el registro.
+- [x] Techo de instalable documentado.
+- [x] Suite verde + ruff limpio. Commit creado. Bitácora + Resultado al cerrar.
 
 ## Resultado al cerrar
 
 ```text
-Fecha:
+Fecha: 2026-09-05
 
 Hecho:
+- Política: EasyKaraoke no se vende; uso personal / gratis; donaciones
+  opcionales. `PRODUCT_REQUIRES_COMMERCIAL_LICENSE = False`.
+- `src/core/alignment/model_registry.py` (puro): `mms_fa` (CC-BY-NC-4.0,
+  romanized, ~1180 MB), `wav2vec2_lv60_espeak_cv_ft` (Apache-2.0, phoneme,
+  ~1260 MB), `whisperx_wav2vec2` (Apache-2.0, grapheme, ~360 MB).
+- `assert_usable_in_product` es el único punto de política. En un build
+  comercial rechaza NC; con la política actual `mms_fa` es usable.
+- Spike: primario `mms_fa`, secundario `wav2vec2_lv60_espeak_cv_ft`.
+- Techo instalable: 0 MB de pesos embebidos; sin binarios nativos nuevos.
+- `THIRD_PARTY_NOTICES.md` lista cada `id` y `license_id` del catálogo.
 
 Desvíos:
+- `requires_commercial=` en `assert_usable_in_product` para testear el
+  guardia sin flipar la constante de producto.
+- Test extra: candidatos de spike registrados; modelo desconocido rechazado;
+  política actual permite NC.
 
 Validación:
+- Tests focalizados: 8 passed (`tests/test_model_registry.py`).
+- Suite: `venv/Scripts/python -m pytest tests/ -q` → 525 passed, 1 skipped.
+- Ruff: limpio.
 
 Deja para después:
+- Backend fonético (Fase 3 spike, Fase 4 producto). El registro no importa
+  torch; nadie lo llama aún desde el motor.
 ```
 
 ---
@@ -1641,8 +1660,8 @@ Cierre del ciclo:
 | Fecha | Fase | Estado | Resumen (1 línea) | Commit / PR | Seguimiento |
 |-------|------|--------|-------------------|-------------|-------------|
 | 2026-09-05 | — | `[x]` | Plan creado tras comparar con Croonify y verificar la causa raíz en código | plan only | Fase 0 |
-| 2026-09-05 | 0 | `[x]` | Cola instrumentada: p90 4309.9 ms, 67/261 palabras ≥ 1 s; comparador A/B | (commit Fase 0) | Fase 1 (licencias, bloqueante) |
-| | 1 | `[ ]` | | | |
+| 2026-09-05 | 0 | `[x]` | Cola instrumentada: p90 4309.9 ms, 67/261 palabras ≥ 1 s; comparador A/B | `9519fc2` | Fase 1 (licencias, bloqueante) |
+| 2026-09-05 | 1 | `[x]` | Gratis/personal: MMS_FA viable; registro de licencias + techo 0 MB embebidos | (commit Fase 1) | Fase 2 |
 | | 2 | `[ ]` | | | |
 | | 3 | `[ ]` | | | |
 | | 4 | `[ ]` | | | |
