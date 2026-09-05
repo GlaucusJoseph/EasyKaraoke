@@ -4,6 +4,7 @@ Planes y revisiones **cerrados**. Guías vivas (p. ej. `ASS_LIVE_DEV.md`) viven 
 
 | Documento | Descripción |
 |-----------|-------------|
+| [PLAN_AUTO_SYNC_FONETICO_MULTILINGUE.md](PLAN_AUTO_SYNC_FONETICO_MULTILINGUE.md) | Auto-sync fonético / multilingüe por unidades de sonido (MMS_FA) sobre stems de voz; detección de script y prioridad de voz (cerrado sep 2026) |
 | [PLAN_AUTO_SYNC_PRECISION_PALABRA.md](PLAN_AUTO_SYNC_PRECISION_PALABRA.md) | Precisión fina Auto-sync: offset, `quality_mode`, confianza CTC y dudoso por palabra |
 | [PLAN_AUTO_SYNC_ALINEACION_GLOBAL.md](PLAN_AUTO_SYNC_ALINEACION_GLOBAL.md) | Alineación forzada global + anclas duras + `<star>` |
 | [PLAN_AUTO_SYNC_CALIDAD.md](PLAN_AUTO_SYNC_CALIDAD.md) | Auto-sync WhisperX (letra fija); sin híbrido ni vocals |

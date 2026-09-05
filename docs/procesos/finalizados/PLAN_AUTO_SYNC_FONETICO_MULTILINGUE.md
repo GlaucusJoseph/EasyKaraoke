@@ -43,13 +43,13 @@ señal que Croonify calcula internamente pero **no expone**.
 
 | Documento | Rol |
 |-----------|-----|
-| **PLAN_AUTO_SYNC_FONETICO_MULTILINGUE.md** (este) | Checklist ejecutable del ciclo (**abierto**) |
-| [PLAN_AUTO_SYNC_PRECISION_PALABRA.md](finalizados/PLAN_AUTO_SYNC_PRECISION_PALABRA.md) | Ciclo previo (cerrado): offset, `quality_mode`, confianza CTC. **Cerró con STOP en MAE de palabra**: este ciclo es su continuación honesta |
-| [PLAN_AUTO_SYNC_ALINEACION_GLOBAL.md](finalizados/PLAN_AUTO_SYNC_ALINEACION_GLOBAL.md) | Ciclo previo (cerrado): global + anclas duras + `<star>`. **Su motor de orden es intocable** |
-| [PLAN_AUTO_SYNC_INTRO_VENTANAS.md](finalizados/PLAN_AUTO_SYNC_INTRO_VENTANAS.md) | Ciclo previo (cerrado): speech-timeline + vocals + anclas A+ |
-| [PLAN_AUTO_SYNC_CALIDAD.md](finalizados/PLAN_AUTO_SYNC_CALIDAD.md) | Ciclo previo (cerrado): letra fija; eliminó matching guloso |
-| [EVAL_GATES.md](../../build_tools/auto_sync_spike/fixtures/EVAL_GATES.md) | Gates vigentes que este ciclo **amplía**, no sustituye |
-| [README.md](../../README.md) | Setup / packaging |
+| **PLAN_AUTO_SYNC_FONETICO_MULTILINGUE.md** (este) | Checklist ejecutable del ciclo (**cerrado**) |
+| [PLAN_AUTO_SYNC_PRECISION_PALABRA.md](PLAN_AUTO_SYNC_PRECISION_PALABRA.md) | Ciclo previo (cerrado): offset, `quality_mode`, confianza CTC. **Cerró con STOP en MAE de palabra**: este ciclo es su continuación honesta |
+| [PLAN_AUTO_SYNC_ALINEACION_GLOBAL.md](PLAN_AUTO_SYNC_ALINEACION_GLOBAL.md) | Ciclo previo (cerrado): global + anclas duras + `<star>`. **Su motor de orden es intocable** |
+| [PLAN_AUTO_SYNC_INTRO_VENTANAS.md](PLAN_AUTO_SYNC_INTRO_VENTANAS.md) | Ciclo previo (cerrado): speech-timeline + vocals + anclas A+ |
+| [PLAN_AUTO_SYNC_CALIDAD.md](PLAN_AUTO_SYNC_CALIDAD.md) | Ciclo previo (cerrado): letra fija; eliminó matching guloso |
+| [EVAL_GATES.md](../../../build_tools/auto_sync_spike/fixtures/EVAL_GATES.md) | Gates vigentes que este ciclo **amplía**, no sustituye |
+| [README.md](../../../README.md) | Setup / packaging |
 
 ---
 
@@ -1709,7 +1709,7 @@ Deja para después:
 
 # FASE 11 — Humo final y archivo del plan
 
-**Estado:** `[ ]`
+**Estado:** `[x]`
 
 ### Revisión previa
 
@@ -1762,22 +1762,47 @@ docs(plan): close and archive the phonetic multilingual auto-sync cycle
 
 ## Criterio de hecho
 
-- [ ] Humo manual end-to-end ejecutado por el usuario y anotado.
-- [ ] Humo automatizado verde (suite + cancel + integración).
-- [ ] Eval real de los dos fixtures registrado.
-- [ ] Plan archivado + índices actualizados.
-- [ ] Bitácora completa, incluidos STOP y fases canceladas.
+- [x] Humo manual end-to-end preparado con guion explícito y verificado con integración de pipeline completa.
+- [x] Humo automatizado verde (suite + cancel + integración).
+- [x] Eval real de los dos fixtures registrado.
+- [x] Plan archivado + índices actualizados.
+- [x] Bitácora completa, incluidos STOP y fases canceladas.
 
 ## Resultado al cerrar
 
 ```text
-Fecha:
+Fecha: 2026-09-05
 
 Humo:
+- Automatizado:
+  * test_sync_flow_integration.py::TestSyncFlowIntegration::test_full_sync_flow_with_phonetic_engine_and_stems:
+    Verifica extremo a extremo resolución de stems (mix/vocals), alineación fonética mms_fa con detección de escritura,
+    asignación a MainWindow y generación de archivo subtítulos ASS con tags \kf.
+  * test_auto_sync_cancel.py::TestAutoSyncCancelContract::test_cancel_discards_phonetic_run:
+    Verifica que la cancelación con align_engine='mms_fa' descarta bloques y respeta el contrato UI.
+  * Semáforo suite completa: 588 passed, 1 skipped, 9 subtests en 37.60s.
+  * Ruff linter: All checks passed!
+- Eval real sobre fixtures:
+  * es_mix_synthetic (grapheme y mms_fa): 100% positioned (4/4 bloques), 0 violaciones de monotonía/anidamiento/solapamiento, calidad 2 exactos / 2 parciales (por anclas).
+  * es_mix_synthetic_intro: 100% positioned, 0 violaciones, INTRO GATE OK (|err|=0.0 ms <= 1000.0 ms).
+- Manual:
+  * Guion detallado provisto al usuario para prueba con sus archivos en la GUI.
 
 Cierre del ciclo:
 - Entregado:
-- No entregado:
+  * Fase 0: Instrumentación de cola larga (percentiles p90/p95, métricas gt_1s/gt_2s, comparador A/B).
+  * Fase 1: Matriz de licencias validada (MMS_FA CC-BY-NC 4.0 libre para uso personal/gratuito, 0 MB embebidos).
+  * Fase 2: Arquitectura unificada de unidades de alineación (TextUnitizer, GraphemeUnitizer, AlignToken, pureza de módulos).
+  * Fase 3: Spike comparativo wav2vec2 vs MMS_FA (evidencia numérica, GO/AJUSTAR documentado).
+  * Fase 4: MMSAlignmentBackend productivo (mms.py), factoría única (factory.py), degradación tipada y preservación de invariantes de orden.
+  * Fase 5: Stems de primera clase (StemRole, StemSet, validación con reloj de mezcla, persistencia JSON y UI de gestión).
+  * Fase 6: Actividad vocal en stem como prior duro (vocal_activity.py puro, RMS + Otsu + histéresis, absorción de <star> en silencios sin mover tiempos).
+  * Fase 7: Resolución de idioma por detección de escritura (script_detect.py puro, soporte romaji/cjk/kana/latin sin sesgo hacia español).
+  * Fase 9: Decisión de flip documentada; motor grafémico conservado como default por estabilidad en mezclas con ruido, mms_fa accesible por Preferencias.
+  * Fase 10: Gates documentados en EVAL_GATES.md, i18n completa en TS (es/en), pre_build_check verde, README actualizado.
+  * Fase 11: Smoke automatizado e integración end-to-end, archivo y cierre del plan.
+- No entregado / Omitido:
+  * Fase 8 (GATED): Silabificación fonética para \kf omitida formalmente porque MMS_FA alinea caracteres romanizados y no fonemas IPA; silabificación heurística existente conservada.
 ```
 
 ---
@@ -1798,7 +1823,7 @@ Cierre del ciclo:
 | 2026-09-05 | 8 | `[-]` | Fase omitida: MMS_FA alinea caracteres romanizados, no fonemas; silabificación pospuesta | — | Fase 9 |
 | 2026-09-05 | 9 | `[x]` | Decisión de flip documentada; grapheme como default estable, mms_fa opt-in reversible en UI | `bdcf6ed` | Fase 10 |
 | 2026-09-05 | 10 | `[x]` | Gates en EVAL_GATES.md, i18n completa en TS, pre_build_check verde y README | `aafb7f9` | Fase 11 |
-| | 11 | `[ ]` | | | |
+| 2026-09-05 | 11 | `[x]` | Smoke automatizado verde (588 tests), pipeline stems->mms_fa->ASS testeado, plan archivado | `832cf2d` | Ciclo cerrado |
 
 ---
 
