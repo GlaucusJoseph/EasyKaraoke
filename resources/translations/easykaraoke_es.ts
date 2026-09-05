@@ -341,6 +341,10 @@ Valores recomendados: 30-60 segundos</translation>
         <source>El auto-guardado guarda automáticamente tu proyecto a intervalos regulares para prevenir la pérdida de datos.</source>
         <translation>El auto-guardado guarda automáticamente tu proyecto a intervalos regulares para prevenir la pérdida de datos.</translation>
     </message>
+    <message>
+        <source>Idioma del alineador de audio. Con alineación fonética/multilingüe, 'Auto' detecta automáticamente la escritura (romaji latino, kana, etc.) y alinea por sonido sin forzar español. Con el motor grafémico heredado, 'Auto' se trata como Español.</source>
+        <translation>Idioma del alineador de audio. Con alineación fonética/multilingüe, 'Auto' detecta automáticamente la escritura (romaji latino, kana, etc.) y alinea por sonido sin forzar español. Con el motor grafémico heredado, 'Auto' se trata como Español.</translation>
+    </message>
 </context>
 <context>
     <name>ControlPanel</name>

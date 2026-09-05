@@ -101,9 +101,10 @@ class PreferencesDialog(QDialog):
             )  # code is None for "Auto"
         self.whisper_audio_language_combo.setToolTip(
             self.tr(
-                "Idioma del alineador wav2vec2; debe coincidir con el alfabeto "
-                "de la letra. El romaji japonés no usa el modelo 日本語. "
-                "'Auto' se trata como Español."
+                "Idioma del alineador de audio. Con alineación fonética/multilingüe, "
+                "'Auto' detecta automáticamente la escritura (romaji latino, kana, etc.) "
+                "y alinea por sonido sin forzar español. "
+                "Con el motor grafémico heredado, 'Auto' se trata como Español."
             )
         )
         form_layout.addRow(

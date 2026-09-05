@@ -100,15 +100,50 @@ def resolve_quality_profile(quality_mode: Optional[str]) -> AutoSyncQualityProfi
 DEFAULT_ALIGN_LANGUAGE = "es"
 
 
-def resolve_align_language(language: Optional[str]) -> str:
-    """Normalize the wav2vec2 language code without changing the product default.
+def resolve_align_language_and_source(
+    language: Optional[str],
+    *,
+    align_engine: Optional[str] = None,
+    text: Optional[str] = None,
+) -> Tuple[str, str]:
+    """Resolve acoustic align language and whether it was 'user', 'detected', or 'default'.
 
-    Empty/``auto`` stay Spanish. Changing that default or converting
-    romaji↔kana is a gated product decision.
+    Policy:
+    1. Explicit user language always wins (source="user").
+    2. With phonetic engine ('mms_fa' / 'phonetic' / 'romanized'):
+       - If text is provided: detects dominant script (source="detected").
+       - If no text: returns "auto" (source="default"). Never forces Spanish!
+    3. With legacy grapheme engine:
+       - Empty/auto defaults to Spanish "es" (source="default").
     """
-    lang = (language or DEFAULT_ALIGN_LANGUAGE).strip().lower()
-    if lang in ("", "auto"):
-        return DEFAULT_ALIGN_LANGUAGE
+    raw = (language or "").strip().lower()
+    if raw and raw != "auto":
+        return raw, "user"
+
+    is_phonetic = align_engine in ("mms_fa", "phonetic", "romanized")
+    if is_phonetic:
+        if text and text.strip():
+            from src.core.alignment.script_detect import detect_script
+
+            return detect_script(text), "detected"
+        return "auto", "default"
+
+    return DEFAULT_ALIGN_LANGUAGE, "default"
+
+
+def resolve_align_language(
+    language: Optional[str],
+    *,
+    align_engine: Optional[str] = None,
+    text: Optional[str] = None,
+) -> str:
+    """Normalize language code for alignment.
+
+    Backward-compatible wrapper around ``resolve_align_language_and_source``.
+    """
+    lang, _ = resolve_align_language_and_source(
+        language, align_engine=align_engine, text=text
+    )
     return lang
 
 
@@ -645,6 +680,8 @@ def build_quality_report(
     low_confidence_threshold: float = DEFAULT_LOW_WORD_CONFIDENCE_THRESHOLD,
     vocal_activity_coverage_s: Optional[float] = None,
     unmatched_activity_intervals: Optional[Sequence[Tuple[float, float]]] = None,
+    align_language: Optional[str] = None,
+    align_language_source: Optional[str] = None,
 ) -> dict:
     """Classify each block after sync: exact | partial | failed.
 
@@ -806,6 +843,8 @@ def build_quality_report(
         "vocals_reject_reason": vocals_reject_reason,
         "vocal_activity_coverage_s": vocal_activity_coverage_s,
         "unmatched_activity_intervals": list(unmatched_activity_intervals or []),
+        "align_language": align_language,
+        "align_language_source": align_language_source,
     }
 
 
@@ -879,6 +918,11 @@ def _align_with_windows(
 ) -> Tuple[List[dict], bool]:
     """Speech-clock / equal-split windows + WhisperX align (degradation only)."""
     progress("estimating_speech")
+    whisper_lang = (
+        language
+        if (language and len(language) <= 3 and language != "auto")
+        else DEFAULT_ALIGN_LANGUAGE
+    )
     if vocal_intervals is not None:
         intervals = list(vocal_intervals)
         logger.info(
@@ -888,7 +932,7 @@ def _align_with_windows(
     else:
         try:
             intervals = _estimate_speech_intervals(
-                audio_path, language=language, device=device, model_name=model_name
+                audio_path, language=whisper_lang, device=device, model_name=model_name
             )
         except AutoSyncError as exc:
             logger.warning(
@@ -921,7 +965,7 @@ def _align_with_windows(
         )
     progress("aligning")
     align_result = _run_whisperx_align(
-        audio_path, segments, language=language, device=device
+        audio_path, segments, language=whisper_lang, device=device
     )
     progress("mapping")
     _apply_align_result_to_blocks(blocks, align_result, segments)
@@ -1308,14 +1352,25 @@ def sync_lyrics_to_audio(
     if not audio_path or not os.path.isfile(audio_path):
         raise AutoSyncError(f"Archivo de audio no encontrado: {audio_path!r}")
 
-    lang = resolve_align_language(language)
-    requested = None if language is None else str(language).strip().lower()
-    if requested in (None, "", "auto"):
-        logger.info("Auto-sync: language auto/empty → using %s for align", lang)
-
     blocks = lyrics_model.get_blocks()
     if not blocks or not any((b.text or "").strip() for b in blocks):
         raise AutoSyncError("No hay bloques de letra para alinear.")
+
+    all_lyrics_text = " ".join((b.text or "") for b in blocks)
+    backend_engine = align_engine or getattr(alignment_backend, "model_id", None)
+    lang, lang_source = resolve_align_language_and_source(
+        language,
+        align_engine=backend_engine,
+        text=all_lyrics_text,
+    )
+    requested = None if language is None else str(language).strip().lower()
+    if requested in (None, "", "auto"):
+        logger.info(
+            "Auto-sync: language auto/empty → %s (source=%s, engine=%s)",
+            lang,
+            lang_source,
+            backend_engine,
+        )
 
     duration = get_media_duration(audio_path)
     if duration is None or duration <= 0:
@@ -1593,6 +1648,8 @@ def sync_lyrics_to_audio(
         vocals_reject_reason=(audio_meta or {}).get("vocals_reject_reason"),
         vocal_activity_coverage_s=vocal_activity_coverage_s,
         unmatched_activity_intervals=unmatched_activity_intervals,
+        align_language=lang,
+        align_language_source=lang_source,
     )
     if cuts:
         report["anchor_span"] = [cuts[0].start, cuts[-1].end]
@@ -1602,6 +1659,7 @@ def sync_lyrics_to_audio(
     report["anchors_preserved"] = anchors_preserved
     report["quality_mode"] = quality_profile.mode
     report["align_language"] = lang
+    report["align_language_source"] = lang_source
     report["quality_word_refinement_passes"] = (
         quality_profile.word_refinement_passes
     )
@@ -1638,6 +1696,8 @@ def sync_lyrics_to_audio(
     write_sync_diagnostic(
         {
             "align_engine": report.get("align_engine"),
+            "align_language": report.get("align_language"),
+            "align_language_source": report.get("align_language_source"),
             "degradation_step": report.get("degradation_step"),
             "stem_role_used": report.get("stem_role_used"),
             "stem_reject_reason": report.get("vocals_reject_reason"),

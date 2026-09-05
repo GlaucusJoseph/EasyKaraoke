@@ -341,6 +341,10 @@ Recommended values: 30-60 seconds</translation>
         <source>El auto-guardado guarda automáticamente tu proyecto a intervalos regulares para prevenir la pérdida de datos.</source>
         <translation>Auto-save automatically saves your project at regular intervals to prevent data loss.</translation>
     </message>
+    <message>
+        <source>Idioma del alineador de audio. Con alineación fonética/multilingüe, 'Auto' detecta automáticamente la escritura (romaji latino, kana, etc.) y alinea por sonido sin forzar español. Con el motor grafémico heredado, 'Auto' se trata como Español.</source>
+        <translation>Audio aligner language. With phonetic/multilingual alignment, 'Auto' automatically detects the script (Latin romaji, kana, etc.) and aligns by sound without forcing Spanish. With the legacy grapheme engine, 'Auto' is treated as Spanish.</translation>
+    </message>
 </context>
 <context>
     <name>ControlPanel</name>
