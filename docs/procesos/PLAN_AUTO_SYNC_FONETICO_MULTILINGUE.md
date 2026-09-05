@@ -681,7 +681,7 @@ Deja para después:
 
 # FASE 2 — Contrato `TextUnitizer` + fronteras de módulo
 
-**Estado:** `[ ]`
+**Estado:** `[x]`
 
 > Refactor de **riesgo cero por diseño**: al terminar esta fase el producto debe
 > comportarse **exactamente igual** que antes. Si algo cambia, es un bug.
@@ -757,24 +757,46 @@ sync(fase 2): extract TextUnitizer contract and enforce module purity
 
 ## Criterio de hecho
 
-- [ ] `TextUnitizer` + `GraphemeUnitizer` con equivalencia **exacta** verificada por golden fixture.
-- [ ] `AlignToken.unit` canónico; `char` alias retrocompatible.
-- [ ] `test_module_boundaries.py` verde y con la lista de módulos puros documentada.
-- [ ] **Cero cambio de comportamiento**: cinturón de seguridad intacto sin editar ningún test existente.
-- [ ] Suite verde + ruff limpio. Commit creado. Bitácora + Resultado al cerrar.
+- [x] `TextUnitizer` + `GraphemeUnitizer` con equivalencia **exacta** verificada por golden fixture.
+- [x] `AlignToken.unit` canónico; `char` alias retrocompatible.
+- [x] `test_module_boundaries.py` verde y con la lista de módulos puros documentada.
+- [x] **Cero cambio de comportamiento**: cinturón de seguridad intacto sin editar ningún test existente.
+- [x] Suite verde + ruff limpio. Commit creado. Bitácora + Resultado al cerrar.
 
 ## Resultado al cerrar
 
 ```text
-Fecha:
+Fecha: 2026-09-05
 
 Hecho:
+- `AlignToken.unit` es canónico; `char` se sincroniza en `__post_init__` y
+  sigue aceptando el kwarg legado.
+- `src/core/alignment/units.py`: protocolo `TextUnitizer` +
+  `GraphemeUnitizer` (lógica movida desde `build_align_tokens`, incluida
+  `sanitize_text_for_ctc`). Display intacto.
+- `build_align_tokens` es un envoltorio con default grapheme y kwarg
+  opcional `unitizer`.
+- `wav2vec2._tokens_to_labels` / `lyric_dictionary_coverage` leen `unit`.
+- Golden fixture `tests/fixtures/grapheme_unitizer_golden.json` capturado
+  **antes** del refactor (164/171 tokens).
+- `tests/test_module_boundaries.py` lista los módulos puros actuales.
 
 Desvíos:
+- `sanitize_text_for_ctc` vive en `units.py` y se reexporta desde
+  `tokens.py` para no romper imports ni crear un ciclo.
+- `_token_unit` usa getattr para que el test del backend pueda pasar un
+  SimpleNamespace con `unit` y `char=None`.
 
 Validación:
+- Focalizados: test_text_unitizer + test_module_boundaries +
+  test_alignment_backend verdes.
+- Cinturón de seguridad: 150 passed (sin editar tests existentes).
+- Suite completa: 531 passed, 1 skipped.
+- Ruff: limpio.
 
 Deja para después:
+- Unitizadores fonético / romanizado (Fase 3–4).
+- Ampliar PURE_MODULES cuando existan romanize/g2p/syllables/stems.
 ```
 
 ---
@@ -1661,8 +1683,8 @@ Cierre del ciclo:
 |-------|------|--------|-------------------|-------------|-------------|
 | 2026-09-05 | — | `[x]` | Plan creado tras comparar con Croonify y verificar la causa raíz en código | plan only | Fase 0 |
 | 2026-09-05 | 0 | `[x]` | Cola instrumentada: p90 4309.9 ms, 67/261 palabras ≥ 1 s; comparador A/B | `9519fc2` | Fase 1 (licencias, bloqueante) |
-| 2026-09-05 | 1 | `[x]` | Gratis/personal: MMS_FA viable; registro de licencias + techo 0 MB embebidos | (commit Fase 1) | Fase 2 |
-| | 2 | `[ ]` | | | |
+| 2026-09-05 | 1 | `[x]` | Gratis/personal: MMS_FA viable; registro de licencias + techo 0 MB embebidos | `a9d8fba` | Fase 2 |
+| 2026-09-05 | 2 | `[x]` | TextUnitizer + GraphemeUnitizer con golden exacto; fronteras de módulo | (commit Fase 2) | Fase 3 (spike) |
 | | 3 | `[ ]` | | | |
 | | 4 | `[ ]` | | | |
 | | 5 | `[ ]` | | | |

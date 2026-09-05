@@ -30,6 +30,11 @@ def _dictionary_labels(metadata: dict) -> dict[str, int]:
     return {str(key).lower(): int(value) for key, value in metadata["dictionary"].items()}
 
 
+def _token_unit(token: AlignToken) -> str:
+    """Canonical alignable unit; ``char`` remains a legacy alias."""
+    return (getattr(token, "unit", None) or getattr(token, "char", None) or "")
+
+
 def _token_dictionary_key(char: str) -> str:
     return "|" if char == " " else char.lower()
 
@@ -46,7 +51,7 @@ def lyric_dictionary_coverage(
     for token in tokens:
         if token.kind != "lyric":
             continue
-        char = token.char or ""
+        char = _token_unit(token)
         if not char or char == " ":
             continue
         total += 1
@@ -72,7 +77,7 @@ def _tokens_to_labels(
         if token.kind == "star":
             labels.append(wildcard_id)
             continue
-        char = token.char or ""
+        char = _token_unit(token)
         label = dictionary.get(_token_dictionary_key(char), wildcard_id)
         if label == blank_id:
             label = wildcard_id

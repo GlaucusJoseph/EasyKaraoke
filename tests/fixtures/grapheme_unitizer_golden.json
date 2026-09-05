@@ -1,0 +1,2038 @@
+{
+  "corpus": [
+    "Canción con tildes: niño, corazón, pingüino",
+    "Ake no myōjō bakerō TOKYO",
+    "Hello world — it is a test.",
+    "あさの ひかり 東京",
+    "Track 1・2 O.A. (live!)",
+    "",
+    "...",
+    "¡Hola, mundo!",
+    "word-with-hyphen and apostrophe's"
+  ],
+  "block_ids": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "stars_between_1": [
+    {
+      "kind": "star",
+      "char": null,
+      "block_id": null,
+      "word_index": null
+    },
+    {
+      "kind": "lyric",
+      "char": "C",
+      "block_id": 1,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": "a",
+      "block_id": 1,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": "n",
+      "block_id": 1,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": "c",
+      "block_id": 1,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": "i",
+      "block_id": 1,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": "ó",
+      "block_id": 1,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": "n",
+      "block_id": 1,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": " ",
+      "block_id": 1,
+      "word_index": null
+    },
+    {
+      "kind": "lyric",
+      "char": "c",
+      "block_id": 1,
+      "word_index": 1
+    },
+    {
+      "kind": "lyric",
+      "char": "o",
+      "block_id": 1,
+      "word_index": 1
+    },
+    {
+      "kind": "lyric",
+      "char": "n",
+      "block_id": 1,
+      "word_index": 1
+    },
+    {
+      "kind": "lyric",
+      "char": " ",
+      "block_id": 1,
+      "word_index": null
+    },
+    {
+      "kind": "lyric",
+      "char": "t",
+      "block_id": 1,
+      "word_index": 2
+    },
+    {
+      "kind": "lyric",
+      "char": "i",
+      "block_id": 1,
+      "word_index": 2
+    },
+    {
+      "kind": "lyric",
+      "char": "l",
+      "block_id": 1,
+      "word_index": 2
+    },
+    {
+      "kind": "lyric",
+      "char": "d",
+      "block_id": 1,
+      "word_index": 2
+    },
+    {
+      "kind": "lyric",
+      "char": "e",
+      "block_id": 1,
+      "word_index": 2
+    },
+    {
+      "kind": "lyric",
+      "char": "s",
+      "block_id": 1,
+      "word_index": 2
+    },
+    {
+      "kind": "lyric",
+      "char": " ",
+      "block_id": 1,
+      "word_index": null
+    },
+    {
+      "kind": "lyric",
+      "char": "n",
+      "block_id": 1,
+      "word_index": 3
+    },
+    {
+      "kind": "lyric",
+      "char": "i",
+      "block_id": 1,
+      "word_index": 3
+    },
+    {
+      "kind": "lyric",
+      "char": "ñ",
+      "block_id": 1,
+      "word_index": 3
+    },
+    {
+      "kind": "lyric",
+      "char": "o",
+      "block_id": 1,
+      "word_index": 3
+    },
+    {
+      "kind": "lyric",
+      "char": " ",
+      "block_id": 1,
+      "word_index": null
+    },
+    {
+      "kind": "lyric",
+      "char": "c",
+      "block_id": 1,
+      "word_index": 4
+    },
+    {
+      "kind": "lyric",
+      "char": "o",
+      "block_id": 1,
+      "word_index": 4
+    },
+    {
+      "kind": "lyric",
+      "char": "r",
+      "block_id": 1,
+      "word_index": 4
+    },
+    {
+      "kind": "lyric",
+      "char": "a",
+      "block_id": 1,
+      "word_index": 4
+    },
+    {
+      "kind": "lyric",
+      "char": "z",
+      "block_id": 1,
+      "word_index": 4
+    },
+    {
+      "kind": "lyric",
+      "char": "ó",
+      "block_id": 1,
+      "word_index": 4
+    },
+    {
+      "kind": "lyric",
+      "char": "n",
+      "block_id": 1,
+      "word_index": 4
+    },
+    {
+      "kind": "lyric",
+      "char": " ",
+      "block_id": 1,
+      "word_index": null
+    },
+    {
+      "kind": "lyric",
+      "char": "p",
+      "block_id": 1,
+      "word_index": 5
+    },
+    {
+      "kind": "lyric",
+      "char": "i",
+      "block_id": 1,
+      "word_index": 5
+    },
+    {
+      "kind": "lyric",
+      "char": "n",
+      "block_id": 1,
+      "word_index": 5
+    },
+    {
+      "kind": "lyric",
+      "char": "g",
+      "block_id": 1,
+      "word_index": 5
+    },
+    {
+      "kind": "lyric",
+      "char": "ü",
+      "block_id": 1,
+      "word_index": 5
+    },
+    {
+      "kind": "lyric",
+      "char": "i",
+      "block_id": 1,
+      "word_index": 5
+    },
+    {
+      "kind": "lyric",
+      "char": "n",
+      "block_id": 1,
+      "word_index": 5
+    },
+    {
+      "kind": "lyric",
+      "char": "o",
+      "block_id": 1,
+      "word_index": 5
+    },
+    {
+      "kind": "star",
+      "char": null,
+      "block_id": null,
+      "word_index": null
+    },
+    {
+      "kind": "lyric",
+      "char": "A",
+      "block_id": 2,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": "k",
+      "block_id": 2,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": "e",
+      "block_id": 2,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": " ",
+      "block_id": 2,
+      "word_index": null
+    },
+    {
+      "kind": "lyric",
+      "char": "n",
+      "block_id": 2,
+      "word_index": 1
+    },
+    {
+      "kind": "lyric",
+      "char": "o",
+      "block_id": 2,
+      "word_index": 1
+    },
+    {
+      "kind": "lyric",
+      "char": " ",
+      "block_id": 2,
+      "word_index": null
+    },
+    {
+      "kind": "lyric",
+      "char": "m",
+      "block_id": 2,
+      "word_index": 2
+    },
+    {
+      "kind": "lyric",
+      "char": "y",
+      "block_id": 2,
+      "word_index": 2
+    },
+    {
+      "kind": "lyric",
+      "char": "ō",
+      "block_id": 2,
+      "word_index": 2
+    },
+    {
+      "kind": "lyric",
+      "char": "j",
+      "block_id": 2,
+      "word_index": 2
+    },
+    {
+      "kind": "lyric",
+      "char": "ō",
+      "block_id": 2,
+      "word_index": 2
+    },
+    {
+      "kind": "lyric",
+      "char": " ",
+      "block_id": 2,
+      "word_index": null
+    },
+    {
+      "kind": "lyric",
+      "char": "b",
+      "block_id": 2,
+      "word_index": 3
+    },
+    {
+      "kind": "lyric",
+      "char": "a",
+      "block_id": 2,
+      "word_index": 3
+    },
+    {
+      "kind": "lyric",
+      "char": "k",
+      "block_id": 2,
+      "word_index": 3
+    },
+    {
+      "kind": "lyric",
+      "char": "e",
+      "block_id": 2,
+      "word_index": 3
+    },
+    {
+      "kind": "lyric",
+      "char": "r",
+      "block_id": 2,
+      "word_index": 3
+    },
+    {
+      "kind": "lyric",
+      "char": "ō",
+      "block_id": 2,
+      "word_index": 3
+    },
+    {
+      "kind": "lyric",
+      "char": " ",
+      "block_id": 2,
+      "word_index": null
+    },
+    {
+      "kind": "lyric",
+      "char": "T",
+      "block_id": 2,
+      "word_index": 4
+    },
+    {
+      "kind": "lyric",
+      "char": "O",
+      "block_id": 2,
+      "word_index": 4
+    },
+    {
+      "kind": "lyric",
+      "char": "K",
+      "block_id": 2,
+      "word_index": 4
+    },
+    {
+      "kind": "lyric",
+      "char": "Y",
+      "block_id": 2,
+      "word_index": 4
+    },
+    {
+      "kind": "lyric",
+      "char": "O",
+      "block_id": 2,
+      "word_index": 4
+    },
+    {
+      "kind": "star",
+      "char": null,
+      "block_id": null,
+      "word_index": null
+    },
+    {
+      "kind": "lyric",
+      "char": "H",
+      "block_id": 3,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": "e",
+      "block_id": 3,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": "l",
+      "block_id": 3,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": "l",
+      "block_id": 3,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": "o",
+      "block_id": 3,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": " ",
+      "block_id": 3,
+      "word_index": null
+    },
+    {
+      "kind": "lyric",
+      "char": "w",
+      "block_id": 3,
+      "word_index": 1
+    },
+    {
+      "kind": "lyric",
+      "char": "o",
+      "block_id": 3,
+      "word_index": 1
+    },
+    {
+      "kind": "lyric",
+      "char": "r",
+      "block_id": 3,
+      "word_index": 1
+    },
+    {
+      "kind": "lyric",
+      "char": "l",
+      "block_id": 3,
+      "word_index": 1
+    },
+    {
+      "kind": "lyric",
+      "char": "d",
+      "block_id": 3,
+      "word_index": 1
+    },
+    {
+      "kind": "lyric",
+      "char": " ",
+      "block_id": 3,
+      "word_index": null
+    },
+    {
+      "kind": "lyric",
+      "char": "i",
+      "block_id": 3,
+      "word_index": 3
+    },
+    {
+      "kind": "lyric",
+      "char": "t",
+      "block_id": 3,
+      "word_index": 3
+    },
+    {
+      "kind": "lyric",
+      "char": " ",
+      "block_id": 3,
+      "word_index": null
+    },
+    {
+      "kind": "lyric",
+      "char": "i",
+      "block_id": 3,
+      "word_index": 4
+    },
+    {
+      "kind": "lyric",
+      "char": "s",
+      "block_id": 3,
+      "word_index": 4
+    },
+    {
+      "kind": "lyric",
+      "char": " ",
+      "block_id": 3,
+      "word_index": null
+    },
+    {
+      "kind": "lyric",
+      "char": "a",
+      "block_id": 3,
+      "word_index": 5
+    },
+    {
+      "kind": "lyric",
+      "char": " ",
+      "block_id": 3,
+      "word_index": null
+    },
+    {
+      "kind": "lyric",
+      "char": "t",
+      "block_id": 3,
+      "word_index": 6
+    },
+    {
+      "kind": "lyric",
+      "char": "e",
+      "block_id": 3,
+      "word_index": 6
+    },
+    {
+      "kind": "lyric",
+      "char": "s",
+      "block_id": 3,
+      "word_index": 6
+    },
+    {
+      "kind": "lyric",
+      "char": "t",
+      "block_id": 3,
+      "word_index": 6
+    },
+    {
+      "kind": "star",
+      "char": null,
+      "block_id": null,
+      "word_index": null
+    },
+    {
+      "kind": "lyric",
+      "char": "あ",
+      "block_id": 4,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": "さ",
+      "block_id": 4,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": "の",
+      "block_id": 4,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": " ",
+      "block_id": 4,
+      "word_index": null
+    },
+    {
+      "kind": "lyric",
+      "char": "ひ",
+      "block_id": 4,
+      "word_index": 1
+    },
+    {
+      "kind": "lyric",
+      "char": "か",
+      "block_id": 4,
+      "word_index": 1
+    },
+    {
+      "kind": "lyric",
+      "char": "り",
+      "block_id": 4,
+      "word_index": 1
+    },
+    {
+      "kind": "lyric",
+      "char": " ",
+      "block_id": 4,
+      "word_index": null
+    },
+    {
+      "kind": "lyric",
+      "char": "東",
+      "block_id": 4,
+      "word_index": 2
+    },
+    {
+      "kind": "lyric",
+      "char": "京",
+      "block_id": 4,
+      "word_index": 2
+    },
+    {
+      "kind": "star",
+      "char": null,
+      "block_id": null,
+      "word_index": null
+    },
+    {
+      "kind": "lyric",
+      "char": "T",
+      "block_id": 5,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": "r",
+      "block_id": 5,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": "a",
+      "block_id": 5,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": "c",
+      "block_id": 5,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": "k",
+      "block_id": 5,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": " ",
+      "block_id": 5,
+      "word_index": null
+    },
+    {
+      "kind": "lyric",
+      "char": "O",
+      "block_id": 5,
+      "word_index": 2
+    },
+    {
+      "kind": "lyric",
+      "char": " ",
+      "block_id": 5,
+      "word_index": 2
+    },
+    {
+      "kind": "lyric",
+      "char": "A",
+      "block_id": 5,
+      "word_index": 2
+    },
+    {
+      "kind": "lyric",
+      "char": " ",
+      "block_id": 5,
+      "word_index": null
+    },
+    {
+      "kind": "lyric",
+      "char": "l",
+      "block_id": 5,
+      "word_index": 3
+    },
+    {
+      "kind": "lyric",
+      "char": "i",
+      "block_id": 5,
+      "word_index": 3
+    },
+    {
+      "kind": "lyric",
+      "char": "v",
+      "block_id": 5,
+      "word_index": 3
+    },
+    {
+      "kind": "lyric",
+      "char": "e",
+      "block_id": 5,
+      "word_index": 3
+    },
+    {
+      "kind": "star",
+      "char": null,
+      "block_id": null,
+      "word_index": null
+    },
+    {
+      "kind": "lyric",
+      "char": "H",
+      "block_id": 8,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": "o",
+      "block_id": 8,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": "l",
+      "block_id": 8,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": "a",
+      "block_id": 8,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": " ",
+      "block_id": 8,
+      "word_index": null
+    },
+    {
+      "kind": "lyric",
+      "char": "m",
+      "block_id": 8,
+      "word_index": 1
+    },
+    {
+      "kind": "lyric",
+      "char": "u",
+      "block_id": 8,
+      "word_index": 1
+    },
+    {
+      "kind": "lyric",
+      "char": "n",
+      "block_id": 8,
+      "word_index": 1
+    },
+    {
+      "kind": "lyric",
+      "char": "d",
+      "block_id": 8,
+      "word_index": 1
+    },
+    {
+      "kind": "lyric",
+      "char": "o",
+      "block_id": 8,
+      "word_index": 1
+    },
+    {
+      "kind": "star",
+      "char": null,
+      "block_id": null,
+      "word_index": null
+    },
+    {
+      "kind": "lyric",
+      "char": "w",
+      "block_id": 9,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": "o",
+      "block_id": 9,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": "r",
+      "block_id": 9,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": "d",
+      "block_id": 9,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": "-",
+      "block_id": 9,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": "w",
+      "block_id": 9,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": "i",
+      "block_id": 9,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": "t",
+      "block_id": 9,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": "h",
+      "block_id": 9,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": "-",
+      "block_id": 9,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": "h",
+      "block_id": 9,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": "y",
+      "block_id": 9,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": "p",
+      "block_id": 9,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": "h",
+      "block_id": 9,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": "e",
+      "block_id": 9,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": "n",
+      "block_id": 9,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": " ",
+      "block_id": 9,
+      "word_index": null
+    },
+    {
+      "kind": "lyric",
+      "char": "a",
+      "block_id": 9,
+      "word_index": 1
+    },
+    {
+      "kind": "lyric",
+      "char": "n",
+      "block_id": 9,
+      "word_index": 1
+    },
+    {
+      "kind": "lyric",
+      "char": "d",
+      "block_id": 9,
+      "word_index": 1
+    },
+    {
+      "kind": "lyric",
+      "char": " ",
+      "block_id": 9,
+      "word_index": null
+    },
+    {
+      "kind": "lyric",
+      "char": "a",
+      "block_id": 9,
+      "word_index": 2
+    },
+    {
+      "kind": "lyric",
+      "char": "p",
+      "block_id": 9,
+      "word_index": 2
+    },
+    {
+      "kind": "lyric",
+      "char": "o",
+      "block_id": 9,
+      "word_index": 2
+    },
+    {
+      "kind": "lyric",
+      "char": "s",
+      "block_id": 9,
+      "word_index": 2
+    },
+    {
+      "kind": "lyric",
+      "char": "t",
+      "block_id": 9,
+      "word_index": 2
+    },
+    {
+      "kind": "lyric",
+      "char": "r",
+      "block_id": 9,
+      "word_index": 2
+    },
+    {
+      "kind": "lyric",
+      "char": "o",
+      "block_id": 9,
+      "word_index": 2
+    },
+    {
+      "kind": "lyric",
+      "char": "p",
+      "block_id": 9,
+      "word_index": 2
+    },
+    {
+      "kind": "lyric",
+      "char": "h",
+      "block_id": 9,
+      "word_index": 2
+    },
+    {
+      "kind": "lyric",
+      "char": "e",
+      "block_id": 9,
+      "word_index": 2
+    },
+    {
+      "kind": "lyric",
+      "char": "'",
+      "block_id": 9,
+      "word_index": 2
+    },
+    {
+      "kind": "lyric",
+      "char": "s",
+      "block_id": 9,
+      "word_index": 2
+    },
+    {
+      "kind": "star",
+      "char": null,
+      "block_id": null,
+      "word_index": null
+    }
+  ],
+  "stars_between_2": [
+    {
+      "kind": "star",
+      "char": null,
+      "block_id": null,
+      "word_index": null
+    },
+    {
+      "kind": "lyric",
+      "char": "C",
+      "block_id": 1,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": "a",
+      "block_id": 1,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": "n",
+      "block_id": 1,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": "c",
+      "block_id": 1,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": "i",
+      "block_id": 1,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": "ó",
+      "block_id": 1,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": "n",
+      "block_id": 1,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": " ",
+      "block_id": 1,
+      "word_index": null
+    },
+    {
+      "kind": "lyric",
+      "char": "c",
+      "block_id": 1,
+      "word_index": 1
+    },
+    {
+      "kind": "lyric",
+      "char": "o",
+      "block_id": 1,
+      "word_index": 1
+    },
+    {
+      "kind": "lyric",
+      "char": "n",
+      "block_id": 1,
+      "word_index": 1
+    },
+    {
+      "kind": "lyric",
+      "char": " ",
+      "block_id": 1,
+      "word_index": null
+    },
+    {
+      "kind": "lyric",
+      "char": "t",
+      "block_id": 1,
+      "word_index": 2
+    },
+    {
+      "kind": "lyric",
+      "char": "i",
+      "block_id": 1,
+      "word_index": 2
+    },
+    {
+      "kind": "lyric",
+      "char": "l",
+      "block_id": 1,
+      "word_index": 2
+    },
+    {
+      "kind": "lyric",
+      "char": "d",
+      "block_id": 1,
+      "word_index": 2
+    },
+    {
+      "kind": "lyric",
+      "char": "e",
+      "block_id": 1,
+      "word_index": 2
+    },
+    {
+      "kind": "lyric",
+      "char": "s",
+      "block_id": 1,
+      "word_index": 2
+    },
+    {
+      "kind": "lyric",
+      "char": " ",
+      "block_id": 1,
+      "word_index": null
+    },
+    {
+      "kind": "lyric",
+      "char": "n",
+      "block_id": 1,
+      "word_index": 3
+    },
+    {
+      "kind": "lyric",
+      "char": "i",
+      "block_id": 1,
+      "word_index": 3
+    },
+    {
+      "kind": "lyric",
+      "char": "ñ",
+      "block_id": 1,
+      "word_index": 3
+    },
+    {
+      "kind": "lyric",
+      "char": "o",
+      "block_id": 1,
+      "word_index": 3
+    },
+    {
+      "kind": "lyric",
+      "char": " ",
+      "block_id": 1,
+      "word_index": null
+    },
+    {
+      "kind": "lyric",
+      "char": "c",
+      "block_id": 1,
+      "word_index": 4
+    },
+    {
+      "kind": "lyric",
+      "char": "o",
+      "block_id": 1,
+      "word_index": 4
+    },
+    {
+      "kind": "lyric",
+      "char": "r",
+      "block_id": 1,
+      "word_index": 4
+    },
+    {
+      "kind": "lyric",
+      "char": "a",
+      "block_id": 1,
+      "word_index": 4
+    },
+    {
+      "kind": "lyric",
+      "char": "z",
+      "block_id": 1,
+      "word_index": 4
+    },
+    {
+      "kind": "lyric",
+      "char": "ó",
+      "block_id": 1,
+      "word_index": 4
+    },
+    {
+      "kind": "lyric",
+      "char": "n",
+      "block_id": 1,
+      "word_index": 4
+    },
+    {
+      "kind": "lyric",
+      "char": " ",
+      "block_id": 1,
+      "word_index": null
+    },
+    {
+      "kind": "lyric",
+      "char": "p",
+      "block_id": 1,
+      "word_index": 5
+    },
+    {
+      "kind": "lyric",
+      "char": "i",
+      "block_id": 1,
+      "word_index": 5
+    },
+    {
+      "kind": "lyric",
+      "char": "n",
+      "block_id": 1,
+      "word_index": 5
+    },
+    {
+      "kind": "lyric",
+      "char": "g",
+      "block_id": 1,
+      "word_index": 5
+    },
+    {
+      "kind": "lyric",
+      "char": "ü",
+      "block_id": 1,
+      "word_index": 5
+    },
+    {
+      "kind": "lyric",
+      "char": "i",
+      "block_id": 1,
+      "word_index": 5
+    },
+    {
+      "kind": "lyric",
+      "char": "n",
+      "block_id": 1,
+      "word_index": 5
+    },
+    {
+      "kind": "lyric",
+      "char": "o",
+      "block_id": 1,
+      "word_index": 5
+    },
+    {
+      "kind": "star",
+      "char": null,
+      "block_id": null,
+      "word_index": null
+    },
+    {
+      "kind": "star",
+      "char": null,
+      "block_id": null,
+      "word_index": null
+    },
+    {
+      "kind": "lyric",
+      "char": "A",
+      "block_id": 2,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": "k",
+      "block_id": 2,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": "e",
+      "block_id": 2,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": " ",
+      "block_id": 2,
+      "word_index": null
+    },
+    {
+      "kind": "lyric",
+      "char": "n",
+      "block_id": 2,
+      "word_index": 1
+    },
+    {
+      "kind": "lyric",
+      "char": "o",
+      "block_id": 2,
+      "word_index": 1
+    },
+    {
+      "kind": "lyric",
+      "char": " ",
+      "block_id": 2,
+      "word_index": null
+    },
+    {
+      "kind": "lyric",
+      "char": "m",
+      "block_id": 2,
+      "word_index": 2
+    },
+    {
+      "kind": "lyric",
+      "char": "y",
+      "block_id": 2,
+      "word_index": 2
+    },
+    {
+      "kind": "lyric",
+      "char": "ō",
+      "block_id": 2,
+      "word_index": 2
+    },
+    {
+      "kind": "lyric",
+      "char": "j",
+      "block_id": 2,
+      "word_index": 2
+    },
+    {
+      "kind": "lyric",
+      "char": "ō",
+      "block_id": 2,
+      "word_index": 2
+    },
+    {
+      "kind": "lyric",
+      "char": " ",
+      "block_id": 2,
+      "word_index": null
+    },
+    {
+      "kind": "lyric",
+      "char": "b",
+      "block_id": 2,
+      "word_index": 3
+    },
+    {
+      "kind": "lyric",
+      "char": "a",
+      "block_id": 2,
+      "word_index": 3
+    },
+    {
+      "kind": "lyric",
+      "char": "k",
+      "block_id": 2,
+      "word_index": 3
+    },
+    {
+      "kind": "lyric",
+      "char": "e",
+      "block_id": 2,
+      "word_index": 3
+    },
+    {
+      "kind": "lyric",
+      "char": "r",
+      "block_id": 2,
+      "word_index": 3
+    },
+    {
+      "kind": "lyric",
+      "char": "ō",
+      "block_id": 2,
+      "word_index": 3
+    },
+    {
+      "kind": "lyric",
+      "char": " ",
+      "block_id": 2,
+      "word_index": null
+    },
+    {
+      "kind": "lyric",
+      "char": "T",
+      "block_id": 2,
+      "word_index": 4
+    },
+    {
+      "kind": "lyric",
+      "char": "O",
+      "block_id": 2,
+      "word_index": 4
+    },
+    {
+      "kind": "lyric",
+      "char": "K",
+      "block_id": 2,
+      "word_index": 4
+    },
+    {
+      "kind": "lyric",
+      "char": "Y",
+      "block_id": 2,
+      "word_index": 4
+    },
+    {
+      "kind": "lyric",
+      "char": "O",
+      "block_id": 2,
+      "word_index": 4
+    },
+    {
+      "kind": "star",
+      "char": null,
+      "block_id": null,
+      "word_index": null
+    },
+    {
+      "kind": "star",
+      "char": null,
+      "block_id": null,
+      "word_index": null
+    },
+    {
+      "kind": "lyric",
+      "char": "H",
+      "block_id": 3,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": "e",
+      "block_id": 3,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": "l",
+      "block_id": 3,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": "l",
+      "block_id": 3,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": "o",
+      "block_id": 3,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": " ",
+      "block_id": 3,
+      "word_index": null
+    },
+    {
+      "kind": "lyric",
+      "char": "w",
+      "block_id": 3,
+      "word_index": 1
+    },
+    {
+      "kind": "lyric",
+      "char": "o",
+      "block_id": 3,
+      "word_index": 1
+    },
+    {
+      "kind": "lyric",
+      "char": "r",
+      "block_id": 3,
+      "word_index": 1
+    },
+    {
+      "kind": "lyric",
+      "char": "l",
+      "block_id": 3,
+      "word_index": 1
+    },
+    {
+      "kind": "lyric",
+      "char": "d",
+      "block_id": 3,
+      "word_index": 1
+    },
+    {
+      "kind": "lyric",
+      "char": " ",
+      "block_id": 3,
+      "word_index": null
+    },
+    {
+      "kind": "lyric",
+      "char": "i",
+      "block_id": 3,
+      "word_index": 3
+    },
+    {
+      "kind": "lyric",
+      "char": "t",
+      "block_id": 3,
+      "word_index": 3
+    },
+    {
+      "kind": "lyric",
+      "char": " ",
+      "block_id": 3,
+      "word_index": null
+    },
+    {
+      "kind": "lyric",
+      "char": "i",
+      "block_id": 3,
+      "word_index": 4
+    },
+    {
+      "kind": "lyric",
+      "char": "s",
+      "block_id": 3,
+      "word_index": 4
+    },
+    {
+      "kind": "lyric",
+      "char": " ",
+      "block_id": 3,
+      "word_index": null
+    },
+    {
+      "kind": "lyric",
+      "char": "a",
+      "block_id": 3,
+      "word_index": 5
+    },
+    {
+      "kind": "lyric",
+      "char": " ",
+      "block_id": 3,
+      "word_index": null
+    },
+    {
+      "kind": "lyric",
+      "char": "t",
+      "block_id": 3,
+      "word_index": 6
+    },
+    {
+      "kind": "lyric",
+      "char": "e",
+      "block_id": 3,
+      "word_index": 6
+    },
+    {
+      "kind": "lyric",
+      "char": "s",
+      "block_id": 3,
+      "word_index": 6
+    },
+    {
+      "kind": "lyric",
+      "char": "t",
+      "block_id": 3,
+      "word_index": 6
+    },
+    {
+      "kind": "star",
+      "char": null,
+      "block_id": null,
+      "word_index": null
+    },
+    {
+      "kind": "star",
+      "char": null,
+      "block_id": null,
+      "word_index": null
+    },
+    {
+      "kind": "lyric",
+      "char": "あ",
+      "block_id": 4,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": "さ",
+      "block_id": 4,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": "の",
+      "block_id": 4,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": " ",
+      "block_id": 4,
+      "word_index": null
+    },
+    {
+      "kind": "lyric",
+      "char": "ひ",
+      "block_id": 4,
+      "word_index": 1
+    },
+    {
+      "kind": "lyric",
+      "char": "か",
+      "block_id": 4,
+      "word_index": 1
+    },
+    {
+      "kind": "lyric",
+      "char": "り",
+      "block_id": 4,
+      "word_index": 1
+    },
+    {
+      "kind": "lyric",
+      "char": " ",
+      "block_id": 4,
+      "word_index": null
+    },
+    {
+      "kind": "lyric",
+      "char": "東",
+      "block_id": 4,
+      "word_index": 2
+    },
+    {
+      "kind": "lyric",
+      "char": "京",
+      "block_id": 4,
+      "word_index": 2
+    },
+    {
+      "kind": "star",
+      "char": null,
+      "block_id": null,
+      "word_index": null
+    },
+    {
+      "kind": "star",
+      "char": null,
+      "block_id": null,
+      "word_index": null
+    },
+    {
+      "kind": "lyric",
+      "char": "T",
+      "block_id": 5,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": "r",
+      "block_id": 5,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": "a",
+      "block_id": 5,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": "c",
+      "block_id": 5,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": "k",
+      "block_id": 5,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": " ",
+      "block_id": 5,
+      "word_index": null
+    },
+    {
+      "kind": "lyric",
+      "char": "O",
+      "block_id": 5,
+      "word_index": 2
+    },
+    {
+      "kind": "lyric",
+      "char": " ",
+      "block_id": 5,
+      "word_index": 2
+    },
+    {
+      "kind": "lyric",
+      "char": "A",
+      "block_id": 5,
+      "word_index": 2
+    },
+    {
+      "kind": "lyric",
+      "char": " ",
+      "block_id": 5,
+      "word_index": null
+    },
+    {
+      "kind": "lyric",
+      "char": "l",
+      "block_id": 5,
+      "word_index": 3
+    },
+    {
+      "kind": "lyric",
+      "char": "i",
+      "block_id": 5,
+      "word_index": 3
+    },
+    {
+      "kind": "lyric",
+      "char": "v",
+      "block_id": 5,
+      "word_index": 3
+    },
+    {
+      "kind": "lyric",
+      "char": "e",
+      "block_id": 5,
+      "word_index": 3
+    },
+    {
+      "kind": "star",
+      "char": null,
+      "block_id": null,
+      "word_index": null
+    },
+    {
+      "kind": "star",
+      "char": null,
+      "block_id": null,
+      "word_index": null
+    },
+    {
+      "kind": "lyric",
+      "char": "H",
+      "block_id": 8,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": "o",
+      "block_id": 8,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": "l",
+      "block_id": 8,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": "a",
+      "block_id": 8,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": " ",
+      "block_id": 8,
+      "word_index": null
+    },
+    {
+      "kind": "lyric",
+      "char": "m",
+      "block_id": 8,
+      "word_index": 1
+    },
+    {
+      "kind": "lyric",
+      "char": "u",
+      "block_id": 8,
+      "word_index": 1
+    },
+    {
+      "kind": "lyric",
+      "char": "n",
+      "block_id": 8,
+      "word_index": 1
+    },
+    {
+      "kind": "lyric",
+      "char": "d",
+      "block_id": 8,
+      "word_index": 1
+    },
+    {
+      "kind": "lyric",
+      "char": "o",
+      "block_id": 8,
+      "word_index": 1
+    },
+    {
+      "kind": "star",
+      "char": null,
+      "block_id": null,
+      "word_index": null
+    },
+    {
+      "kind": "star",
+      "char": null,
+      "block_id": null,
+      "word_index": null
+    },
+    {
+      "kind": "lyric",
+      "char": "w",
+      "block_id": 9,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": "o",
+      "block_id": 9,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": "r",
+      "block_id": 9,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": "d",
+      "block_id": 9,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": "-",
+      "block_id": 9,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": "w",
+      "block_id": 9,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": "i",
+      "block_id": 9,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": "t",
+      "block_id": 9,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": "h",
+      "block_id": 9,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": "-",
+      "block_id": 9,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": "h",
+      "block_id": 9,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": "y",
+      "block_id": 9,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": "p",
+      "block_id": 9,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": "h",
+      "block_id": 9,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": "e",
+      "block_id": 9,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": "n",
+      "block_id": 9,
+      "word_index": 0
+    },
+    {
+      "kind": "lyric",
+      "char": " ",
+      "block_id": 9,
+      "word_index": null
+    },
+    {
+      "kind": "lyric",
+      "char": "a",
+      "block_id": 9,
+      "word_index": 1
+    },
+    {
+      "kind": "lyric",
+      "char": "n",
+      "block_id": 9,
+      "word_index": 1
+    },
+    {
+      "kind": "lyric",
+      "char": "d",
+      "block_id": 9,
+      "word_index": 1
+    },
+    {
+      "kind": "lyric",
+      "char": " ",
+      "block_id": 9,
+      "word_index": null
+    },
+    {
+      "kind": "lyric",
+      "char": "a",
+      "block_id": 9,
+      "word_index": 2
+    },
+    {
+      "kind": "lyric",
+      "char": "p",
+      "block_id": 9,
+      "word_index": 2
+    },
+    {
+      "kind": "lyric",
+      "char": "o",
+      "block_id": 9,
+      "word_index": 2
+    },
+    {
+      "kind": "lyric",
+      "char": "s",
+      "block_id": 9,
+      "word_index": 2
+    },
+    {
+      "kind": "lyric",
+      "char": "t",
+      "block_id": 9,
+      "word_index": 2
+    },
+    {
+      "kind": "lyric",
+      "char": "r",
+      "block_id": 9,
+      "word_index": 2
+    },
+    {
+      "kind": "lyric",
+      "char": "o",
+      "block_id": 9,
+      "word_index": 2
+    },
+    {
+      "kind": "lyric",
+      "char": "p",
+      "block_id": 9,
+      "word_index": 2
+    },
+    {
+      "kind": "lyric",
+      "char": "h",
+      "block_id": 9,
+      "word_index": 2
+    },
+    {
+      "kind": "lyric",
+      "char": "e",
+      "block_id": 9,
+      "word_index": 2
+    },
+    {
+      "kind": "lyric",
+      "char": "'",
+      "block_id": 9,
+      "word_index": 2
+    },
+    {
+      "kind": "lyric",
+      "char": "s",
+      "block_id": 9,
+      "word_index": 2
+    },
+    {
+      "kind": "star",
+      "char": null,
+      "block_id": null,
+      "word_index": null
+    },
+    {
+      "kind": "star",
+      "char": null,
+      "block_id": null,
+      "word_index": null
+    }
+  ]
+}

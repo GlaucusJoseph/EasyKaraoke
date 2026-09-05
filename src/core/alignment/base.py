@@ -13,12 +13,29 @@ class AlignmentError(Exception):
 
 @dataclass(frozen=True)
 class AlignToken:
-    """One CTC target: a lyric character or a ``<star>`` wildcard."""
+    """One CTC target: an alignable unit or a ``<star>`` wildcard.
+
+    ``unit`` is canonical (grapheme, phoneme, romanized character, or space).
+    ``char`` is a backward-compatible alias kept so existing constructors and
+    readers keep working during the phonetic migration.
+    """
 
     kind: str
     char: Optional[str] = None
     block_id: Optional[int] = None
     word_index: Optional[int] = None
+    unit: Optional[str] = None
+
+    def __post_init__(self) -> None:
+        if (
+            self.unit is not None
+            and self.char is not None
+            and self.unit != self.char
+        ):
+            raise ValueError("AlignToken.unit and AlignToken.char disagree")
+        canonical = self.unit if self.unit is not None else self.char
+        object.__setattr__(self, "unit", canonical)
+        object.__setattr__(self, "char", canonical)
 
 
 @dataclass(frozen=True)
