@@ -97,6 +97,35 @@ class TestAutoSyncCancelContract(unittest.TestCase):
         self.assertEqual(blocks_data[0]["start_time"], 1.0)
         self.assertEqual(model.get_blocks()[0].start_time, 0.0)
 
+    def test_cancel_discards_phonetic_run(self):
+        """Worker configured with align_engine='mms_fa' discards blocks if cancelled."""
+        model = LyricsModel()
+        model.add_block("Tōkyō no myōjō", 0.0, 0.0)
+        worker = AutoSyncWorker(
+            model,
+            audio_path="fake.wav",
+            align_engine="mms_fa",
+        )
+        results = []
+        worker.sync_finished.connect(lambda *a: results.append(a))
+
+        def fake_sync(lyrics_model, audio_path, **kwargs):
+            self.assertEqual(kwargs.get("align_engine"), "mms_fa")
+            lyrics_model.get_blocks()[0].start_time = 2.0
+            lyrics_model.get_blocks()[0].end_time = 4.0
+            worker.cancel()
+
+        with patch("src.core.auto_sync.sync_lyrics_to_audio", side_effect=fake_sync):
+            worker.run()
+
+        self.assertTrue(worker.was_cancelled)
+        self.assertEqual(len(results), 1)
+        success, message, blocks_data = results[0]
+        self.assertFalse(success)
+        self.assertEqual(message, AutoSyncStatus.CANCELLED)
+        self.assertIsNone(blocks_data)
+        self.assertEqual(model.get_blocks()[0].start_time, 0.0)
+
 
 if __name__ == "__main__":
     unittest.main()

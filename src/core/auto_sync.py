@@ -1414,7 +1414,7 @@ def sync_lyrics_to_audio(
     asr_name = (model_name or _ASR_MODEL_DEFAULT).strip() or _ASR_MODEL_DEFAULT
     windows_fallback = False
     degradation_step: Optional[str] = None
-    align_engine = ENGINE_GLOBAL
+    align_engine = align_engine or getattr(alignment_backend, "model_id", None) or ENGINE_GLOBAL
     report_segments: Optional[List[dict]] = None
     backend = alignment_backend
     audio = None

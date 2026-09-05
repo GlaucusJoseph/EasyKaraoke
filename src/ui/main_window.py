@@ -45,6 +45,7 @@ from src.ui.playback_coordinator import PlaybackCoordinator
 from src.ui.project_error_messages import format_project_error
 from src.ui.undo_commands import SetBlockTimingCommand, SetWordTimingsCommand
 from src.utils.config import (
+    get_auto_sync_align_engine,
     get_auto_sync_quality_mode,
     get_whisper_audio_language,
     get_whisper_model,
@@ -447,6 +448,7 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
             quality_mode=get_auto_sync_quality_mode(),
             audio_source=choice.audio_source,
             audio_meta=choice.to_report(),
+            align_engine=get_auto_sync_align_engine(),
         )
         self._auto_sync_worker.progress_updated.connect(self._on_auto_sync_progress)
         self._auto_sync_worker.sync_finished.connect(self._on_auto_sync_finished)

@@ -120,6 +120,95 @@ class TestSyncFlowIntegration(unittest.TestCase):
         self.assertEqual(restored.to_dict_list(), serialized)
         self.assertEqual(window.project_manager.update_project_data.call_count, 5)
 
+    def test_full_sync_flow_with_phonetic_engine_and_stems(self) -> None:
+        """Integration: stem resolution -> phonetic sync -> timing commit -> ASS generation."""
+        import tempfile
+        from pathlib import Path
+
+        import numpy as np
+
+        from src.core.alignment.base import TokenAlignment
+        from src.core.alignment.tokens import AlignToken
+        from src.core.auto_sync import sync_lyrics_to_audio
+        from src.core.stems import StemSet, resolve_stems_for_alignment
+        from src.core.subtitle_generator import SubtitleGenerator
+        from tests.test_alignment_backend import ScriptedAlignmentBackend
+
+        # 1. Stem set resolution
+        stems = StemSet(mix="audio.mp3", vocals="audio_vocals.wav")
+        choice = resolve_stems_for_alignment(
+            stems,
+            duration_fn=lambda path: 20.0,
+            load_audio_fn=lambda path: None,
+            offset_estimator_fn=lambda a, b, sr=16000: (0.0, 0.95),
+            sample_rate=16000,
+            isfile_fn=lambda path: True,
+        )
+        self.assertEqual(choice.audio_source, "vocals")
+
+        # 2. Lyrics model with romaji
+        model = LyricsModel()
+        model.add_block("First anchor phrase", 1.0, 2.5, anchor=True)
+        model.add_block("Tōkyō no myōjō")
+        model.add_block("Last anchor phrase", 12.0, 14.0, anchor=True)
+
+        backend = ScriptedAlignmentBackend({2: (4.0, 8.0)})
+        backend.kind = "romanized"
+        backend.model_id = "mms_fa"
+
+        with (
+            patch("src.core.auto_sync.get_media_duration", return_value=20.0),
+            patch("src.core.auto_sync.os.path.isfile", return_value=True),
+            patch("src.core.auto_sync._load_align_audio", return_value=np.zeros(16000 * 20, dtype=np.float32)),
+            patch("src.core.auto_sync._run_whisperx_align"),
+            patch("src.core.auto_sync._estimate_speech_intervals", return_value=[]),
+        ):
+            report = sync_lyrics_to_audio(
+                model,
+                choice.path,
+                language="auto",
+                device="cpu",
+                alignment_backend=backend,
+                align_engine="mms_fa",
+                audio_source=choice.audio_source,
+                audio_meta=choice.to_report(),
+                quality_mode="fast",
+            )
+
+        self.assertEqual(report["align_engine"], "mms_fa")
+        self.assertEqual(report["align_units_kind"], "romanized")
+        self.assertEqual(report["align_language"], "latin")
+        self.assertEqual(report["stem_role_used"], "vocals")
+        self.assertTrue(report["invariants_ok"])
+
+        # 3. Verify middle block positioned by core sync
+        blocks = model.get_blocks()
+        self.assertEqual(blocks[1].start_time, 4.0)
+        self.assertEqual(blocks[1].end_time, 8.0)
+        self.assertTrue(blocks[1].is_positioned())
+
+        # 4. Apply through MainWindow callback to verify UI timing_source
+        auto_data = model.to_dict_list()
+        widget = _timeline(model)
+        window = _window(widget)
+        window._show_auto_sync_quality_summary = MagicMock()
+        worker = MagicMock(was_cancelled=False, quality_report=report)
+        window._auto_sync_worker = worker
+        MainWindow._on_auto_sync_finished(window, True, "ok", auto_data)
+        self.assertEqual(model.get_blocks()[1].timing_source, "auto")
+
+        # 5. Generate ASS subtitles from the synced model
+        with tempfile.TemporaryDirectory() as tmpdir:
+            generator = SubtitleGenerator(model, Path(tmpdir))
+            generator.generate_ass_file(force=True)
+            ass_path = Path(tmpdir) / "subtitles.ass"
+            self.assertTrue(ass_path.exists())
+            content = ass_path.read_text(encoding="utf-8")
+            self.assertIn("Dialogue:", content)
+            self.assertIn("Tōkyō", content)
+            self.assertIn("myōjō", content)
+            self.assertIn(r"\kf", content)
+
 
 if __name__ == "__main__":
     unittest.main()

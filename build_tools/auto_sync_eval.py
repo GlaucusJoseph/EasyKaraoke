@@ -183,6 +183,8 @@ def main() -> int:
         window,
         stars_between_options=(1, 2),
         score_candidates=False,
+        vocal_intervals=None,
+        **kwargs,
     ):
         result = original_global_align(
             interior,
@@ -193,6 +195,8 @@ def main() -> int:
             window=window,
             stars_between_options=stars_between_options,
             score_candidates=score_candidates,
+            vocal_intervals=vocal_intervals,
+            **kwargs,
         )
         captured.setdefault("global_segments", []).extend(result)
         return result
