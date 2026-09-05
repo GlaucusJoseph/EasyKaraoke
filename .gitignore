@@ -59,10 +59,8 @@ ffmpeg/ffprobe
 # ASS cache files
 **/.ass_cache.json
 
-# Local reference media / subtitles (copyrighted, never commit)
-example/*.m4a
-example/*.wav
-example/*.ass
+# Local reference media / fixtures (copyrighted / local runs, never commit)
+example/
 
 # Build artifacts
 build_tools/*.exe

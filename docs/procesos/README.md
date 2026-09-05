@@ -4,7 +4,9 @@ Planes, revisiones y bitácoras de mejora del proyecto EasyKaraoke.
 
 ## En curso
 
-Ningún plan operativo abierto.
+| Documento | Descripción |
+|-----------|-------------|
+| [PLAN_AUTO_SYNC_FONETICO_MULTILINGUE.md](PLAN_AUTO_SYNC_FONETICO_MULTILINGUE.md) | Auto-sync por unidades de sonido (fonemas / romanización) sobre stems de voz; idioma automático y sílabas para `\kf`. Fase 1 (licencias) es bloqueante |
 
 ## Guías vivas (no son planes)
 
