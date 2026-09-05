@@ -99,6 +99,69 @@ def median_ae_ms(pairs: Sequence[Tuple[float, float]]) -> Optional[float]:
     return statistics.median(abs(p - r) * 1000.0 for p, r in pairs)
 
 
+# Inclusive tail thresholds: an error of exactly 1000 ms is a visible 1 s miss.
+GT_1S_MS = 1000.0
+GT_2S_MS = 2000.0
+
+# Optional fields filled by later phases; Phase 0 eval emits them as null.
+OPTIONAL_ALIGN_FIELDS = (
+    "wildcard_unit_rate",
+    "align_units_kind",
+    "unit_dictionary_coverage",
+    "stem_role_used",
+    "vocal_activity_coverage_s",
+)
+
+
+def absolute_errors_ms(pairs: Sequence[Tuple[float, float]]) -> List[float]:
+    """Absolute errors in milliseconds for (pred, ref) pairs."""
+    return [abs(pred - ref) * 1000.0 for pred, ref in pairs]
+
+
+def linear_percentile(values: Sequence[float], p: float) -> Optional[float]:
+    """Percentile with linear interpolation (NumPy ``method='linear'``).
+
+    Rank is ``(p / 100) * (n - 1)``. Empty input returns ``None``.
+    """
+    if not values:
+        return None
+    if p < 0.0 or p > 100.0:
+        raise ValueError(f"percentile p must be in [0, 100], got {p}")
+    ordered = sorted(float(value) for value in values)
+    count = len(ordered)
+    if count == 1:
+        return ordered[0]
+    rank = (p / 100.0) * (count - 1)
+    lower = int(rank)
+    upper = min(lower + 1, count - 1)
+    fraction = rank - lower
+    return ordered[lower] + fraction * (ordered[upper] - ordered[lower])
+
+
+def tail_count(errors_ms: Sequence[float], threshold_ms: float) -> int:
+    """Count absolute errors at or above ``threshold_ms`` (inclusive)."""
+    return sum(1 for error in errors_ms if error >= threshold_ms)
+
+
+def _pair_tail_metrics(pairs: Sequence[Tuple[float, float]], prefix: str) -> dict:
+    if not pairs:
+        return {
+            f"{prefix}_p90_ae_ms": None,
+            f"{prefix}_p95_ae_ms": None,
+            f"{prefix}_gt_1s_count": None,
+            f"{prefix}_gt_2s_count": None,
+        }
+    errors = absolute_errors_ms(pairs)
+    p90 = linear_percentile(errors, 90.0)
+    p95 = linear_percentile(errors, 95.0)
+    return {
+        f"{prefix}_p90_ae_ms": round(p90, 1) if p90 is not None else None,
+        f"{prefix}_p95_ae_ms": round(p95, 1) if p95 is not None else None,
+        f"{prefix}_gt_1s_count": tail_count(errors, GT_1S_MS),
+        f"{prefix}_gt_2s_count": tail_count(errors, GT_2S_MS),
+    }
+
+
 def nested_reference_indices(reference_blocks: Sequence[dict]) -> List[int]:
     """Return indices of reference phrases nested inside another phrase."""
     spans: List[Tuple[int, float, float]] = []
@@ -276,4 +339,8 @@ def summarize_run(
     report.update(order_metrics(predicted_blocks))
     if extra:
         report.update(extra)
+    report.update(_pair_tail_metrics(word_pairs, "word_onset"))
+    report.update(_pair_tail_metrics(boundary_pairs, "word_boundary"))
+    for field in OPTIONAL_ALIGN_FIELDS:
+        report[field] = (extra or {}).get(field)
     return report

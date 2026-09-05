@@ -57,8 +57,13 @@ default, so it exercises the final global-with-cuts path. Use
 - `%` bloques posicionados
 - MAE / mediana onset **frase** (ms) — primary (`phrase_ref_quality=exact_from_concat`)
 - MAE / mediana onset **palabra** (ms) — secondary; word refs are equal-split approx
+- **Cola de palabra** (ms / conteos) — `word_onset_p90_ae_ms`,
+  `word_onset_p95_ae_ms`, `word_onset_gt_1s_count`, `word_onset_gt_2s_count`.
+  Percentiles use linear interpolation (`(p/100)*(n-1)`). Tail counts are
+  **inclusive** (≥ 1000 ms / ≥ 2000 ms). Null when there is no word reference.
 - MAE / mediana **frontera de palabra** (ms) — only meaningful with a strong
-  word reference; `original_satire` has no word reference
+  word reference; `original_satire` has no word reference. Same p90/p95/gt_*
+  fields exist as `word_boundary_*`.
 - **Block 0 onset abs err** (ms) — critical for intro fixture (`block0_onset_abs_err_ms`)
 - conteo failed
 - `monotonicity_violations`, `nesting_count`, `overlap_count`,
@@ -68,7 +73,36 @@ default, so it exercises the final global-with-cuts path. Use
 - `quality_mode` / `quality_word_refinement_passes` — selected effort profile;
   all modes keep the same wav2vec2 backend
 - `align_language` — wav2vec2 language actually used (`auto`/empty → `es`)
+- `wildcard_unit_rate` / `align_units_kind` / `unit_dictionary_coverage` —
+  optional; null until the phonetic backend fills them
 - wall-clock (s)
+
+## A/B comparison (PLAN_AUTO_SYNC_FONETICO_MULTILINGUE Fase 0)
+
+Compare N eval result JSONs. The first file is the baseline; later columns
+are marked `improved` / `regressed` / `same` / `n/a` against it. Lower is
+better for error/count metrics; higher is better for confidence and coverage.
+Missing fields (old results without tail metrics) render as `n/a`, not `0`.
+
+```bash
+venv/Scripts/python build_tools/auto_sync_compare.py \
+  example/temporal/phase0_baseline_identity_result.json \
+  example/temporal/phase3_<candidate>_identity_result.json \
+  --labels baseline,<candidate>
+```
+
+Re-record the `identity_crisis` tail-metrics baseline (gitignored):
+
+```bash
+venv/Scripts/python build_tools/auto_sync_eval.py \
+  --fixture identity_crisis_manual_words \
+  --reference-json example/temporal/identity_crisis.reference.json \
+  --lyrics-json example/temporal/identity_crisis.lyrics.json \
+  --quality-mode fast \
+  --language es \
+  --audio "example/bueno/IdentityCrisis_20260130_174735.mp4" \
+  --out example/temporal/phase0_baseline_identity_result.json
+```
 
 ## Intro fixture (Fase 0 — PLAN_AUTO_SYNC_INTRO_VENTANAS)
 

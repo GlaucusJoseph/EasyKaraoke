@@ -335,10 +335,11 @@ Reglas de diseño no negociables:
 
 ## Métricas del ciclo
 
-### Baseline congelado (de `phase8_fast_es_identity_result.json`, motor actual)
+### Baseline congelado (de `phase0_baseline_identity_result.json`, motor actual)
 
 Fixture `identity_crisis` (romaji japonés, referencia manual de palabra, `fast`,
-`language=es`):
+`language=es`). MAE/mediana coinciden con `phase8_fast_es_identity_result.json`;
+los percentiles y conteos de cola se midieron en Fase 0:
 
 | Métrica | Baseline |
 |---------|----------|
@@ -346,12 +347,18 @@ Fixture `identity_crisis` (romaji japonés, referencia manual de palabra, `fast`
 | `phrase_onset_median_ae_ms` | 194.8 |
 | `word_onset_mae_ms` | 984.1 |
 | `word_onset_median_ae_ms` | **139.2** |
+| `word_onset_p90_ae_ms` | **4309.9** |
+| `word_onset_p95_ae_ms` | 4845.1 |
+| `word_onset_gt_1s_count` | **67 / 261** (25.7 %) |
+| `word_onset_gt_2s_count` | 40 / 261 (15.3 %) |
 | `word_boundary_mae_ms` | 991.9 |
+| `word_boundary_p90_ae_ms` | 4290.5 |
+| `word_boundary_gt_1s_count` | 65 / 261 |
 | `mean_word_confidence` | 0.1589 |
 | `low_conf_word_count` | 257 / 261 |
 | `quality_report.counts` | exact 0 / partial 24 / failed 0 |
 | `monotonicity_violations` / `nesting_count` | 0 / 0 |
-| wall-clock | 18.4 s |
+| wall-clock | 18.4 s (phase8); 30.8 s en la regrabación Fase 0 |
 
 `original_satire`: `phrase_onset_mae_ms` 5075.5 (mezcla) y 3882.4 (vocals).
 
@@ -382,7 +389,7 @@ Sobre `identity_crisis`, **sin declarar idioma**:
 |------|----------|----------|
 | `unit_dictionary_coverage` | **≥ 0.95** | 0.128 (vocab `ja`) |
 | `word_onset_mae_ms` | **≤ 400** | 984.1 |
-| `word_onset_gt_1s_count` | **≤ 25%** del baseline | — (instrumentar en Fase 0) |
+| `word_onset_gt_1s_count` | **≤ 17** (25 % de 67) | 67 / 261 |
 | `word_onset_median_ae_ms` | **≤ 200** (no regresión) | 139.2 |
 | `mean_word_confidence` | **≥ 0.5** | 0.1589 |
 | `nesting_count` / `monotonicity_violations` | **= 0** | 0 / 0 |
@@ -424,7 +431,7 @@ solapadas como camino principal, reescritura del texto display.
 
 # FASE 0 — Baseline de cola + arnés de comparación A/B
 
-**Estado:** `[ ]`
+**Estado:** `[x]`
 
 ### Revisión previa
 
@@ -495,25 +502,51 @@ sync(fase 0): add tail metrics and A/B result comparator
 
 ## Criterio de hecho
 
-- [ ] Percentiles y conteos de cola implementados y testeados con distribuciones conocidas.
-- [ ] `auto_sync_compare.py` produce tabla markdown y marca mejora/regresión.
-- [ ] Contrato `null` sin referencia de palabra preservado y testeado.
-- [ ] Baseline de `identity_crisis` regrabado con métricas nuevas (artefacto local).
-- [ ] Suite completa verde + ruff limpio.
-- [ ] Commit creado. Bitácora + Resultado al cerrar.
+- [x] Percentiles y conteos de cola implementados y testeados con distribuciones conocidas.
+- [x] `auto_sync_compare.py` produce tabla markdown y marca mejora/regresión.
+- [x] Contrato `null` sin referencia de palabra preservado y testeado.
+- [x] Baseline de `identity_crisis` regrabado con métricas nuevas (artefacto local).
+- [x] Suite completa verde + ruff limpio.
+- [x] Commit creado. Bitácora + Resultado al cerrar.
 
 ## Resultado al cerrar
 
 ```text
-Fecha:
+Fecha: 2026-09-05
 
 Hecho:
+- Percentil lineal (rank = (p/100)*(n-1), interpolación entre vecinos) y
+  conteos de cola inclusivos (≥ 1000 ms / ≥ 2000 ms) sobre onset y frontera
+  de palabra, en `build_tools/auto_sync_spike/metrics.py`.
+- `summarize_run` emite p90/p95/gt_* y deja en null
+  `wildcard_unit_rate`, `align_units_kind`, `unit_dictionary_coverage`,
+  `stem_role_used`, `vocal_activity_coverage_s` hasta que las llene una
+  fase posterior. Sin referencia de palabra, las métricas de cola son null
+  (no 0).
+- `build_tools/auto_sync_compare.py`: tabla markdown, primera columna =
+  baseline, lower/higher is better, métricas ausentes = n/a. Ruido float
+  (rel_tol 1e-6) se trata como same.
+- Baseline local `example/temporal/phase0_baseline_identity_result.json`
+  (gitignored). MAE idéntico al phase8: mediana 139.2, MAE 984.1, p90
+  4309.9 ms, p95 4845.1 ms, 67/261 palabras ≥ 1 s, 40/261 ≥ 2 s.
 
 Desvíos:
+- Test extra `test_compare_treats_float_noise_as_same`: un re-run del mismo
+  motor marcaba "regressed" por 2.6e-8 en confianza.
+- Umbral de cola fijado inclusivo pese al nombre `gt_*` (un error de
+  exactamente 1000 ms cuenta). Documentado en fixtures/README.md.
 
 Validación:
+- Tests focalizados: 14 passed (`tests/test_auto_sync_metrics.py`).
+- Suite: `venv/Scripts/python -m pytest tests/ -q` → 517 passed, 1 skipped.
+- Ruff: limpio.
+- Eval real identity_crisis fast/es: nesting=0, monotonicity=0,
+  MAE de palabra 984.1 (sin cambio vs phase8).
 
 Deja para después:
+- `unit_dictionary_coverage` / `wildcard_unit_rate` / `align_units_kind`
+  (Fase 4). Stems y actividad vocal (Fases 5–6).
+- Fase 1 (licencias) es el siguiente STOP bloqueante.
 ```
 
 ---
@@ -1608,7 +1641,7 @@ Cierre del ciclo:
 | Fecha | Fase | Estado | Resumen (1 línea) | Commit / PR | Seguimiento |
 |-------|------|--------|-------------------|-------------|-------------|
 | 2026-09-05 | — | `[x]` | Plan creado tras comparar con Croonify y verificar la causa raíz en código | plan only | Fase 0 |
-| | 0 | `[ ]` | | | |
+| 2026-09-05 | 0 | `[x]` | Cola instrumentada: p90 4309.9 ms, 67/261 palabras ≥ 1 s; comparador A/B | (commit Fase 0) | Fase 1 (licencias, bloqueante) |
 | | 1 | `[ ]` | | | |
 | | 2 | `[ ]` | | | |
 | | 3 | `[ ]` | | | |
