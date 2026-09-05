@@ -405,13 +405,27 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
             flags & ~Qt.WindowType.WindowCloseButtonHint
         )
 
-        from src.core.auto_sync import resolve_sync_audio_path
+        from src.core.stems import StemSet, resolve_stems_for_alignment
 
-        vocals_path = None
-        if hasattr(self.control_panel, "get_vocals_file_path"):
-            vocals_path = self.control_panel.get_vocals_file_path()
+        stems = (
+            self.control_panel.get_stem_set()
+            if hasattr(self.control_panel, "get_stem_set")
+            else StemSet(
+                mix=audio_file,
+                vocals=(
+                    self.control_panel.get_vocals_file_path()
+                    if hasattr(self.control_panel, "get_vocals_file_path")
+                    else None
+                ),
+                music=(
+                    self.control_panel.get_music_file_path()
+                    if hasattr(self.control_panel, "get_music_file_path")
+                    else None
+                ),
+            )
+        )
         try:
-            choice = resolve_sync_audio_path(audio_file, vocals_path)
+            choice = resolve_stems_for_alignment(stems)
         except Exception as exc:  # noqa: BLE001
             QMessageBox.warning(
                 self,

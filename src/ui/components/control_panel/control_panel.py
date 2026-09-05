@@ -560,6 +560,16 @@ class ControlPanel(QWidget):
         """Get the path of the music-only file, if set."""
         return self.music_file_path
 
+    def get_stem_set(self):
+        """Get the current StemSet for the project."""
+        from src.core.stems import StemSet
+
+        return StemSet(
+            mix=self.current_file_path,
+            vocals=self.vocals_file_path,
+            music=self.music_file_path,
+        )
+
     def set_has_blocks(self, has_blocks: bool):
         """Update whether blocks have been parsed.
 
