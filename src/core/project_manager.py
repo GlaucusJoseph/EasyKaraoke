@@ -10,6 +10,7 @@ from typing import Any, Dict, Optional
 from packaging.version import InvalidVersion, Version
 
 from src.core.project_errors import ProjectError, ProjectErrorCode
+from src.core.stems import StemSet
 from src.utils.config import (
     save_last_project,
 )
@@ -335,9 +336,57 @@ class ProjectManager:
         """Get the current project data."""
         return self._project_data.copy() if self._project_data else None
 
+    def get_stems(self) -> StemSet:
+        """Get the current project's StemSet."""
+        if not self._project_data:
+            return StemSet()
+        stems_dict = self._project_data.get("stems")
+        if isinstance(stems_dict, dict):
+            return StemSet.from_dict(stems_dict)
+        return StemSet(
+            mix=self._project_data.get("media_file"),
+            vocals=self._project_data.get("vocals_file"),
+            music=self._project_data.get("music_file"),
+        )
+
+    def set_stems(self, stems: StemSet) -> None:
+        """Update stems and synchronize legacy keys."""
+        if not self._project_data:
+            return
+        stems_dict = stems.to_dict()
+        self.update_project_data({
+            "stems": stems_dict,
+            "media_file": stems.mix,
+            "vocals_file": stems.vocals,
+            "music_file": stems.music,
+        })
+
     def update_project_data(self, data: Dict[str, Any]) -> None:
         """Update project data and mark as changed only if values actually changed."""
         if self._project_data:
+            # Synchronize stems and legacy media keys if either is modified
+            if "stems" in data and isinstance(data["stems"], dict):
+                stems = data["stems"]
+                if "mix" in stems and "media_file" not in data:
+                    data["media_file"] = stems["mix"]
+                if "vocals" in stems and "vocals_file" not in data:
+                    data["vocals_file"] = stems["vocals"]
+                if "music" in stems and "music_file" not in data:
+                    data["music_file"] = stems["music"]
+            elif "media_file" in data or "vocals_file" in data or "music_file" in data:
+                current_stems = (
+                    dict(self._project_data.get("stems") or {})
+                    if isinstance(self._project_data.get("stems"), dict)
+                    else {}
+                )
+                if "media_file" in data:
+                    current_stems["mix"] = data["media_file"]
+                if "vocals_file" in data:
+                    current_stems["vocals"] = data["vocals_file"]
+                if "music_file" in data:
+                    current_stems["music"] = data["music_file"]
+                data["stems"] = current_stems
+
             # Check if any values actually changed before marking as modified
             has_changes = False
             for key, new_value in data.items():
@@ -362,6 +411,11 @@ class ProjectManager:
             "created": created_time,
             "modified": created_time,
             "media_file": None,  # Path to audio/video file (relative to project)
+            "stems": {
+                "mix": None,
+                "vocals": None,
+                "music": None,
+            },
             "lyrics_text": "",  # Full lyrics text
             "blocks": [],  # List of lyric blocks with timings, groups, styles
             "global_styles": {},  # Default styles for the project
@@ -464,6 +518,12 @@ class ProjectManager:
             # Preserve existing data
             if "media_file" in project_data:
                 migrated_data["media_file"] = project_data["media_file"]
+            if "vocals_file" in project_data:
+                migrated_data["vocals_file"] = project_data["vocals_file"]
+            if "music_file" in project_data:
+                migrated_data["music_file"] = project_data["music_file"]
+            if "stems" in project_data:
+                migrated_data["stems"] = project_data["stems"]
             if "lyrics_text" in project_data:
                 migrated_data["lyrics_text"] = project_data["lyrics_text"]
             if "blocks" in project_data:
@@ -479,8 +539,28 @@ class ProjectManager:
 
             project_data = migrated_data
 
-        # Even if version is current, ensure style fields exist / are normalized
-        return self._ensure_style_fields(project_data)
+        # Even if version is current, ensure style and stem fields exist / are normalized
+        project_data = self._ensure_style_fields(project_data)
+        return self._ensure_stems(project_data)
+
+    def _ensure_stems(self, project_data: Dict[str, Any]) -> Dict[str, Any]:
+        """Ensure stems dictionary exists and is consistent with legacy media/vocals/music keys."""
+        raw_stems = project_data.get("stems")
+        stems = raw_stems if isinstance(raw_stems, dict) else {}
+
+        mix = stems.get("mix") or project_data.get("media_file")
+        vocals = stems.get("vocals") or project_data.get("vocals_file")
+        music = stems.get("music") or project_data.get("music_file")
+
+        project_data["stems"] = {
+            "mix": mix,
+            "vocals": vocals,
+            "music": music,
+        }
+        project_data["media_file"] = mix
+        project_data["vocals_file"] = vocals
+        project_data["music_file"] = music
+        return project_data
 
     def _ensure_style_fields(self, project_data: Dict[str, Any]) -> Dict[str, Any]:
         """

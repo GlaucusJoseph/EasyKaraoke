@@ -99,6 +99,73 @@ class TestProjectManagerRoundtrip(unittest.TestCase):
         self.assertFalse(ok)
         self.assertEqual(err.code, ProjectErrorCode.PROJECT_FILE_MISSING)
 
+    def test_project_roundtrip_preserves_all_three_stems(self):
+        pm = ProjectManager()
+        self.assertTrue(pm.create_new_project(self.project_dir))
+
+        pm.update_project_data(
+            {
+                "stems": {
+                    "mix": "audio/mix.mp3",
+                    "vocals": "audio/vocals.wav",
+                    "music": "audio/music.wav",
+                }
+            }
+        )
+        ok, err = pm.save_project()
+        self.assertTrue(ok, err)
+
+        pm2 = ProjectManager()
+        ok, err = pm2.open_project(self.project_dir)
+        self.assertTrue(ok, err)
+        data = pm2.get_project_data()
+        self.assertIsNotNone(data)
+        self.assertIn("stems", data)
+        self.assertEqual(data["stems"]["mix"], "audio/mix.mp3")
+        self.assertEqual(data["stems"]["vocals"], "audio/vocals.wav")
+        self.assertEqual(data["stems"]["music"], "audio/music.wav")
+        # Legacy media_file stays synced with mix
+        self.assertEqual(data["media_file"], "audio/mix.mp3")
+        # Helper get_stems() returns StemSet
+        stems = pm2.get_stems()
+        self.assertEqual(stems.mix, "audio/mix.mp3")
+        self.assertEqual(stems.vocals, "audio/vocals.wav")
+        self.assertEqual(stems.music, "audio/music.wav")
+
+    def test_legacy_project_without_stems_still_loads(self):
+        # Construct a raw legacy project.json without 'stems' field
+        self.project_dir.mkdir(parents=True, exist_ok=True)
+        legacy_data = {
+            "version": "1.0",
+            "name": "LegacyProject",
+            "created": "2025-01-01T00:00:00",
+            "modified": "2025-01-01T00:00:00",
+            "media_file": "legacy_song.mp3",
+            "vocals_file": "legacy_vocals.wav",
+            "music_file": "legacy_music.wav",
+            "lyrics_text": "Legacy lyrics",
+            "blocks": [],
+            "global_styles": {},
+            "groups": {},
+            "settings": {},
+        }
+        project_file = self.project_dir / ProjectManager.PROJECT_FILE
+        import json
+
+        with open(project_file, "w", encoding="utf-8") as f:
+            json.dump(legacy_data, f)
+
+        pm = ProjectManager()
+        ok, err = pm.open_project(self.project_dir)
+        self.assertTrue(ok, err)
+        data = pm.get_project_data()
+        self.assertIsNotNone(data)
+        self.assertIn("stems", data)
+        self.assertEqual(data["stems"]["mix"], "legacy_song.mp3")
+        self.assertEqual(data["stems"]["vocals"], "legacy_vocals.wav")
+        self.assertEqual(data["stems"]["music"], "legacy_music.wav")
+        self.assertEqual(data["media_file"], "legacy_song.mp3")
+
 
 if __name__ == "__main__":
     unittest.main()
