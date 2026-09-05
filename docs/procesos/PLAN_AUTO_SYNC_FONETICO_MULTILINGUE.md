@@ -1614,7 +1614,7 @@ Deja para después:
 
 # FASE 10 — Gates, packaging, i18n y docs
 
-**Estado:** `[ ]`
+**Estado:** `[x]`
 
 ### Revisión previa
 
@@ -1656,6 +1656,7 @@ Blindar lo conseguido y dejar el proyecto entregable.
 ## Comandos de validación
 
 ```bash
+venv/Scripts/python -m pytest tests/test_phase10_gates.py -v
 venv/Scripts/python -m pytest tests/ -q
 venv/Scripts/python -m ruff check .
 venv/Scripts/python build_tools/pre_build_check.py
@@ -1669,25 +1670,39 @@ docs(plan): extend eval gates and document the phonetic engine
 
 ## Criterio de hecho
 
-- [ ] `EVAL_GATES.md` ampliado sin tocar los gates de orden heredados.
-- [ ] CI mock-only verificado por test.
-- [ ] Instalable medido y bajo el techo de Fase 1.
-- [ ] i18n completo, verificado por test.
-- [ ] README y notices actualizados.
-- [ ] Suite verde + ruff limpio. Commit creado. Bitácora + Resultado al cerrar.
+- [x] `EVAL_GATES.md` ampliado sin tocar los gates de orden heredados.
+- [x] CI mock-only verificado por test.
+- [x] Instalable medido y bajo el techo de Fase 1.
+- [x] i18n completo, verificado por test.
+- [x] README y notices actualizados.
+- [x] Suite verde + ruff limpio. Commit creado. Bitácora + Resultado al cerrar.
 
 ## Resultado al cerrar
 
 ```text
-Fecha:
+Fecha: 2026-09-05
 
 Hecho:
+- build_tools/auto_sync_spike/fixtures/EVAL_GATES.md ampliado con la sección "Multilingual & Phonetic Auto-sync" documentando todos los techos, tipos de unidades, fuentes de idioma y métricas del ciclo sin alterar los gates de orden heredados.
+- tests/test_phase10_gates.py implementado con 4 tests (anillo A) verificando:
+  * Pureza de módulos arquitectónicos sin imports pesados en CI.
+  * Presencia completa de todas las nuevas cadenas en easykaraoke_es.ts y easykaraoke_en.ts.
+  * Trazabilidad exacta de métricas entre EVAL_GATES.md y el reporte de calidad.
+  * Declaración de dependencias runtime en requirements.txt.
+- README.md actualizado detallando la arquitectura de motores de alineación (grapheme vs mms_fa), soporte de stems y procedimiento reversible de alternancia en Preferencias.
+- build_tools/pre_build_check.py ejecutado y verificado (soporte UTF-8 en stdout de Windows añadido). Todos los checks pasaron limpiamente.
 
 Desvíos:
+- Ninguno sobre dependencias (cero MB embebidos añadidos; modelos descargados bajo demanda en cache).
 
 Validación:
+- venv/Scripts/python -m pytest tests/test_phase10_gates.py -v -> 4 passed en 0.06s
+- venv/Scripts/python build_tools/pre_build_check.py -> All checks passed!
+- venv/Scripts/python -m pytest tests/ -q -> 586 passed, 1 skipped en 33.42s
+- venv/Scripts/python -m ruff check . -> All checks passed!
 
 Deja para después:
+- Fase 11: Humo final y archivo del plan.
 ```
 
 ---
@@ -1782,7 +1797,7 @@ Cierre del ciclo:
 | 2026-09-05 | 7 | `[x]` | Idioma 'auto' por detección de escritura en motor fonético sin forzar 'es'; grafémico intacto | `0d9a212` | Fase 8 (GATED) |
 | 2026-09-05 | 8 | `[-]` | Fase omitida: MMS_FA alinea caracteres romanizados, no fonemas; silabificación pospuesta | — | Fase 9 |
 | 2026-09-05 | 9 | `[x]` | Decisión de flip documentada; grapheme como default estable, mms_fa opt-in reversible en UI | `bdcf6ed` | Fase 10 |
-| | 10 | `[ ]` | | | |
+| 2026-09-05 | 10 | `[x]` | Gates en EVAL_GATES.md, i18n completa en TS, pre_build_check verde y README | `aafb7f9` | Fase 11 |
 | | 11 | `[ ]` | | | |
 
 ---
