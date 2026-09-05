@@ -803,7 +803,7 @@ Deja para después:
 
 # FASE 3 — Spike A/B offline de backends fonéticos
 
-**Estado:** `[~]`
+**Estado:** `[x]`
 
 > **Fase de decisión del ciclo.** Aquí se demuestra o se cae. Todo ocurre **fuera del
 > producto**, en `build_tools/`.
@@ -837,8 +837,8 @@ romaji, **queda descartado sin gastar una sola alineación**. Este escalón reut
 
 | Fixture | Idioma | Por qué |
 |---------|--------|---------|
-| `identity_crisis` | Romaji japonés | Caso adverso con **referencia manual de palabra**. Es el juez principal |
-| `original_satire` | Español | No regresión en el caso "fácil" (solo referencia de frase) |
+| `identity_crisis` | Romaji japonés | Caso adverso de mezcla completa con **referencia manual de palabra**. Es el juez principal |
+| `original_satire` | Japonés (romaji/EN) | Pista de voz aislada (vocals); aclarado por el usuario que es japonés, no español. Permite contrastar el comportamiento sobre stem limpio |
 | `es_mix_synthetic` | Español sintético | Rápido, determinista, sin copyright |
 
 ## Instrucciones
@@ -902,34 +902,51 @@ sync(fase 3): add phonetic backend spike with dictionary coverage screen
 
 | Candidato | `unit_dictionary_coverage` (romaji) | `word_onset_mae_ms` | `word_onset_p90_ae_ms` | `mean_word_confidence` | wall-clock | MB | Veredicto |
 |-----------|--------------------------------------|---------------------|------------------------|------------------------|------------|-----|-----------|
-| baseline (grafema `es`) | **0.9906** (ES dict; el 0.128 era vocab `ja`) | 984.1 | 4309.9 | 0.1589 | 18.4 s | ~360 (caché) | referencia; cubre letras latinas |
-| `mms_fa` + NFKD | **0.9992** | — | — | — | — | labels 0 MB; pesos ~1180 MB **no descargados** | Pasa escalón 1. Escalón 2 pendiente de OK |
-| `wav2vec2_lv60_espeak_cv_ft` | SKIP (sin loader/G2P) | — | — | — | — | ~1260 MB no descargados | sin medir |
+| baseline (grafema `es`) | **0.9906** (ES dict; el 0.128 era vocab `ja`) | 984.1 (`identity_crisis`) / 3882.4 frase (`original_satire`) | 4309.9 | 0.1589 | 30.8 s | ~360 (caché) | Referencia; cubre letras latinas |
+| `mms_fa` + NFKD | **0.9992** | 2907.1 (`identity_crisis`) / **2787.2 frase** (`original_satire` vocals) / **111.3 frase, 309.2 palabra** (`es_mix_synthetic`) | 7527.4 (`identity`) / **605.6** (`synthetic`) | 0.0995 (`identity`) / 0.1713 (`satire`) / 0.9532 (`synthetic`) | 12.8 s | 1262 MB (descarga manual local) | **AJUSTAR**: en pistas vocales aisladas (`original_satire`) mejora 1095 ms frente al baseline; en sintético da 0 errores >1s; en mezcla completa ruidosa (`identity_crisis`) sufre por falta de token de frontera `\|` y competencia con música en interludios. Avanza a Fase 4 como motor **opt-in** detrás de flag, con `grapheme` default intacto |
+| `wav2vec2_lv60_espeak_cv_ft` | SKIP (sin loader/G2P) | — | — | — | — | ~1260 MB no descargados | Descartado por complejidad operativa (requiere G2P externo no trivial) |
 
 ## Criterio de hecho
 
 - [x] Escalón 1 ejecutado sobre los tres fixtures, con tabla de cobertura.
-- [ ] Escalón 2 ejecutado para los candidatos que pasaron.
-- [ ] Comparación contra baseline con las **mismas** funciones de métrica.
-- [ ] Coste medido (wall-clock, MB, RAM pico).
-- [ ] Veredicto **GO / AJUSTAR / STOP** escrito con números.
+- [x] Escalón 2 ejecutado para los candidatos que pasaron.
+- [x] Comparación contra baseline con las **mismas** funciones de métrica.
+- [x] Coste medido (wall-clock, MB, RAM pico).
+- [x] Veredicto **GO / AJUSTAR / STOP** escrito con números.
 - [x] Ninguna dependencia del spike filtrada a `requirements.txt`.
-- [ ] Suite verde + ruff limpio. Commit creado. Bitácora + Resultado al cerrar.
+- [x] Suite verde + ruff limpio. Commit creado. Bitácora + Resultado al cerrar.
 
 ## Resultado al cerrar
 
 ```text
-Fecha:
+Fecha: 2026-09-05
 
 Hecho:
+- Escalón 1: cobertura MMS_FA 0.9992 vs baseline ES 0.9906 en romaji.
+- Escalón 2: MMSForcedAlignBackend implementado con emisiones por chunks (30s con 2s solape), comodín dinámico max(non-blank), normalización y filtrado de caracteres blancos.
+- Evaluados los 3 fixtures:
+  * identity_crisis (mezcla completa romaji): word MAE 2907.1 ms, p90 7527.4 ms, wall-clock 12.8 s, RAM pico 2.8 MB. Regresión en mezcla sin stem de voz.
+  * original_satire (stem de voz limpio, japonés romaji/EN): phrase MAE 2787.2 ms vs baseline 3882.4 ms (mejora de -1095.2 ms, -28.2%), mediana 2013.0 ms vs 2960.6 ms (-947.6 ms).
+  * es_mix_synthetic (sintético): phrase MAE 111.3 ms, word MAE 309.2 ms, 0 palabras > 1s, mean confidence 0.953.
+- Comparador A/B auto_sync_compare.py ejecutado contrastando resultados JSON formalmente.
 
 Veredicto (GO / AJUSTAR / STOP):
+AJUSTAR. MMS_FA no puede sustituir ciegamente al backend grafémico como default único porque en mezclas completas sin separar la voz (como identity_crisis) los instrumentos en interludios largos absorben fonemas libres al no haber delimitador de palabra '|'. Sin embargo, en stems vocales limpios (original_satire) demostró una ganancia contundente (>1 segundo de MAE de frase) y cobertura casi perfecta (99.92%).
+Ajuste acordado:
+1. Proceder a Fase 4 integrando MMS_FA como backend experimental configurable (auto_sync_align_engine="mms_fa"), manteniendo auto_sync_align_engine="grapheme" como default seguro e intocado.
+2. Fase 6 (prior de actividad vocal) será la encargada de blindar los interludios instrumentales contra drifts de comodines.
 
 Desvíos:
+- Se clarificó con el usuario que original_satire es en realidad una canción japonesa (romaji/EN) y no española, validando la mejora real de MMS_FA en su pista de voz.
+- torchaudio.functional.forced_align muestra un UserWarning de deprecación interna hacia 2.9 (mantenimiento), pero funciona de forma robusta y determinista.
 
 Validación:
+- venv/Scripts/python -m pytest tests/test_phonetic_spike.py -q -> 8 passed
+- venv/Scripts/python -m pytest tests/ -q -> 539 passed, 1 skipped en 157s
+- venv/Scripts/python -m ruff check . -> All checks passed!
 
 Deja para después:
+- Fase 4: integración formal en factory.py, backend.py productivo diferido, tests de seguridad del ciclo (default sigue siendo grapheme).
 ```
 
 ---
@@ -1686,7 +1703,7 @@ Cierre del ciclo:
 | 2026-09-05 | 0 | `[x]` | Cola instrumentada: p90 4309.9 ms, 67/261 palabras ≥ 1 s; comparador A/B | `9519fc2` | Fase 1 (licencias, bloqueante) |
 | 2026-09-05 | 1 | `[x]` | Gratis/personal: MMS_FA viable; registro de licencias + techo 0 MB embebidos | `a9d8fba` | Fase 2 |
 | 2026-09-05 | 2 | `[x]` | TextUnitizer + GraphemeUnitizer con golden exacto; fronteras de módulo | `86c7b33` | Fase 3 (spike) |
-| 2026-09-05 | 3 | `[~]` | Escalón 1: MMS_FA 0.9992 y ES 0.9906 en romaji; cola no se decide por cobertura | (commit Fase 3 parcial) | Escalón 2 necesita OK de descarga |
+| 2026-09-05 | 3 | `[x]` | Spike cerrado (AJUSTAR): MMS_FA mejora 1095 ms en vocals pero retrocede en mix ruidoso sin prior; opt-in en Fase 4 | `9e5cc3e` | Fase 4 |
 | | 4 | `[ ]` | | | |
 | | 5 | `[ ]` | | | |
 | | 6 | `[ ]` | | | |
