@@ -15,7 +15,7 @@ import os
 import re
 from copy import deepcopy
 from dataclasses import dataclass
-from typing import Callable, List, Optional, Sequence, Tuple
+from typing import Any, Callable, List, Optional, Sequence, Tuple
 
 from src.core.alignment.audio_align import estimate_stem_offset
 from src.core.alignment.base import AlignmentBackend, AlignmentError
@@ -643,6 +643,8 @@ def build_quality_report(
     vocals_coherent: Optional[bool] = None,
     vocals_reject_reason: Optional[str] = None,
     low_confidence_threshold: float = DEFAULT_LOW_WORD_CONFIDENCE_THRESHOLD,
+    vocal_activity_coverage_s: Optional[float] = None,
+    unmatched_activity_intervals: Optional[Sequence[Tuple[float, float]]] = None,
 ) -> dict:
     """Classify each block after sync: exact | partial | failed.
 
@@ -802,6 +804,8 @@ def build_quality_report(
         "dropped_anchor_ids": list(dropped_ids),
         "vocals_coherent": vocals_coherent,
         "vocals_reject_reason": vocals_reject_reason,
+        "vocal_activity_coverage_s": vocal_activity_coverage_s,
+        "unmatched_activity_intervals": list(unmatched_activity_intervals or []),
     }
 
 
@@ -871,19 +875,27 @@ def _align_with_windows(
     span: Optional[AnchorSpan],
     progress: Callable[[str], None],
     audio_time_offset_s: float = 0.0,
+    vocal_intervals: Optional[Sequence[Tuple[float, float]]] = None,
 ) -> Tuple[List[dict], bool]:
     """Speech-clock / equal-split windows + WhisperX align (degradation only)."""
     progress("estimating_speech")
-    try:
-        intervals = _estimate_speech_intervals(
-            audio_path, language=language, device=device, model_name=model_name
+    if vocal_intervals is not None:
+        intervals = list(vocal_intervals)
+        logger.info(
+            "Auto-sync speech-timeline: using %d vocal intervals from vocal stem (ASR skipped)",
+            len(intervals),
         )
-    except AutoSyncError as exc:
-        logger.warning(
-            "Auto-sync speech-timeline failed (%s); using equal-split fallback",
-            exc,
-        )
-        intervals = []
+    else:
+        try:
+            intervals = _estimate_speech_intervals(
+                audio_path, language=language, device=device, model_name=model_name
+            )
+        except AutoSyncError as exc:
+            logger.warning(
+                "Auto-sync speech-timeline failed (%s); using equal-split fallback",
+                exc,
+            )
+            intervals = []
 
     audio_span = (
         (
@@ -928,6 +940,7 @@ def _align_span_with_backend(
     window: Tuple[float, float],
     stars_between_options: Sequence[int] = (1, 2),
     score_candidates: bool = False,
+    vocal_intervals: Optional[Sequence[Tuple[float, float]]] = None,
 ) -> List[dict]:
     """Align one interior window, optionally scoring multiple target layouts."""
     last_error: BaseException | None = None
@@ -956,12 +969,23 @@ def _align_span_with_backend(
             tokens = build_align_tokens(
                 interior, unitizer=unitizer, stars_between=stars_between
             )
+            align_kwargs: dict[str, Any] = {"window": window}
+            if vocal_intervals is not None:
+                import inspect
+
+                sig = inspect.signature(backend.align_global)
+                if "vocal_intervals" in sig.parameters or any(
+                    p.kind == inspect.Parameter.VAR_KEYWORD
+                    for p in sig.parameters.values()
+                ):
+                    align_kwargs["vocal_intervals"] = vocal_intervals
+
             alignment = backend.align_global(
                 audio,
                 tokens,
                 language,
                 device,
-                window=window,
+                **align_kwargs,
             )
             align_result = token_alignment_to_segments(interior, alignment)
             segments_in = segments_in_for_blocks(interior, window[0], window[1])
@@ -1131,6 +1155,7 @@ def _align_with_global_cuts(
     audio_time_offset_s: float = 0.0,
     stars_between_options: Sequence[int] = (1, 2),
     score_candidates: bool = False,
+    vocal_intervals: Optional[Sequence[Tuple[float, float]]] = None,
 ) -> Tuple[List[dict], Optional[str], bool]:
     """Freeze cut blocks and align each interior window independently.
 
@@ -1178,6 +1203,7 @@ def _align_with_global_cuts(
                 window=window,
                 stars_between_options=stars_between_options,
                 score_candidates=score_candidates,
+                vocal_intervals=vocal_intervals,
             )
             _shift_block_timings(interior, -audio_time_offset_s)
             _shift_segment_times(aligned_segments, -audio_time_offset_s)
@@ -1201,6 +1227,7 @@ def _align_with_global_cuts(
                 span=mix_window,
                 progress=progress,
                 audio_time_offset_s=audio_time_offset_s,
+                vocal_intervals=vocal_intervals,
             )
             segments.extend(window_segments)
             degradation_step = "global_failed"
@@ -1245,6 +1272,7 @@ def sync_lyrics_to_audio(
     audio_meta: Optional[dict] = None,
     align_engine: Optional[str] = None,
     allow_degradation: bool = True,
+    vocal_intervals: Optional[Sequence[Tuple[float, float]]] = None,
 ) -> dict:
     """Align fixed user lyrics to ``audio_path``.
 
@@ -1343,6 +1371,36 @@ def sync_lyrics_to_audio(
             (audio_meta or {}).get("vocals_offset_estimated_s") or 0.0
         )
 
+    resolved_vocal_intervals: Optional[List[Tuple[float, float]]] = (
+        [tuple(item) for item in vocal_intervals]  # type: ignore[misc]
+        if vocal_intervals is not None
+        else None
+    )
+    if resolved_vocal_intervals is None:
+        if audio_meta and "vocal_intervals" in audio_meta:
+            resolved_vocal_intervals = [
+                tuple(item) for item in audio_meta["vocal_intervals"]  # type: ignore[misc]
+            ]
+        elif audio_source == "vocals" and audio_path and os.path.isfile(audio_path):
+            try:
+                from src.core.alignment.vocal_activity import detect_vocal_activity
+
+                v_audio = _load_align_audio(audio_path)
+                raw_intervals = detect_vocal_activity(v_audio, _WHISPERX_SR)
+                if audio_time_offset_s != 0.0:
+                    resolved_vocal_intervals = [
+                        (
+                            max(0.0, s - audio_time_offset_s),
+                            max(0.0, e - audio_time_offset_s),
+                        )
+                        for s, e in raw_intervals
+                    ]
+                else:
+                    resolved_vocal_intervals = raw_intervals
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("Auto-sync: vocal activity detection failed: %s", exc)
+                resolved_vocal_intervals = None
+
     if cuts is None:
         align_engine = ENGINE_WINDOWS
         degradation_step = "no_anchors"
@@ -1357,6 +1415,7 @@ def sync_lyrics_to_audio(
             span=span,
             progress=_progress,
             audio_time_offset_s=audio_time_offset_s,
+            vocal_intervals=resolved_vocal_intervals,
         )
         report_segments = segments
     else:
@@ -1394,6 +1453,7 @@ def sync_lyrics_to_audio(
                         audio_time_offset_s=audio_time_offset_s,
                         stars_between_options=quality_profile.stars_between_options,
                         score_candidates=quality_profile.extra_scoring,
+                        vocal_intervals=resolved_vocal_intervals,
                     )
                 )
             except Exception as exc:  # noqa: BLE001
@@ -1424,6 +1484,7 @@ def sync_lyrics_to_audio(
                             audio_time_offset_s=audio_time_offset_s,
                             stars_between_options=quality_profile.stars_between_options,
                             score_candidates=quality_profile.extra_scoring,
+                            vocal_intervals=resolved_vocal_intervals,
                         )
                     except Exception:
                         if not allow_degradation:
@@ -1448,6 +1509,7 @@ def sync_lyrics_to_audio(
                     audio_time_offset_s=audio_time_offset_s,
                     stars_between_options=quality_profile.stars_between_options,
                     score_candidates=quality_profile.extra_scoring,
+                    vocal_intervals=resolved_vocal_intervals,
                 )
             )
         if span_degraded:
@@ -1494,6 +1556,28 @@ def sync_lyrics_to_audio(
         if getattr(lyrics_model.get_block(block_id), "anchor", False)
     ]
 
+    vocal_activity_coverage_s: Optional[float] = None
+    unmatched_activity_intervals: List[Tuple[float, float]] = []
+    if resolved_vocal_intervals is not None:
+        from src.core.alignment.vocal_activity import (
+            find_unmatched_activity_intervals,
+            total_vocal_activity_duration,
+        )
+
+        vocal_activity_coverage_s = total_vocal_activity_duration(
+            resolved_vocal_intervals
+        )
+        positioned_spans = [
+            (float(b.start_time), float(b.end_time))
+            for b in blocks
+            if b.is_positioned() and float(b.end_time) > float(b.start_time)
+        ]
+        unmatched_activity_intervals = find_unmatched_activity_intervals(
+            resolved_vocal_intervals,
+            positioned_spans,
+            min_unmatched_duration_s=0.5,
+        )
+
     report = build_quality_report(
         lyrics_model,
         windows_fallback=windows_fallback,
@@ -1507,6 +1591,8 @@ def sync_lyrics_to_audio(
         dropped_anchor_ids=dropped_anchor_ids,
         vocals_coherent=(audio_meta or {}).get("vocals_coherent"),
         vocals_reject_reason=(audio_meta or {}).get("vocals_reject_reason"),
+        vocal_activity_coverage_s=vocal_activity_coverage_s,
+        unmatched_activity_intervals=unmatched_activity_intervals,
     )
     if cuts:
         report["anchor_span"] = [cuts[0].start, cuts[-1].end]
@@ -1555,6 +1641,8 @@ def sync_lyrics_to_audio(
             "degradation_step": report.get("degradation_step"),
             "stem_role_used": report.get("stem_role_used"),
             "stem_reject_reason": report.get("vocals_reject_reason"),
+            "vocal_activity_coverage_s": report.get("vocal_activity_coverage_s"),
+            "unmatched_activity_intervals": report.get("unmatched_activity_intervals"),
             "anchor_mode": report.get("anchor_mode"),
             "anchor_span": report.get("anchor_span"),
             "dropped_anchor_ids": report.get("dropped_anchor_ids"),

@@ -154,6 +154,7 @@ class MMSForcedAlignBackend(AlignmentBackend):
         device: str,
         *,
         window: Optional[tuple[float, float]] = None,
+        vocal_intervals: Optional[Sequence[tuple[float, float]]] = None,
     ) -> TokenAlignment:
         import numpy as np
         import torch
@@ -183,8 +184,19 @@ class MMSForcedAlignBackend(AlignmentBackend):
                 f"No hay frames de emisión en [{window_start}, {window_end})"
             )
 
-        win_emissions = emissions[torch.from_numpy(keep)]
+        win_emissions = emissions[torch.from_numpy(keep)].clone()
         win_times = frame_times[keep]
+
+        if vocal_intervals is not None:
+            from src.core.alignment.vocal_activity import is_frame_vocal
+
+            vocal_mask = is_frame_vocal(win_times, vocal_intervals)
+            non_vocal = torch.from_numpy(~vocal_mask)
+            win_emissions[:, -1] = torch.where(
+                non_vocal,
+                torch.maximum(win_emissions[:, -1], win_emissions[:, MMS_BLANK_ID]),
+                win_emissions[:, -1],
+            )
 
         filtered_tokens, target_ids = prepare_mms_tokens(tokens)
         if len(target_ids) < 2:

@@ -210,6 +210,21 @@ def total_vocal_activity_duration(intervals: Sequence[tuple[float, float]]) -> f
     return round(total, 4)
 
 
+def is_frame_vocal(
+    frame_times: np.ndarray,
+    vocal_intervals: Sequence[tuple[float, float]],
+    margin_s: float = 0.05,
+) -> np.ndarray:
+    """Boolean mask indicating whether each frame timestamp falls in vocal activity."""
+    times = np.asarray(frame_times, dtype=np.float32)
+    if times.size == 0 or not vocal_intervals:
+        return np.zeros(times.shape, dtype=bool)
+    mask = np.zeros(times.shape, dtype=bool)
+    for start, end in vocal_intervals:
+        mask |= (times >= (float(start) - margin_s)) & (times <= (float(end) + margin_s))
+    return mask
+
+
 def _subtract_spans(
     span: tuple[float, float],
     mask_spans: Sequence[tuple[float, float]],

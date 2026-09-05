@@ -107,6 +107,7 @@ class Wav2Vec2ForcedAlignBackend(AlignmentBackend):
         device: str,
         *,
         window: Optional[tuple[float, float]] = None,
+        vocal_intervals: Optional[Sequence[tuple[float, float]]] = None,
     ) -> TokenAlignment:
         import numpy as np
         import torch
@@ -135,7 +136,14 @@ class Wav2Vec2ForcedAlignBackend(AlignmentBackend):
         emissions, frame_times = self._cached_emissions(
             audio_np, model, metadata, language, device
         )
-        emissions, wildcard_id = _add_wildcard_column(emissions, blank_id)
+        vocal_mask = None
+        if vocal_intervals is not None:
+            from src.core.alignment.vocal_activity import is_frame_vocal
+
+            vocal_mask = is_frame_vocal(frame_times, vocal_intervals)
+        emissions, wildcard_id = _add_wildcard_column(
+            emissions, blank_id, vocal_mask=vocal_mask
+        )
         emissions, frame_times = _slice_emissions(
             emissions, frame_times, window_start, window_end
         )
@@ -222,12 +230,19 @@ class Wav2Vec2ForcedAlignBackend(AlignmentBackend):
         return emissions, frame_times
 
 
-def _add_wildcard_column(emissions, blank_id: int):
+def _add_wildcard_column(emissions, blank_id: int, vocal_mask=None):
     import torch
 
     non_blank = torch.ones(emissions.shape[-1], dtype=torch.bool)
     non_blank[blank_id] = False
     wildcard = emissions[:, non_blank].max(dim=-1).values
+    if vocal_mask is not None:
+        non_vocal = torch.from_numpy(~vocal_mask).to(emissions.device)
+        wildcard = torch.where(
+            non_vocal,
+            torch.maximum(wildcard, emissions[:, blank_id]),
+            wildcard,
+        )
     return torch.cat((emissions, wildcard.unsqueeze(-1)), dim=-1), emissions.shape[-1]
 
 

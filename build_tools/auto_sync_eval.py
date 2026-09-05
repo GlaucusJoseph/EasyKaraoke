@@ -241,6 +241,11 @@ def main() -> int:
                 captured.get("segments_in", [])
             ),
             "quality_report": report_q,
+            "vocal_activity_coverage_s": report_q.get("vocal_activity_coverage_s"),
+            "unmatched_activity_intervals": report_q.get("unmatched_activity_intervals"),
+            "stem_role_used": report_q.get("stem_role_used"),
+            "align_units_kind": report_q.get("align_units_kind"),
+            "wildcard_unit_rate": report_q.get("wildcard_unit_rate"),
             "anchors": args.anchors,
             "block0_predicted_start": pred0_start,
             "block0_ref_start": ref0_start,

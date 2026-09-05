@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import unittest
+from unittest.mock import patch
 
 import numpy as np
 
@@ -11,8 +12,12 @@ from src.core.alignment.vocal_activity import (
     DEFAULT_MIN_SPEECH_DURATION_S,
     detect_vocal_activity,
     find_unmatched_activity_intervals,
+    is_frame_vocal,
     total_vocal_activity_duration,
 )
+from src.core.auto_sync import sync_lyrics_to_audio
+from src.models import LyricsModel
+from tests.test_alignment_backend import ScriptedAlignmentBackend
 
 
 def _generate_sine(
@@ -166,21 +171,199 @@ class TestVocalActivityDetection(unittest.TestCase):
         self.assertAlmostEqual(total_vocal_activity_duration(intervals), 5.25, places=3)
         self.assertEqual(total_vocal_activity_duration([]), 0.0)
 
-    def test_unmatched_activity_intervals_detection(self):
-        """Unmatched activity regions are identified when not covered by lyric blocks."""
-        vocal_intervals = [(2.0, 6.0), (10.0, 15.0), (20.0, 24.0)]
-        # Lyric blocks cover [2.0, 5.8] (well covered) and [20.0, 24.0] (covered)
-        # [10.0, 15.0] is singing without lyrics!
-        block_spans = [(2.0, 5.8), (20.0, 24.0)]
+    def test_is_frame_vocal(self):
+        """Frame timestamps are correctly masked based on vocal activity intervals."""
+        frame_times = np.array([0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0], dtype=np.float32)
+        vocal_intervals = [(0.95, 2.05)]
+        mask = is_frame_vocal(frame_times, vocal_intervals, margin_s=0.0)
+        # Frames 1.0, 1.5, 2.0 should be True; 0.0, 0.5, 2.5, 3.0 should be False
+        expected = [False, False, True, True, True, False, False]
+        np.testing.assert_array_equal(mask, expected)
 
-        unmatched = find_unmatched_activity_intervals(
-            vocal_intervals,
-            block_spans,
-            min_unmatched_duration_s=1.0,
-        )
+
+class TestVocalActivityPriorIntegration(unittest.TestCase):
+    """Ring B integration tests: prior restricts/annotates but never moves timings."""
+
+    def _build_model(self) -> LyricsModel:
+        model = LyricsModel()
+        model.add_block("First anchor", 1.0, 2.0)
+        model.add_block("Interior line two")
+        model.add_block("Last anchor", 8.0, 9.0)
+        return model
+
+    def test_prior_never_moves_a_timing(self):
+        """Key invariant: with and without prior, timings are identical if backend output is identical."""
+        spans = {
+            2: (3.0, 6.0),
+        }
+
+        # Run 1: without prior (no vocal intervals)
+        model_no_prior = self._build_model()
+        backend1 = ScriptedAlignmentBackend(spans)
+        with (
+            patch("src.core.auto_sync.get_media_duration", return_value=10.0),
+            patch("src.core.auto_sync.os.path.isfile", return_value=True),
+            patch("src.core.auto_sync._run_whisperx_align"),
+            patch("src.core.auto_sync._estimate_speech_intervals", return_value=[]),
+        ):
+            report1 = sync_lyrics_to_audio(
+                model_no_prior,
+                "fake.wav",
+                language="es",
+                device="cpu",
+                alignment_backend=backend1,
+                quality_mode="fast",
+            )
+
+        timings_no_prior = [
+            (
+                b.id,
+                b.start_time,
+                b.end_time,
+                [(w.word, w.start_time, w.end_time) for w in (b.word_timings or [])],
+            )
+            for b in model_no_prior.get_blocks()
+        ]
+
+        # Run 2: with vocal intervals prior
+        model_with_prior = self._build_model()
+        backend2 = ScriptedAlignmentBackend(spans)
+        vocal_intervals = [(2.5, 6.5), (12.0, 15.0)]
+        with (
+            patch("src.core.auto_sync.get_media_duration", return_value=10.0),
+            patch("src.core.auto_sync.os.path.isfile", return_value=True),
+            patch("src.core.auto_sync._run_whisperx_align"),
+            patch("src.core.auto_sync._estimate_speech_intervals", return_value=[]),
+        ):
+            report2 = sync_lyrics_to_audio(
+                model_with_prior,
+                "fake.wav",
+                language="es",
+                device="cpu",
+                alignment_backend=backend2,
+                quality_mode="fast",
+                vocal_intervals=vocal_intervals,
+            )
+
+        timings_with_prior = [
+            (
+                b.id,
+                b.start_time,
+                b.end_time,
+                [(w.word, w.start_time, w.end_time) for w in (b.word_timings or [])],
+            )
+            for b in model_with_prior.get_blocks()
+        ]
+
+        # Invariant: Timings are exactly identical!
+        self.assertEqual(timings_no_prior, timings_with_prior)
+        self.assertIsNotNone(report2.get("vocal_activity_coverage_s"))
+
+    def test_unmatched_activity_reported_not_corrected(self):
+        """Unmatched activity intervals are reported in the quality report without moving/adding blocks."""
+        model = self._build_model()
+        spans = {
+            2: (3.0, 6.0),
+        }
+        backend = ScriptedAlignmentBackend(spans)
+        # Active singing at 12.0-15.0s, but lyrics only cover 1.0-9.0s
+        vocal_intervals = [(1.0, 2.0), (3.0, 6.0), (8.0, 9.0), (12.0, 15.0)]
+
+        with (
+            patch("src.core.auto_sync.get_media_duration", return_value=20.0),
+            patch("src.core.auto_sync.os.path.isfile", return_value=True),
+            patch("src.core.auto_sync._run_whisperx_align"),
+            patch("src.core.auto_sync._estimate_speech_intervals", return_value=[]),
+        ):
+            report = sync_lyrics_to_audio(
+                model,
+                "fake.wav",
+                language="es",
+                device="cpu",
+                alignment_backend=backend,
+                quality_mode="fast",
+                vocal_intervals=vocal_intervals,
+            )
+
+        # Unmatched interval 12.0-15.0 must be reported
+        unmatched = report.get("unmatched_activity_intervals") or []
         self.assertEqual(len(unmatched), 1)
-        self.assertEqual(unmatched[0], (10.0, 15.0))
+        self.assertAlmostEqual(unmatched[0][0], 12.0, places=2)
+        self.assertAlmostEqual(unmatched[0][1], 15.0, places=2)
+
+        # But block count did not change (no hallucinated blocks)
+        self.assertEqual(len(model.get_blocks()), 3)
+
+    def test_falls_back_to_asr_intervals_without_vocals_stem(self):
+        """Degradation uses ASR intervals without vocals stem, but uses vocal intervals when present."""
+        def mock_align(audio_path, segments, *, language, device):
+            return {
+                "segments": [
+                    {
+                        "_block_id": s["_block_id"],
+                        "start": s["start"],
+                        "end": s["end"],
+                        "words": [],
+                    }
+                    for s in segments
+                ]
+            }
+
+        # Unanchored blocks trigger windows degradation
+        model_no_stem = LyricsModel()
+        model_no_stem.add_block("One")
+        model_no_stem.add_block("Two")
+
+        with (
+            patch("src.core.auto_sync.get_media_duration", return_value=10.0),
+            patch("src.core.auto_sync.os.path.isfile", return_value=True),
+            patch(
+                "src.core.auto_sync._run_whisperx_align",
+                side_effect=mock_align,
+            ),
+            patch(
+                "src.core.auto_sync._estimate_speech_intervals",
+                return_value=[(1.0, 4.0)],
+            ) as mock_asr,
+        ):
+            # Case 1: audio_source="main", no vocal_intervals -> calls ASR
+            sync_lyrics_to_audio(
+                model_no_stem,
+                "fake.wav",
+                language="es",
+                device="cpu",
+                audio_source="main",
+            )
+            mock_asr.assert_called_once()
+
+        model_with_stem = LyricsModel()
+        model_with_stem.add_block("One")
+        model_with_stem.add_block("Two")
+
+        with (
+            patch("src.core.auto_sync.get_media_duration", return_value=10.0),
+            patch("src.core.auto_sync.os.path.isfile", return_value=True),
+            patch(
+                "src.core.auto_sync._run_whisperx_align",
+                side_effect=mock_align,
+            ),
+            patch(
+                "src.core.auto_sync._estimate_speech_intervals",
+                return_value=[(1.0, 4.0)],
+            ) as mock_asr,
+        ):
+            # Case 2: vocal_intervals provided -> skips ASR!
+            sync_lyrics_to_audio(
+                model_with_stem,
+                "fake.wav",
+                language="es",
+                device="cpu",
+                audio_source="vocals",
+                vocal_intervals=[(1.0, 4.0)],
+            )
+            mock_asr.assert_not_called()
 
 
 if __name__ == "__main__":
     unittest.main()
+
