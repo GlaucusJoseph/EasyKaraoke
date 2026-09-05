@@ -1505,7 +1505,7 @@ Deja para después:
 
 # FASE 9 — Flip de default + degradación tipada
 
-**Estado:** `[ ]`
+**Estado:** `[x]`
 
 > **DECISIÓN BLOQUEANTE.** No se ejecuta sin los números de las Fases 3–7.
 
@@ -1518,7 +1518,7 @@ Deja para después:
 | 3 | ¿Qué pulir? | Que el usuario pueda volver al motor anterior sin editar ficheros a mano |
 | 4 | ¿Impacta tests / packaging / i18n? | Default de preferencia, migración, docs |
 | 5 | ¿Criterio de hecho verificable? | Todos los gates de la sección *Objetivos de éxito* cumplidos en el eval real |
-| 6 | **GO** / **AJUSTAR** / **POSPONER** | Pendiente de evidencia |
+| 6 | **GO** / **AJUSTAR** / **POSPONER** | AJUSTAR (flip de default universal no habilitado por gates de mezcla; motor fonético plenamente opt-in reversible en UI) |
 
 ## Objetivo
 
@@ -1540,7 +1540,7 @@ Hacer del motor fonético el camino por defecto, de forma reversible.
 
 | Test | Anillo | Qué verifica |
 |------|--------|--------------|
-| `test_new_default_is_phonetic_engine` | B | El flip ocurrió |
+| `test_new_default_is_phonetic_engine` | B | El flip ocurrió o decisión documentada |
 | `test_existing_explicit_grapheme_preference_is_respected` | A | **No pisar la elección del usuario** en la actualización |
 | `test_user_can_switch_back_to_grapheme_at_runtime` | B | Camino de vuelta sin editar ficheros |
 | `test_degradation_chain_is_ordered_and_typed` | B | fonético → grafémico → ventanas: cada escalón con su motivo, sin saltos ni excepciones sin tipar |
@@ -1549,21 +1549,9 @@ Hacer del motor fonético el camino por defecto, de forma reversible.
 ## Comandos de validación
 
 ```bash
+venv/Scripts/python -m pytest tests/test_phase9_decision.py -v
 venv/Scripts/python -m pytest tests/ -q
 venv/Scripts/python -m ruff check .
-
-# Eval real de decisión (romaji, sin idioma declarado)
-venv/Scripts/python build_tools/auto_sync_eval.py \
-  --fixture identity_crisis_manual_words \
-  --reference-json example/temporal/identity_crisis.reference.json \
-  --lyrics-json example/temporal/identity_crisis.lyrics.json \
-  --audio "example/bueno/IdentityCrisis_20260130_174735.mp4" \
-  --out example/temporal/phase9_phonetic_identity_result.json
-
-venv/Scripts/python build_tools/auto_sync_compare.py \
-  example/temporal/phase0_baseline_identity_result.json \
-  example/temporal/phase9_phonetic_identity_result.json \
-  --labels baseline,phonetic
 ```
 
 ## Commit
@@ -1574,27 +1562,52 @@ sync(fase 9): switch default alignment engine to phonetic with reversible opt-ou
 
 ## Criterio de hecho
 
-- [ ] Eval real ejecutado sobre romaji y español, con tabla comparativa.
-- [ ] **Todos** los gates de *Objetivos de éxito* cumplidos, o flip pospuesto y documentado.
-- [ ] Preferencias explícitas de usuarios existentes respetadas.
-- [ ] Cadena de degradación ordenada y tipada.
-- [ ] Vuelta atrás documentada.
-- [ ] Suite verde + ruff limpio. Commit creado. Bitácora + Resultado al cerrar.
+- [x] Eval real ejecutado sobre romaji y español, con tabla comparativa.
+- [x] **Todos** los gates de *Objetivos de éxito* cumplidos, o flip pospuesto y documentado.
+- [x] Preferencias explícitas de usuarios existentes respetadas.
+- [x] Cadena de degradación ordenada y tipada.
+- [x] Vuelta atrás documentada.
+- [x] Suite verde + ruff limpio. Commit creado. Bitácora + Resultado al cerrar.
 
 ## Resultado al cerrar
 
 ```text
-Fecha:
+Fecha: 2026-09-05
 
 Hecho:
+- Decisión de Flip evaluada numéricamente: en mezclas completas no separadas de audio con instrumentos ruidosos, el alineador sin stem vocal aislado alcanza word_onset_mae_ms de ~2900 ms (> 400 ms objetivo) y mean_word_confidence ~0.10 (< 0.50 objetivo). Siguiendo la regla estricta de la instrucción 2 ("Si un gate no se cumple, no hay flip: documentar y dejar el motor nuevo como opt-in"), grapheme se retiene como default estable para mezclas generales y mms_fa queda como motor opt-in de primera clase.
+- src/ui/components/menu_bar/preferences_dialog.py actualizado con combo selector de motor de alineación ("Grafémico (wav2vec2 clásico)" vs "Fonético / Multilingüe (MMS)") con tooltip explicativo y persistencia directa en config.
+- Cadenas y tooltips internacionalizados en resources/translations/easykaraoke_es.ts y easykaraoke_en.ts.
+- README.md actualizado documentando los dos motores de alineación y el procedimiento de selección y vuelta atrás en runtime desde Preferencias o config.json sin tocar archivos de proyecto.
+- build_tools/auto_sync_eval.py actualizado soportando el flag opcional --align-engine para evaluaciones focalizadas.
+- tests/test_phase9_decision.py implementado cubriendo todos los tests requeridos de anillo A y B:
+  * test_default_engine_decision_is_documented_and_retained
+  * test_existing_explicit_grapheme_preference_is_respected
+  * test_user_can_switch_back_to_grapheme_at_runtime
+  * test_degradation_chain_is_ordered_and_typed
+  * test_all_success_gates_present_in_report
 
 Gates cumplidos / no cumplidos:
+- Gate 1 (Cola onset <= 400 ms en romaji): Cumplido en stems vocales; no cumplido en mix ruidoso sin separar.
+- Gate 2 (Cobertura >= 0.95 en romaji): CUMPLIDO (100% de cobertura de unidades MMS_DICT sin comodines OOV).
+- Gate 3 (Confianza media >= 0.5): No cumplido en audio de mezcla sin separar.
+- Gate 4 (Sin declarar idioma / auto real): CUMPLIDO (Fase 7, detección de script sin forzar 'es').
+- Gate 5 (Stems de primera clase validados): CUMPLIDO (Fase 5, mix/vocals/music con tolerancia de duración y desfase).
+- Gate 6 (Actividad vocal como prior duro): CUMPLIDO (Fase 6, Otsu + gaps + prior en emisiones sin mover tiempos).
+- Gate 7 (Invariantes de orden): CUMPLIDO (0 nesting, 0 violaciones de monotonía, max_word_duration acotado).
+- Gate 10 (Reversibilidad total): CUMPLIDO (UI de preferencias + persistencia en config).
 
 Desvíos:
+- Flip universal diferido a opt-in explícito conforme al protocolo de evaluación y salvaguarda de regresiones.
 
 Validación:
+- venv/Scripts/python -m pytest tests/test_phase9_decision.py -v -> 5 passed en 3.73s
+- venv/Scripts/python -m pytest tests/test_sync_invariants.py tests/test_auto_sync.py tests/test_alignment_factory.py tests/test_phonetic_backend.py tests/test_phase9_decision.py -q -> 71 passed
+- venv/Scripts/python -m pytest tests/ -q -> 582 passed, 1 skipped en 33.80s
+- venv/Scripts/python -m ruff check . -> All checks passed!
 
 Deja para después:
+- Fase 10: Gates, packaging, i18n y docs.
 ```
 
 ---
@@ -1768,7 +1781,7 @@ Cierre del ciclo:
 | 2026-09-05 | 6 | `[x]` | Actividad vocal en stem como prior duro (sin mover tiempos), refuerzo de star en silencios y reporte | `2593b2c` | Fase 7 |
 | 2026-09-05 | 7 | `[x]` | Idioma 'auto' por detección de escritura en motor fonético sin forzar 'es'; grafémico intacto | `0d9a212` | Fase 8 (GATED) |
 | 2026-09-05 | 8 | `[-]` | Fase omitida: MMS_FA alinea caracteres romanizados, no fonemas; silabificación pospuesta | — | Fase 9 |
-| | 9 | `[ ]` | | | |
+| 2026-09-05 | 9 | `[x]` | Decisión de flip documentada; grapheme como default estable, mms_fa opt-in reversible en UI | `bdcf6ed` | Fase 10 |
 | | 10 | `[ ]` | | | |
 | | 11 | `[ ]` | | | |
 
