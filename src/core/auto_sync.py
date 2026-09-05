@@ -112,8 +112,7 @@ def resolve_align_language(language: Optional[str]) -> str:
     return lang
 
 
-class AutoSyncError(Exception):
-    """WhisperX auto-sync failed (deps, OOM, audio, or align)."""
+from src.core.stems import AutoSyncError
 
 
 def _normalize_for_match(word: str) -> str:
@@ -576,36 +575,14 @@ def _run_whisperx_align(
         raise AutoSyncError(f"WhisperX align falló: {exc}") from exc
 
 
-DEFAULT_VOCALS_DURATION_TOLERANCE_S = 1.0
-DEFAULT_VOCALS_OFFSET_MAX_S = 15.0
-DEFAULT_VOCALS_OFFSET_MIN_CONFIDENCE = 0.25
+from src.core.stems import (
+    DEFAULT_VOCALS_DURATION_TOLERANCE_S,
+    StemSet,
+    SyncAudioChoice,
+    resolve_stems_for_alignment,
+)
+
 DIAGNOSTIC_ENV = "EASYKARAOKE_AUTO_SYNC_DIAGNOSTIC"
-
-
-@dataclass(frozen=True)
-class SyncAudioChoice:
-    """Resolved mix vs vocals stem, with optional coherence metadata."""
-
-    path: str
-    audio_source: str
-    vocals_coherent: Optional[bool] = None
-    reject_reason: Optional[str] = None
-    mix_duration_s: Optional[float] = None
-    vocals_duration_s: Optional[float] = None
-    vocals_offset_estimated_s: Optional[float] = None
-    vocals_offset_confidence: Optional[float] = None
-    vocals_offset_applied: bool = False
-
-    def to_report(self) -> dict:
-        return {
-            "vocals_coherent": self.vocals_coherent,
-            "vocals_reject_reason": self.reject_reason,
-            "mix_duration_s": self.mix_duration_s,
-            "vocals_duration_s": self.vocals_duration_s,
-            "vocals_offset_estimated_s": self.vocals_offset_estimated_s,
-            "vocals_offset_confidence": self.vocals_offset_confidence,
-            "vocals_offset_applied": self.vocals_offset_applied,
-        }
 
 
 def write_sync_diagnostic(
@@ -637,116 +614,16 @@ def resolve_sync_audio_path(
 ) -> SyncAudioChoice:
     """Prefer a temporally coherent vocals stem; otherwise the main mix.
 
-    A stem whose duration differs from the mix by more than
-    ``duration_tolerance_s`` is rejected so timings stay on the mix clock.
-    Matching duration is not sufficient: the stem is also cross-correlated
-    against the mix and rejected when its offset cannot be trusted.
+    Delegates to ``src.core.stems.resolve_stems_for_alignment``.
     """
-    mix_ok = bool(main_audio and os.path.isfile(main_audio))
-    vocals_ok = bool(vocals_file and os.path.isfile(vocals_file))
-    if not vocals_ok:
-        if mix_ok:
-            return SyncAudioChoice(path=main_audio, audio_source="main")
-        raise AutoSyncError(
-            f"Archivo de audio no encontrado: {vocals_file or main_audio!r}"
-        )
-    if not mix_ok:
-        return SyncAudioChoice(path=vocals_file, audio_source="vocals")
-
-    mix_duration = get_media_duration(main_audio)
-    vocals_duration = get_media_duration(vocals_file)
-    if mix_duration is None or vocals_duration is None:
-        logger.warning(
-            "Auto-sync: unable to probe mix/vocals duration; using mix"
-        )
-        return SyncAudioChoice(
-            path=main_audio,
-            audio_source="main",
-            vocals_coherent=False,
-            reject_reason="duration_probe_failed",
-            mix_duration_s=mix_duration,
-            vocals_duration_s=vocals_duration,
-        )
-    if (
-        abs(vocals_duration - mix_duration) > duration_tolerance_s
-    ):
-        logger.warning(
-            "Auto-sync: vocals duration %.3fs vs mix %.3fs (tol %.3fs); using mix",
-            vocals_duration,
-            mix_duration,
-            duration_tolerance_s,
-        )
-        return SyncAudioChoice(
-            path=main_audio,
-            audio_source="main",
-            vocals_coherent=False,
-            reject_reason="duration_mismatch",
-            mix_duration_s=mix_duration,
-            vocals_duration_s=vocals_duration,
-        )
-
-    try:
-        mix_waveform = _load_align_audio(main_audio)
-        vocals_waveform = _load_align_audio(vocals_file)
-        offset_s, confidence = estimate_stem_offset(
-            mix_waveform,
-            vocals_waveform,
-            _WHISPERX_SR,
-        )
-    except Exception as exc:  # noqa: BLE001
-        logger.warning("Auto-sync: vocals offset estimation failed: %s", exc)
-        return SyncAudioChoice(
-            path=main_audio,
-            audio_source="main",
-            vocals_coherent=False,
-            reject_reason="offset_unreliable",
-            mix_duration_s=mix_duration,
-            vocals_duration_s=vocals_duration,
-        )
-
-    if offset_s is None or confidence < DEFAULT_VOCALS_OFFSET_MIN_CONFIDENCE:
-        logger.warning(
-            "Auto-sync: vocals offset unreliable (offset=%s confidence=%.3f); "
-            "using mix",
-            offset_s,
-            confidence,
-        )
-        return SyncAudioChoice(
-            path=main_audio,
-            audio_source="main",
-            vocals_coherent=False,
-            reject_reason="offset_unreliable",
-            mix_duration_s=mix_duration,
-            vocals_duration_s=vocals_duration,
-            vocals_offset_estimated_s=offset_s,
-            vocals_offset_confidence=confidence,
-        )
-    if abs(offset_s) > DEFAULT_VOCALS_OFFSET_MAX_S:
-        logger.warning(
-            "Auto-sync: vocals offset %.3fs exceeds %.3fs; using mix",
-            offset_s,
-            DEFAULT_VOCALS_OFFSET_MAX_S,
-        )
-        return SyncAudioChoice(
-            path=main_audio,
-            audio_source="main",
-            vocals_coherent=False,
-            reject_reason="offset_out_of_range",
-            mix_duration_s=mix_duration,
-            vocals_duration_s=vocals_duration,
-            vocals_offset_estimated_s=offset_s,
-            vocals_offset_confidence=confidence,
-        )
-
-    return SyncAudioChoice(
-        path=vocals_file,
-        audio_source="vocals",
-        vocals_coherent=True,
-        mix_duration_s=mix_duration,
-        vocals_duration_s=vocals_duration,
-        vocals_offset_estimated_s=offset_s,
-        vocals_offset_confidence=confidence,
-        vocals_offset_applied=True,
+    return resolve_stems_for_alignment(
+        StemSet(mix=main_audio, vocals=vocals_file),
+        duration_tolerance_s=duration_tolerance_s,
+        duration_fn=get_media_duration,
+        load_audio_fn=_load_align_audio,
+        offset_estimator_fn=estimate_stem_offset,
+        sample_rate=_WHISPERX_SR,
+        isfile_fn=os.path.isfile,
     )
 
 
@@ -1647,6 +1524,10 @@ def sync_lyrics_to_audio(
     report["align_units_kind"] = getattr(backend, "kind", "grapheme")
     report["align_model_id"] = getattr(backend, "model_id", "whisperx_wav2vec2")
     report["wildcard_unit_rate"] = 0.0
+    report["stem_role_used"] = (
+        (audio_meta or {}).get("stem_role_used")
+        or ("vocals" if audio_source == "vocals" else "mix")
+    )
     if audio_meta:
         report["mix_duration_s"] = audio_meta.get("mix_duration_s")
         report["vocals_duration_s"] = audio_meta.get("vocals_duration_s")
@@ -1672,6 +1553,8 @@ def sync_lyrics_to_audio(
         {
             "align_engine": report.get("align_engine"),
             "degradation_step": report.get("degradation_step"),
+            "stem_role_used": report.get("stem_role_used"),
+            "stem_reject_reason": report.get("vocals_reject_reason"),
             "anchor_mode": report.get("anchor_mode"),
             "anchor_span": report.get("anchor_span"),
             "dropped_anchor_ids": report.get("dropped_anchor_ids"),
