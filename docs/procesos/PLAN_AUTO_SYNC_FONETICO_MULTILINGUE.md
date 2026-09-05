@@ -803,7 +803,7 @@ Deja para después:
 
 # FASE 3 — Spike A/B offline de backends fonéticos
 
-**Estado:** `[ ]`
+**Estado:** `[~]`
 
 > **Fase de decisión del ciclo.** Aquí se demuestra o se cae. Todo ocurre **fuera del
 > producto**, en `build_tools/`.
@@ -902,17 +902,18 @@ sync(fase 3): add phonetic backend spike with dictionary coverage screen
 
 | Candidato | `unit_dictionary_coverage` (romaji) | `word_onset_mae_ms` | `word_onset_p90_ae_ms` | `mean_word_confidence` | wall-clock | MB | Veredicto |
 |-----------|--------------------------------------|---------------------|------------------------|------------------------|------------|-----|-----------|
-| baseline (grafema `es`) | — | 984.1 | | 0.1589 | 18.4 s | — | referencia |
-| | | | | | | | |
+| baseline (grafema `es`) | **0.9906** (ES dict; el 0.128 era vocab `ja`) | 984.1 | 4309.9 | 0.1589 | 18.4 s | ~360 (caché) | referencia; cubre letras latinas |
+| `mms_fa` + NFKD | **0.9992** | — | — | — | — | labels 0 MB; pesos ~1180 MB **no descargados** | Pasa escalón 1. Escalón 2 pendiente de OK |
+| `wav2vec2_lv60_espeak_cv_ft` | SKIP (sin loader/G2P) | — | — | — | — | ~1260 MB no descargados | sin medir |
 
 ## Criterio de hecho
 
-- [ ] Escalón 1 ejecutado sobre los tres fixtures, con tabla de cobertura.
+- [x] Escalón 1 ejecutado sobre los tres fixtures, con tabla de cobertura.
 - [ ] Escalón 2 ejecutado para los candidatos que pasaron.
 - [ ] Comparación contra baseline con las **mismas** funciones de métrica.
 - [ ] Coste medido (wall-clock, MB, RAM pico).
 - [ ] Veredicto **GO / AJUSTAR / STOP** escrito con números.
-- [ ] Ninguna dependencia del spike filtrada a `requirements.txt`.
+- [x] Ninguna dependencia del spike filtrada a `requirements.txt`.
 - [ ] Suite verde + ruff limpio. Commit creado. Bitácora + Resultado al cerrar.
 
 ## Resultado al cerrar
@@ -1684,8 +1685,8 @@ Cierre del ciclo:
 | 2026-09-05 | — | `[x]` | Plan creado tras comparar con Croonify y verificar la causa raíz en código | plan only | Fase 0 |
 | 2026-09-05 | 0 | `[x]` | Cola instrumentada: p90 4309.9 ms, 67/261 palabras ≥ 1 s; comparador A/B | `9519fc2` | Fase 1 (licencias, bloqueante) |
 | 2026-09-05 | 1 | `[x]` | Gratis/personal: MMS_FA viable; registro de licencias + techo 0 MB embebidos | `a9d8fba` | Fase 2 |
-| 2026-09-05 | 2 | `[x]` | TextUnitizer + GraphemeUnitizer con golden exacto; fronteras de módulo | (commit Fase 2) | Fase 3 (spike) |
-| | 3 | `[ ]` | | | |
+| 2026-09-05 | 2 | `[x]` | TextUnitizer + GraphemeUnitizer con golden exacto; fronteras de módulo | `86c7b33` | Fase 3 (spike) |
+| 2026-09-05 | 3 | `[~]` | Escalón 1: MMS_FA 0.9992 y ES 0.9906 en romaji; cola no se decide por cobertura | (commit Fase 3 parcial) | Escalón 2 necesita OK de descarga |
 | | 4 | `[ ]` | | | |
 | | 5 | `[ ]` | | | |
 | | 6 | `[ ]` | | | |
