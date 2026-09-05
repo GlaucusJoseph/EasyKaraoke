@@ -1060,6 +1060,12 @@ def _align_span_with_backend(
         raise ValueError("stars_between_options must not be empty")
     candidates: list[tuple[float, list[dict], dict]] = []
 
+    unitizer = None
+    if getattr(backend, "kind", "") == "romanized":
+        from src.core.alignment.romanize import RomanizedUnitizer
+
+        unitizer = RomanizedUnitizer()
+
     def restore_snapshots() -> None:
         for block_id, timing in snapshots.items():
             block = next(b for b in interior if b.id == block_id)
@@ -1070,7 +1076,9 @@ def _align_span_with_backend(
     for stars_between in options:
         restore_snapshots()
         try:
-            tokens = build_align_tokens(interior, stars_between=stars_between)
+            tokens = build_align_tokens(
+                interior, unitizer=unitizer, stars_between=stars_between
+            )
             alignment = backend.align_global(
                 audio,
                 tokens,
@@ -1137,6 +1145,13 @@ def _refine_word_timings_with_backend(
         return []
     excluded_ids = set(excluded_block_ids or [])
     refined_ids: list[int] = []
+
+    unitizer = None
+    if getattr(backend, "kind", "") == "romanized":
+        from src.core.alignment.romanize import RomanizedUnitizer
+
+        unitizer = RomanizedUnitizer()
+
     for block in blocks:
         if block.id in excluded_ids or not block.is_positioned():
             continue
@@ -1149,7 +1164,9 @@ def _refine_word_timings_with_backend(
         )
         for _ in range(passes):
             try:
-                tokens = build_align_tokens([block], stars_between=1)
+                tokens = build_align_tokens(
+                    [block], unitizer=unitizer, stars_between=1
+                )
                 alignment = backend.align_global(
                     audio,
                     tokens,
@@ -1349,6 +1366,8 @@ def sync_lyrics_to_audio(
     audio_source: Optional[str] = None,
     alignment_backend: Optional[AlignmentBackend] = None,
     audio_meta: Optional[dict] = None,
+    align_engine: Optional[str] = None,
+    allow_degradation: bool = True,
 ) -> dict:
     """Align fixed user lyrics to ``audio_path``.
 
@@ -1466,34 +1485,94 @@ def sync_lyrics_to_audio(
     else:
         spans = resolve_alignment_spans(len(blocks), cuts, float(duration))
         needs_align = any(item["kind"] == "align" for item in spans)
+        span_degraded: Optional[str] = None
+        span_fallback: bool = False
         if needs_align:
             if backend is None:
-                from src.core.alignment.wav2vec2 import Wav2Vec2ForcedAlignBackend
+                from src.core.alignment.factory import resolve_alignment_backend
 
-                backend = Wav2Vec2ForcedAlignBackend()
+                backend = resolve_alignment_backend(align_engine)
                 audio = _load_align_audio(audio_path)
-            else:
+            elif audio is None:
                 import numpy as np
 
                 audio = np.zeros(
                     max(1, int(float(duration) * _WHISPERX_SR)),
                     dtype=np.float32,
                 )
-        report_segments, span_degraded, span_fallback = _align_with_global_cuts(
-            blocks,
-            cuts,
-            backend,
-            audio,
-            language=lang,
-            device=device,
-            duration=float(duration),
-            progress=_progress,
-            audio_path=audio_path,
-            model_name=asr_name,
-            audio_time_offset_s=audio_time_offset_s,
-            stars_between_options=quality_profile.stars_between_options,
-            score_candidates=quality_profile.extra_scoring,
-        )
+
+            try:
+                report_segments, span_degraded, span_fallback = (
+                    _align_with_global_cuts(
+                        blocks,
+                        cuts,
+                        backend,
+                        audio,
+                        language=lang,
+                        device=device,
+                        duration=float(duration),
+                        progress=_progress,
+                        audio_path=audio_path,
+                        model_name=asr_name,
+                        audio_time_offset_s=audio_time_offset_s,
+                        stars_between_options=quality_profile.stars_between_options,
+                        score_candidates=quality_profile.extra_scoring,
+                    )
+                )
+            except Exception as exc:  # noqa: BLE001
+                if (
+                    getattr(backend, "kind", "") == "romanized"
+                    or getattr(backend, "model_id", "") == "mms_fa"
+                ):
+                    logger.warning(
+                        "Auto-sync: phonetic alignment failed (%s); degrading to grapheme",
+                        exc,
+                    )
+                    span_degraded = "phonetic_unavailable"
+                    from src.core.alignment.wav2vec2 import Wav2Vec2ForcedAlignBackend
+
+                    backend = Wav2Vec2ForcedAlignBackend()
+                    try:
+                        report_segments, _, span_fallback = _align_with_global_cuts(
+                            blocks,
+                            cuts,
+                            backend,
+                            audio,
+                            language=lang,
+                            device=device,
+                            duration=float(duration),
+                            progress=_progress,
+                            audio_path=audio_path,
+                            model_name=asr_name,
+                            audio_time_offset_s=audio_time_offset_s,
+                            stars_between_options=quality_profile.stars_between_options,
+                            score_candidates=quality_profile.extra_scoring,
+                        )
+                    except Exception:
+                        if not allow_degradation:
+                            raise
+                        report_segments = []
+                        span_fallback = True
+                else:
+                    raise
+        else:
+            report_segments, span_degraded, span_fallback = (
+                _align_with_global_cuts(
+                    blocks,
+                    cuts,
+                    backend,
+                    audio,
+                    language=lang,
+                    device=device,
+                    duration=float(duration),
+                    progress=_progress,
+                    audio_path=audio_path,
+                    model_name=asr_name,
+                    audio_time_offset_s=audio_time_offset_s,
+                    stars_between_options=quality_profile.stars_between_options,
+                    score_candidates=quality_profile.extra_scoring,
+                )
+            )
         if span_degraded:
             degradation_step = span_degraded
             align_engine = ENGINE_WINDOWS
@@ -1565,6 +1644,9 @@ def sync_lyrics_to_audio(
     )
     report["quality_extra_scoring"] = quality_profile.extra_scoring
     report["refined_word_block_ids"] = refined_block_ids
+    report["align_units_kind"] = getattr(backend, "kind", "grapheme")
+    report["align_model_id"] = getattr(backend, "model_id", "whisperx_wav2vec2")
+    report["wildcard_unit_rate"] = 0.0
     if audio_meta:
         report["mix_duration_s"] = audio_meta.get("mix_duration_s")
         report["vocals_duration_s"] = audio_meta.get("vocals_duration_s")

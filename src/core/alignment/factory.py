@@ -1,0 +1,39 @@
+"""Central factory for resolving forced-alignment backends (Fase 4).
+
+Single selection point for alignment engines. Validates licensing and product
+policy via model_registry before instantiation.
+"""
+
+from __future__ import annotations
+
+from typing import Optional
+
+from src.core.alignment.base import AlignmentBackend
+from src.core.alignment.model_registry import assert_usable_in_product
+from src.utils.config import get_auto_sync_align_engine
+
+DEFAULT_ALIGN_ENGINE: str = "grapheme"
+SUPPORTED_ALIGN_ENGINES: tuple[str, ...] = ("grapheme", "mms_fa")
+
+
+def resolve_alignment_backend(
+    engine_name: Optional[str] = None,
+) -> AlignmentBackend:
+    """Resolve and return an AlignmentBackend honoring configuration and licenses."""
+    selected = engine_name if engine_name is not None else get_auto_sync_align_engine()
+    normalized = (selected or DEFAULT_ALIGN_ENGINE).strip().lower()
+
+    if normalized == "phonetic":
+        normalized = "mms_fa"
+
+    if normalized == "mms_fa":
+        assert_usable_in_product("mms_fa")
+        from src.core.alignment.mms import MMSForcedAlignBackend
+
+        return MMSForcedAlignBackend()
+
+    # Default to proven grapheme wav2vec2 backend
+    assert_usable_in_product("whisperx_wav2vec2")
+    from src.core.alignment.wav2vec2 import Wav2Vec2ForcedAlignBackend
+
+    return Wav2Vec2ForcedAlignBackend()

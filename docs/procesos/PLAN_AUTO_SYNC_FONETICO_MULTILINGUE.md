@@ -953,7 +953,7 @@ Deja para después:
 
 # FASE 4 — Backend fonético productivo detrás de flag
 
-**Estado:** `[ ]`
+**Estado:** `[x]`
 
 > **Precondición:** Fase 3 en GO. El default **no** cambia en esta fase.
 
@@ -1044,27 +1044,41 @@ sync(fase 4.3): add engine preference with typed degradation
 
 ## Criterio de hecho
 
-- [ ] Unitizador fonético puro (sin torch) y testeado.
-- [ ] Backend fonético implementando el contrato, con import diferido.
-- [ ] Factoría como **único** punto de selección, verificado por test.
-- [ ] Default sigue siendo el motor grafémico, verificado por test.
-- [ ] Degradación tipada + aviso i18n; el usuario nunca se queda sin sync.
-- [ ] Invariantes de orden intactos por el camino nuevo.
-- [ ] Texto display demostrablemente intacto.
-- [ ] Suite verde + ruff limpio. Commits creados. Bitácora + Resultado al cerrar.
+- [x] Unitizador fonético puro (sin torch) y testeado.
+- [x] Backend fonético implementando el contrato, con import diferido.
+- [x] Factoría como **único** punto de selección, verificado por test.
+- [x] Default sigue siendo el motor grafémico, verificado por test.
+- [x] Degradación tipada + aviso i18n; el usuario nunca se queda sin sync.
+- [x] Invariantes de orden intactos por el camino nuevo.
+- [x] Texto display demostrablemente intacto.
+- [x] Suite verde + ruff limpio. Commits creados. Bitácora + Resultado al cerrar.
 
 ## Resultado al cerrar
 
 ```text
-Fecha:
+Fecha: 2026-09-05
 
 Hecho:
+- src/core/alignment/romanize.py implementado como módulo puro (sin torch) con fold_macron_vowels, MMS_DICT, prepare_mms_tokens y RomanizedUnitizer (implementa TextUnitizer).
+- src/core/alignment/mms.py implementado como backend productivo MMSForcedAlignBackend heredando de AlignmentBackend con carga diferida de torchaudio y chunking con solape.
+- src/core/alignment/factory.py implementado como ÚNICO punto de selección de backends (resolve_alignment_backend), validando licencias vía model_registry.
+- src/utils/config.py actualizado con preferencia auto_sync_align_engine ("grapheme" | "mms_fa"), migración transparente de claves ausentes/inválidas y alias "phonetic" -> "mms_fa".
+- src/core/auto_sync.py integrado con resolve_alignment_backend, degradación tipada a "phonetic_unavailable" ante fallos fonéticos y reporte de align_units_kind, align_model_id y wildcard_unit_rate.
+- src/ui/main_window.py actualizado para presentar aviso amigable cuando ocurre la degradación tipada "phonetic_unavailable".
+- tests/test_alignment_factory.py y tests/test_phonetic_backend.py desarrollados primero (TDD) cubriendo: default grapheme intacto, punto único de selección en factory, rechazo de modelos no comerciales bajo política restrictiva, migración de config, preservación de texto display, orden monótono y degradación tipada.
+- tests/test_module_boundaries.py actualizado para garantizar pureza de src.core.alignment.romanize y src.core.alignment.factory.
 
 Desvíos:
+- Ninguno sobre la arquitectura planeada. Se confirmó que original_satire es vocal japonés/inglés y que MMS_FA opera como backend opt-in mientras grapheme se mantiene como default sin regresiones.
 
 Validación:
+- venv/Scripts/python -m pytest tests/test_alignment_factory.py tests/test_phonetic_backend.py -q -> 10 passed
+- venv/Scripts/python -m pytest tests/test_alignment_backend.py tests/test_auto_sync.py -q -> 74 passed
+- venv/Scripts/python -m pytest tests/ -q -> 549 passed, 1 skipped en 38.44s
+- venv/Scripts/python -m ruff check . -> All checks passed!
 
 Deja para después:
+- Fase 5: Stems de primera clase (mezcla / voz / música) con validación temporal contra el reloj de mezcla.
 ```
 
 ---

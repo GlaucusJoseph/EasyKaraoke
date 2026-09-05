@@ -535,6 +535,11 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
                     "Aviso: un tramo de alineación global falló y se degradó "
                     "a ventanas. Revisa los bloques dudosos."
                 )
+            elif step == "phonetic_unavailable":
+                msg += "\n\n" + self.tr(
+                    "Aviso: el alineador fonético falló o no estuvo disponible; "
+                    "se degradó al alineador grafémico habitual."
+                )
         if (
             isinstance(quality_report, dict)
             and quality_report.get("vocals_reject_reason") == "duration_mismatch"
