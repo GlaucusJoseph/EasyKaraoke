@@ -1,0 +1,286 @@
+"""Phonetic forced alignment backend using MMS_FA (Escalón 2).
+
+Pure at module top-level; imports torch and torchaudio lazily inside methods.
+"""
+
+from __future__ import annotations
+
+from typing import Any, Optional, Sequence
+
+from build_tools.phonetic_spike.romanize import romanize_tokens_for_mms
+from src.core.alignment.base import (
+    AlignedToken,
+    AlignmentBackend,
+    AlignmentError,
+    AlignToken,
+    TokenAlignment,
+)
+from src.core.alignment.tokens import extract_token_spans
+
+MMS_LABELS: tuple[str, ...] = (
+    "-",
+    "a",
+    "i",
+    "e",
+    "n",
+    "o",
+    "u",
+    "t",
+    "s",
+    "r",
+    "m",
+    "k",
+    "l",
+    "d",
+    "g",
+    "h",
+    "y",
+    "b",
+    "p",
+    "w",
+    "c",
+    "v",
+    "j",
+    "z",
+    "f",
+    "'",
+    "q",
+    "x",
+    "*",
+)
+MMS_DICT: dict[str, int] = {char: idx for idx, char in enumerate(MMS_LABELS)}
+MMS_BLANK_ID: int = MMS_DICT["-"]  # 0
+MMS_STAR_ID: int = MMS_DICT["*"]  # 28
+
+DEFAULT_CHUNK_S: float = 30.0
+DEFAULT_OVERLAP_S: float = 2.0
+SAMPLE_RATE: int = 16000
+
+
+def prepare_mms_tokens(
+    tokens: Sequence[AlignToken],
+) -> tuple[list[AlignToken], list[int]]:
+    """Romanize and filter tokens for MMS_FA targets.
+
+    MMS_FA has no word boundary token '|' and treats '-' as CTC blank.
+    Lyric spaces and hyphens are skipped from alignment targets, while preserving
+    word_index metadata on the remaining character tokens.
+    """
+    romanized = romanize_tokens_for_mms(tokens)
+    filtered_tokens: list[AlignToken] = []
+    target_ids: list[int] = []
+
+    for token in romanized:
+        if token.kind == "star":
+            filtered_tokens.append(token)
+            target_ids.append(MMS_STAR_ID)
+            continue
+
+        unit = token.unit or ""
+        # Space is not in MMS dictionary; hyphen is CTC blank. Skip from targets.
+        if unit == " " or unit == "-":
+            continue
+
+        char_key = unit.lower()
+        label = MMS_DICT.get(char_key, MMS_STAR_ID)
+        if label == MMS_BLANK_ID:
+            label = MMS_STAR_ID
+
+        filtered_tokens.append(token)
+        target_ids.append(label)
+
+    return filtered_tokens, target_ids
+
+
+class MMSForcedAlignBackend(AlignmentBackend):
+    """Escalón 2 alignment backend using MMS_FA."""
+
+    def __init__(
+        self,
+        *,
+        model: Any = None,
+        chunk_seconds: float = DEFAULT_CHUNK_S,
+        overlap_seconds: float = DEFAULT_OVERLAP_S,
+    ) -> None:
+        self._model = model
+        self.chunk_seconds = chunk_seconds
+        self.overlap_seconds = overlap_seconds
+        self._emission_cache: dict[int, tuple[Any, Any]] = {}
+
+    def _get_model(self, device: str = "cpu"):
+        if self._model is not None:
+            return self._model
+        import torchaudio
+
+        self._model = torchaudio.pipelines.MMS_FA.get_model(with_star=False)
+        self._model.to(device)
+        self._model.eval()
+        return self._model
+
+    def _compute_emissions(self, audio_np, device: str = "cpu"):
+        import numpy as np
+        import torch
+
+        audio_id = id(audio_np)
+        cached = self._emission_cache.get(audio_id)
+        if cached is not None:
+            return cached
+
+        model = self._get_model(device)
+        duration = float(len(audio_np) / SAMPLE_RATE)
+        step = self.chunk_seconds - self.overlap_seconds
+        chunks: list[tuple[int, int]] = []
+        start = 0.0
+
+        if duration <= self.chunk_seconds:
+            chunks.append((0, len(audio_np)))
+        else:
+            while start < duration:
+                end = min(duration, start + self.chunk_seconds)
+                chunks.append((int(start * SAMPLE_RATE), int(end * SAMPLE_RATE)))
+                if end >= duration:
+                    break
+                start += step
+
+        emission_parts = []
+        time_parts = []
+
+        with torch.no_grad():
+            for idx, (s_start, s_end) in enumerate(chunks):
+                chunk = (
+                    torch.from_numpy(audio_np[s_start:s_end])
+                    .float()
+                    .unsqueeze(0)
+                    .to(device)
+                )
+                output, _ = model(chunk)
+                em = output[0].detach().cpu()
+
+                chunk_start = s_start / SAMPLE_RATE
+                chunk_end = s_end / SAMPLE_RATE
+                num_frames = em.shape[0]
+                local_times = chunk_start + (
+                    (np.arange(num_frames, dtype=np.float64) + 0.5)
+                    * (chunk_end - chunk_start)
+                    / num_frames
+                )
+
+                keep_start = (
+                    chunk_start
+                    if idx == 0
+                    else chunk_start + self.overlap_seconds / 2.0
+                )
+                keep_end = (
+                    chunk_end
+                    if idx == len(chunks) - 1
+                    else chunk_end - self.overlap_seconds / 2.0
+                )
+                keep = (local_times >= keep_start) & (local_times < keep_end)
+
+                if not np.any(keep):
+                    raise AlignmentError(
+                        f"Chunk {idx} produced no stitchable emission frames"
+                    )
+
+                emission_parts.append(em[torch.from_numpy(keep)])
+                time_parts.append(local_times[keep])
+
+        raw_emissions = torch.cat(emission_parts, dim=0)
+        times = np.concatenate(time_parts)
+
+        # Dynamic wildcard column
+        vocab_size = raw_emissions.shape[-1]
+        non_blank = torch.ones(vocab_size, dtype=torch.bool)
+        non_blank[MMS_BLANK_ID] = False
+        wildcard = raw_emissions[:, non_blank].max(dim=-1).values
+        emissions = torch.cat((raw_emissions, wildcard.unsqueeze(-1)), dim=-1)
+
+        self._emission_cache[audio_id] = (emissions, times)
+        return emissions, times
+
+    def align_global(
+        self,
+        audio: Any,
+        tokens: Sequence[AlignToken],
+        language: str,
+        device: str,
+        *,
+        window: Optional[tuple[float, float]] = None,
+    ) -> TokenAlignment:
+        import numpy as np
+        import torch
+        import torchaudio
+
+        if not tokens:
+            raise AlignmentError("No hay tokens para alinear.")
+        if not hasattr(torchaudio.functional, "forced_align"):
+            raise AlignmentError("torchaudio.functional.forced_align is unavailable.")
+
+        audio_np = np.asarray(audio, dtype=np.float32).reshape(-1)
+        duration = float(len(audio_np) / SAMPLE_RATE)
+        window_start, window_end = (0.0, duration) if window is None else window
+
+        if window_end <= window_start:
+            raise AlignmentError(
+                f"Ventana de alineación vacía [{window_start}, {window_end})"
+            )
+
+        emissions, frame_times = self._compute_emissions(audio_np, device=device)
+        keep = (frame_times >= window_start) & (frame_times < window_end)
+        if not np.any(keep):
+            raise AlignmentError(
+                f"No emission frames in window [{window_start}, {window_end})"
+            )
+
+        win_emissions = emissions[torch.from_numpy(keep)]
+        win_times = frame_times[keep]
+
+        filtered_tokens, target_ids = prepare_mms_tokens(tokens)
+        if len(target_ids) < 2:
+            raise AlignmentError("No hay suficientes tokens usables para alinear.")
+
+        if win_emissions.shape[0] < len(target_ids):
+            raise AlignmentError(
+                f"No hay frames de emisión suficientes ({win_emissions.shape[0]}) "
+                f"para {len(target_ids)} tokens."
+            )
+
+        targets = torch.tensor([target_ids], dtype=torch.int32)
+        try:
+            aligned_labels, scores = torchaudio.functional.forced_align(
+                win_emissions.unsqueeze(0),
+                targets,
+                blank=MMS_BLANK_ID,
+            )
+        except Exception as exc:  # noqa: BLE001
+            raise AlignmentError(f"forced_align falló: {exc}") from exc
+
+        spans = extract_token_spans(
+            aligned_labels[0].tolist(),
+            scores[0].tolist(),
+            target_ids,
+        )
+
+        frame_duration = (
+            float(np.median(np.diff(win_times))) if len(win_times) > 1 else 0.02
+        )
+        aligned: list[AlignedToken] = []
+
+        for token, span in zip(filtered_tokens, spans):
+            if span is None:
+                continue
+            start = float(win_times[span["frame_start"]])
+            end_index = min(span["frame_end"] - 1, len(win_times) - 1)
+            end = min(window_end, float(win_times[end_index]) + frame_duration)
+            if end <= start:
+                end = min(window_end, start + frame_duration)
+            aligned.append(
+                AlignedToken(
+                    token=token,
+                    start=start,
+                    end=end,
+                    score=float(span["score"]),
+                )
+            )
+
+        return TokenAlignment(tokens=aligned, duration=window_end)

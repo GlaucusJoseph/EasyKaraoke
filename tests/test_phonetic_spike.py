@@ -96,5 +96,64 @@ class TestSpikeIsolation(unittest.TestCase):
         self.assertIn("SKIP", unknown[2] or "")
 
 
+class TestMMSBackend(unittest.TestCase):
+    def test_mms_tokens_preparation_filters_spaces_and_blanks(self):
+        from build_tools.phonetic_spike.backend import prepare_mms_tokens
+
+        model = LyricsModel()
+        model.add_block("kochira-sama ni wa")
+        raw_tokens = GraphemeUnitizer().unitize(model.get_blocks(), stars_between=1)
+        mms_tokens, target_ids = prepare_mms_tokens(raw_tokens)
+
+        # No lyric token should be space or hyphen
+        lyric_units = [t.unit for t in mms_tokens if t.kind == "lyric"]
+        self.assertNotIn(" ", lyric_units)
+        self.assertNotIn("-", lyric_units)
+        # Target IDs should never include 0 (blank_id)
+        self.assertNotIn(0, target_ids)
+        # Should start and end with star token (28)
+        self.assertEqual(target_ids[0], 28)
+        self.assertEqual(target_ids[-1], 28)
+
+    def test_mms_backend_mock_alignment_is_monotonic(self):
+        import numpy as np
+        import torch
+
+        from build_tools.phonetic_spike.backend import MMSForcedAlignBackend
+
+        class MockMMSModel(torch.nn.Module):
+            def __init__(self, vocab_size: int = 28):
+                super().__init__()
+                self.vocab_size = vocab_size
+
+            def forward(self, waveform, lengths=None):
+                batch_size = waveform.shape[0]
+                time_steps = max(10, waveform.shape[-1] // 320)
+                # Deterministic emissions
+                emissions = torch.full((batch_size, time_steps, self.vocab_size), -10.0)
+                emissions[:, :, 0] = -0.5  # blank high by default
+                return emissions, None
+
+        mock_model = MockMMSModel(28)
+        backend = MMSForcedAlignBackend(model=mock_model)
+
+        model = LyricsModel()
+        model.add_block("hola")
+        tokens = GraphemeUnitizer().unitize(model.get_blocks(), stars_between=1)
+
+        # 1 second of audio
+        dummy_audio = np.zeros(16000, dtype=np.float32)
+        alignment = backend.align_global(dummy_audio, tokens, language="es", device="cpu")
+
+        self.assertGreater(len(alignment.tokens), 0)
+        starts = [t.start for t in alignment.tokens]
+        ends = [t.end for t in alignment.tokens]
+        # Verify monotonic non-decreasing
+        for i in range(len(starts) - 1):
+            self.assertLessEqual(starts[i], starts[i + 1])
+            self.assertLessEqual(starts[i], ends[i])
+
+
 if __name__ == "__main__":
     unittest.main()
+
