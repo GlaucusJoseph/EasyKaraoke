@@ -1308,7 +1308,7 @@ Deja para después:
 
 # FASE 7 — Idioma automático (fin de `auto` → `es`)
 
-**Estado:** `[ ]`
+**Estado:** `[x]`
 
 > **Precondición:** Fase 4 cerrada. Solo tiene sentido con un backend que no exija
 > idioma.
@@ -1370,25 +1370,40 @@ sync(fase 7): make auto language real for the phonetic engine
 
 ## Criterio de hecho
 
-- [ ] `auto` deja de ser alias de `es` **solo** en el motor fonético.
-- [ ] Motor grafémico con comportamiento idéntico al actual.
-- [ ] Preferencia explícita del usuario respetada en ambos motores.
-- [ ] Detección por escritura testeada, incluido texto mixto.
-- [ ] Tooltip e i18n actualizados.
-- [ ] Suite verde + ruff limpio. Commit creado. Bitácora + Resultado al cerrar.
+- [x] `auto` deja de ser alias de `es` **solo** en el motor fonético.
+- [x] Motor grafémico con comportamiento idéntico al actual.
+- [x] Preferencia explícita del usuario respetada en ambos motores.
+- [x] Detección por escritura testeada, incluido texto mixto.
+- [x] Tooltip e i18n actualizados.
+- [x] Suite verde + ruff limpio. Commit creado. Bitácora + Resultado al cerrar.
 
 ## Resultado al cerrar
 
 ```text
-Fecha:
+Fecha: 2026-09-05
 
 Hecho:
+- src/core/alignment/script_detect.py implementado como módulo puro (Ring A, unicodedata, sin torch ni whisperx) detectando latin (romaji con macrones y acentos), kana (hiragana/katakana con prioridad en mezclas kanji), cyrillic, cjk, hangul, greek y arabic con default defensivo a latin.
+- tests/test_module_boundaries.py actualizado para garantizar la pureza estricta de src.core.alignment.script_detect.
+- src/core/auto_sync.py actualizado con resolve_align_language_and_source y resolve_align_language: en motor fonético ('mms_fa' / 'phonetic' / 'romanized') 'auto' detecta la escritura de la letra (source="detected") o devuelve 'auto' (source="default") sin forzar jamás español; en motor grafémico 'auto' sigue mapeando a 'es' (source="default"); la preferencia del usuario gana siempre (source="user").
+- build_quality_report y write_sync_diagnostic actualizados para reportar y persistir align_language y align_language_source.
+- _align_with_windows protegido para mapear códigos de script a un fallback válido de WhisperX en caso de degradación forzada.
+- src/ui/components/menu_bar/preferences_dialog.py actualizado con nuevo tooltip aclarando que con el motor fonético/multilingüe 'Auto' detecta automáticamente la escritura y alinea por sonido sin forzar español. Traducciones sincronizadas en easykaraoke_es.ts y easykaraoke_en.ts.
+- build_tools/auto_sync_eval.py actualizado exponiendo align_language y align_language_source en los artefactos de evaluación.
+- tests/test_align_language.py desarrollado con los 7 tests requeridos (anillos A y B) cubriendo todos los casos de script, resolución de motores, respeto a la preferencia de usuario, blindaje de regresión y reporte.
 
 Desvíos:
+- Ninguno. La compatibilidad retroactiva de resolve_align_language() quedó 100% preservada para llamadas existentes sin align_engine.
 
 Validación:
+- venv/Scripts/python -m pytest tests/test_align_language.py -v -> 7 passed en 0.19s
+- venv/Scripts/python -m pytest tests/test_module_boundaries.py -v -> 1 passed en 0.94s
+- venv/Scripts/python -m pytest tests/test_sync_invariants.py tests/test_auto_sync.py tests/test_vocal_activity.py tests/test_align_language.py -q -> 73 passed
+- venv/Scripts/python -m pytest tests/ -q -> 577 passed, 1 skipped en 22.36s
+- venv/Scripts/python -m ruff check . -> All checks passed!
 
 Deja para después:
+- Fase 8: Sílabas para \kf (GATED).
 ```
 
 ---
@@ -1747,7 +1762,7 @@ Cierre del ciclo:
 | 2026-09-05 | 4 | `[x]` | Backend fonético MMS productivo detrás de flag auto_sync_align_engine, factoría única y degradación tipada | `0b77ade` | Fase 5 |
 | 2026-09-05 | 5 | `[x]` | Stems de primera clase (mix, vocals, music), validación con reloj de mezcla y persistencia de proyecto | `e65eb27` | Fase 6 |
 | 2026-09-05 | 6 | `[x]` | Actividad vocal en stem como prior duro (sin mover tiempos), refuerzo de star en silencios y reporte | `2593b2c` | Fase 7 |
-| | 7 | `[ ]` | | | |
+| 2026-09-05 | 7 | `[x]` | Idioma 'auto' por detección de escritura en motor fonético sin forzar 'es'; grafémico intacto | `0d9a212` | Fase 8 (GATED) |
 | | 8 | `[ ]` | | | |
 | | 9 | `[ ]` | | | |
 | | 10 | `[ ]` | | | |
