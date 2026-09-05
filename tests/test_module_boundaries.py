@@ -21,6 +21,7 @@ PURE_MODULES = (
     "src.core.alignment.model_registry",
     "src.core.alignment.romanize",
     "src.core.alignment.factory",
+    "src.core.alignment.vocal_activity",
     "src.core.stems",
 )
 
