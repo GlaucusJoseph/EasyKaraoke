@@ -1085,7 +1085,7 @@ Deja para después:
 
 # FASE 5 — Stems de primera clase (mezcla / voz / música)
 
-**Estado:** `[ ]`
+**Estado:** `[x]`
 
 > Independiente del backend: **mejora el motor actual también**. Puede adelantarse si
 > la Fase 3 se demora.
@@ -1166,25 +1166,35 @@ sync(fase 5.3): expose stem roles and validation verdict in UI
 
 ## Criterio de hecho
 
-- [ ] `StemRole` / `StemSet` puros, con validación reutilizando `estimate_stem_offset`.
-- [ ] Matriz de selección determinista y testeada fila por fila.
-- [ ] Pista de música nunca usada para alinear (test explícito).
-- [ ] Persistencia + migración de proyectos viejos verificadas.
-- [ ] `stem_role_used` en report y diagnóstico.
-- [ ] Suite verde + ruff limpio. Commits creados. Bitácora + Resultado al cerrar.
+- [x] `StemRole` / `StemSet` puros, con validación reutilizando `estimate_stem_offset`.
+- [x] Matriz de selección determinista y testeada fila por fila.
+- [x] Pista de música nunca usada para alinear (test explícito).
+- [x] Persistencia + migración de proyectos viejos verificadas.
+- [x] `stem_role_used` en report y diagnóstico.
+- [x] Suite verde + ruff limpio. Commits creados. Bitácora + Resultado al cerrar.
 
 ## Resultado al cerrar
 
 ```text
-Fecha:
+Fecha: 2026-09-05
 
 Hecho:
+- src/core/stems.py implementado como módulo puro (sin torch): StemRole (mix, vocals, music), StemSet, StemValidationResult, validate_stem_against_mix y resolve_stems_for_alignment.
+- src/core/auto_sync.py refactorizado: resolve_sync_audio_path delega en resolve_stems_for_alignment, emite stem_role_used en el report y en el dump diagnóstico JSON.
+- src/core/project_manager.py actualizado: get_stems() y set_stems(), persistencia de diccionario "stems" en project.json sincronizado bidireccionalmente con media_file/vocals_file/music_file, migración transparente de proyectos viejos sin stems.
+- src/ui/components/control_panel/manage_files_dialog.py actualizado: muestra estado y veredicto de validación en tiempo real para mezcla (reloj), voz (validación de duración/desfase) y música (instrumental sin alinear).
+- tests/test_stems.py y tests/test_stems_ui.py desarrollados primero (TDD): pureza de módulo, matriz determinista de selección fila por fila, invariante de pista musical nunca alineable, remapeo de offset al reloj de mezcla, persistencia roundtrip y migración de proyectos viejos.
 
 Desvíos:
+- Ninguno sobre lo especificado. La suite existente y el cinturón de seguridad se mantuvieron verdes.
 
 Validación:
+- venv/Scripts/python -m pytest tests/test_stems.py tests/test_stems_ui.py tests/test_project_manager_roundtrip.py tests/test_project_manager_version.py tests/test_audio_align.py tests/test_auto_sync.py -q -> 77 passed
+- venv/Scripts/python -m pytest tests/ -q -> 560 passed, 1 skipped, 9 subtests en 30.8s
+- venv/Scripts/python -m ruff check . -> All checks passed!
 
 Deja para después:
+- Fase 6: Actividad vocal sobre el stem de voz como prior duro para delimitar <star> e interludios sin voz.
 ```
 
 ---
@@ -1718,8 +1728,8 @@ Cierre del ciclo:
 | 2026-09-05 | 1 | `[x]` | Gratis/personal: MMS_FA viable; registro de licencias + techo 0 MB embebidos | `a9d8fba` | Fase 2 |
 | 2026-09-05 | 2 | `[x]` | TextUnitizer + GraphemeUnitizer con golden exacto; fronteras de módulo | `86c7b33` | Fase 3 (spike) |
 | 2026-09-05 | 3 | `[x]` | Spike cerrado (AJUSTAR): MMS_FA mejora 1095 ms en vocals pero retrocede en mix ruidoso sin prior; opt-in en Fase 4 | `9e5cc3e` | Fase 4 |
-| | 4 | `[ ]` | | | |
-| | 5 | `[ ]` | | | |
+| 2026-09-05 | 4 | `[x]` | Backend fonético MMS productivo detrás de flag auto_sync_align_engine, factoría única y degradación tipada | `0b77ade` | Fase 5 |
+| 2026-09-05 | 5 | `[x]` | Stems de primera clase (mix, vocals, music), validación con reloj de mezcla y persistencia de proyecto | `e65eb27` | Fase 6 |
 | | 6 | `[ ]` | | | |
 | | 7 | `[ ]` | | | |
 | | 8 | `[ ]` | | | |
