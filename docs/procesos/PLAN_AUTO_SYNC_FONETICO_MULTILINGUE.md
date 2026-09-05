@@ -1201,7 +1201,7 @@ Deja para después:
 
 # FASE 6 — Actividad vocal como prior duro
 
-**Estado:** `[ ]` (Listo para arrancar. Semáforo previo verificado: 560 passed, 1 skipped, 8 warnings, 9 subtests en 24.84s)
+**Estado:** `[x]`
 
 ### Revisión previa
 
@@ -1267,25 +1267,41 @@ sync(fase 6.2): use vocal activity as a star-restricting prior
 
 ## Criterio de hecho
 
-- [ ] `vocal_activity.py` puro, con detección testeada sobre señales sintéticas.
-- [ ] Invariancia de escala verificada.
-- [ ] El prior **no** mueve tiempos (test explícito).
-- [ ] Huecos de actividad sin letra reportados, no corregidos.
-- [ ] Fallback sin stem de voz intacto.
-- [ ] Suite verde + ruff limpio. Commits creados. Bitácora + Resultado al cerrar.
+- [x] `vocal_activity.py` puro, con detección testeada sobre señales sintéticas.
+- [x] Invariancia de escala verificada.
+- [x] El prior **no** mueve tiempos (test explícito).
+- [x] Huecos de actividad sin letra reportados, no corregidos.
+- [x] Fallback sin stem de voz intacto.
+- [x] Suite verde + ruff limpio. Commits creados. Bitácora + Resultado al cerrar.
 
 ## Resultado al cerrar
 
 ```text
-Fecha:
+Fecha: 2026-09-05
 
 Hecho:
+- src/core/alignment/vocal_activity.py implementado como módulo puro (NumPy):
+  `detect_vocal_activity` con energía RMS, umbral adaptativo (Otsu sobre dB),
+  histéresis, cierre de pausas cortas y filtrado de blips aislados.
+  `is_frame_vocal`, `total_vocal_activity_duration` y `find_unmatched_activity_intervals`.
+- Prior de actividad vocal:
+  * Invariante clave preservado: el prior restringe y anota pero NUNCA mueve timings (test explícito `test_prior_never_moves_a_timing`).
+  * En mezclas completas o ventanas sin voz, las regiones no vocales refuerzan la columna comodín `<star>` para absorber silencios/instrumentales sin penalización en `wav2vec2.py` y `mms.py`.
+  * Sustitución limpia de `_estimate_speech_intervals` en degradación a ventanas cuando hay stem de voz válido (omitiendo ASR pesado).
+  * Detección y reporte de tramos sospechosos (`unmatched_activity_intervals`) y cobertura total (`vocal_activity_coverage_s`) en el report y diagnóstico de calidad.
+- Anillo A y Ring B cubiertos en `tests/test_vocal_activity.py` (10 tests) y pureza verificada en `tests/test_module_boundaries.py`.
 
 Desvíos:
+- Ninguno sobre lo planificado. Se añadieron los campos en `auto_sync_eval.py` y `write_sync_diagnostic` para trazabilidad completa.
 
 Validación:
+- Tests focalizados: `venv/Scripts/python -m pytest tests/test_vocal_activity.py tests/test_auto_sync.py tests/test_alignment_backend.py -q` -> 85 passed
+- Cinturón de seguridad: 116 passed en 21s
+- Suite completa: `venv/Scripts/python -m pytest tests/ -q` -> 570 passed, 1 skipped, 8 warnings, 9 subtests en 30.77s
+- Ruff: limpio en todo el repositorio.
 
 Deja para después:
+- Fase 7: Idioma automático (fin de auto -> es en motor fonético).
 ```
 
 ---
@@ -1730,7 +1746,7 @@ Cierre del ciclo:
 | 2026-09-05 | 3 | `[x]` | Spike cerrado (AJUSTAR): MMS_FA mejora 1095 ms en vocals pero retrocede en mix ruidoso sin prior; opt-in en Fase 4 | `9e5cc3e` | Fase 4 |
 | 2026-09-05 | 4 | `[x]` | Backend fonético MMS productivo detrás de flag auto_sync_align_engine, factoría única y degradación tipada | `0b77ade` | Fase 5 |
 | 2026-09-05 | 5 | `[x]` | Stems de primera clase (mix, vocals, music), validación con reloj de mezcla y persistencia de proyecto | `e65eb27` | Fase 6 |
-| | 6 | `[ ]` | | | |
+| 2026-09-05 | 6 | `[x]` | Actividad vocal en stem como prior duro (sin mover tiempos), refuerzo de star en silencios y reporte | `2593b2c` | Fase 7 |
 | | 7 | `[ ]` | | | |
 | | 8 | `[ ]` | | | |
 | | 9 | `[ ]` | | | |
