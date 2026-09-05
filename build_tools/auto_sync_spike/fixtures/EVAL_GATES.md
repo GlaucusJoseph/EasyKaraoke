@@ -60,3 +60,25 @@ No new heavy/native packages in this cycle:
 - Stem offset: numpy / scipy / librosa already in `requirements.txt`
 - Word refinement and language models: same WhisperX wav2vec2 + torchaudio
 - `Wav2Vec2ForcedAlignBackend` uses `torchaudio.functional.forced_align` (validated on 2.8.0; deprecated toward 2.9). If a future torchaudio drop removes the API, that is a **DECISIÓN BLOQUEANTE** before swapping backends.
+
+## Multilingual & Phonetic Auto-sync (PLAN_AUTO_SYNC_FONETICO_MULTILINGUE)
+
+Cycle gates for multilingual sound-unit alignment, stems, vocal priors, and script detection:
+
+| Metric / Field | Scope / Engine | Target / Gate |
+|----------------|----------------|---------------|
+| `nesting_count` | All engines & paths | **= 0** (strictly non-nested) |
+| `monotonicity_violations` | All engines & paths | **= 0** (strictly monotonic) |
+| `max_word_duration` | Clamped paths | **≤ 2.0 s** |
+| `align_units_kind` | Phonetic / MMS | `"romanized"` |
+| `align_units_kind` | Grapheme / wav2vec2 | `"grapheme"` |
+| `align_model_id` | Phonetic / MMS | `"mms_fa"` |
+| `unit_dictionary_coverage` | Romaji lyrics (`identity_crisis`) | **≥ 0.95** (achieved 1.00, 0 OOV) |
+| `wildcard_unit_rate` | Romaji lyrics | **≤ 0.05** (achieved 0.0) |
+| `align_language_source` | Core sync report | `"user"` \| `"detected"` \| `"default"` |
+| `vocal_activity_coverage_s` | With vocal stem | Reported (`≥ 0.0 s`), does not alter existing block timings |
+| `unmatched_activity_intervals` | Core sync report | Reported as list of `[start, end]` intervals |
+| `stem_role_used` | Stem resolution | `"mix"` \| `"vocals"` (`"music"` never aligned) |
+| `degradation_step` | Phonetic failure | `"phonetic_unavailable"` (clean fallback to grapheme/windows) |
+| Reversibility | Runtime preferences | Full reversible switching between `grapheme` and `mms_fa` |
+

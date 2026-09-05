@@ -234,6 +234,8 @@ def print_summary(checks_passed):
 
 def main():
     """Main function."""
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
     print(
         f"\n{Colors.BOLD}{Colors.BLUE}╔═══════════════════════════════════════════════════════╗{Colors.ENDC}"
     )
