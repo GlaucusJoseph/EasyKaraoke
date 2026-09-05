@@ -13,9 +13,11 @@ from PyQt6.QtWidgets import (
 
 from src.core.project_manager import ProjectManager
 from src.utils.config import (
+    get_auto_sync_align_engine,
     get_auto_sync_quality_mode,
     get_language,
     get_whisper_audio_language,
+    save_auto_sync_align_engine,
     save_auto_sync_quality_mode,
     save_language,
     save_whisper_audio_language,
@@ -129,6 +131,24 @@ class PreferencesDialog(QDialog):
         )
         form_layout.addRow(self.tr("Modo de calidad:"), self.quality_mode_combo)
 
+        self.align_engine_combo = QComboBox()
+        self.align_engine_combo.addItem(
+            self.tr("Grafémico (wav2vec2 clásico)"), "grapheme"
+        )
+        self.align_engine_combo.addItem(
+            self.tr("Fonético / Multilingüe (MMS)"), "mms_fa"
+        )
+        self.align_engine_combo.setToolTip(
+            self.tr(
+                "Motor de alineación automática: Grafémico usa el alineador clásico "
+                "wav2vec2. Fonético / Multilingüe usa MMS con detección automática de "
+                "escritura y soporte avanzado para romaji y letras multilingües."
+            )
+        )
+        form_layout.addRow(
+            self.tr("Motor de alineación:"), self.align_engine_combo
+        )
+
         # Add form to main layout
         layout.addWidget(form_widget)
 
@@ -176,6 +196,13 @@ class PreferencesDialog(QDialog):
                 self.quality_mode_combo.findData("balanced")
             )
 
+        engine = get_auto_sync_align_engine()
+        engine_idx = self.align_engine_combo.findData(engine)
+        if engine_idx >= 0:
+            self.align_engine_combo.setCurrentIndex(engine_idx)
+        else:
+            self.align_engine_combo.setCurrentIndex(0)
+
     def _save_and_accept(self):
         """Save settings and accept the dialog."""
         # Save Whisper preferences (before language, in case we add more later)
@@ -183,6 +210,7 @@ class PreferencesDialog(QDialog):
             self.whisper_audio_language_combo.currentData()
         )
         save_auto_sync_quality_mode(self.quality_mode_combo.currentData())
+        save_auto_sync_align_engine(self.align_engine_combo.currentData())
 
         # Save language setting
         selected_language = self.language_combo.currentData()

@@ -85,6 +85,11 @@ def main() -> int:
         help="Override the reference wav2vec2 language code (default: reference JSON)",
     )
     parser.add_argument(
+        "--align-engine",
+        default=None,
+        help="Override alignment backend engine ('grapheme' or 'mms_fa')",
+    )
+    parser.add_argument(
         "--diagnostic-out",
         type=Path,
         default=None,
@@ -204,6 +209,7 @@ def main() -> int:
             audio_source=audio_source,
             audio_meta=audio_meta,
             quality_mode=args.quality_mode,
+            align_engine=args.align_engine,
         )
         wall = time.perf_counter() - t0
     finally:

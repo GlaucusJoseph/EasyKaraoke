@@ -345,6 +345,22 @@ Valores recomendados: 30-60 segundos</translation>
         <source>Idioma del alineador de audio. Con alineación fonética/multilingüe, 'Auto' detecta automáticamente la escritura (romaji latino, kana, etc.) y alinea por sonido sin forzar español. Con el motor grafémico heredado, 'Auto' se trata como Español.</source>
         <translation>Idioma del alineador de audio. Con alineación fonética/multilingüe, 'Auto' detecta automáticamente la escritura (romaji latino, kana, etc.) y alinea por sonido sin forzar español. Con el motor grafémico heredado, 'Auto' se trata como Español.</translation>
     </message>
+    <message>
+        <source>Grafémico (wav2vec2 clásico)</source>
+        <translation>Grafémico (wav2vec2 clásico)</translation>
+    </message>
+    <message>
+        <source>Fonético / Multilingüe (MMS)</source>
+        <translation>Fonético / Multilingüe (MMS)</translation>
+    </message>
+    <message>
+        <source>Motor de alineación automática: Grafémico usa el alineador clásico wav2vec2. Fonético / Multilingüe usa MMS con detección automática de escritura y soporte avanzado para romaji y letras multilingües.</source>
+        <translation>Motor de alineación automática: Grafémico usa el alineador clásico wav2vec2. Fonético / Multilingüe usa MMS con detección automática de escritura y soporte avanzado para romaji y letras multilingües.</translation>
+    </message>
+    <message>
+        <source>Motor de alineación:</source>
+        <translation>Motor de alineación:</translation>
+    </message>
 </context>
 <context>
     <name>ControlPanel</name>

@@ -345,6 +345,22 @@ Recommended values: 30-60 seconds</translation>
         <source>Idioma del alineador de audio. Con alineación fonética/multilingüe, 'Auto' detecta automáticamente la escritura (romaji latino, kana, etc.) y alinea por sonido sin forzar español. Con el motor grafémico heredado, 'Auto' se trata como Español.</source>
         <translation>Audio aligner language. With phonetic/multilingual alignment, 'Auto' automatically detects the script (Latin romaji, kana, etc.) and aligns by sound without forcing Spanish. With the legacy grapheme engine, 'Auto' is treated as Spanish.</translation>
     </message>
+    <message>
+        <source>Grafémico (wav2vec2 clásico)</source>
+        <translation>Grapheme (classic wav2vec2)</translation>
+    </message>
+    <message>
+        <source>Fonético / Multilingüe (MMS)</source>
+        <translation>Phonetic / Multilingual (MMS)</translation>
+    </message>
+    <message>
+        <source>Motor de alineación automática: Grafémico usa el alineador clásico wav2vec2. Fonético / Multilingüe usa MMS con detección automática de escritura y soporte avanzado para romaji y letras multilingües.</source>
+        <translation>Automatic alignment engine: Grapheme uses the classic wav2vec2 aligner. Phonetic / Multilingual uses MMS with automatic script detection and advanced support for romaji and multilingual lyrics.</translation>
+    </message>
+    <message>
+        <source>Motor de alineación:</source>
+        <translation>Alignment engine:</translation>
+    </message>
 </context>
 <context>
     <name>ControlPanel</name>

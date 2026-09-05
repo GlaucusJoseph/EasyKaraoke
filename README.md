@@ -23,7 +23,12 @@ Software de escritorio para crear videos de karaoke con sincronización manual, 
 ### Requisitos
 - Python 3.13+
 - FFmpeg (opcional, se descarga automáticamente)
-- **Auto-sync:** `whisperx==3.8.6` y `torch` (en `requirements.txt` / `requirements-autosync.txt`). Camino: **letra del usuario = verdad de texto**; ASR solo aporta intervalos de voz; WhisperX align (wav2vec2) fija tiempos. Preferente: pista **vocals** si es coherente en duración **y** desfase (correlación cruzada; si no, se usa la mezcla con motivo). Opcional: marcar a mano la **1ª y última** frase (anclas) para cortes duros. **No** hay UVR embebido. Modelos wav2vec2 se **descargan la primera vez**. Modos de calidad (`fast` / `balanced` / `max`): esfuerzo del **mismo** backend, no un Whisper más grande. El report expone confianza CTC y la UI puede saltar a la primera **palabra** dudosa. El idioma del alineador debe coincidir con el alfabeto de la letra (`auto` → Español; romaji no usa el modelo japonés).
+- **Auto-sync:** `whisperx==3.8.6` y `torch` (en `requirements.txt` / `requirements-autosync.txt`). Camino: **letra del usuario = verdad de texto**; ASR solo aporta intervalos de voz; el alineador CTC fija tiempos.
+  - **Motores de alineación:**
+    - `grapheme` (default / estándar): alineador clásico wav2vec2 CTC. Robusto en mezclas de audio generales. En este motor, `auto` equivale a Español.
+    - `mms_fa` / fonético (opt-in): alineador multilingüe MMS con detección automática de escritura (romaji latino, kana, etc.) por sonido sin forzar español. Ideal para stems vocales limpios.
+  - **Cambio de motor y reversibilidad:** Seleccionable en tiempo de ejecución desde **Menú → Preferencias → Motor de alineación** (o mediante `"auto_sync_align_engine": "grapheme"` en la configuración del usuario), permitiendo alternar o volver atrás en cualquier momento sin alterar datos ni archivos de proyecto.
+  - **Pistas de audio y stems:** Se admiten pistas de mezcla, voz (`vocals`) y música (`music`), priorizando la pista de vocales si su coherencia temporal (duración y desfase) es válida respecto al reloj de la mezcla. Opcional: anclas dura (1ª y última frase) y detección de actividad vocal como prior. Modos de calidad (`fast` / `balanced` / `max`). El report expone confianza CTC y diagnóstico completo.
 
 ### Instalación desde Código
 ```bash
