@@ -336,6 +336,21 @@ class TestResultComparator(unittest.TestCase):
         self.assertRegex(table, r"word_onset_p90_ae_ms.*n/a")
         self.assertRegex(table, r"word_onset_mae_ms.*improved")
 
+    def test_compare_includes_three_engines(self):
+        """Comparator cleanly tabulates 3 engines (grapheme, mms_fa, phoneme_ipa)."""
+        table = render_comparison_table(
+            [
+                {"word_onset_mae_ms": 1200.0, "mean_word_confidence": 0.30},
+                {"word_onset_mae_ms": 600.0, "mean_word_confidence": 0.50},
+                {"word_onset_mae_ms": 350.0, "mean_word_confidence": 0.70},
+            ],
+            labels=["grapheme", "mms_fa", "phoneme_ipa"],
+        )
+        self.assertIn("grapheme", table)
+        self.assertIn("mms_fa", table)
+        self.assertIn("phoneme_ipa", table)
+        self.assertIn("improved", table)
+
 
 if __name__ == "__main__":
     unittest.main()

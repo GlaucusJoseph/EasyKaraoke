@@ -999,6 +999,10 @@ def _align_span_with_backend(
         from src.core.alignment.romanize import RomanizedUnitizer
 
         unitizer = RomanizedUnitizer()
+    elif getattr(backend, "kind", "") == "phoneme":
+        from src.core.alignment.g2p import PhonemicUnitizer
+
+        unitizer = PhonemicUnitizer(language=language)
 
     def restore_snapshots() -> None:
         for block_id, timing in snapshots.items():
@@ -1096,6 +1100,10 @@ def _refine_word_timings_with_backend(
         from src.core.alignment.romanize import RomanizedUnitizer
 
         unitizer = RomanizedUnitizer()
+    elif getattr(backend, "kind", "") == "phoneme":
+        from src.core.alignment.g2p import PhonemicUnitizer
+
+        unitizer = PhonemicUnitizer(language=language)
 
     for block in blocks:
         if block.id in excluded_ids or not block.is_positioned():
@@ -1675,7 +1683,7 @@ def sync_lyrics_to_audio(
     report["refined_word_block_ids"] = refined_block_ids
     report["align_units_kind"] = getattr(backend, "kind", "grapheme")
     report["align_model_id"] = getattr(backend, "model_id", "whisperx_wav2vec2")
-    report["wildcard_unit_rate"] = 0.0
+    report["wildcard_unit_rate"] = float(getattr(backend, "last_wildcard_rate", 0.0))
     report["stem_role_used"] = (
         (audio_meta or {}).get("stem_role_used")
         or ("vocals" if audio_source == "vocals" else "mix")

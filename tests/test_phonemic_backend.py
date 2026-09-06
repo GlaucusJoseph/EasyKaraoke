@@ -183,6 +183,35 @@ class TestPhonemicBackendContract(unittest.TestCase):
         self.assertEqual(block.text, orig_text)
         self.assertEqual(block.get_words(), orig_words)
 
+    def test_phonemic_integration_in_sync_lyrics(self):
+        """sync_lyrics_to_audio successfully runs with phonemic backend when mocked."""
+        model = LyricsModel()
+        model.add_block("hola", 0.0, 1.0, anchor=True)
+        model.add_block("mundo", 2.0, 3.0, anchor=True)
+        dummy_audio = np.zeros(16000 * 4, dtype=np.float32)
+        backend = PhonemeForcedAlignBackend(model=MockWav2Vec2CTCModel(392))
+
+        with (
+            patch("src.core.auto_sync.get_media_duration", return_value=4.0),
+            patch("src.core.auto_sync.os.path.isfile", return_value=True),
+            patch("src.core.auto_sync._load_align_audio", return_value=dummy_audio),
+            patch("src.core.alignment.g2p.is_espeak_available", return_value=True),
+            patch("src.core.alignment.g2p.is_phonemizer_available", return_value=True),
+            patch("src.core.alignment.g2p.text_to_ipa", side_effect=_mock_g2p),
+            patch("src.core.alignment.factory.resolve_alignment_backend", return_value=backend),
+        ):
+            report = sync_lyrics_to_audio(
+                model,
+                "vocals.wav",
+                language="es",
+                audio_source="vocals",
+                align_engine="phoneme_ipa",
+                alignment_backend=backend,
+            )
+            self.assertEqual(report["align_units_kind"], "phoneme")
+            self.assertEqual(report["align_model_id"], "wav2vec2_lv60_espeak_cv_ft")
+            self.assertEqual(report["positioned"], 2)
+
 
 if __name__ == "__main__":
     unittest.main()

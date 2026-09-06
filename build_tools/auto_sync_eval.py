@@ -86,8 +86,9 @@ def main() -> int:
     )
     parser.add_argument(
         "--align-engine",
+        "--engine",
         default=None,
-        help="Override alignment backend engine ('grapheme' or 'mms_fa')",
+        help="Override alignment backend engine ('grapheme', 'mms_fa', 'phoneme_ipa')",
     )
     parser.add_argument(
         "--diagnostic-out",

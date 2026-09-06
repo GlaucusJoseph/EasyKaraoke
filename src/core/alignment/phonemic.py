@@ -20,6 +20,7 @@ from src.core.alignment.g2p import (
     ESPEAK_BLANK_ID,
     ESPEAK_STAR_ID,
     prepare_phonemic_tokens,
+    wildcard_unit_rate,
 )
 from src.core.alignment.tokens import extract_token_spans
 
@@ -49,6 +50,7 @@ class PhonemeForcedAlignBackend(AlignmentBackend):
         self.chunk_seconds = chunk_seconds
         self.overlap_seconds = overlap_seconds
         self._emission_cache: dict[int, tuple[Any, Any]] = {}
+        self.last_wildcard_rate: float = 0.0
 
     def _get_model(self, device: str = "cpu"):
         if self._model is not None:
@@ -217,6 +219,7 @@ class PhonemeForcedAlignBackend(AlignmentBackend):
             )
 
         filtered_tokens, target_ids = prepare_phonemic_tokens(tokens)
+        self.last_wildcard_rate = wildcard_unit_rate(filtered_tokens, target_ids)
         if len(target_ids) < 2:
             raise AlignmentError("No hay suficientes tokens usables para alinear.")
 
