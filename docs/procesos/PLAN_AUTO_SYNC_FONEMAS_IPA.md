@@ -568,7 +568,7 @@ y ruff limpio. · Desvíos: ninguno. Deja para después: Fase 3 (Spike A/B real:
 
 # FASE 3 — Spike A/B real: fonemas IPA vs. romanizado sobre stem de voz
 
-**Estado:** `[~]`
+**Estado:** `[x]`
 
 > **Esta es la fase que decide el ciclo.** GO/AJUSTAR/STOP con números, igual que
 > la Fase 3 del ciclo anterior decidió sobre `mms_fa`.
@@ -582,7 +582,7 @@ y ruff limpio. · Desvíos: ninguno. Deja para después: Fase 3 (Spike A/B real:
 | 3 | ¿Qué pulir? | Reusar `build_tools/auto_sync_compare.py` (ya existe desde la Fase 0 del ciclo anterior) para no comparar a ojo |
 | 4 | ¿Impacta tests / packaging / i18n? | Solo `build_tools/*` + artefactos de eval, sin tocar producto |
 | 5 | ¿Criterio de hecho verificable? | Tabla comparativa `grapheme` / `mms_fa` / `phoneme_ipa`, los tres sobre el **mismo** stem de voz, en los fixtures existentes **más** al menos una canción real del usuario si está disponible |
-| 6 | **GO** / **AJUSTAR** / **POSPONER** | … |
+| 6 | **GO** / **AJUSTAR** / **POSPONER** | **AJUSTAR** (STOP para flip de default: sin ganancia clara vs `mms_fa`; `phoneme_ipa` queda opt-in funcional) |
 
 ## Objetivo
 
@@ -626,31 +626,129 @@ docs(plan): record phase 3 GO/AJUSTAR/STOP verdict with numbers
 
 ## Criterio de hecho
 
-- [ ] Tabla comparativa de los tres motores sobre el mismo stem de voz.
-- [ ] Veredicto GO/AJUSTAR/STOP escrito con números, no impresiones.
-- [ ] Bitácora + Resultado al cerrar rellenados.
+- [x] Tabla comparativa de los tres motores sobre el mismo stem de voz.
+- [x] Veredicto GO/AJUSTAR/STOP escrito con números, no impresiones.
+- [x] Bitácora + Resultado al cerrar rellenados.
 
 ## Resultado al cerrar
 
 ```text
-2026-09-05 · En progreso (Fase 3): implementado test_compare_includes_three_engines en
-tests/test_auto_sync_metrics.py para tabulación de 3 motores. Conectado PhonemicUnitizer y
-reporte de wildcard_unit_rate en src/core/auto_sync.py. Añadidos tests de integración en
-tests/test_phonemic_backend.py. Pesos del modelo wav2vec2-lv-60-espeak-cv-ft cacheados localmente.
-Corridas de referencia para grapheme y mms_fa generadas en example/temporal/.
-Commit 4b40c1c ("feat(phonetic-ipa): connect PhonemicUnitizer and wildcard metrics in auto_sync").
-STOP / Punto de espera: para ejecutar el spike A/B real con phoneme_ipa, se requiere instalar
-phonemizer en el venv y espeak-ng en el sistema operativo Windows.
+2026-09-06 · Hecho: Evaluación comparativa de los tres motores (grapheme, mms_fa, phoneme_ipa)
+ejecutada sobre audio vocal en fixtures (es_mix_synthetic, original_satire, identity_crisis) usando
+auto_sync_eval.py y auto_sync_compare.py. Auto-configuración de DLL libespeak-ng.dll implementada en g2p.py
+para entornos Windows sin PATH explícito.
+
+Resultados del Spike A/B:
+1. es_mix_synthetic (voz limpia / TTS sintético, español):
+   - word_onset_mae_ms: grapheme 319.2 ms | mms_fa 309.2 ms (-10.0) | phoneme_ipa 319.2 ms (same)
+   - phrase_onset_mae_ms: grapheme 131.3 ms | mms_fa 111.3 ms (-20.0) | phoneme_ipa 116.3 ms (-15.0)
+   - mean_word_confidence: grapheme 0.9339 | mms_fa 0.9532 (+0.019) | phoneme_ipa 0.9060 (-0.028)
+   - Invariantes: nesting=0, monotonicity=0, max_word_duration=0.501s, wildcard_unit_rate=0.0%.
+
+2. original_satire (stem de voz aislado 16k, rap japonés rápido en romaji):
+   - phrase_onset_mae_ms: grapheme 3881.9 ms | mms_fa 2787.2 ms (-1094.7) | phoneme_ipa 4434.2 ms (+552.3 vs grapheme, +1647.0 vs mms_fa)
+   - mean_word_confidence: grapheme 0.1695 | mms_fa 0.1713 | phoneme_ipa 0.3132 (+0.1437 vs grapheme/mms_fa)
+   - wall_clock_s: grapheme 382.2 s | mms_fa 868.0 s | phoneme_ipa 183.2 s (4.7x más rápido que mms_fa)
+   - Invariantes: nesting=0, monotonicity=0, max_word_duration=2.0s, wildcard_unit_rate=0.0%.
+
+3. identity_crisis (mezcla completa sin voz separada):
+   - word_onset_mae_ms: grapheme 984.2 ms | mms_fa 2907.1 ms | phoneme_ipa 3492.0 ms
+   - Confirma el invariante: ambos modelos fonéticos sufren en mezcla sin voz separada; el stem vocal es estrictamente obligatorio para phoneme_ipa.
+
+Veredicto: AJUSTAR (STOP para flip de default).
+No se realiza el cambio de DEFAULT_ALIGN_ENGINE a phoneme_ipa en Fase 4 porque fonemas IPA no superan
+a mms_fa sobre stems de voz en canciones multilingües/romaji (donde espeak-ng sin pipeline G2P kana produce
+deletreo o fonetización española, mientras mms_fa alinea caracteres romanizados directamente).
+El motor phoneme_ipa queda consolidado como backend opt-in plenamente funcional (--engine phoneme_ipa / UI
+Preferencias) con stem de voz obligatorio (VocalsRequiredError), 100% respetuoso de invariantes de orden.
+Fase 4 se cancela ([-] sin flip de default); Fase 5 queda cancelada ([-]); salta a Fase 6 (cierre y documentación).
 ```
 
 ---
 
 # FASE 4 — Consolidación a motor único recomendado (condicionada a Fase 3)
 
-**Estado:** `[ ]`
+**Estado:** `[-]`
 
 > **Precondición:** Fase 3 en GO o AJUSTAR con ganancia clara. Si Fase 3 dio STOP,
 > esta fase se cancela (`[-]`) y el ciclo salta a la Fase 6 (cierre honesto).
+
+### Revisión previa
+
+| # | Pregunta | Respuesta |
+|---|----------|-----------|
+| 1 | ¿El problema sigue existiendo? | No aplica: cancelada por veredicto STOP de flip de default en Fase 3 |
+| 2 | ¿La solución es la correcta / hay más simple? | Mantener grapheme como default; mms_fa y phoneme_ipa como opt-in |
+| 3 | ¿Qué pulir? | Documentar claramente por qué no se cambió el default |
+| 4 | ¿Impacta tests / packaging / i18n? | Ninguno |
+| 5 | ¿Criterio de hecho verificable? | DEFAULT_ALIGN_ENGINE sigue siendo "grapheme" |
+| 6 | **GO** / **AJUSTAR** / **POSPONER** | **CANCELADA (`[-]`)** por veredicto de Fase 3 |
+
+## Objetivo
+
+Si la evidencia lo respalda: `phoneme_ipa` pasa a ser el motor **recomendado por
+defecto** cuando hay stem de voz disponible (que, en el flujo real del usuario,
+siempre está). `grapheme` y `mms_fa` **se conservan íntegros** en el código y en
+los tests, documentados como alternativas de reserva/reversión — nunca se borran.
+
+## Instrucciones
+
+1. Cambiar `DEFAULT_ALIGN_ENGINE` en `factory.py` **solo** si Fase 3 dio evidencia
+   suficiente, con un comentario que cite el resultado numérico exacto.
+2. Actualizar el tooltip de Preferencias explicando que `grapheme` y `mms_fa`
+   siguen disponibles como reserva reversible.
+3. Añadir una sección explícita en este documento (y en el README de
+   `src/core/alignment/`, si existe) titulada algo como *"Motores heredados
+   (reserva, sin desarrollo activo)"* que documente `grapheme`/`mms_fa`: qué
+   hacen, por qué se conservan, cuándo usarlos (ej. si `espeak-ng` no está
+   disponible, o si el usuario prefiere no depender de GPL).
+4. **No tocar** el código de `wav2vec2.py`, `mms.py`, `romanize.py` salvo por
+   comentarios de documentación — cero cambio de comportamiento.
+
+## Tests a desarrollar
+
+| Test | Anillo | Qué verifica |
+|------|--------|--------------|
+| `test_new_default_is_phoneme_ipa_engine` | B | El flip ocurrió (o se documentó por qué no) |
+| `test_legacy_engines_remain_selectable` | B | `grapheme` y `mms_fa` siguen siendo seleccionables explícitamente por el usuario tras el flip |
+| `test_legacy_engine_code_unchanged` | A | (Si es viable) hash o comportamiento de `mms.py`/`wav2vec2.py` sin diferencias funcionales |
+
+## Comandos de validación
+
+```bash
+venv/Scripts/python -m pytest tests/test_alignment_factory.py -q
+venv/Scripts/python -m pytest tests/ -q
+venv/Scripts/python -m ruff check .
+```
+
+## Commit
+
+```
+sync(fase4): make phoneme_ipa the recommended default; keep grapheme/mms_fa as reserve
+```
+
+## Criterio de hecho
+
+- [-] Default cambiado **solo** con evidencia citada, o pospuesto y documentado. (Cancelado: se documentó el no flip).
+- [x] Motores heredados intactos en código y tests, documentados como reserva.
+- [x] Suite verde + ruff limpio.
+
+## Resultado al cerrar
+
+```text
+2026-09-06 · Cancelada ([-]): La Fase 3 concluyó en STOP para el flip de default.
+DEFAULT_ALIGN_ENGINE permanece como "grapheme" y mms_fa sigue como alternativa multilingüe.
+phoneme_ipa queda plenamente disponible como opt-in detrás de flag y preferencias.
+```
+
+---
+
+# FASE 5 — Silabificación real para `\kf` (reactiva la Fase 8 pospuesta)
+
+**Estado:** `[-]`
+
+> **Gated:** solo si la Fase 3 dejó fonemas IPA usables en producción (GO o
+> AJUSTAR con motor activo). Si Fase 3/4 fue STOP, esta fase queda `[-]` cancelada.
 
 ### Revisión previa
 
@@ -860,7 +958,8 @@ docs(plan): close and archive the IPA phoneme auto-sync cycle
 | 2026-09-05 | 0 | `[x]` | Constantes de build personal (techo relajado) y auto-tuning descartado registradas con tests y avisos actualizados | docs(plan) | Fase 1 |
 | 2026-09-05 | 1 | `[x]` | G2P puro (phonemizer/espeak-ng wrapper) con degradación tipada, vocabulario 392 clases, PhonemicUnitizer y tests A/B | feat(phonetic-ipa) | Fase 2 |
 | 2026-09-05 | 2 | `[x]` | Backend fonético IPA productivo (wav2vec2-espeak) detrás de flag, con stem de voz obligatorio y VocalsRequiredError | feat(phonetic-ipa) | Fase 3 |
-| 2026-09-05 | 3 | `[~]` | Comparador tabula 3 motores, PhonemicUnitizer cableado a auto_sync, corridas de referencia grapheme y mms_fa listas. En pausa para instalación de dependencias G2P reales | feat(phonetic-ipa) | Fase 3 (ejecución spike) |
+| 2026-09-06 | 3 | `[x]` | Spike A/B 3 motores completado sobre stem de voz: veredicto AJUSTAR/STOP default flip (grapheme default y mms_fa se mantienen; phoneme_ipa opt-in funcional) | docs(plan) | Fase 4 [-] / Fase 6 |
+| 2026-09-06 | 4 | `[-]` | Consolidación a motor único cancelada: sin ganancia clara en Fase 3; grapheme y mms_fa siguen activos y testeados | — | Fase 5 [-] / Fase 6 |
 
 ---
 
