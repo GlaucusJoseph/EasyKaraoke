@@ -9,7 +9,12 @@ import unittest
 from pathlib import Path
 
 from src.core.alignment.model_registry import (
+    AUTO_TUNING_DISMISSAL_REASON,
+    AUTO_TUNING_ENABLED,
+    EXTERNAL_DEPENDENCIES,
     MODELS,
+    PERSONAL_BUILD,
+    PERSONAL_BUILD_REASON,
     PRIMARY_SPIKE_CANDIDATE,
     PRODUCT_REQUIRES_COMMERCIAL_LICENSE,
     SECONDARY_SPIKE_CANDIDATE,
@@ -17,6 +22,7 @@ from src.core.alignment.model_registry import (
     LicensePolicyError,
     UnknownAlignmentModelError,
     assert_usable_in_product,
+    get_external_dependency,
     get_model,
 )
 
@@ -100,6 +106,32 @@ class TestModelRegistry(unittest.TestCase):
             check=False,
         )
         self.assertEqual(result.returncode, 0, result.stderr)
+
+
+    def test_personal_build_relaxes_installable_ceiling(self):
+        """Fase 0: Personal build relaxes packaging ceiling; reason is documented."""
+        self.assertTrue(PERSONAL_BUILD)
+        self.assertTrue(PERSONAL_BUILD_REASON)
+        self.assertIn("personal", PERSONAL_BUILD_REASON.lower())
+
+    def test_espeak_ng_registered_with_license(self):
+        """Fase 0: External G2P dependencies are registered with their licenses."""
+        self.assertIn("espeak-ng", EXTERNAL_DEPENDENCIES)
+        espeak_spec = get_external_dependency("espeak-ng")
+        self.assertEqual(espeak_spec.license_id, "GPL-3.0-or-later")
+        self.assertIn("GPL", espeak_spec.license_id)
+
+    def test_auto_tuning_flag_is_disabled_by_default(self):
+        """Fase 0: Auto-tuning is disabled with explicit dismissal reason."""
+        self.assertFalse(AUTO_TUNING_ENABLED)
+        self.assertTrue(AUTO_TUNING_DISMISSAL_REASON)
+        self.assertIn("fine-tuning", AUTO_TUNING_DISMISSAL_REASON.lower())
+
+    def test_third_party_notices_mentions_espeak_ng(self):
+        """Fase 0: THIRD_PARTY_NOTICES.md explicitly documents espeak-ng."""
+        notices = NOTICES_PATH.read_text(encoding="utf-8")
+        self.assertIn("espeak-ng", notices)
+        self.assertIn("GPL-3.0-or-later", notices)
 
 
 if __name__ == "__main__":

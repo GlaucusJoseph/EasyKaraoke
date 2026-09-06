@@ -16,10 +16,28 @@ UNIT_KINDS = frozenset({"grapheme", "phoneme", "romanized"})
 # allowed. Flip this single flag if distribution ever becomes commercial.
 PRODUCT_REQUIRES_COMMERCIAL_LICENSE = False
 
-# Installable ceiling (Fase 1): weights stay runtime-download, like today.
-# Bundling model weights or a new native binary (e.g. espeak-ng) is STOP.
-INSTALLABLE_BUNDLED_WEIGHTS_MB = 0
-INSTALLABLE_ALLOW_NEW_NATIVE_BINARIES = False
+# Build type and packaging ceiling (updated 2026-09-05 for PLAN_AUTO_SYNC_FONEMAS_IPA):
+# EasyKaraoke is for personal use by the developer, not distributed to third parties.
+# The historical 0 MB bundled weights and no-new-native-binaries ceiling (from Fase 1
+# of the previous multilingue cycle) is relaxed for this personal build.
+PERSONAL_BUILD = True
+PERSONAL_BUILD_REASON = (
+    "Personal build (2026-09-05): EasyKaraoke is strictly for personal use by the developer. "
+    "Packaging limits (0 MB bundled, no native binaries) are relaxed for this build, allowing "
+    "espeak-ng and heavier weights without third-party installer constraints."
+)
+INSTALLABLE_BUNDLED_WEIGHTS_MB = 2000 if PERSONAL_BUILD else 0
+INSTALLABLE_ALLOW_NEW_NATIVE_BINARIES = True if PERSONAL_BUILD else False
+
+# Auto-tuning / fine-tuning flag (decided 2026-09-05 for PLAN_AUTO_SYNC_FONEMAS_IPA):
+# Fine-tuning the acoustic model with manual editor corrections was evaluated and ruled out
+# in conversation: manual data curation cost outweighs expected benefits.
+AUTO_TUNING_ENABLED = False
+AUTO_TUNING_DISMISSAL_REASON = (
+    "Acoustic model fine-tuning / auto-tuning was evaluated and ruled out on 2026-09-05: "
+    "manual dataset curation cost exceeds expected accuracy gain. Not part of this or "
+    "future cycles unless explicitly re-evaluated."
+)
 
 
 class LicensePolicyError(Exception):
@@ -28,6 +46,41 @@ class LicensePolicyError(Exception):
 
 class UnknownAlignmentModelError(KeyError):
     """``model_id`` is not in the registry."""
+
+
+@dataclass(frozen=True)
+class ExternalDependencySpec:
+    name: str
+    role: str
+    license_id: str
+    notes: str
+
+
+EXTERNAL_DEPENDENCIES: dict[str, ExternalDependencySpec] = {
+    "espeak-ng": ExternalDependencySpec(
+        name="espeak-ng",
+        role="G2P (phonemizer backend binary)",
+        license_id="GPL-3.0-or-later",
+        notes=(
+            "External system binary used for IPA G2P transcription. Acceptable in "
+            "personal, non-distributed builds. If distributed to third parties in the "
+            "future, licensing of the combined work must be re-evaluated (BLOCKING)."
+        ),
+    ),
+    "phonemizer": ExternalDependencySpec(
+        name="phonemizer",
+        role="G2P Python wrapper library",
+        license_id="GPL-3.0-or-later",
+        notes="Python library interfacing with espeak-ng for multilingual IPA phonemization.",
+    ),
+}
+
+
+def get_external_dependency(name: str) -> ExternalDependencySpec:
+    try:
+        return EXTERNAL_DEPENDENCIES[name]
+    except KeyError as exc:
+        raise KeyError(f"External dependency {name!r} is not registered") from exc
 
 
 @dataclass(frozen=True)
@@ -76,6 +129,7 @@ MODELS: dict[str, ModelSpec] = {
 
 PRIMARY_SPIKE_CANDIDATE = "mms_fa"
 SECONDARY_SPIKE_CANDIDATE = "wav2vec2_lv60_espeak_cv_ft"
+ACTIVE_PHONEMIC_CANDIDATE = "wav2vec2_lv60_espeak_cv_ft"
 
 
 def get_model(model_id: str) -> ModelSpec:

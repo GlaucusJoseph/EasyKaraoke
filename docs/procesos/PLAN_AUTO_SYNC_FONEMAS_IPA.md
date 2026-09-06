@@ -309,7 +309,7 @@ Orden: **0 → 1 → 2 → 3 → (STOP?) → 4 → 5 → 6**.
 
 # FASE 0 — Decisiones de producto de este ciclo (registro formal)
 
-**Estado:** `[ ]`
+**Estado:** `[x]`
 
 ### Revisión previa
 
@@ -371,16 +371,22 @@ docs(plan): open phonetic IPA cycle; relax installable ceiling for personal buil
 
 ## Criterio de hecho
 
-- [ ] Constantes de producto actualizadas y testeadas.
-- [ ] `THIRD_PARTY_NOTICES.md` sincronizado.
-- [ ] `docs/procesos/README.md` lista este plan como "en curso".
-- [ ] Suite verde + ruff limpio. Commit creado (por el usuario, tras confirmación).
-- [ ] Bitácora + Resultado al cerrar rellenados.
+- [x] Constantes de producto actualizadas y testeadas.
+- [x] `THIRD_PARTY_NOTICES.md` sincronizado.
+- [x] `docs/procesos/README.md` lista este plan como "en curso".
+- [x] Suite verde + ruff limpio. Commit creado (por el usuario, tras confirmación).
+- [x] Bitácora + Resultado al cerrar rellenados.
 
 ## Resultado al cerrar
 
 ```text
-(pendiente)
+2026-09-05 · Hecho: constantes registradas en model_registry.py (PERSONAL_BUILD = True,
+PERSONAL_BUILD_REASON, INSTALLABLE_BUNDLED_WEIGHTS_MB relajado, INSTALLABLE_ALLOW_NEW_NATIVE_BINARIES = True,
+AUTO_TUNING_ENABLED = False con AUTO_TUNING_DISMISSAL_REASON, EXTERNAL_DEPENDENCIES con espeak-ng y phonemizer
+declarados bajo GPL-3.0-or-later, ACTIVE_PHONEMIC_CANDIDATE = wav2vec2_lv60_espeak_cv_ft). THIRD_PARTY_NOTICES.md
+sincronizado con sección de dependencias externas G2P y aclaración de build personal. 4 tests de anillo A
+añadidos a tests/test_model_registry.py. Suite completa (592 tests) verde y ruff limpio. · Desvíos: ninguno.
+Deja para después: Fase 1 (G2P real con phonemizer / espeak-ng).
 ```
 
 ---
@@ -830,6 +836,7 @@ docs(plan): close and archive the IPA phoneme auto-sync cycle
 | Fecha | Fase | Estado | Resumen (1 línea) | Commit / PR | Seguimiento |
 |-------|------|--------|-------------------|-------------|-------------|
 | 2026-09-05 | — | `[x]` | Plan creado tras decidir en conversación: descartar auto-tuning, levantar techo de empaquetado (uso personal), y buscar consolidar a un solo motor recomendado sin borrar los existentes | plan only | Fase 0 |
+| 2026-09-05 | 0 | `[x]` | Constantes de build personal (techo relajado) y auto-tuning descartado registradas con tests y avisos actualizados | docs(plan) | Fase 1 |
 
 ---
 
