@@ -7,7 +7,9 @@ from unittest.mock import MagicMock, patch
 
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QUndoStack
+from PyQt6.QtWidgets import QMessageBox
 
+from src.core.stems import StemSet
 from src.models import LyricsModel, WordTiming
 from src.ui.components.timeline_widget.timeline_widget import TimelineWidget
 from src.ui.main_window import MainWindow
@@ -208,6 +210,48 @@ class TestSyncFlowIntegration(unittest.TestCase):
             self.assertIn("Tōkyō", content)
             self.assertIn("myōjō", content)
             self.assertIn(r"\kf", content)
+
+    def test_auto_sync_prompts_and_falls_back_when_vocals_missing_for_phoneme_engine(self) -> None:
+        """When phoneme_ipa is selected without vocals, prompt offers grapheme fallback."""
+        model = LyricsModel()
+        model.add_block("Some phrase", 0.0, 0.0)
+        widget = _timeline(model)
+        widget.get_blocks_model = MagicMock(return_value=model)
+        window = _window(widget)
+        window.control_panel.get_current_file_path.return_value = "mix.wav"
+        window.control_panel.get_stem_set.return_value = StemSet(mix="mix.wav", vocals=None)
+        window._auto_sync_progress_dialog = MagicMock()
+
+        # Case 1: User accepts fallback (Yes) -> AutoSyncWorker initialized with grapheme
+        with (
+            patch("os.path.isfile", side_effect=lambda p: p == "mix.wav"),
+            patch("src.ui.main_window.get_auto_sync_align_engine", return_value="phoneme_ipa"),
+            patch("src.ui.main_window.QProgressDialog"),
+            patch.object(QMessageBox, "question", return_value=QMessageBox.StandardButton.Yes) as mock_q,
+            patch("src.ui.main_window.AutoSyncWorker") as mock_worker_cls,
+        ):
+            mock_worker = MagicMock()
+            mock_worker_cls.return_value = mock_worker
+            MainWindow._on_auto_sync_requested(window)
+
+            mock_q.assert_called_once()
+            self.assertIn("pista de voz", mock_q.call_args[0][2].lower())
+            mock_worker_cls.assert_called_once()
+            self.assertEqual(mock_worker_cls.call_args.kwargs.get("align_engine"), "grapheme")
+            mock_worker.start.assert_called_once()
+
+        # Case 2: User rejects fallback (No) -> AutoSyncWorker never started
+        window._auto_sync_worker = None
+        with (
+            patch("os.path.isfile", side_effect=lambda p: p == "mix.wav"),
+            patch("src.ui.main_window.get_auto_sync_align_engine", return_value="phoneme_ipa"),
+            patch("src.ui.main_window.QProgressDialog"),
+            patch.object(QMessageBox, "question", return_value=QMessageBox.StandardButton.No) as mock_q_no,
+            patch("src.ui.main_window.AutoSyncWorker") as mock_worker_cls_no,
+        ):
+            MainWindow._on_auto_sync_requested(window)
+            mock_q_no.assert_called_once()
+            mock_worker_cls_no.assert_not_called()
 
 
 if __name__ == "__main__":

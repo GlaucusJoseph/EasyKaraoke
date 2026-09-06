@@ -1504,7 +1504,9 @@ def sync_lyrics_to_audio(
             if backend is None:
                 from src.core.alignment.factory import resolve_alignment_backend
 
-                backend = resolve_alignment_backend(align_engine)
+                backend = resolve_alignment_backend(
+                    align_engine, has_vocals=(audio_source == "vocals")
+                )
                 audio = _load_align_audio(audio_path)
             elif audio is None:
                 import numpy as np

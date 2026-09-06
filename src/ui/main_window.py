@@ -1,6 +1,7 @@
 """Main window for the EasyKaraoke application."""
 
 import logging
+import os
 from typing import Optional
 
 from PyQt6.QtCore import QEvent, QSettings, Qt
@@ -406,7 +407,11 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
             flags & ~Qt.WindowType.WindowCloseButtonHint
         )
 
-        from src.core.stems import StemSet, resolve_stems_for_alignment
+        from src.core.stems import (
+            StemSet,
+            VocalsRequiredError,
+            resolve_stems_for_alignment,
+        )
 
         stems = (
             self.control_panel.get_stem_set()
@@ -425,9 +430,26 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
                 ),
             )
         )
-        align_engine = get_auto_sync_align_engine()
+        has_vocals = bool(stems.vocals and os.path.isfile(stems.vocals))
+        align_engine = get_auto_sync_align_engine(has_vocals=has_vocals)
         try:
             choice = resolve_stems_for_alignment(stems, align_engine=align_engine)
+        except VocalsRequiredError:
+            reply = QMessageBox.question(
+                self,
+                self.tr("Stem de voz no encontrado"),
+                self.tr(
+                    "El motor fonético IPA requiere una pista de voz separada (vocals).\n\n"
+                    "¿Deseas continuar la sincronización usando la mezcla con el motor grafémico de reserva?"
+                ),
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.Yes,
+            )
+            if reply == QMessageBox.StandardButton.Yes:
+                align_engine = "grapheme"
+                choice = resolve_stems_for_alignment(stems, align_engine=align_engine)
+            else:
+                return
         except Exception as exc:  # noqa: BLE001
             QMessageBox.warning(
                 self,
@@ -449,7 +471,7 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
             quality_mode=get_auto_sync_quality_mode(),
             audio_source=choice.audio_source,
             audio_meta=choice.to_report(),
-            align_engine=get_auto_sync_align_engine(),
+            align_engine=align_engine,
         )
         self._auto_sync_worker.progress_updated.connect(self._on_auto_sync_progress)
         self._auto_sync_worker.sync_finished.connect(self._on_auto_sync_finished)

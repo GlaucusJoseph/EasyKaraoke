@@ -219,7 +219,7 @@ Sobre los mismos fixtures del ciclo anterior (`identity_crisis`, `original_satir
 | 1 | G2P real multilingüe (`phonemizer` + `espeak-ng` + `romaji_to_ipa`) | Feature | Medio | `[x]` | Módulo puro, con parser Romaji y fallback inglés |
 | 2 | Backend fonético IPA productivo, voz obligatoria | Feature | Medio | `[x]` | Backend detrás de flag; VocalsRequiredError |
 | 3 | Spike A/B real: fonemas IPA vs. romanizado sobre stem de voz | Spike | **Alto** | `[x]` | **GO**. Falso positivo corregido; fonemas IPA superan a mms_fa |
-| 4 | Consolidación a motor recomendado sobre stem de voz | Producto | Medio | `[ ]` | Reabierta tras confirmar evidencia de Fase 3 |
+| 4 | Consolidación a motor recomendado sobre stem de voz | Producto | Medio | `[x]` | phoneme_ipa recomendado con voz; reserva grapheme/mms intacta |
 | 5 | Silabificación real para `\kf` (reactiva la Fase 8 pospuesta) | Feature | Medio | `[ ]` | Reabierta: núcleo vocálico real disponible |
 | 6 | Gates, docs y cierre | Calidad/Infra | Bajo | `[ ]` | Actualización de EVAL_GATES, README y cierre |
 
@@ -308,7 +308,7 @@ Supera a `mms_fa` en precisión (tanto en promedio como en mediana de error) y e
 
 # FASE 4 — Consolidación a motor recomendado sobre stem de voz
 
-**Estado:** `[ ]`
+**Estado:** `[x]`
 
 ### Revisión previa
 
@@ -331,9 +331,9 @@ Hacer que `phoneme_ipa` sea el motor activo recomendado cuando hay un stem vocal
 4. Mantener tests de reserva para `grapheme` y `mms_fa`.
 
 ## Criterio de hecho
-- [ ] Decisión de motor recomendado implementada y testeada.
-- [ ] Motores heredados (`grapheme`, `mms_fa`) intactos y testeados.
-- [ ] Suite completa verde y ruff limpio.
+- [x] Decisión de motor recomendado implementada y testeada.
+- [x] Motores heredados (`grapheme`, `mms_fa`) intactos y testeados.
+- [x] Suite completa verde y ruff limpio.
 
 ---
 
@@ -391,6 +391,7 @@ Documentar los gates finales en `EVAL_GATES.md`, sincronizar `THIRD_PARTY_NOTICE
 | 2026-09-06 | 3 | `[x]` | Spike preliminar concluyó en falso negativo por metadata `language: es` en `original_satire` | — | Corrección |
 | 2026-09-06 | 3 | `[x]` | Re-evaluación A/B completada tras corregir a `ja` y agregar `romaji_to_ipa` + fallback en-us: phoneme_ipa supera a mms_fa (2658.6ms vs 2787.2ms y 71.4s vs 331.9s). Veredicto GO | docs(plan) | Fase 4 |
 | 2026-09-06 | — | `[x]` | Plan restaurado y reabierto formalmente en `docs/procesos/PLAN_AUTO_SYNC_FONEMAS_IPA.md` con Fases 4, 5 y 6 pendientes | docs(plan) | Fase 4 |
+| 2026-09-06 | 4 | `[x]` | phoneme_ipa consolidado como motor recomendado con stem de voz; fallback sin romper flujo | feat(sync) | Fase 5 |
 
 ---
 
