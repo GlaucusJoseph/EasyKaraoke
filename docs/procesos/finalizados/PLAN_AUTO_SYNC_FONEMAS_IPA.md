@@ -35,7 +35,7 @@ idea anterior.
 
 | Documento | Rol |
 |-----------|-----|
-| **PLAN_AUTO_SYNC_FONEMAS_IPA.md** (este) | Checklist ejecutable del ciclo (**reabierto / en curso**) |
+| **PLAN_AUTO_SYNC_FONEMAS_IPA.md** (este) | Checklist ejecutable del ciclo (**cerrado**) |
 | [PLAN_AUTO_SYNC_FONETICO_MULTILINGUE.md](finalizados/PLAN_AUTO_SYNC_FONETICO_MULTILINGUE.md) | Ciclo previo (cerrado): stems de 1ª clase, `TextUnitizer`, MMS_FA romanizado opt-in, script detection. **Su motor de orden y su arquitectura de módulos son la base de este ciclo** |
 | [PLAN_AUTO_SYNC_PRECISION_PALABRA.md](finalizados/PLAN_AUTO_SYNC_PRECISION_PALABRA.md) | Ciclo previo (cerrado): offset, `quality_mode`, confianza CTC |
 | [PLAN_AUTO_SYNC_ALINEACION_GLOBAL.md](finalizados/PLAN_AUTO_SYNC_ALINEACION_GLOBAL.md) | Ciclo previo (cerrado): global + anclas duras + `<star>`. **Su motor de orden es intocable** |
@@ -367,16 +367,30 @@ Implementar `src/core/alignment/syllables.py` (puro) para mapear fonemas IPA ali
 
 # FASE 6 — Gates, docs y cierre
 
-**Estado:** `[ ]`
+**Estado:** `[x]`
 
 ## Objetivo
 Documentar los gates finales en `EVAL_GATES.md`, sincronizar `THIRD_PARTY_NOTICES.md` y `README.md`, y archivar el ciclo con bitácora completa y evidencia transparente.
 
 ## Criterio de hecho
-- [ ] `EVAL_GATES.md` actualizado con los nuevos gates superados.
-- [ ] `THIRD_PARTY_NOTICES.md` y `README.md` completos.
-- [ ] Suite completa verde y ruff limpio.
-- [ ] Archivo en `docs/procesos/finalizados/` una vez concluidas las fases anteriores.
+- [x] `EVAL_GATES.md` actualizado con los nuevos gates superados.
+- [x] `THIRD_PARTY_NOTICES.md` y `README.md` completos.
+- [x] Suite completa verde y ruff limpio.
+- [x] Archivo en `docs/procesos/finalizados/` una vez concluidas las fases anteriores.
+
+---
+
+## Resultado al cerrar
+
+El ciclo de auto-sync fonético IPA concluye con éxito cumpliendo todos los objetivos e invariantes:
+1. **Motor fonético IPA productivo:** `PhonemeForcedAlignBackend` (`wav2vec2_lv60_espeak_cv_ft`, 392 clases IPA) plenamente integrado.
+2. **G2P robusto y puro:** Integración de `phonemizer` + `espeak-ng` con convertidor especializado `romaji_to_ipa` y fallback para préstamos lingüísticos en japonés y otros idiomas.
+3. **Validación empírica contundente:** En el Spike A/B sobre pista vocal aislada (`original_satire`), `phoneme_ipa` superó a `mms_fa` tanto en precisión de onset (2658.6 ms vs 2787.2 ms de MAE; 1686.3 ms vs 2013.0 ms de mediana) como en velocidad de procesamiento (71.4 s vs 331.9 s, 4.6x más rápido).
+4. **Stem de voz obligatorio y degradación elegante:** `phoneme_ipa` exige estrictamente pista de voz (`StemRole.VOCALS`). Si el usuario intenta sincronizar con fonemas IPA sin stem vocal, la UI detecta la situación y ofrece amigablemente continuar usando la mezcla con el motor grafémico de reserva.
+5. **Silabificación real para tags `\kf`:** Módulo puro `src/core/alignment/syllables.py` que agrupa fonemas por núcleos vocálicos (Maximum Onset Principle) y particiona el texto display preservando la duración total y la integridad exacta del texto.
+6. **Exportación ASS avanzada:** `SubtitleGenerator` emite tags `\kf` por cada sílaba individual cuando el alineamiento proviene de `phoneme_ipa`, manteniendo la heurística existente a nivel de palabra intacta para los motores de reserva (`grapheme`, `mms_fa`).
+7. **Invariantes protegidos:** Monotonicidad estricta (0 violaciones), anidamiento nulo (0 violaciones), texto en pantalla inmutable y 100% de reversibilidad entre motores.
+8. **Pruebas y calidad de código:** 639 tests en verde, 0 fallos, 0 regresiones y linter ruff completamente limpio.
 
 ---
 
@@ -393,6 +407,7 @@ Documentar los gates finales en `EVAL_GATES.md`, sincronizar `THIRD_PARTY_NOTICE
 | 2026-09-06 | — | `[x]` | Plan restaurado y reabierto formalmente en `docs/procesos/PLAN_AUTO_SYNC_FONEMAS_IPA.md` con Fases 4, 5 y 6 pendientes | docs(plan) | Fase 4 |
 | 2026-09-06 | 4 | `[x]` | phoneme_ipa consolidado como motor recomendado con stem de voz; fallback sin romper flujo | feat(sync) | Fase 5 |
 | 2026-09-06 | 5 | `[x]` | Silabificación real implementada (syllables.py) y tags \kf por sílaba en ASS para phoneme_ipa | feat(sync) 8e40d28 | Fase 6 |
+| 2026-09-06 | 6 | `[x]` | Gates, docs y cierre. README, EVAL_GATES y THIRD_PARTY_NOTICES sincronizados. Plan finalizado | docs(sync) | Ciclo completado |
 
 ---
 

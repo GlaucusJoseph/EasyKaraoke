@@ -98,7 +98,12 @@ Cycle gates for acoustic phoneme-level forced alignment (`wav2vec2_lv60_espeak_c
 | `word_onset_mae_ms` | `es_mix_synthetic` (vocals) | **≤ 400 ms** (achieved 319.2 ms) |
 | `phrase_onset_mae_ms` | `original_satire` (vocals) | **≤ 2787.2 ms** (achieved 2658.6 ms, beats mms_fa by -128.6 ms) |
 | `mean_word_confidence` | `es_mix_synthetic` (vocals) | **≥ 0.50** (achieved 0.9060) |
-| Default engine status | Product factory | `DEFAULT_ALIGN_ENGINE = "grapheme"` retained; `phoneme_ipa` opt-in |
+| Engine recommendation | Product factory & UI | `DEFAULT_ALIGN_ENGINE = "grapheme"` baseline without vocals; `RECOMMENDED_VOCALS_ALIGN_ENGINE = "phoneme_ipa"` when vocal stem is present |
+| Missing vocals fallback | UI prompt | Interactive prompt offering fallback to `grapheme` when `phoneme_ipa` requested without vocal stem |
+| Syllable monotonicity | `phoneme_ipa` path | **= 0** violations within words |
+| Syllable duration sum | `phoneme_ipa` path | Exactly matches word duration (diff = 0 cs) |
+| Syllable text integrity | `phoneme_ipa` path | Syllable texts concatenate exactly to original display word |
+| ASS export \kf mode | Subtitle generator | Real syllable-level `\kf` for `phoneme_ipa`; word-level `\kf` fallback for legacy engines (`grapheme`, `mms_fa`) intact |
 | Acoustic model tuning | Auto-tuning / fine-tuning | Explicitly disabled (`AUTO_TUNING_ENABLED = False`) |
 
 
