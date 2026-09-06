@@ -82,23 +82,24 @@ class TestLanguageResolution(unittest.TestCase):
     def test_auto_with_phonetic_engine_does_not_force_spanish(self):
         """Historic regression guarded: phonetic engine with auto detects script, never forces 'es'."""
         lyrics_romaji = "Ake no myōjō bakero TŌKYŌ"
-        lang, src = resolve_align_language_and_source(
-            "auto",
-            align_engine="mms_fa",
-            text=lyrics_romaji,
-        )
-        self.assertEqual(lang, "latin")
-        self.assertEqual(src, "detected")
-        self.assertNotEqual(lang, "es")
+        for eng in ("mms_fa", "phoneme_ipa"):
+            lang, src = resolve_align_language_and_source(
+                "auto",
+                align_engine=eng,
+                text=lyrics_romaji,
+            )
+            self.assertEqual(lang, "latin")
+            self.assertEqual(src, "detected")
+            self.assertNotEqual(lang, "es")
 
-        # Without text provided, does not force Spanish either
-        lang_no_text, src_no_text = resolve_align_language_and_source(
-            "auto",
-            align_engine="mms_fa",
-        )
-        self.assertEqual(lang_no_text, "auto")
-        self.assertEqual(src_no_text, "default")
-        self.assertNotEqual(lang_no_text, "es")
+            # Without text provided, does not force Spanish either
+            lang_no_text, src_no_text = resolve_align_language_and_source(
+                "auto",
+                align_engine=eng,
+            )
+            self.assertEqual(lang_no_text, "auto")
+            self.assertEqual(src_no_text, "default")
+            self.assertNotEqual(lang_no_text, "es")
 
     def test_romaji_coverage_without_declared_language(self):
         """Without declaring language, romaji text achieves >= 0.95 coverage with phonetic unitizer."""

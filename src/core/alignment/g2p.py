@@ -116,6 +116,9 @@ _LANGUAGE_MAP: dict[str, str] = {
     "en-us": "en-us",
     "en-gb": "en-029",
     "ja": "ja",
+    "jp": "ja",
+    "japanese": "ja",
+    "kana": "ja",
     "de": "de",
     "fr": "fr-fr",
     "it": "it",
@@ -123,8 +126,11 @@ _LANGUAGE_MAP: dict[str, str] = {
     "pt-br": "pt-br",
     "pt-pt": "pt",
     "ru": "ru",
+    "cyrillic": "ru",
     "ko": "ko",
+    "hangul": "ko",
     "zh": "cmn",
+    "cjk": "cmn",
 }
 
 
@@ -245,6 +251,283 @@ def tokenize_ipa_string(ipa_str: str) -> list[str]:
     return tokens
 
 
+_ROMAJI_VOWELS = {"a", "i", "u", "e", "o"}
+
+_ROMAJI_LONG_VOWELS: dict[str, str] = {
+    "ā": "aː",
+    "ī": "iː",
+    "ū": "ɯː",
+    "ē": "eː",
+    "ō": "oː",
+    "â": "aː",
+    "î": "iː",
+    "û": "ɯː",
+    "ê": "eː",
+    "ô": "oː",
+}
+
+_ROMAJI_MORA_MAP: dict[str, list[str]] = {
+    # Special morae & variations (Hepburn, Kunrei, Nihon-shiki)
+    "tsu": ["ts", "ɯ"],
+    "chi": ["tɕ", "i"],
+    "shi": ["ɕ", "i"],
+    "fu": ["ɸ", "ɯ"],
+    "hu": ["ɸ", "ɯ"],
+    "ji": ["dʑ", "i"],
+    "zi": ["dʑ", "i"],
+    "ti": ["tɕ", "i"],
+    "tu": ["ts", "ɯ"],
+    "di": ["dʑ", "i"],
+    "du": ["z", "ɯ"],
+    "si": ["ɕ", "i"],
+    # Yōon (palatalized morae)
+    "kya": ["k", "j", "a"],
+    "kyu": ["k", "j", "ɯ"],
+    "kyo": ["k", "j", "o"],
+    "kye": ["k", "j", "e"],
+    "gya": ["ɡ", "j", "a"],
+    "gyu": ["ɡ", "j", "ɯ"],
+    "gyo": ["ɡ", "j", "o"],
+    "gye": ["ɡ", "j", "e"],
+    "sha": ["ɕ", "a"],
+    "shu": ["ɕ", "ɯ"],
+    "sho": ["ɕ", "o"],
+    "she": ["ɕ", "e"],
+    "sya": ["ɕ", "a"],
+    "syu": ["ɕ", "ɯ"],
+    "syo": ["ɕ", "o"],
+    "cha": ["tɕ", "a"],
+    "chu": ["tɕ", "ɯ"],
+    "cho": ["tɕ", "o"],
+    "che": ["tɕ", "e"],
+    "tya": ["tɕ", "a"],
+    "tyu": ["tɕ", "ɯ"],
+    "tyo": ["tɕ", "o"],
+    "ja": ["dʑ", "a"],
+    "ju": ["dʑ", "ɯ"],
+    "jo": ["dʑ", "o"],
+    "je": ["dʑ", "e"],
+    "zya": ["dʑ", "a"],
+    "zyu": ["dʑ", "ɯ"],
+    "zyo": ["dʑ", "o"],
+    "dja": ["dʑ", "a"],
+    "dju": ["dʑ", "ɯ"],
+    "djo": ["dʑ", "o"],
+    "nya": ["n", "j", "a"],
+    "nyu": ["n", "j", "ɯ"],
+    "nyo": ["n", "j", "o"],
+    "nye": ["n", "j", "e"],
+    "hya": ["ç", "a"],
+    "hyu": ["ç", "ɯ"],
+    "hyo": ["ç", "o"],
+    "hye": ["ç", "e"],
+    "bya": ["b", "j", "a"],
+    "byu": ["b", "j", "ɯ"],
+    "byo": ["b", "j", "o"],
+    "bye": ["b", "j", "e"],
+    "pya": ["p", "j", "a"],
+    "pyu": ["p", "j", "ɯ"],
+    "pyo": ["p", "j", "o"],
+    "pye": ["p", "j", "e"],
+    "mya": ["m", "j", "a"],
+    "myu": ["m", "j", "ɯ"],
+    "myo": ["m", "j", "o"],
+    "mye": ["m", "j", "e"],
+    "rya": ["ɾ", "j", "a"],
+    "ryu": ["ɾ", "j", "ɯ"],
+    "ryo": ["ɾ", "j", "o"],
+    "rye": ["ɾ", "j", "e"],
+    # CV syllables
+    "ka": ["k", "a"],
+    "ki": ["k", "i"],
+    "ku": ["k", "ɯ"],
+    "ke": ["k", "e"],
+    "ko": ["k", "o"],
+    "ga": ["ɡ", "a"],
+    "gi": ["ɡ", "i"],
+    "gu": ["ɡ", "ɯ"],
+    "ge": ["ɡ", "e"],
+    "go": ["ɡ", "o"],
+    "sa": ["s", "a"],
+    "su": ["s", "ɯ"],
+    "se": ["s", "e"],
+    "so": ["s", "o"],
+    "za": ["z", "a"],
+    "zu": ["z", "ɯ"],
+    "ze": ["z", "e"],
+    "zo": ["z", "o"],
+    "ta": ["t", "a"],
+    "te": ["t", "e"],
+    "to": ["t", "o"],
+    "da": ["d", "a"],
+    "de": ["d", "e"],
+    "do": ["d", "o"],
+    "na": ["n", "a"],
+    "ni": ["n", "i"],
+    "nu": ["n", "ɯ"],
+    "ne": ["n", "e"],
+    "no": ["n", "o"],
+    "ha": ["h", "a"],
+    "hi": ["h", "i"],
+    "he": ["h", "e"],
+    "ho": ["h", "o"],
+    "ba": ["b", "a"],
+    "bi": ["b", "i"],
+    "bu": ["b", "ɯ"],
+    "be": ["b", "e"],
+    "bo": ["b", "o"],
+    "pa": ["p", "a"],
+    "pi": ["p", "i"],
+    "pu": ["p", "ɯ"],
+    "pe": ["p", "e"],
+    "po": ["p", "o"],
+    "ma": ["m", "a"],
+    "mi": ["m", "i"],
+    "mu": ["m", "ɯ"],
+    "me": ["m", "e"],
+    "mo": ["m", "o"],
+    "ya": ["j", "a"],
+    "yu": ["j", "ɯ"],
+    "yo": ["j", "o"],
+    "ra": ["ɾ", "a"],
+    "ri": ["ɾ", "i"],
+    "ru": ["ɾ", "ɯ"],
+    "re": ["ɾ", "e"],
+    "ro": ["ɾ", "o"],
+    "wa": ["w", "a"],
+    "wo": ["o"],
+    "wi": ["w", "i"],
+    "we": ["w", "e"],
+    "fa": ["ɸ", "a"],
+    "fi": ["ɸ", "i"],
+    "fe": ["ɸ", "e"],
+    "fo": ["ɸ", "o"],
+    "va": ["b", "a"],
+    "vi": ["b", "i"],
+    "vu": ["b", "ɯ"],
+    "ve": ["b", "e"],
+    "vo": ["b", "o"],
+    # Single vowels
+    "a": ["a"],
+    "i": ["i"],
+    "u": ["ɯ"],
+    "e": ["e"],
+    "o": ["o"],
+}
+
+
+def romaji_to_ipa(word: str) -> Optional[list[str]]:
+    """Convert a Japanese Romaji word to a sequence of model IPA phonemes.
+
+    Returns None if the word cannot be parsed as valid Romaji mora sequence
+    (e.g. English loanwords like 'break', 'always', 'friday').
+    """
+    if not word:
+        return None
+
+    # Replace digits if isolated or attached
+    digit_map = {
+        "0": "zero",
+        "1": "ichi",
+        "2": "ni",
+        "3": "san",
+        "4": "yon",
+        "5": "go",
+        "6": "roku",
+        "7": "nana",
+        "8": "hachi",
+        "9": "kyuu",
+    }
+    w = word.lower().strip()
+    for d, d_name in digit_map.items():
+        w = re.sub(rf"\b{d}\b", d_name, w)
+        w = w.replace(f"{d}-", f"{d_name}").replace(f"{d}・", f"{d_name} ")
+
+    w = w.replace("・", " ").strip()
+    if " " in w:
+        sub_tokens: list[str] = []
+        for part in w.split():
+            part_ipa = romaji_to_ipa(part)
+            if part_ipa is None:
+                return None
+            sub_tokens.extend(part_ipa)
+        return sub_tokens
+
+    # Replace macrons / circumflexes
+    for char, long_ipa in _ROMAJI_LONG_VOWELS.items():
+        w = w.replace(char, long_ipa)
+
+    # Chōonpu or hyphen lengthens vowel
+    w = w.replace("ー", "ː").replace("-", "ː")
+
+    # If word contains characters that cannot be romaji
+    if re.search(r"[^a-zː'\u00e0-\u00ff]", w):
+        return None
+
+    phonemes: list[str] = []
+    i = 0
+    n = len(w)
+
+    while i < n:
+        # Check for sokuon / geminate consonant (double consonant or tch/cch)
+        if i + 1 < n and w[i] in "kstpbdzgjfr" and (
+            w[i] == w[i + 1] or w[i : i + 3] in ("tch", "cch")
+        ):
+            gem = "t" if w[i : i + 3] in ("tch", "cch") else w[i]
+            gem_phone = _ROMAJI_MORA_MAP.get(gem + "a", [gem])[0]
+            phonemes.append(gem_phone)
+            i += 1
+            continue
+
+        # Check for moraic nasal coda 'n' / 'n''
+        if w[i] == "n":
+            is_end = (i + 1 == n)
+            next_c = w[i + 1] if not is_end else ""
+            if is_end or next_c == "'" or (next_c not in ("a", "i", "u", "e", "o", "ː", "y")):
+                phonemes.append("n")
+                i += 2 if next_c == "'" else 1
+                continue
+
+        # Try matching longest mora prefix (lengths 3, 2, 1)
+        matched = False
+        for l in (3, 2, 1):
+            if i + l <= n:
+                sub = w[i : i + l]
+                if sub in _ROMAJI_MORA_MAP:
+                    mora_phones = list(_ROMAJI_MORA_MAP[sub])
+                    i += l
+
+                    # Check for explicit length mark 'ː'
+                    if i < n and w[i] == "ː":
+                        last_v = mora_phones[-1]
+                        mora_phones[-1] = f"{last_v}ː" if not last_v.endswith("ː") else last_v
+                        i += 1
+                    # Check for phonetic vowel elongation ('ou' / 'oo' -> 'oː', 'ei' / 'ee' -> 'eː', etc.)
+                    elif i < n:
+                        last_v = mora_phones[-1]
+                        if last_v == "o" and w[i] in ("u", "o"):
+                            if i + 1 == n or (w[i + 1] not in ("a", "i", "u", "e", "o", "y")):
+                                mora_phones[-1] = "oː"
+                                i += 1
+                        elif last_v == "e" and w[i] in ("e", "i"):
+                            if i + 1 == n or (w[i + 1] not in ("a", "i", "u", "e", "o", "y")):
+                                mora_phones[-1] = "eː"
+                                i += 1
+                        elif last_v in ("a", "i", "ɯ") and w[i] == ("u" if last_v == "ɯ" else last_v):
+                            if i + 1 == n or (w[i + 1] not in ("a", "i", "u", "e", "o", "y")):
+                                mora_phones[-1] = f"{last_v}ː"
+                                i += 1
+
+                    phonemes.extend(mora_phones)
+                    matched = True
+                    break
+
+        if not matched:
+            return None
+
+    return phonemes
+
+
 def text_to_ipa(
     word: str,
     language: str = "es",
@@ -270,6 +553,25 @@ def text_to_ipa(
             if fold_ipa_phone(p) and fold_ipa_phone(p) not in (" ", "-", "_")
         ]
 
+    espeak_lang = normalize_g2p_language(language)
+
+    # Japanese handling: Romaji / Kana / English loanwords
+    if espeak_lang == "ja":
+        has_japanese_script = bool(
+            re.search(r"[\u3040-\u30ff\u31f0-\u31ff\u4e00-\u9fff]", clean_word)
+        )
+        if not has_japanese_script:
+            # Latin alphabet in Japanese lyrics: try Romaji first
+            romaji_phones = romaji_to_ipa(clean_word)
+            if romaji_phones is not None:
+                return [
+                    fold_ipa_phone(p)
+                    for p in romaji_phones
+                    if fold_ipa_phone(p) and fold_ipa_phone(p) not in (" ", "-", "_")
+                ]
+            # English loanword fallback within Japanese song (e.g. 'break', 'always', 'friday')
+            espeak_lang = "en-us"
+
     if not is_phonemizer_available():
         raise G2PUnavailableError(
             "phonemizer Python package is not installed in the active environment. "
@@ -287,7 +589,6 @@ def text_to_ipa(
     from phonemizer import phonemize
     from phonemizer.separator import Separator
 
-    espeak_lang = normalize_g2p_language(language)
     try:
         raw_out = phonemize(
             clean_word,

@@ -120,7 +120,13 @@ def resolve_align_language_and_source(
     if raw and raw != "auto":
         return raw, "user"
 
-    is_phonetic = align_engine in ("mms_fa", "phonetic", "romanized")
+    is_phonetic = align_engine in (
+        "mms_fa",
+        "phonetic",
+        "romanized",
+        "phoneme_ipa",
+        "wav2vec2_lv60_espeak_cv_ft",
+    )
     if is_phonetic:
         if text and text.strip():
             from src.core.alignment.script_detect import detect_script

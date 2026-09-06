@@ -22,6 +22,7 @@ from src.core.alignment.g2p import (
     is_phonemizer_available,
     normalize_g2p_language,
     prepare_phonemic_tokens,
+    romaji_to_ipa,
     text_to_ipa,
     tokenize_ipa_string,
     wildcard_unit_rate,
@@ -254,6 +255,48 @@ class TestPreparePhonemicTokens(unittest.TestCase):
         rate = wildcard_unit_rate(tokens, target_ids)
         # 1 unmappable lyric token out of 2 total lyric tokens = 0.5 (stars not counted in denominator)
         self.assertAlmostEqual(rate, 0.5)
+
+
+class TestRomajiToIPA(unittest.TestCase):
+    """Ring A: Pure Romaji-to-IPA mapping and English loanword fallback."""
+
+    def test_romaji_to_ipa_matches_japanese_phonology(self):
+        """Standard Romaji words convert directly to expected model IPA tokens."""
+        expected = {
+            "sakura": ["s", "a", "k", "ɯ", "ɾ", "a"],
+            "karaoke": ["k", "a", "ɾ", "a", "o", "k", "e"],
+            "utakata": ["ɯ", "t", "a", "k", "a", "t", "a"],
+            "hojicha": ["h", "o", "dʑ", "i", "tɕ", "a"],
+            "mattari": ["m", "a", "t", "t", "a", "ɾ", "i"],
+            "shite": ["ɕ", "i", "t", "e"],
+            "doushita": ["d", "oː", "ɕ", "i", "t", "a"],
+            "kēsu": ["k", "eː", "s", "ɯ"],
+            "kanzen": ["k", "a", "n", "z", "e", "n"],
+            "hyakubun": ["ç", "a", "k", "ɯ", "b", "ɯ", "n"],
+        }
+        for word, expected_phones in expected.items():
+            result = romaji_to_ipa(word)
+            self.assertEqual(result, expected_phones, f"Failed for {word}")
+            for p in result:
+                self.assertIn(p, ESPEAK_VOCAB, f"Phone {p!r} from {word} not in ESPEAK_VOCAB")
+
+    def test_romaji_to_ipa_expands_digits(self):
+        """Digits in Romaji phrases expand to Japanese readings."""
+        result = romaji_to_ipa("1・2")
+        self.assertEqual(result, ["i", "tɕ", "i", "n", "i"])
+
+    def test_romaji_to_ipa_rejects_english_words(self):
+        """English loanwords that violate Romaji phonotactics return None."""
+        self.assertIsNone(romaji_to_ipa("break"))
+        self.assertIsNone(romaji_to_ipa("always"))
+        self.assertIsNone(romaji_to_ipa("friday"))
+        self.assertIsNone(romaji_to_ipa("thursday"))
+        self.assertIsNone(romaji_to_ipa("yeah"))
+
+    def test_text_to_ipa_ja_uses_romaji_purely(self):
+        """text_to_ipa for Japanese romaji works purely without needing espeak-ng."""
+        result = text_to_ipa("sakura", language="ja")
+        self.assertEqual(result, ["s", "a", "k", "ɯ", "ɾ", "a"])
 
 
 if __name__ == "__main__":

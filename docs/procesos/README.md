@@ -4,7 +4,9 @@ Planes, revisiones y bitácoras de mejora del proyecto EasyKaraoke.
 
 ## En curso
 
-*(Ningún plan operativo abierto actualmente)*
+| Documento | Descripción |
+|-----------|-------------|
+| [PLAN_AUTO_SYNC_FONEMAS_IPA.md](PLAN_AUTO_SYNC_FONEMAS_IPA.md) | Motor fonético IPA (G2P vía `espeak-ng`/`phonemizer` + Romaji moraico) con stem de voz obligatorio; spike A/B en GO; pendiente consolidación recomendada y silabificación \kf (reabierto sep 2026) |
 
 ## Guías vivas (no son planes)
 
@@ -19,7 +21,6 @@ Planes cerrados → [finalizados/](finalizados/).
 
 | Documento | Descripción |
 |-----------|-------------|
-| [PLAN_AUTO_SYNC_FONEMAS_IPA.md](finalizados/PLAN_AUTO_SYNC_FONEMAS_IPA.md) | Motor fonético IPA (G2P vía `espeak-ng`/`phonemizer`) con stem de voz obligatorio; spike A/B 3 motores completado; grapheme retenido como default (cerrado sep 2026) |
 | [PLAN_AUTO_SYNC_FONETICO_MULTILINGUE.md](finalizados/PLAN_AUTO_SYNC_FONETICO_MULTILINGUE.md) | Auto-sync fonético / multilingüe por unidades de sonido (MMS_FA) sobre stems de voz; detección de script y prioridad de voz (cerrado sep 2026) |
 | [PLAN_AUTO_SYNC_PRECISION_PALABRA.md](finalizados/PLAN_AUTO_SYNC_PRECISION_PALABRA.md) | Precisión fina Auto-sync: offset, `quality_mode`, confianza CTC y dudoso por palabra (cerrado ago 2026; MAE de palabra gated) |
 | [PLAN_AUTO_SYNC_ALINEACION_GLOBAL.md](finalizados/PLAN_AUTO_SYNC_ALINEACION_GLOBAL.md) | Alineación forzada global + anclas duras + `<star>` (cerrado ago 2026) |

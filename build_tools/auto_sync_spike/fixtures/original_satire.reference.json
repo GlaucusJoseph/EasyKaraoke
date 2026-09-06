@@ -1,6 +1,6 @@
 {
   "id": "original_satire",
-  "language": "es",
+  "language": "ja",
   "audio": "../../../example/Original Satire (128kbit_AAC).m4a",
   "audio_note": "Local user-provided audio; phrase timings derived from ASS. Word timings are not included and remain weak/unknown.",
   "phrase_ref_quality": "from_ass_dialogue",

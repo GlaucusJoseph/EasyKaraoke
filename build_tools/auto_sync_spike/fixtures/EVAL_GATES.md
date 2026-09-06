@@ -96,6 +96,7 @@ Cycle gates for acoustic phoneme-level forced alignment (`wav2vec2_lv60_espeak_c
 | `wildcard_unit_rate` | `phoneme_ipa` | **≤ 0.05** (achieved 0.00 across all test fixtures) |
 | `stem_role_used` | `phoneme_ipa` | Must be `"vocals"`; raises `VocalsRequiredError` if missing/mix |
 | `word_onset_mae_ms` | `es_mix_synthetic` (vocals) | **≤ 400 ms** (achieved 319.2 ms) |
+| `phrase_onset_mae_ms` | `original_satire` (vocals) | **≤ 2787.2 ms** (achieved 2658.6 ms, beats mms_fa by -128.6 ms) |
 | `mean_word_confidence` | `es_mix_synthetic` (vocals) | **≥ 0.50** (achieved 0.9060) |
 | Default engine status | Product factory | `DEFAULT_ALIGN_ENGINE = "grapheme"` retained; `phoneme_ipa` opt-in |
 | Acoustic model tuning | Auto-tuning / fine-tuning | Explicitly disabled (`AUTO_TUNING_ENABLED = False`) |
