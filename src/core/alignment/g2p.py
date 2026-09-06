@@ -50,16 +50,24 @@ def is_phonemizer_available() -> bool:
         return False
 
 
-def is_espeak_available() -> bool:
-    """Check if espeak-ng or espeak executable is available in PATH or system."""
-    if shutil.which("espeak-ng") is not None or shutil.which("espeak") is not None:
-        return True
-    # Check explicit env var
-    env_path = os.environ.get("PHONEMIZER_ESPEAK_PATH")
-    if env_path and os.path.isfile(env_path):
-        return True
-    # Check common Windows install locations
-    win_paths = [
+def _find_espeak_library() -> Optional[str]:
+    """Find espeak-ng DLL or binary on the system."""
+    for env_var in ("PHONEMIZER_ESPEAK_LIBRARY", "PHONEMIZER_ESPEAK_PATH"):
+        val = os.environ.get(env_var)
+        if val and Path(val).exists():
+            return val
+    if shutil.which("espeak-ng") is not None:
+        return shutil.which("espeak-ng")
+    if shutil.which("espeak") is not None:
+        return shutil.which("espeak")
+
+    win_candidates = [
+        Path(os.environ.get("ProgramFiles", "C:\\Program Files"))
+        / "eSpeak NG"
+        / "libespeak-ng.dll",
+        Path(os.environ.get("ProgramFiles(x86)", "C:\\Program Files (x86)"))
+        / "eSpeak NG"
+        / "libespeak-ng.dll",
         Path(os.environ.get("ProgramFiles", "C:\\Program Files"))
         / "eSpeak NG"
         / "espeak-ng.exe",
@@ -71,7 +79,31 @@ def is_espeak_available() -> bool:
         / "command_line"
         / "espeak.exe",
     ]
-    return any(p.exists() for p in win_paths)
+    for p in win_candidates:
+        if p.exists():
+            return str(p)
+    return None
+
+
+def _ensure_espeak_configured() -> None:
+    """Ensure phonemizer can locate espeak-ng on Windows if not already in PATH/env."""
+    current_lib = os.environ.get("PHONEMIZER_ESPEAK_LIBRARY")
+    if current_lib and Path(current_lib).exists():
+        return
+    lib = _find_espeak_library()
+    if lib and lib.lower().endswith(".dll"):
+        os.environ["PHONEMIZER_ESPEAK_LIBRARY"] = lib
+        try:
+            from phonemizer.backend.espeak.wrapper import EspeakWrapper
+
+            EspeakWrapper.set_library(lib)
+        except Exception:  # noqa: BLE001
+            pass
+
+
+def is_espeak_available() -> bool:
+    """Check if espeak-ng or espeak executable or library is available in PATH or system."""
+    return _find_espeak_library() is not None
 
 
 # Language code mapping to espeak-ng voice identifiers
@@ -205,8 +237,10 @@ def tokenize_ipa_string(ipa_str: str) -> list[str]:
 
     tokens: list[str] = []
     for raw in raw_phones:
+        if raw in ("_", "-"):
+            continue
         folded = fold_ipa_phone(raw)
-        if folded:
+        if folded and folded not in ("_", "-"):
             tokens.append(folded)
     return tokens
 
@@ -233,7 +267,7 @@ def text_to_ipa(
         return [
             fold_ipa_phone(p)
             for p in raw_phonemes
-            if fold_ipa_phone(p) and fold_ipa_phone(p) not in (" ", "-")
+            if fold_ipa_phone(p) and fold_ipa_phone(p) not in (" ", "-", "_")
         ]
 
     if not is_phonemizer_available():
@@ -247,6 +281,8 @@ def text_to_ipa(
             "espeak-ng binary is not available in PATH or system install directories. "
             "Install espeak-ng on your system to use phonetic IPA alignment."
         )
+
+    _ensure_espeak_configured()
 
     from phonemizer import phonemize
     from phonemizer.separator import Separator

@@ -74,6 +74,12 @@ def main() -> int:
         help="Optional mix path used to validate and remap an --audio vocals stem",
     )
     parser.add_argument(
+        "--audio-source",
+        choices=("main", "vocals", "instrumental"),
+        default=None,
+        help="Explicit stem role override for evaluation (e.g. 'vocals')",
+    )
+    parser.add_argument(
         "--quality-mode",
         choices=("fast", "balanced", "max"),
         default="balanced",
@@ -143,6 +149,11 @@ def main() -> int:
             sync_audio = Path(choice.path).resolve()
             audio_source = choice.audio_source
             audio_meta = choice.to_report()
+
+    if args.audio_source is not None:
+        audio_source = args.audio_source
+        if audio_source == "vocals" and audio_meta is None:
+            audio_meta = {"audio_source": "vocals", "stem_role_used": "vocals"}
 
     lyrics = json.loads(lyrics_path.read_text(encoding="utf-8"))
     model = LyricsModel()
