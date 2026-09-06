@@ -23,6 +23,7 @@ PURE_MODULES = (
     "src.core.alignment.factory",
     "src.core.alignment.vocal_activity",
     "src.core.alignment.script_detect",
+    "src.core.alignment.g2p",
     "src.core.stems",
 )
 

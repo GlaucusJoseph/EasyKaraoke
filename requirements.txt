@@ -38,6 +38,8 @@ scipy
 # Nota: whisperx arrastra torch~=2.8 y un árbol grande; modelos align en runtime.
 whisperx==3.8.6
 torch
+# Phonetic IPA forced alignment (G2P via phonemizer / espeak-ng; build personal)
+phonemizer
 
 # Visualización
 PyQtGraph

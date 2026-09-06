@@ -14,3 +14,5 @@
 #
 whisperx==3.8.6
 torch
+# Phonetic IPA forced alignment (G2P via phonemizer / espeak-ng; build personal)
+phonemizer

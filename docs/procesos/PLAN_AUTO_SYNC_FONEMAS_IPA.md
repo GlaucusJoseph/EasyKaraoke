@@ -393,7 +393,7 @@ Deja para después: Fase 1 (G2P real con phonemizer / espeak-ng).
 
 # FASE 1 — G2P real multilingüe (`phonemizer` + `espeak-ng`)
 
-**Estado:** `[ ]`
+**Estado:** `[x]`
 
 ### Revisión previa
 
@@ -404,7 +404,7 @@ Deja para después: Fase 1 (G2P real con phonemizer / espeak-ng).
 | 3 | ¿Qué pulir? | Degradación tipada clara si `espeak-ng` no está instalado, en vez de un traceback de subprocess |
 | 4 | ¿Impacta tests / packaging / i18n? | Nueva dependencia Python (`phonemizer`) + dependencia de sistema (`espeak-ng`); documentar instalación en README para este entorno |
 | 5 | ¿Criterio de hecho verificable? | Golden test: mismo texto → misma secuencia IPA, con `word_index` preservado, en 2–3 idiomas (es/en/ja) |
-| 6 | **GO** / **AJUSTAR** / **POSPONER** | … |
+| 6 | **GO** / **AJUSTAR** / **POSPONER** | **GO** |
 
 ## Objetivo
 
@@ -463,15 +463,22 @@ feat(phonetic-ipa): add real G2P via phonemizer/espeak-ng with typed degradation
 
 ## Criterio de hecho
 
-- [ ] `g2p.py` puro (sin torch), con degradación tipada documentada.
-- [ ] `PhonemicUnitizer` implementa `TextUnitizer` con golden test.
-- [ ] Tabla de fold IPA → vocabulario del modelo, testeada por cobertura.
-- [ ] Suite verde + ruff limpio. Commit creado (por el usuario).
+- [x] `g2p.py` puro (sin torch), con degradación tipada documentada.
+- [x] `PhonemicUnitizer` implementa `TextUnitizer` con golden test.
+- [x] Tabla de fold IPA → vocabulario del modelo, testeada por cobertura.
+- [x] Suite verde + ruff limpio. Commit creado (por el usuario).
 
 ## Resultado al cerrar
 
 ```text
-(pendiente)
+2026-09-05 · Hecho: implementado src/core/alignment/g2p.py (puro, sin torch) con G2PUnavailableError tipado,
+detección de disponibilidad (espeak/phonemizer), vocabulario de 392 clases de wav2vec2-lv-60-espeak-cv-ft
+(espeak_vocab.json), tabla de fold IPA -> vocabulario con cobertura completa, text_to_ipa, PhonemicUnitizer
+(kind="phoneme", requires_language=True), prepare_phonemic_tokens y wildcard_unit_rate.
+Añadido phonemizer a requirements.txt y requirements-autosync.txt.
+16 tests nuevos en tests/test_g2p.py + test_module_boundaries extendido. Suite completa (608 tests) verde
+y ruff limpio. · Desvíos: ninguno. Deja para después: Fase 2 (PhonemeForcedAlignBackend productivo, voz obligatoria).
+```
 ```
 
 ---
@@ -837,6 +844,7 @@ docs(plan): close and archive the IPA phoneme auto-sync cycle
 |-------|------|--------|-------------------|-------------|-------------|
 | 2026-09-05 | — | `[x]` | Plan creado tras decidir en conversación: descartar auto-tuning, levantar techo de empaquetado (uso personal), y buscar consolidar a un solo motor recomendado sin borrar los existentes | plan only | Fase 0 |
 | 2026-09-05 | 0 | `[x]` | Constantes de build personal (techo relajado) y auto-tuning descartado registradas con tests y avisos actualizados | docs(plan) | Fase 1 |
+| 2026-09-05 | 1 | `[x]` | G2P puro (phonemizer/espeak-ng wrapper) con degradación tipada, vocabulario 392 clases, PhonemicUnitizer y tests A/B | feat(phonetic-ipa) | Fase 2 |
 
 ---
 
