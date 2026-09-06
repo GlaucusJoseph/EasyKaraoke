@@ -27,6 +27,7 @@ Software de escritorio para crear videos de karaoke con sincronización manual, 
   - **Motores de alineación:**
     - `grapheme` (default / estándar): alineador clásico wav2vec2 CTC. Robusto en mezclas de audio generales. En este motor, `auto` equivale a Español.
     - `mms_fa` / fonético (opt-in): alineador multilingüe MMS con detección automática de escritura (romaji latino, kana, etc.) por sonido sin forzar español. Ideal para stems vocales limpios.
+    - `phoneme_ipa` / fonemas IPA (opt-in experimental): alineador acústico wav2vec2-espeak con 392 clases fonéticas IPA y G2P real (`phonemizer` + binario de sistema `espeak-ng`). Exige stem de voz aislado (`StemRole.VOCALS`). En Windows requiere instalar eSpeak-NG (ej. `winget install eSpeak-NG.eSpeak-NG`). Permitido para uso personal no distribuido (GPL-3.0-or-later).
   - **Cambio de motor y reversibilidad:** Seleccionable en tiempo de ejecución desde **Menú → Preferencias → Motor de alineación** (o mediante `"auto_sync_align_engine": "grapheme"` en la configuración del usuario), permitiendo alternar o volver atrás en cualquier momento sin alterar datos ni archivos de proyecto.
   - **Pistas de audio y stems:** Se admiten pistas de mezcla, voz (`vocals`) y música (`music`), priorizando la pista de vocales si su coherencia temporal (duración y desfase) es válida respecto al reloj de la mezcla. Opcional: anclas dura (1ª y última frase) y detección de actividad vocal como prior. Modos de calidad (`fast` / `balanced` / `max`). El report expone confianza CTC y diagnóstico completo.
 

@@ -894,7 +894,7 @@ feat(phonetic-ipa): real syllabification from IPA vowel nuclei for \kf tags
 
 # FASE 6 — Gates, docs y cierre
 
-**Estado:** `[ ]`
+**Estado:** `[x]`
 
 ### Revisión previa
 
@@ -905,7 +905,7 @@ feat(phonetic-ipa): real syllabification from IPA vowel nuclei for \kf tags
 | 3 | ¿Qué pulir? | Bitácora completa, incluidos los STOP si los hubo |
 | 4 | ¿Impacta tests / packaging / i18n? | `EVAL_GATES.md`, `THIRD_PARTY_NOTICES.md`, `README.md`, i18n de preferences |
 | 5 | ¿Criterio de hecho verificable? | Smoke automatizado verde + eval real registrado |
-| 6 | **GO** / **AJUSTAR** / **POSPONER** | … |
+| 6 | **GO** / **AJUSTAR** / **POSPONER** | **GO** (cierre y archivo) |
 
 ## Instrucciones
 
@@ -937,15 +937,20 @@ docs(plan): close and archive the IPA phoneme auto-sync cycle
 
 ## Criterio de hecho
 
-- [ ] Gates documentados en `EVAL_GATES.md`.
-- [ ] `THIRD_PARTY_NOTICES.md` y `README.md` sincronizados.
-- [ ] Plan archivado + índices actualizados.
-- [ ] Bitácora completa, incluidos STOP y fases canceladas.
+- [x] Gates documentados en `EVAL_GATES.md`.
+- [x] `THIRD_PARTY_NOTICES.md` y `README.md` sincronizados.
+- [x] Plan archivado + índices actualizados.
+- [x] Bitácora completa, incluidos STOP y fases canceladas.
 
 ## Resultado al cerrar
 
 ```text
-(pendiente)
+2026-09-06 · Hecho: Ciclo cerrado y archivado en docs/procesos/finalizados/PLAN_AUTO_SYNC_FONEMAS_IPA.md.
+EVAL_GATES.md ampliado con sección de gates fonéticos IPA (wav2vec2_lv60_espeak_cv_ft). THIRD_PARTY_NOTICES.md
+y README.md actualizados con instrucciones de espeak-ng, licencia GPL y aclaración de build personal.
+Bitácora completa con registro de fases ejecutadas (0, 1, 2, 3), veredicto AJUSTAR/STOP de flip de default,
+fases 4 y 5 canceladas ([-]), y auto-tuning/fine-tuning explícitamente descartado por decisión de producto.
+Suite completa (617 tests) verde y ruff limpio.
 ```
 
 ---
@@ -960,6 +965,8 @@ docs(plan): close and archive the IPA phoneme auto-sync cycle
 | 2026-09-05 | 2 | `[x]` | Backend fonético IPA productivo (wav2vec2-espeak) detrás de flag, con stem de voz obligatorio y VocalsRequiredError | feat(phonetic-ipa) | Fase 3 |
 | 2026-09-06 | 3 | `[x]` | Spike A/B 3 motores completado sobre stem de voz: veredicto AJUSTAR/STOP default flip (grapheme default y mms_fa se mantienen; phoneme_ipa opt-in funcional) | docs(plan) | Fase 4 [-] / Fase 6 |
 | 2026-09-06 | 4 | `[-]` | Consolidación a motor único cancelada: sin ganancia clara en Fase 3; grapheme y mms_fa siguen activos y testeados | — | Fase 5 [-] / Fase 6 |
+| 2026-09-06 | 5 | `[-]` | Silabificación real para \kf cancelada al no haber flip de default único en Fase 4 | — | Fase 6 |
+| 2026-09-06 | 6 | `[x]` | Gates en EVAL_GATES.md, notices y README sincronizados; plan cerrado y archivado en finalizados/ | docs(plan) | Cierre |
 
 ---
 
