@@ -339,7 +339,7 @@ Hacer que `phoneme_ipa` sea el motor activo recomendado cuando hay un stem vocal
 
 # FASE 5 — Silabificación real para `\kf` (reactiva la Fase 8 pospuesta)
 
-**Estado:** `[ ]`
+**Estado:** `[x]`
 
 > **Reactivada:** Con fonemas IPA alineados, cada fonema tiene límites de tiempo y núcleos vocálicos distinguibles, permitiendo construir tags `\kf` reales en lugar de heurísticas por cantidad de letras.
 
@@ -358,10 +358,10 @@ Hacer que `phoneme_ipa` sea el motor activo recomendado cuando hay un stem vocal
 Implementar `src/core/alignment/syllables.py` (puro) para mapear fonemas IPA alineados a sílabas con tiempos reales para tags `\kf` de karaoke en ASS.
 
 ## Criterio de hecho
-- [ ] `syllables.py` implementado con pruebas unitarias en español, inglés y japonés.
-- [ ] Tiempos de sílaba derivados directamente de los límites de los fonemas alineados.
-- [ ] Exportación ASS utiliza sílabas reales cuando el motor es `phoneme_ipa`.
-- [ ] Heurística existente para los otros motores intacta.
+- [x] `syllables.py` implementado con pruebas unitarias en español, inglés y japonés.
+- [x] Tiempos de sílaba derivados directamente de los límites de los fonemas alineados.
+- [x] Exportación ASS utiliza sílabas reales cuando el motor es `phoneme_ipa`.
+- [x] Heurística existente para los otros motores intacta.
 
 ---
 
@@ -392,6 +392,7 @@ Documentar los gates finales en `EVAL_GATES.md`, sincronizar `THIRD_PARTY_NOTICE
 | 2026-09-06 | 3 | `[x]` | Re-evaluación A/B completada tras corregir a `ja` y agregar `romaji_to_ipa` + fallback en-us: phoneme_ipa supera a mms_fa (2658.6ms vs 2787.2ms y 71.4s vs 331.9s). Veredicto GO | docs(plan) | Fase 4 |
 | 2026-09-06 | — | `[x]` | Plan restaurado y reabierto formalmente en `docs/procesos/PLAN_AUTO_SYNC_FONEMAS_IPA.md` con Fases 4, 5 y 6 pendientes | docs(plan) | Fase 4 |
 | 2026-09-06 | 4 | `[x]` | phoneme_ipa consolidado como motor recomendado con stem de voz; fallback sin romper flujo | feat(sync) | Fase 5 |
+| 2026-09-06 | 5 | `[x]` | Silabificación real implementada (syllables.py) y tags \kf por sílaba en ASS para phoneme_ipa | feat(sync) 8e40d28 | Fase 6 |
 
 ---
 
