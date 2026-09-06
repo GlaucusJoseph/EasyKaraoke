@@ -4,7 +4,9 @@ Planes, revisiones y bitácoras de mejora del proyecto EasyKaraoke.
 
 ## En curso
 
-*(Ninguno actualmente)*
+| Documento | Descripción |
+|-----------|-------------|
+| [PLAN_AUTO_SYNC_FONEMAS_IPA.md](PLAN_AUTO_SYNC_FONEMAS_IPA.md) | Motor único de fonemas IPA reales (G2P vía `espeak-ng`/`phonemizer`) sobre stem de voz obligatorio; sin techo de empaquetado (uso personal); auto-tuning descartado |
 
 ## Guías vivas (no son planes)
 
