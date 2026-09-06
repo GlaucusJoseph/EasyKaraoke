@@ -78,6 +78,8 @@ def extract_token_spans(
 def token_alignment_to_segments(
     blocks: Sequence[LyricBlock],
     alignment: TokenAlignment,
+    *,
+    unit_kind: Optional[str] = None,
 ) -> dict:
     """Group aligned tokens into segments with word and block confidence."""
     by_block: dict[int, dict] = {}
@@ -92,8 +94,9 @@ def token_alignment_to_segments(
         entry["spans"].append((item.start, item.end))
         entry["scores"].append(float(item.score))
         if token.word_index is not None:
+            token_str = token.unit or token.char or ""
             entry["words"].setdefault(token.word_index, []).append(
-                (item.start, item.end, float(item.score))
+                (token_str, item.start, item.end, float(item.score))
             )
 
     segments = []
@@ -106,14 +109,25 @@ def token_alignment_to_segments(
         for word_index, timings in sorted(entry["words"].items()):
             if word_index >= len(display_words):
                 continue
-            words.append(
-                {
-                    "word": display_words[word_index],
-                    "start": min(start for start, _, _ in timings),
-                    "end": max(end for _, end, _ in timings),
-                    "score": sum(score for _, _, score in timings) / len(timings),
-                }
-            )
+            w_text = display_words[word_index]
+            w_start = min(start for _, start, _, _ in timings)
+            w_end = max(end for _, _, end, _ in timings)
+            w_score = sum(score for _, _, _, score in timings) / len(timings)
+            word_dict: dict = {
+                "word": w_text,
+                "start": w_start,
+                "end": w_end,
+                "score": w_score,
+            }
+            effective_kind = unit_kind or getattr(alignment, "unit_kind", None)
+            if effective_kind == "phoneme":
+                from src.core.alignment.syllables import is_ipa_vowel, syllabify_word
+
+                if any(is_ipa_vowel(t[0]) for t in timings):
+                    syls = syllabify_word(w_text, timings, w_start, w_end)
+                    if syls:
+                        word_dict["syllables"] = [s.to_dict() for s in syls]
+            words.append(word_dict)
         segments.append(
             {
                 "_block_id": block.id,

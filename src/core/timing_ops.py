@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Sequence
 
-from src.models import LyricBlock, LyricsModel, WordTiming
+from src.models import LyricBlock, LyricsModel, SyllableTiming, WordTiming
 
 MIN_BLOCK_DURATION = 0.1
 MIN_WORD_DURATION = 0.02
@@ -43,7 +43,52 @@ def _copy_word_timing(word_timing: WordTiming) -> WordTiming:
         start_time=float(word_timing.start_time),
         end_time=float(word_timing.end_time),
         score=word_timing.score,
+        syllables=(
+            [
+                SyllableTiming(
+                    text=s.text,
+                    start_time=float(s.start_time),
+                    end_time=float(s.end_time),
+                    score=s.score,
+                )
+                for s in word_timing.syllables
+            ]
+            if word_timing.syllables
+            else None
+        ),
     )
+
+
+def _rescale_syllables(
+    syllables: list[SyllableTiming] | None,
+    new_start: float,
+    new_end: float,
+) -> list[SyllableTiming] | None:
+    """Rescale syllable boundaries proportionally into [new_start, new_end]."""
+    if not syllables:
+        return None
+    old_start = syllables[0].start_time
+    old_end = syllables[-1].end_time
+    old_dur = max(0.0001, old_end - old_start)
+    new_dur = max(0.0, new_end - new_start)
+    rescaled: list[SyllableTiming] = []
+    prev = new_start
+    for i, s in enumerate(syllables):
+        if i == len(syllables) - 1:
+            curr_end = new_end
+        else:
+            rel = (s.end_time - old_start) / old_dur
+            curr_end = max(prev, min(new_end, new_start + rel * new_dur))
+        rescaled.append(
+            SyllableTiming(
+                text=s.text,
+                start_time=prev,
+                end_time=curr_end,
+                score=s.score,
+            )
+        )
+        prev = curr_end
+    return rescaled
 
 
 def _clamp(value: float, lower: float, upper: float | None = None) -> float:
@@ -228,6 +273,9 @@ def fit_word_timings(
                 start_time=word_start,
                 end_time=word_end,
                 score=word_timing.score,
+                syllables=_rescale_syllables(
+                    word_timing.syllables, word_start, word_end
+                ),
             )
         )
 
@@ -241,12 +289,18 @@ def fit_word_timings(
                 start_time=current.start_time,
                 end_time=midpoint,
                 score=current.score,
+                syllables=_rescale_syllables(
+                    current.syllables, current.start_time, midpoint
+                ),
             )
             repaired[index + 1] = WordTiming(
                 word=following.word,
                 start_time=midpoint,
                 end_time=following.end_time,
                 score=following.score,
+                syllables=_rescale_syllables(
+                    following.syllables, midpoint, following.end_time
+                ),
             )
 
     return tuple(repaired)

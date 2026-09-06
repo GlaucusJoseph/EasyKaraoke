@@ -55,6 +55,7 @@ class TokenAlignment:
 
     tokens: Sequence[AlignedToken]
     duration: float
+    unit_kind: Optional[str] = None
 
 
 class AlignmentBackend(ABC):

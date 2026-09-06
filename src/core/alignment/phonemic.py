@@ -267,4 +267,6 @@ class PhonemeForcedAlignBackend(AlignmentBackend):
                 )
             )
 
-        return TokenAlignment(tokens=aligned, duration=window_end)
+        return TokenAlignment(
+            tokens=aligned, duration=window_end, unit_kind="phoneme"
+        )

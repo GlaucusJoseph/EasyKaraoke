@@ -27,12 +27,13 @@ from src.core.sync_invariants import verify_monotonic, verify_no_nesting
 from src.models import LyricsModel
 
 
-def _mock_g2p(word: str, lang: str) -> list[str]:
+def _mock_g2p(word: str, lang: str = "es", **kwargs) -> list[str]:
     """Mock G2P returning basic phonemes for test words."""
     mapping = {
         "hola": ["o", "l", "a"],
         "mundo": ["m", "u", "n", "d", "o"],
         "karaoke": ["k", "a", "ɾ", "a", "o", "k", "e"],
+        "canta": ["k", "a", "n", "t", "a"],
     }
     return mapping.get(word.lower(), list(word.lower()))
 
@@ -211,6 +212,40 @@ class TestPhonemicBackendContract(unittest.TestCase):
             self.assertEqual(report["align_units_kind"], "phoneme")
             self.assertEqual(report["align_model_id"], "wav2vec2_lv60_espeak_cv_ft")
             self.assertEqual(report["positioned"], 2)
+
+    def test_phonemic_backend_attaches_syllables_to_word_timings(self):
+        """Phonemic alignment attaches populated SyllableTiming objects to aligned words."""
+        backend = PhonemeForcedAlignBackend(model=MockWav2Vec2CTCModel(392))
+        model = LyricsModel()
+        model.add_block("hola", 0.0, 1.0, anchor=True)
+        middle = model.add_block("canta")
+        model.add_block("mundo", 3.0, 4.0, anchor=True)
+        dummy_audio = np.zeros(16000 * 4, dtype=np.float32)
+
+        with (
+            patch("src.core.auto_sync.get_media_duration", return_value=4.0),
+            patch("src.core.auto_sync.os.path.isfile", return_value=True),
+            patch("src.core.auto_sync._load_align_audio", return_value=dummy_audio),
+            patch("src.core.alignment.g2p.is_espeak_available", return_value=True),
+            patch("src.core.alignment.g2p.is_phonemizer_available", return_value=True),
+            patch("src.core.alignment.g2p.text_to_ipa", side_effect=_mock_g2p),
+            patch("src.core.alignment.factory.resolve_alignment_backend", return_value=backend),
+        ):
+            report = sync_lyrics_to_audio(
+                model,
+                "vocals.wav",
+                language="es",
+                audio_source="vocals",
+                align_engine="phoneme_ipa",
+                alignment_backend=backend,
+            )
+
+        self.assertTrue(middle.is_positioned())
+        self.assertGreater(len(middle.word_timings), 0)
+        wt = middle.word_timings[0]
+        self.assertIsNotNone(wt.syllables)
+        self.assertGreaterEqual(len(wt.syllables), 1)
+        self.assertEqual("".join(s.text for s in wt.syllables), wt.word)
 
 
 if __name__ == "__main__":

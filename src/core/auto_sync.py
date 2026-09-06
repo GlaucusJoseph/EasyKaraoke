@@ -45,7 +45,7 @@ from src.core.timing_ops import (
     fit_word_timings,
     timing_from_block,
 )
-from src.models import LyricBlock, LyricsModel, WordTiming
+from src.models import LyricBlock, LyricsModel, SyllableTiming, WordTiming
 
 logger = logging.getLogger(__name__)
 
@@ -474,6 +474,14 @@ def _map_align_words_to_display(
                     if timed[i].get("score") is not None
                     else None
                 ),
+                syllables=(
+                    [
+                        SyllableTiming.from_dict(s)
+                        for s in timed[i]["syllables"]
+                    ]
+                    if timed[i].get("syllables")
+                    else None
+                ),
             )
             for i in range(len(display_words))
         ]
@@ -889,6 +897,19 @@ def _shift_block_timings(blocks: Sequence[LyricBlock], delta_s: float) -> None:
                 start_time=word.start_time + delta,
                 end_time=word.end_time + delta,
                 score=word.score,
+                syllables=(
+                    [
+                        SyllableTiming(
+                            text=s.text,
+                            start_time=s.start_time + delta,
+                            end_time=s.end_time + delta,
+                            score=s.score,
+                        )
+                        for s in word.syllables
+                    ]
+                    if word.syllables
+                    else None
+                ),
             )
             for word in block.word_timings
         ]
@@ -1041,7 +1062,9 @@ def _align_span_with_backend(
                 device,
                 **align_kwargs,
             )
-            align_result = token_alignment_to_segments(interior, alignment)
+            align_result = token_alignment_to_segments(
+                interior, alignment, unit_kind=getattr(backend, "kind", None)
+            )
             segments_in = segments_in_for_blocks(interior, window[0], window[1])
             _apply_align_result_to_blocks(interior, align_result, segments_in)
             violations = [
@@ -1133,7 +1156,9 @@ def _refine_word_timings_with_backend(
                     device,
                     window=block_window,
                 )
-                result = token_alignment_to_segments([block], alignment)
+                result = token_alignment_to_segments(
+                    [block], alignment, unit_kind=getattr(backend, "kind", None)
+                )
                 segments = result.get("segments") or []
                 if len(segments) != 1:
                     break

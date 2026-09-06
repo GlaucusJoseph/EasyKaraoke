@@ -858,12 +858,29 @@ class SubtitleGenerator:
                 # Actualizar tiempo acumulado con la espera
                 accumulated_cs += wait_cs
 
-            # Agregar tag de fill progresivo para esta palabra
-            word_out = word.upper() if self.uppercase else word
-            result_parts.append(f"{{\\kf{duration_cs}}}{word_out}")
+            # Agregar tag de fill progresivo: por sílaba si existen, o por palabra
+            if timing.syllables:
+                syl_durs = [
+                    max(1, int(round(s.duration() * 100)))
+                    for s in timing.syllables
+                ]
+                # Adjust rounding discrepancy to match exact word duration_cs
+                diff = duration_cs - sum(syl_durs)
+                if diff != 0 and syl_durs:
+                    syl_durs[-1] = max(1, syl_durs[-1] + diff)
 
-            # Actualizar tiempo acumulado: agregar la duración del fill
-            accumulated_cs += duration_cs
+                syl_parts = []
+                for s, dur in zip(timing.syllables, syl_durs):
+                    s_text = s.text.upper() if self.uppercase else s.text
+                    syl_parts.append(f"{{\\kf{dur}}}{s_text}")
+
+                result_parts.append("".join(syl_parts))
+                accumulated_cs += sum(syl_durs)
+            else:
+                word_out = word.upper() if self.uppercase else word
+                result_parts.append(f"{{\\kf{duration_cs}}}{word_out}")
+                # Actualizar tiempo acumulado: agregar la duración del fill
+                accumulated_cs += duration_cs
 
             # Detectar si hay un salto de línea después de esta palabra
             # Verificar si esta palabra y la siguiente están en líneas diferentes

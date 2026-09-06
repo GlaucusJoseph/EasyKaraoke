@@ -9,23 +9,22 @@ from src.utils.style_utils import deep_merge
 
 
 @dataclass
-class WordTiming:
-    """Represents timing information for a single word."""
+class SyllableTiming:
+    """Represents timing information for a single syllable within a word."""
 
-    word: str
+    text: str
     start_time: float
     end_time: float
-    # Optional CTC confidence; absent for legacy/manual timings.
     score: Optional[float] = None
 
     def duration(self) -> float:
-        """Get the duration of the word in seconds."""
+        """Get the duration of the syllable in seconds."""
         return max(0.0, self.end_time - self.start_time)
 
-    def to_dict(self) -> Dict:
+    def to_dict(self) -> Dict[str, Any]:
         """Convert to dictionary for serialization."""
-        data = {
-            "word": self.word,
+        data: Dict[str, Any] = {
+            "text": self.text,
             "start_time": self.start_time,
             "end_time": self.end_time,
         }
@@ -34,14 +33,61 @@ class WordTiming:
         return data
 
     @classmethod
+    def from_dict(cls, data: Dict[str, Any]) -> "SyllableTiming":
+        """Create from dictionary."""
+        score = data.get("score")
+        return cls(
+            text=str(data.get("text", "")),
+            start_time=float(data.get("start_time", 0.0)),
+            end_time=float(data.get("end_time", 0.0)),
+            score=float(score) if score is not None else None,
+        )
+
+
+@dataclass
+class WordTiming:
+    """Represents timing information for a single word."""
+
+    word: str
+    start_time: float
+    end_time: float
+    # Optional CTC confidence; absent for legacy/manual timings.
+    score: Optional[float] = None
+    syllables: Optional[List[SyllableTiming]] = None
+
+    def duration(self) -> float:
+        """Get the duration of the word in seconds."""
+        return max(0.0, self.end_time - self.start_time)
+
+    def to_dict(self) -> Dict:
+        """Convert to dictionary for serialization."""
+        data: Dict[str, Any] = {
+            "word": self.word,
+            "start_time": self.start_time,
+            "end_time": self.end_time,
+        }
+        if self.score is not None:
+            data["score"] = self.score
+        if self.syllables is not None:
+            data["syllables"] = [s.to_dict() for s in self.syllables]
+        return data
+
+    @classmethod
     def from_dict(cls, data: Dict) -> "WordTiming":
         """Create from dictionary."""
         score = data.get("score")
+        syllables_data = data.get("syllables")
+        syllables = (
+            [SyllableTiming.from_dict(s) for s in syllables_data]
+            if syllables_data is not None
+            else None
+        )
         return cls(
             word=data.get("word", ""),
             start_time=data.get("start_time", 0.0),
             end_time=data.get("end_time", 0.0),
             score=float(score) if score is not None else None,
+            syllables=syllables,
         )
 
 
