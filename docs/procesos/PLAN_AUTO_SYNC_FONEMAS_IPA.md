@@ -568,7 +568,7 @@ y ruff limpio. · Desvíos: ninguno. Deja para después: Fase 3 (Spike A/B real:
 
 # FASE 3 — Spike A/B real: fonemas IPA vs. romanizado sobre stem de voz
 
-**Estado:** `[ ]`
+**Estado:** `[~]`
 
 > **Esta es la fase que decide el ciclo.** GO/AJUSTAR/STOP con números, igual que
 > la Fase 3 del ciclo anterior decidió sobre `mms_fa`.
@@ -633,7 +633,14 @@ docs(plan): record phase 3 GO/AJUSTAR/STOP verdict with numbers
 ## Resultado al cerrar
 
 ```text
-(pendiente)
+2026-09-05 · En progreso (Fase 3): implementado test_compare_includes_three_engines en
+tests/test_auto_sync_metrics.py para tabulación de 3 motores. Conectado PhonemicUnitizer y
+reporte de wildcard_unit_rate en src/core/auto_sync.py. Añadidos tests de integración en
+tests/test_phonemic_backend.py. Pesos del modelo wav2vec2-lv-60-espeak-cv-ft cacheados localmente.
+Corridas de referencia para grapheme y mms_fa generadas en example/temporal/.
+Commit 4b40c1c ("feat(phonetic-ipa): connect PhonemicUnitizer and wildcard metrics in auto_sync").
+STOP / Punto de espera: para ejecutar el spike A/B real con phoneme_ipa, se requiere instalar
+phonemizer en el venv y espeak-ng en el sistema operativo Windows.
 ```
 
 ---
@@ -853,6 +860,7 @@ docs(plan): close and archive the IPA phoneme auto-sync cycle
 | 2026-09-05 | 0 | `[x]` | Constantes de build personal (techo relajado) y auto-tuning descartado registradas con tests y avisos actualizados | docs(plan) | Fase 1 |
 | 2026-09-05 | 1 | `[x]` | G2P puro (phonemizer/espeak-ng wrapper) con degradación tipada, vocabulario 392 clases, PhonemicUnitizer y tests A/B | feat(phonetic-ipa) | Fase 2 |
 | 2026-09-05 | 2 | `[x]` | Backend fonético IPA productivo (wav2vec2-espeak) detrás de flag, con stem de voz obligatorio y VocalsRequiredError | feat(phonetic-ipa) | Fase 3 |
+| 2026-09-05 | 3 | `[~]` | Comparador tabula 3 motores, PhonemicUnitizer cableado a auto_sync, corridas de referencia grapheme y mms_fa listas. En pausa para instalación de dependencias G2P reales | feat(phonetic-ipa) | Fase 3 (ejecución spike) |
 
 ---
 
