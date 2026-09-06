@@ -138,11 +138,15 @@ class PreferencesDialog(QDialog):
         self.align_engine_combo.addItem(
             self.tr("Fonético / Multilingüe (MMS)"), "mms_fa"
         )
+        self.align_engine_combo.addItem(
+            self.tr("Fonemas IPA (wav2vec2-espeak, requiere voz)"), "phoneme_ipa"
+        )
         self.align_engine_combo.setToolTip(
             self.tr(
                 "Motor de alineación automática: Grafémico usa el alineador clásico "
                 "wav2vec2. Fonético / Multilingüe usa MMS con detección automática de "
-                "escritura y soporte avanzado para romaji y letras multilingües."
+                "escritura. Fonemas IPA usa fonemas IPA reales con wav2vec2-espeak y "
+                "requiere obligatoriamente la pista de voz (vocals)."
             )
         )
         form_layout.addRow(

@@ -147,7 +147,7 @@ def resolve_align_language(
     return lang
 
 
-from src.core.stems import AutoSyncError
+from src.core.stems import AutoSyncError, VocalsRequiredError
 
 
 def _normalize_for_match(word: str) -> str:
@@ -1358,6 +1358,14 @@ def sync_lyrics_to_audio(
 
     all_lyrics_text = " ".join((b.text or "") for b in blocks)
     backend_engine = align_engine or getattr(alignment_backend, "model_id", None)
+    if backend_engine in ("phoneme_ipa", "wav2vec2_lv60_espeak_cv_ft") or getattr(
+        alignment_backend, "requires_vocals", False
+    ):
+        if audio_source != "vocals":
+            raise VocalsRequiredError(
+                "El motor fonético IPA ('phoneme_ipa') exige la pista de voz (StemRole.VOCALS), no la mezcla. "
+                "Proporciona la pista de voz separada (UVR) para usar este motor."
+            )
     lang, lang_source = resolve_align_language_and_source(
         language,
         align_engine=backend_engine,

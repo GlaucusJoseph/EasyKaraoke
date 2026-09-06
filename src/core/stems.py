@@ -12,6 +12,10 @@ from typing import Any, Callable, Optional
 class AutoSyncError(Exception):
     """WhisperX auto-sync failed (deps, OOM, audio, or align)."""
 
+
+class VocalsRequiredError(AutoSyncError):
+    """Raised when an alignment engine requires a vocals stem that is missing or rejected."""
+
 logger = logging.getLogger(__name__)
 
 DEFAULT_VOCALS_DURATION_TOLERANCE_S = 1.0
@@ -232,6 +236,7 @@ def validate_stem_against_mix(
 def resolve_stems_for_alignment(
     stems: StemSet,
     *,
+    align_engine: Optional[str] = None,
     duration_tolerance_s: float = DEFAULT_VOCALS_DURATION_TOLERANCE_S,
     max_offset_s: float = DEFAULT_VOCALS_OFFSET_MAX_S,
     min_confidence: float = DEFAULT_VOCALS_OFFSET_MIN_CONFIDENCE,
@@ -246,8 +251,9 @@ def resolve_stems_for_alignment(
     Selection policy:
     1. Music stem is NEVER selected for alignment.
     2. If vocals stem is present and valid against mix clock -> use vocals.
-    3. If vocals stem is invalid or rejected -> fall back to mix with typed reason.
-    4. If only mix is present -> use mix.
+    3. If vocals stem is invalid or rejected -> fall back to mix with typed reason
+       (EXCEPT for 'phoneme_ipa', which raises VocalsRequiredError).
+    4. If only mix is present -> use mix (or raise VocalsRequiredError if phoneme_ipa).
     5. If only vocals is present -> use vocals.
     6. If neither mix nor vocals is present -> raise AutoSyncError.
     """
@@ -259,6 +265,11 @@ def resolve_stems_for_alignment(
     vocals_ok = bool(vocals_file and check_file(vocals_file))
 
     if not vocals_ok:
+        if align_engine == "phoneme_ipa":
+            raise VocalsRequiredError(
+                "El motor fonético IPA ('phoneme_ipa') exige el stem de voz (StemRole.VOCALS). "
+                "Proporciona el stem de voz separado (UVR) para usar este motor."
+            )
         if mix_ok:
             return SyncAudioChoice(
                 path=mix_file,  # type: ignore[arg-type]
@@ -302,6 +313,12 @@ def resolve_stems_for_alignment(
             vocals_offset_estimated_s=validation.offset_s,
             vocals_offset_confidence=validation.confidence,
             vocals_offset_applied=True,
+        )
+
+    if align_engine == "phoneme_ipa":
+        raise VocalsRequiredError(
+            f"El motor fonético IPA ('phoneme_ipa') exige un stem de voz coherente, "
+            f"pero fue rechazado: {validation.reject_reason}"
         )
 
     logger.warning(

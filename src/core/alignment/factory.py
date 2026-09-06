@@ -13,7 +13,7 @@ from src.core.alignment.model_registry import assert_usable_in_product
 from src.utils.config import get_auto_sync_align_engine
 
 DEFAULT_ALIGN_ENGINE: str = "grapheme"
-SUPPORTED_ALIGN_ENGINES: tuple[str, ...] = ("grapheme", "mms_fa")
+SUPPORTED_ALIGN_ENGINES: tuple[str, ...] = ("grapheme", "mms_fa", "phoneme_ipa")
 
 
 def resolve_alignment_backend(
@@ -22,6 +22,12 @@ def resolve_alignment_backend(
     """Resolve and return an AlignmentBackend honoring configuration and licenses."""
     selected = engine_name if engine_name is not None else get_auto_sync_align_engine()
     normalized = (selected or DEFAULT_ALIGN_ENGINE).strip().lower()
+
+    if normalized in ("phoneme_ipa", "phoneme", "ipa"):
+        assert_usable_in_product("wav2vec2_lv60_espeak_cv_ft")
+        from src.core.alignment.phonemic import PhonemeForcedAlignBackend
+
+        return PhonemeForcedAlignBackend()
 
     if normalized == "phonetic":
         normalized = "mms_fa"

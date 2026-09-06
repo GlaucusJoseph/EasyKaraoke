@@ -177,18 +177,20 @@ def save_whisper_model(model_name: str) -> None:
     )
 
 
-AUTO_SYNC_ALIGN_ENGINES = ("grapheme", "mms_fa")
+AUTO_SYNC_ALIGN_ENGINES = ("grapheme", "mms_fa", "phoneme_ipa")
 _DEFAULT_ALIGN_ENGINE = "grapheme"
 
 
 def get_auto_sync_align_engine(config_override: Optional[dict] = None) -> str:
-    """Return grapheme|mms_fa; default grapheme (proven wav2vec2 CTC engine)."""
+    """Return grapheme|mms_fa|phoneme_ipa; default grapheme (proven wav2vec2 CTC engine)."""
     config = config_override if config_override is not None else load_config()
     engine = config.get("auto_sync_align_engine")
     if engine in AUTO_SYNC_ALIGN_ENGINES:
         return engine
     if engine == "phonetic":
         return "mms_fa"
+    if engine in ("phoneme", "ipa"):
+        return "phoneme_ipa"
     return _DEFAULT_ALIGN_ENGINE
 
 
@@ -197,6 +199,8 @@ def save_auto_sync_align_engine(engine: str) -> None:
     if engine not in AUTO_SYNC_ALIGN_ENGINES:
         if engine == "phonetic":
             engine = "mms_fa"
+        elif engine in ("phoneme", "ipa"):
+            engine = "phoneme_ipa"
         else:
             engine = _DEFAULT_ALIGN_ENGINE
     config = load_config()

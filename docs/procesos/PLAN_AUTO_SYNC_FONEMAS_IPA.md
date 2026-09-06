@@ -485,7 +485,7 @@ y ruff limpio. · Desvíos: ninguno. Deja para después: Fase 2 (PhonemeForcedAl
 
 # FASE 2 — Backend fonético IPA productivo, voz obligatoria
 
-**Estado:** `[ ]`
+**Estado:** `[x]`
 
 ### Revisión previa
 
@@ -496,7 +496,7 @@ y ruff limpio. · Desvíos: ninguno. Deja para después: Fase 2 (PhonemeForcedAl
 | 3 | ¿Qué pulir? | Que exigir stem de voz sea un error tipado claro, no un fallback silencioso a la mezcla |
 | 4 | ¿Impacta tests / packaging / i18n? | `factory.py`, `stems.py`, preferences UI (nueva opción de motor) |
 | 5 | ¿Criterio de hecho verificable? | `test_default_preference_keeps_current_engine` sigue verde; nuevo motor solo se activa por flag explícito |
-| 6 | **GO** / **AJUSTAR** / **POSPONER** | … |
+| 6 | **GO** / **AJUSTAR** / **POSPONER** | **GO** |
 
 ## Objetivo
 
@@ -546,15 +546,22 @@ feat(phonetic-ipa): add wav2vec2-espeak phoneme backend behind flag, vocals requ
 
 ## Criterio de hecho
 
-- [ ] Backend nuevo detrás de flag; defaults intactos.
-- [ ] Stem de voz obligatorio con error tipado, testeado.
-- [ ] UI de preferencias actualizada (i18n es/en).
-- [ ] Suite verde + ruff limpio. Commit creado (por el usuario).
+- [x] Backend nuevo detrás de flag; defaults intactos.
+- [x] Stem de voz obligatorio con error tipado, testeado.
+- [x] UI de preferencias actualizada (i18n es/en).
+- [x] Suite verde + ruff limpio. Commit creado (por el usuario).
 
 ## Resultado al cerrar
 
 ```text
-(pendiente)
+2026-09-05 · Hecho: implementado PhonemeForcedAlignBackend en src/core/alignment/phonemic.py
+(kind="phoneme", model_id="wav2vec2_lv60_espeak_cv_ft", requires_vocals=True, chunking, caché de emisiones,
+wildcard dinámico en <unk> e importaciones diferidas de torch/transformers). Añadido "phoneme_ipa" a
+SUPPORTED_ALIGN_ENGINES en factory.py y AUTO_SYNC_ALIGN_ENGINES en config.py, manteniendo default "grapheme".
+Implementado VocalsRequiredError en src/core/stems.py y chequeo obligatorio de voz en resolve_stems_for_alignment
+y sync_lyrics_to_audio. Opción añadida a PreferencesDialog con tooltip.
+11 tests en tests/test_phonemic_backend.py y test_alignment_factory.py. Suite completa (615 tests) verde
+y ruff limpio. · Desvíos: ninguno. Deja para después: Fase 3 (Spike A/B real: fonemas IPA vs. romanizado sobre stem de voz).
 ```
 
 ---
@@ -845,6 +852,7 @@ docs(plan): close and archive the IPA phoneme auto-sync cycle
 | 2026-09-05 | — | `[x]` | Plan creado tras decidir en conversación: descartar auto-tuning, levantar techo de empaquetado (uso personal), y buscar consolidar a un solo motor recomendado sin borrar los existentes | plan only | Fase 0 |
 | 2026-09-05 | 0 | `[x]` | Constantes de build personal (techo relajado) y auto-tuning descartado registradas con tests y avisos actualizados | docs(plan) | Fase 1 |
 | 2026-09-05 | 1 | `[x]` | G2P puro (phonemizer/espeak-ng wrapper) con degradación tipada, vocabulario 392 clases, PhonemicUnitizer y tests A/B | feat(phonetic-ipa) | Fase 2 |
+| 2026-09-05 | 2 | `[x]` | Backend fonético IPA productivo (wav2vec2-espeak) detrás de flag, con stem de voz obligatorio y VocalsRequiredError | feat(phonetic-ipa) | Fase 3 |
 
 ---
 

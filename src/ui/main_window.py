@@ -425,8 +425,9 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
                 ),
             )
         )
+        align_engine = get_auto_sync_align_engine()
         try:
-            choice = resolve_stems_for_alignment(stems)
+            choice = resolve_stems_for_alignment(stems, align_engine=align_engine)
         except Exception as exc:  # noqa: BLE001
             QMessageBox.warning(
                 self,
