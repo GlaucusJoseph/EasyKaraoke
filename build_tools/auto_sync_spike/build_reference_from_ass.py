@@ -71,6 +71,65 @@ def read_dialogues(path: Path) -> list[dict]:
     return dialogues
 
 
+def select_reference_word_timings(block: dict) -> list[dict] | None:
+    """Keep word timings from blocks that are human-corrected or anchored."""
+    timing_source = block.get("timing_source")
+    anchor = bool(block.get("anchor"))
+    words = block.get("word_timings") or []
+    if not words:
+        return None
+    if timing_source != "manual" and not anchor:
+        return None
+    selected: list[dict] = []
+    for word in words:
+        if not isinstance(word, dict):
+            continue
+        word_source = word.get("timing_source", timing_source)
+        word_anchor = bool(word.get("anchor", False)) or anchor
+        if word_source != "manual" and not word_anchor:
+            continue
+        entry: dict = {
+            "word": word.get("word"),
+            "ref_start": word.get("start_time"),
+            "ref_end": word.get("end_time"),
+            "timing_source": word_source,
+            "anchor": word_anchor,
+        }
+        if "score" in word:
+            entry["score"] = word["score"]
+        selected.append(entry)
+    return selected or None
+
+
+def attach_project_word_timings(
+    dialogues: list[dict],
+    project_data: dict | None,
+) -> tuple[list[dict], str, str]:
+    """Overlay manual/anchor word timings from project.json onto ASS dialogues.
+
+    Without ``project_data`` the ASS phrase reference is unchanged.
+    """
+    if not project_data:
+        return dialogues, "from_ass_dialogue", "not_available"
+
+    project_blocks = project_data.get("blocks") or []
+    merged: list[dict] = []
+    for index, dialogue in enumerate(dialogues):
+        block_out = dict(dialogue)
+        if index < len(project_blocks):
+            words = select_reference_word_timings(project_blocks[index])
+            if words:
+                block_out["word_timings"] = words
+        merged.append(block_out)
+
+    n_manual = sum(
+        1 for block in project_blocks if select_reference_word_timings(block)
+    )
+    if project_blocks and (n_manual / len(project_blocks)) >= 0.5:
+        return merged, "from_project_manual_corrected", "manual_corrected"
+    return merged, "from_ass_dialogue", "not_available"
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--ass", type=Path, required=True, help="Local ASS reference file")
@@ -78,26 +137,51 @@ def main() -> int:
     parser.add_argument("--audio", default=None, help="Fixture-relative audio path")
     parser.add_argument("--language", default="es")
     parser.add_argument("--out-dir", type=Path, default=Path(__file__).parent / "fixtures")
+    parser.add_argument(
+        "--project-json",
+        type=Path,
+        default=None,
+        help="Optional project.json with word_timings / timing_source / anchor",
+    )
     args = parser.parse_args()
 
     dialogues = read_dialogues(args.ass)
     if not dialogues:
         parser.error("ASS contains no usable Dialogue rows")
 
+    project_data = None
+    if args.project_json is not None:
+        project_data = json.loads(args.project_json.read_text(encoding="utf-8"))
+    blocks, phrase_ref_quality, word_ref_quality = attach_project_word_timings(
+        dialogues, project_data
+    )
+
     out_dir = args.out_dir
     out_dir.mkdir(parents=True, exist_ok=True)
     audio = args.audio or f"audio/{args.fixture_id}.wav"
+    if word_ref_quality == "manual_corrected":
+        audio_note = (
+            "Local user-provided audio; phrase timings derived from ASS. "
+            "Word timings taken from project.json manual/anchor corrections."
+        )
+    elif any("word_timings" in block for block in blocks):
+        audio_note = (
+            "Local user-provided audio; phrase timings derived from ASS. "
+            "Some word timings taken from project.json manual/anchor corrections."
+        )
+    else:
+        audio_note = (
+            "Local user-provided audio; phrase timings derived from ASS. "
+            "Word timings are not included and remain weak/unknown."
+        )
     reference = {
         "id": args.fixture_id,
         "language": args.language,
         "audio": audio,
-        "audio_note": (
-            "Local user-provided audio; phrase timings derived from ASS. "
-            "Word timings are not included and remain weak/unknown."
-        ),
-        "phrase_ref_quality": "from_ass_dialogue",
-        "word_ref_quality": "not_available",
-        "blocks": dialogues,
+        "audio_note": audio_note,
+        "phrase_ref_quality": phrase_ref_quality,
+        "word_ref_quality": word_ref_quality,
+        "blocks": blocks,
     }
     lyrics = {
         "blocks": [

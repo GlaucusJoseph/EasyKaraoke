@@ -164,7 +164,7 @@ venv/Scripts/python -m ruff check .
 | 1 | Persistir `sync_report` en `projects/<song>/sync_reports/` | Feature infra | Bajo | `[x]` | Depende de Fase 0 (el report pasa limpio tras el fix) |
 | 2 | Estructura `projects/` + `.gitignore` selectivo | Infra | Bajo | `[x]` | Independiente de Fase 0/1 en código; lógicamente posterior |
 | 3 | Migración de proyectos existentes al nuevo schema | Migración | Bajo | `[x]` | Depende de Fase 2 |
-| 4 | Extender `build_reference_from_ass.py` con datos word-level de `project.json` | Feature tooling | Bajo | `[ ]` | Requiere corpus establecido (Fase 3) |
+| 4 | Extender `build_reference_from_ass.py` con datos word-level de `project.json` | Feature tooling | Bajo | `[x]` | Requiere corpus establecido (Fase 3) |
 | 5 | Script de análisis automático del corpus (`corpus_analyze.py`) | Feature tooling | Bajo | `[ ]` | Requiere sync_reports populados (Fase 1) y corpus (Fase 3) |
 | 6 | Gates, docs y cierre | Calidad/Infra | Bajo | `[ ]` | `EVAL_GATES.md`, `docs/procesos/README.md`, archivado |
 
@@ -582,7 +582,7 @@ de media o binario pesado (`.mp4`, `.wav`, etc.), **STOP inmediato**: algo en el
 
 # FASE 4 — Extender `build_reference_from_ass.py` con datos word-level de `project.json`
 
-**Estado:** `[ ]`
+**Estado:** `[x]`
 
 ## Revisión previa
 
@@ -631,11 +631,11 @@ python build_tools/auto_sync_spike/build_reference_from_ass.py \
 
 ## Criterio de hecho
 
-- [ ] `--project-json` funciona sobre `projects/OriginalSatireKaraoke/project.json`.
-- [ ] El `reference.json` generado tiene bloques con `word_timings` donde `timing_source == "manual"`.
-- [ ] Sin `--project-json`, el script se comporta exactamente igual que antes.
-- [ ] Ruff limpio sobre el script modificado.
-- [ ] Commit: `feat(tooling): build_reference_from_ass acepta --project-json para word-level refs`
+- [x] `--project-json` funciona sobre `projects/OriginalSatireKaraoke/project.json`.
+- [x] El `reference.json` generado tiene bloques con `word_timings` donde `timing_source == "manual"`.
+- [x] Sin `--project-json`, el script se comporta exactamente igual que antes.
+- [x] Ruff limpio sobre el script modificado.
+- [x] Commit: `feat(tooling): build_reference_from_ass acepta --project-json para word-level refs`
 
 ---
 
@@ -773,7 +773,8 @@ documento en `docs/procesos/finalizados/`.
 | 2026-09-08 | 1 | `[x]` | Sidecar `sync_reports/*.json` al terminar auto-sync; `ProjectManager` crea la carpeta al crear/abrir/guardar-como. | `ecabba8` | Fase 2 |
 | 2026-09-08 | 1b | `[x]` | Guard: no persistir si `project_dir` no es `str`/`Path` (evita escribir `MagicMock/` desde tests de integración). | `1f86064` | Fase 2 |
 | 2026-09-08 | 2 | `[x]` | `projects/` deja de estar ignorado en bloque; `.gitignore` fino versiona JSON/ASS y excluye media. | `dd3594a` | Fase 3 |
-| 2026-09-08 | 3 | `[x]` | Versionados `project.json` + `subtitles.ass` + `sync_reports/.gitkeep` de CallSign, IdentityCrisis y OriginalSatireKaraoke. Sin media. | (este commit) | Fase 4 |
+| 2026-09-08 | 3 | `[x]` | Versionados `project.json` + `subtitles.ass` + `sync_reports/.gitkeep` de CallSign, IdentityCrisis y OriginalSatireKaraoke. Sin media. | `6cd3220` | Fase 4 |
+| 2026-09-08 | 4 | `[x]` | `--project-json` adjunta word timings manual/anchor. En OriginalSatire: 9/83 bloques con words (36 manual); calidad global sigue ASS porque <50%. | (este commit) | Fase 5 |
 
 ---
 
