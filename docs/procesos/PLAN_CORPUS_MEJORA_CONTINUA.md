@@ -162,7 +162,7 @@ venv/Scripts/python -m ruff check .
 |------|---------|------|--------|--------|-------|
 | 0 | Fix bug G2P: aislamiento por palabra + script→idioma + degradación `phoneme_ipa` | Fix crítico | Medio | `[x]` | Ring A puro; base para que el corpus no registre fallos del bug |
 | 1 | Persistir `sync_report` en `projects/<song>/sync_reports/` | Feature infra | Bajo | `[x]` | Depende de Fase 0 (el report pasa limpio tras el fix) |
-| 2 | Estructura `projects/` + `.gitignore` selectivo | Infra | Bajo | `[ ]` | Independiente de Fase 0/1 en código; lógicamente posterior |
+| 2 | Estructura `projects/` + `.gitignore` selectivo | Infra | Bajo | `[x]` | Independiente de Fase 0/1 en código; lógicamente posterior |
 | 3 | Migración de proyectos existentes al nuevo schema | Migración | Bajo | `[ ]` | Depende de Fase 2 |
 | 4 | Extender `build_reference_from_ass.py` con datos word-level de `project.json` | Feature tooling | Bajo | `[ ]` | Requiere corpus establecido (Fase 3) |
 | 5 | Script de análisis automático del corpus (`corpus_analyze.py`) | Feature tooling | Bajo | `[ ]` | Requiere sync_reports populados (Fase 1) y corpus (Fase 3) |
@@ -422,7 +422,7 @@ el repo de verdad.
 
 # FASE 2 — Estructura `projects/` + `.gitignore` selectivo
 
-**Estado:** `[ ]`
+**Estado:** `[x]`
 
 ## Revisión previa
 
@@ -508,12 +508,12 @@ verificación es la salida de `git check-ignore`.
 
 ## Criterio de hecho
 
-- [ ] Línea `projects/` eliminada del `.gitignore` raíz.
-- [ ] `projects/.gitignore` creado con el contenido especificado.
-- [ ] `git check-ignore` confirma: `project.json`, `subtitles.ass`, `sync_reports/*.json` NO ignorados.
-- [ ] `git check-ignore` confirma: `*.mp4`, `*.wav`, `files-used/`, `output/`, `preview.mp4`, `.ass_cache.json` SÍ ignorados.
-- [ ] Suite completa verde (esta fase no toca código Python) + ruff limpio.
-- [ ] Commit: `chore(repo): projects/ versionado con .gitignore fino de media`
+- [x] Línea `projects/` eliminada del `.gitignore` raíz.
+- [x] `projects/.gitignore` creado con el contenido especificado.
+- [x] `git check-ignore` confirma: `project.json`, `subtitles.ass`, `sync_reports/*.json` NO ignorados.
+- [x] `git check-ignore` confirma: `*.mp4`, `*.wav`, `files-used/`, `output/`, `preview.mp4`, `.ass_cache.json` SÍ ignorados.
+- [x] Suite completa verde (esta fase no toca código Python) + ruff limpio.
+- [x] Commit: `chore(repo): projects/ versionado con .gitignore fino de media`
 
 ---
 
@@ -771,7 +771,8 @@ documento en `docs/procesos/finalizados/`.
 | 2026-09-08 | — | `[x]` | Plan creado tras conversación: bug latin→espeak diagnosticado, corpus e infra de mejora continua diseñados | plan only | Fase 0 |
 | 2026-09-08 | 0 | `[x]` | G2P: aislamiento por palabra + `latin`/`greek`/`arabic` en mapa + degradación `phoneme_ipa`. `hangul`/`cjk` ya existían. Si todas las palabras fallan G2P se re-lanza (preserva test preexistente). | `1a65347` | Fase 1 |
 | 2026-09-08 | 1 | `[x]` | Sidecar `sync_reports/*.json` al terminar auto-sync; `ProjectManager` crea la carpeta al crear/abrir/guardar-como. | `ecabba8` | Fase 2 |
-| 2026-09-08 | 1b | `[x]` | Guard: no persistir si `project_dir` no es `str`/`Path` (evita escribir `MagicMock/` desde tests de integración). | (este commit) | Fase 2 |
+| 2026-09-08 | 1b | `[x]` | Guard: no persistir si `project_dir` no es `str`/`Path` (evita escribir `MagicMock/` desde tests de integración). | `1f86064` | Fase 2 |
+| 2026-09-08 | 2 | `[x]` | `projects/` deja de estar ignorado en bloque; `.gitignore` fino versiona JSON/ASS y excluye media. | (este commit) | Fase 3 |
 
 ---
 

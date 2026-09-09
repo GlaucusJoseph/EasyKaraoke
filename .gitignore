@@ -42,7 +42,6 @@ ENV/
 
 # Project specific
 *.easykaraoke
-projects/
 temp/
 tmp/
 *.log

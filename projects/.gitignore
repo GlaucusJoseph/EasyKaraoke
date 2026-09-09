@@ -1,0 +1,19 @@
+# Media (audio / video — pesados, locales, con copyright)
+*.mp4
+*.wav
+*.m4a
+*.mp3
+*.mkv
+*.aac
+*.flac
+*.ogg
+preview.mp4
+
+# Cache regenerable
+.ass_cache.json
+
+# Renders de salida
+output/
+
+# Stems de audio (copiados del separador vocal)
+files-used/
