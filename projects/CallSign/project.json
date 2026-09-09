@@ -1,0 +1,2405 @@
+{
+  "version": "1.0",
+  "name": "CallSign",
+  "created": "2026-02-25T20:51:53.317375",
+  "modified": "2026-08-25T19:35:50.330637",
+  "media_file": "CALLSIGN.mp4",
+  "lyrics_text": "PLAY!\n\nLET ME FLY AWAY\n\nBREAK THE CHAINS TODAY\n\nWHERE THE PAIN CAN’T STAY.\n\nLET THE SKY TURN GRAY\n\nAS I DRIFT\n\nASTRAY\n\nMEZZO RENKIN SAICHUU HEN NO MABOROSHI JIZAI CHUU\n\nOFURO WA KATA MADE TSUKARANAKYA\n\nSHINOBINAI\n\n(FIRE)\n\nTSUKISASENU\n\n(DESIRE)\n\nMUBOU SAKU TOKA IRANAI FACE THE BURNING PYRE\n\n(MACHIGAENAI MIRAI UBAIAI) \nKITTO EMO IENU RANDAMU SURECHIGAI WHY?\n\n(MAMORENAI CHIKAI SHINAI TOKERU UNMEI) \nWAGA TOI NI SAKU KIMI NO AI\n\nNEMUTAI MUGEN KONZAIRON BATCHIKOI HITO NO FURI MITE WAGA FURI NAOSE\n\nNANI YORI MO TAISETSU NA KOTO NARABA SHITTERU\n\nUTSUSHIMI NO HATE TAMAYURA SHIZUKU\n\nYOMI YORI FUTATABI KYOU WA ORIJINARU\n\nMAHOROBA NO KOE\n\nLET ME FLY AWAY\n\nBREAK THE CHAINS TODAY\n\nWHERE THE PAIN CAN’T…\n\nAS I DRIFT ASTRAY\n\nECHO KANADERU SAICHUU HEN NO MABOROSHI JIRAI PYUU GOMENNASAI TO ARIGATOU, DE.\n\nTAYORINAI\n\n(FIRE)\n\nKEDO KITAI\n\n(HIGHER)\n\nHITORI DE ISASENAI\n\nFORM A CIRCLE \nFUUUU\n\nOKEY-DOKEY (STAND UP) \nSE NI KAERENU ITAMI TO KIOKU O BURASSHU APPU\n\n(MAMORENAI CHIKAI SHINAI WAKE) \nMY WAY TSUNE BAITARU FUANTEI\n\nNEMUTAI MUGEN KONZAIRON BATCHIKOI HITO NO FURI MITE WAGA FURI NAOSE\n\nDARE YORI MO TAISETSU NA HITO NARABA SHITTERU\n\nKANASHIMI NO RENSA TACHIKIRU MIRAI\n\nKOKORO NASHIKA KUMO GA EGAO MOYOU\n\nAS THOUGH A SCREAM FROM YOMI ECHOES THROUGH\n\n*SCREAM SCREAM*\n\n*SCREAM*\n\n*SCREAM SCREAM*\n\n*SCREAM*\n\n*SCREAM SCREAM SCREAM SCREAM*\n\nMODOKASHII OMOI KAKAETERU NO?\n\nIKIZURASA YUE NO IKARI\n\nITAI HODO RIKAI DEKITE SHIMAU KURUSHIMI AIZU\n\nFUKANZEN NA YUGAMI KARA NOIZU MAMIRE\n\nMINIKUI \"MANMA\" KAKEDASHITE YUKU IMĒJI\n\n*SCREAM*\n\n*SCREAM*\n\nNEMUTAI MUGEN KONZAIRON BATCHIKOI HITO NO FURI MITE WAGA FURI NAOSE\n\nTAKUSAN NO TAISETSU NA KOTO DARAKE, MOTTERU.\n\nUTSUSHIMI NO HATE TAMAYURA SHIZUKU\n\nYOMI YORI FUTATABI KYOU WA ORIJINARU\n\nMAHOROBA NO KOE\n\n*AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA*\n\n*AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA*\n\n*AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA*\n\n*AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA*\n\n*AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA*\n\n*AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA*\n\n*AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA*\n\nFUGAINAI BOKURA NO KOE",
+  "blocks": [
+    {
+      "id": 1,
+      "text": "PLAY!",
+      "start_time": 5.65,
+      "end_time": 6.051,
+      "group": null,
+      "styles": {
+        "font_size": 45,
+        "stroke_width": 4,
+        "position": "bottom",
+        "text_color": "#ff0000"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "PLAY!",
+          "start_time": 0.02,
+          "end_time": 0.161
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "text": "LET ME FLY AWAY",
+      "start_time": 3.979,
+      "end_time": 5.305,
+      "group": null,
+      "styles": {
+        "font_size": 45,
+        "stroke_width": 4,
+        "position": "center"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "LET",
+          "start_time": 3.979,
+          "end_time": 4.099
+        },
+        {
+          "word": "ME",
+          "start_time": 4.24,
+          "end_time": 4.361
+        },
+        {
+          "word": "FLY",
+          "start_time": 4.381,
+          "end_time": 4.783
+        },
+        {
+          "word": "AWAY",
+          "start_time": 4.863,
+          "end_time": 5.305
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "text": "BREAK THE CHAINS TODAY",
+      "start_time": 8.239,
+      "end_time": 9.083,
+      "group": null,
+      "styles": {
+        "font_size": 45,
+        "stroke_width": 4,
+        "position": "bottom"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "BREAK",
+          "start_time": 8.239,
+          "end_time": 8.4
+        },
+        {
+          "word": "THE",
+          "start_time": 8.44,
+          "end_time": 8.54
+        },
+        {
+          "word": "CHAINS",
+          "start_time": 8.56,
+          "end_time": 8.882
+        },
+        {
+          "word": "TODAY",
+          "start_time": 8.922,
+          "end_time": 9.083
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "text": "WHERE THE PAIN CAN’T STAY.",
+      "start_time": 11.012,
+      "end_time": 12.037,
+      "group": null,
+      "styles": {
+        "font_size": 45,
+        "stroke_width": 4,
+        "position": "center"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "WHERE",
+          "start_time": 11.012,
+          "end_time": 11.253
+        },
+        {
+          "word": "THE",
+          "start_time": 11.273,
+          "end_time": 11.354
+        },
+        {
+          "word": "PAIN",
+          "start_time": 11.394,
+          "end_time": 11.555
+        },
+        {
+          "word": "CAN’T",
+          "start_time": 11.595,
+          "end_time": 11.896
+        },
+        {
+          "word": "STAY.",
+          "start_time": 11.916,
+          "end_time": 12.037
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "text": "LET THE SKY TURN GRAY",
+      "start_time": 14.368,
+      "end_time": 17.623,
+      "group": null,
+      "styles": {
+        "font_size": 45,
+        "stroke_width": 4,
+        "position": "bottom"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "LET",
+          "start_time": 14.368,
+          "end_time": 14.75
+        },
+        {
+          "word": "THE",
+          "start_time": 14.91,
+          "end_time": 15.051
+        },
+        {
+          "word": "SKY",
+          "start_time": 16.84,
+          "end_time": 17.0
+        },
+        {
+          "word": "TURN",
+          "start_time": 17.121,
+          "end_time": 17.342
+        },
+        {
+          "word": "GRAY",
+          "start_time": 17.442,
+          "end_time": 17.623
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "text": "AS I DRIFT",
+      "start_time": 18.045,
+      "end_time": 18.729,
+      "group": null,
+      "styles": {
+        "font_size": 45,
+        "stroke_width": 4,
+        "position": "center"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "AS",
+          "start_time": 18.045,
+          "end_time": 18.085
+        },
+        {
+          "word": "I",
+          "start_time": 18.146,
+          "end_time": 18.246
+        },
+        {
+          "word": "DRIFT",
+          "start_time": 18.266,
+          "end_time": 18.729
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "text": "ASTRAY",
+      "start_time": 21.261,
+      "end_time": 21.381,
+      "group": null,
+      "styles": {
+        "font_size": 45,
+        "stroke_width": 4,
+        "position": "bottom"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "ASTRAY",
+          "start_time": 21.261,
+          "end_time": 21.381
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "text": "MEZZO RENKIN SAICHUU HEN NO MABOROSHI JIZAI CHUU",
+      "start_time": 24.958,
+      "end_time": 27.47,
+      "group": null,
+      "styles": {
+        "font_size": 45,
+        "stroke_width": 4,
+        "position": "center"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "MEZZO",
+          "start_time": 24.958,
+          "end_time": 25.541
+        },
+        {
+          "word": "RENKIN",
+          "start_time": 25.621,
+          "end_time": 26.083
+        },
+        {
+          "word": "SAICHUU",
+          "start_time": 26.224,
+          "end_time": 26.445
+        },
+        {
+          "word": "HEN",
+          "start_time": 26.485,
+          "end_time": 26.566
+        },
+        {
+          "word": "NO",
+          "start_time": 26.586,
+          "end_time": 26.666
+        },
+        {
+          "word": "MABOROSHI",
+          "start_time": 26.686,
+          "end_time": 27.088
+        },
+        {
+          "word": "JIZAI",
+          "start_time": 27.108,
+          "end_time": 27.369
+        },
+        {
+          "word": "CHUU",
+          "start_time": 27.389,
+          "end_time": 27.47
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "text": "OFURO WA KATA MADE TSUKARANAKYA",
+      "start_time": 28.334,
+      "end_time": 29.841,
+      "group": null,
+      "styles": {
+        "font_size": 45,
+        "stroke_width": 4,
+        "position": "bottom"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "OFURO",
+          "start_time": 28.334,
+          "end_time": 28.595
+        },
+        {
+          "word": "WA",
+          "start_time": 28.655,
+          "end_time": 28.716
+        },
+        {
+          "word": "KATA",
+          "start_time": 28.756,
+          "end_time": 28.917
+        },
+        {
+          "word": "MADE",
+          "start_time": 28.937,
+          "end_time": 29.339
+        },
+        {
+          "word": "TSUKARANAKYA",
+          "start_time": 29.439,
+          "end_time": 29.841
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "text": "SHINOBINAI",
+      "start_time": 31.83,
+      "end_time": 32.313,
+      "group": null,
+      "styles": {
+        "font_size": 45,
+        "stroke_width": 4,
+        "position": "center"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "SHINOBINAI",
+          "start_time": 31.83,
+          "end_time": 32.313
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "text": "(FIRE)",
+      "start_time": 35.407,
+      "end_time": 35.588,
+      "group": null,
+      "styles": {
+        "font_size": 45,
+        "stroke_width": 4,
+        "position": "bottom"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "(FIRE)",
+          "start_time": 35.407,
+          "end_time": 35.588
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "text": "TSUKISASENU",
+      "start_time": 38.904,
+      "end_time": 39.547,
+      "group": null,
+      "styles": {
+        "font_size": 45,
+        "stroke_width": 4,
+        "position": "center"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "TSUKISASENU",
+          "start_time": 38.904,
+          "end_time": 39.547
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "text": "(DESIRE)",
+      "start_time": 42.642,
+      "end_time": 42.963,
+      "group": null,
+      "styles": {
+        "font_size": 45,
+        "stroke_width": 4,
+        "position": "bottom"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "(DESIRE)",
+          "start_time": 42.642,
+          "end_time": 42.963
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "text": "MUBOU SAKU TOKA IRANAI FACE THE BURNING PYRE",
+      "start_time": 46.098,
+      "end_time": 48.59,
+      "group": null,
+      "styles": {
+        "font_size": 45,
+        "stroke_width": 4,
+        "position": "center"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "MUBOU",
+          "start_time": 46.098,
+          "end_time": 46.399
+        },
+        {
+          "word": "SAKU",
+          "start_time": 46.419,
+          "end_time": 46.681
+        },
+        {
+          "word": "TOKA",
+          "start_time": 46.721,
+          "end_time": 47.022
+        },
+        {
+          "word": "IRANAI",
+          "start_time": 47.143,
+          "end_time": 47.545
+        },
+        {
+          "word": "FACE",
+          "start_time": 47.565,
+          "end_time": 47.927
+        },
+        {
+          "word": "THE",
+          "start_time": 47.967,
+          "end_time": 48.047
+        },
+        {
+          "word": "BURNING",
+          "start_time": 48.087,
+          "end_time": 48.369
+        },
+        {
+          "word": "PYRE",
+          "start_time": 48.429,
+          "end_time": 48.59
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "text": "(MACHIGAENAI MIRAI UBAIAI) \nKITTO EMO IENU RANDAMU SURECHIGAI WHY?",
+      "start_time": 49.514,
+      "end_time": 52.81,
+      "group": null,
+      "styles": {
+        "font_size": 45,
+        "stroke_width": 4,
+        "position": "bottom"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "(MACHIGAENAI",
+          "start_time": 49.514,
+          "end_time": 50.579
+        },
+        {
+          "word": "MIRAI",
+          "start_time": 50.619,
+          "end_time": 50.881
+        },
+        {
+          "word": "UBAIAI)",
+          "start_time": 50.901,
+          "end_time": 51.142
+        },
+        {
+          "word": "KITTO",
+          "start_time": 51.162,
+          "end_time": 51.443
+        },
+        {
+          "word": "EMO",
+          "start_time": 51.604,
+          "end_time": 51.905
+        },
+        {
+          "word": "IENU",
+          "start_time": 51.966,
+          "end_time": 52.086
+        },
+        {
+          "word": "RANDAMU",
+          "start_time": 52.126,
+          "end_time": 52.408
+        },
+        {
+          "word": "SURECHIGAI",
+          "start_time": 52.428,
+          "end_time": 52.669
+        },
+        {
+          "word": "WHY?",
+          "start_time": 52.689,
+          "end_time": 52.81
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "text": "(MAMORENAI CHIKAI SHINAI TOKERU UNMEI) \nWAGA TOI NI SAKU KIMI NO AI",
+      "start_time": 53.493,
+      "end_time": 56.567,
+      "group": null,
+      "styles": {
+        "font_size": 45,
+        "stroke_width": 4,
+        "position": "center"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "(MAMORENAI",
+          "start_time": 53.493,
+          "end_time": 54.236
+        },
+        {
+          "word": "CHIKAI",
+          "start_time": 54.256,
+          "end_time": 54.437
+        },
+        {
+          "word": "SHINAI",
+          "start_time": 54.518,
+          "end_time": 54.779
+        },
+        {
+          "word": "TOKERU",
+          "start_time": 54.799,
+          "end_time": 55.141
+        },
+        {
+          "word": "UNMEI)",
+          "start_time": 55.201,
+          "end_time": 55.442
+        },
+        {
+          "word": "WAGA",
+          "start_time": 55.462,
+          "end_time": 55.663
+        },
+        {
+          "word": "TOI",
+          "start_time": 55.723,
+          "end_time": 55.824
+        },
+        {
+          "word": "NI",
+          "start_time": 55.844,
+          "end_time": 55.884
+        },
+        {
+          "word": "SAKU",
+          "start_time": 55.904,
+          "end_time": 56.045
+        },
+        {
+          "word": "KIMI",
+          "start_time": 56.065,
+          "end_time": 56.266
+        },
+        {
+          "word": "NO",
+          "start_time": 56.286,
+          "end_time": 56.366
+        },
+        {
+          "word": "AI",
+          "start_time": 56.427,
+          "end_time": 56.567
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "text": "NEMUTAI MUGEN KONZAIRON BATCHIKOI HITO NO FURI MITE WAGA FURI NAOSE",
+      "start_time": 56.587,
+      "end_time": 60.024,
+      "group": null,
+      "styles": {
+        "font_size": 45,
+        "stroke_width": 4,
+        "position": "bottom"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "NEMUTAI",
+          "start_time": 56.587,
+          "end_time": 57.09
+        },
+        {
+          "word": "MUGEN",
+          "start_time": 57.11,
+          "end_time": 57.351
+        },
+        {
+          "word": "KONZAIRON",
+          "start_time": 57.411,
+          "end_time": 57.853
+        },
+        {
+          "word": "BATCHIKOI",
+          "start_time": 57.894,
+          "end_time": 58.416
+        },
+        {
+          "word": "HITO",
+          "start_time": 58.456,
+          "end_time": 58.577
+        },
+        {
+          "word": "NO",
+          "start_time": 58.597,
+          "end_time": 58.657
+        },
+        {
+          "word": "FURI",
+          "start_time": 58.758,
+          "end_time": 58.979
+        },
+        {
+          "word": "MITE",
+          "start_time": 58.999,
+          "end_time": 59.18
+        },
+        {
+          "word": "WAGA",
+          "start_time": 59.24,
+          "end_time": 59.541
+        },
+        {
+          "word": "FURI",
+          "start_time": 59.582,
+          "end_time": 59.722
+        },
+        {
+          "word": "NAOSE",
+          "start_time": 59.783,
+          "end_time": 60.024
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "text": "NANI YORI MO TAISETSU NA KOTO NARABA SHITTERU",
+      "start_time": 60.285,
+      "end_time": 63.4,
+      "group": null,
+      "styles": {
+        "font_size": 45,
+        "stroke_width": 4,
+        "position": "center"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "NANI",
+          "start_time": 60.285,
+          "end_time": 60.807
+        },
+        {
+          "word": "YORI",
+          "start_time": 61.29,
+          "end_time": 61.39
+        },
+        {
+          "word": "MO",
+          "start_time": 61.43,
+          "end_time": 61.491
+        },
+        {
+          "word": "TAISETSU",
+          "start_time": 61.511,
+          "end_time": 62.033
+        },
+        {
+          "word": "NA",
+          "start_time": 62.073,
+          "end_time": 62.274
+        },
+        {
+          "word": "KOTO",
+          "start_time": 62.294,
+          "end_time": 62.516
+        },
+        {
+          "word": "NARABA",
+          "start_time": 62.536,
+          "end_time": 63.078
+        },
+        {
+          "word": "SHITTERU",
+          "start_time": 63.118,
+          "end_time": 63.4
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "text": "UTSUSHIMI NO HATE TAMAYURA SHIZUKU",
+      "start_time": 64.867,
+      "end_time": 66.756,
+      "group": null,
+      "styles": {
+        "font_size": 45,
+        "stroke_width": 4,
+        "position": "bottom"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "UTSUSHIMI",
+          "start_time": 64.867,
+          "end_time": 65.731
+        },
+        {
+          "word": "NO",
+          "start_time": 65.791,
+          "end_time": 65.851
+        },
+        {
+          "word": "HATE",
+          "start_time": 65.871,
+          "end_time": 66.092
+        },
+        {
+          "word": "TAMAYURA",
+          "start_time": 66.113,
+          "end_time": 66.555
+        },
+        {
+          "word": "SHIZUKU",
+          "start_time": 66.575,
+          "end_time": 66.756
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "text": "YOMI YORI FUTATABI KYOU WA ORIJINARU",
+      "start_time": 67.6,
+      "end_time": 70.634,
+      "group": null,
+      "styles": {
+        "font_size": 45,
+        "stroke_width": 4,
+        "position": "center"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "YOMI",
+          "start_time": 67.6,
+          "end_time": 67.901
+        },
+        {
+          "word": "YORI",
+          "start_time": 67.921,
+          "end_time": 68.042
+        },
+        {
+          "word": "FUTATABI",
+          "start_time": 68.062,
+          "end_time": 68.544
+        },
+        {
+          "word": "KYOU",
+          "start_time": 68.584,
+          "end_time": 70.232
+        },
+        {
+          "word": "WA",
+          "start_time": 70.252,
+          "end_time": 70.292
+        },
+        {
+          "word": "ORIJINARU",
+          "start_time": 70.353,
+          "end_time": 70.634
+        }
+      ]
+    },
+    {
+      "id": 21,
+      "text": "MAHOROBA NO KOE",
+      "start_time": 70.935,
+      "end_time": 72.322,
+      "group": null,
+      "styles": {
+        "font_size": 45,
+        "stroke_width": 4,
+        "position": "bottom"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "MAHOROBA",
+          "start_time": 70.935,
+          "end_time": 71.679
+        },
+        {
+          "word": "NO",
+          "start_time": 71.799,
+          "end_time": 72.02
+        },
+        {
+          "word": "KOE",
+          "start_time": 72.121,
+          "end_time": 72.322
+        }
+      ]
+    },
+    {
+      "id": 22,
+      "text": "LET ME FLY AWAY",
+      "start_time": 74.512,
+      "end_time": 75.457,
+      "group": null,
+      "styles": {
+        "font_size": 45,
+        "stroke_width": 4,
+        "position": "center"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "LET",
+          "start_time": 74.512,
+          "end_time": 74.753
+        },
+        {
+          "word": "ME",
+          "start_time": 74.794,
+          "end_time": 74.934
+        },
+        {
+          "word": "FLY",
+          "start_time": 74.954,
+          "end_time": 75.195
+        },
+        {
+          "word": "AWAY",
+          "start_time": 75.296,
+          "end_time": 75.457
+        }
+      ]
+    },
+    {
+      "id": 23,
+      "text": "BREAK THE CHAINS TODAY",
+      "start_time": 78.25,
+      "end_time": 79.878,
+      "group": null,
+      "styles": {
+        "font_size": 45,
+        "stroke_width": 4,
+        "position": "bottom"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "BREAK",
+          "start_time": 78.25,
+          "end_time": 78.571
+        },
+        {
+          "word": "THE",
+          "start_time": 78.592,
+          "end_time": 78.692
+        },
+        {
+          "word": "CHAINS",
+          "start_time": 78.732,
+          "end_time": 79.034
+        },
+        {
+          "word": "TODAY",
+          "start_time": 79.536,
+          "end_time": 79.878
+        }
+      ]
+    },
+    {
+      "id": 24,
+      "text": "WHERE THE PAIN CAN’T…",
+      "start_time": 81.345,
+      "end_time": 81.927,
+      "group": null,
+      "styles": {
+        "font_size": 45,
+        "stroke_width": 4,
+        "position": "center"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "WHERE",
+          "start_time": 81.345,
+          "end_time": 81.485
+        },
+        {
+          "word": "THE",
+          "start_time": 81.505,
+          "end_time": 81.606
+        },
+        {
+          "word": "PAIN",
+          "start_time": 81.626,
+          "end_time": 81.746
+        },
+        {
+          "word": "CAN’T…",
+          "start_time": 81.767,
+          "end_time": 81.927
+        }
+      ]
+    },
+    {
+      "id": 25,
+      "text": "AS I DRIFT ASTRAY",
+      "start_time": 84.942,
+      "end_time": 85.564,
+      "group": null,
+      "styles": {
+        "font_size": 45,
+        "stroke_width": 4,
+        "position": "bottom"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "AS",
+          "start_time": 84.942,
+          "end_time": 84.982
+        },
+        {
+          "word": "I",
+          "start_time": 85.042,
+          "end_time": 85.102
+        },
+        {
+          "word": "DRIFT",
+          "start_time": 85.122,
+          "end_time": 85.343
+        },
+        {
+          "word": "ASTRAY",
+          "start_time": 85.404,
+          "end_time": 85.564
+        }
+      ]
+    },
+    {
+      "id": 26,
+      "text": "ECHO KANADERU SAICHUU HEN NO MABOROSHI JIRAI PYUU GOMENNASAI TO ARIGATOU, DE.",
+      "start_time": 88.498,
+      "end_time": 91.955,
+      "group": null,
+      "styles": {
+        "font_size": 45,
+        "stroke_width": 4,
+        "position": "center"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "ECHO",
+          "start_time": 88.498,
+          "end_time": 88.699
+        },
+        {
+          "word": "KANADERU",
+          "start_time": 88.719,
+          "end_time": 89.161
+        },
+        {
+          "word": "SAICHUU",
+          "start_time": 89.202,
+          "end_time": 89.805
+        },
+        {
+          "word": "HEN",
+          "start_time": 89.845,
+          "end_time": 89.905
+        },
+        {
+          "word": "NO",
+          "start_time": 89.945,
+          "end_time": 90.005
+        },
+        {
+          "word": "MABOROSHI",
+          "start_time": 90.086,
+          "end_time": 90.649
+        },
+        {
+          "word": "JIRAI",
+          "start_time": 90.669,
+          "end_time": 90.849
+        },
+        {
+          "word": "PYUU",
+          "start_time": 90.89,
+          "end_time": 91.091
+        },
+        {
+          "word": "GOMENNASAI",
+          "start_time": 91.111,
+          "end_time": 91.472
+        },
+        {
+          "word": "TO",
+          "start_time": 91.493,
+          "end_time": 91.573
+        },
+        {
+          "word": "ARIGATOU,",
+          "start_time": 91.633,
+          "end_time": 91.854
+        },
+        {
+          "word": "DE.",
+          "start_time": 91.874,
+          "end_time": 91.955
+        }
+      ]
+    },
+    {
+      "id": 27,
+      "text": "TAYORINAI",
+      "start_time": 91.955,
+      "end_time": 92.236,
+      "group": null,
+      "styles": {
+        "font_size": 45,
+        "stroke_width": 4,
+        "position": "bottom"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "TAYORINAI",
+          "start_time": 91.955,
+          "end_time": 92.236
+        }
+      ]
+    },
+    {
+      "id": 28,
+      "text": "(FIRE)",
+      "start_time": 95.913,
+      "end_time": 96.114,
+      "group": null,
+      "styles": {
+        "font_size": 45,
+        "stroke_width": 4,
+        "position": "center"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "(FIRE)",
+          "start_time": 95.913,
+          "end_time": 96.114
+        }
+      ]
+    },
+    {
+      "id": 29,
+      "text": "KEDO KITAI",
+      "start_time": 99.048,
+      "end_time": 99.691,
+      "group": null,
+      "styles": {
+        "font_size": 45,
+        "stroke_width": 4,
+        "position": "bottom"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "KEDO",
+          "start_time": 99.048,
+          "end_time": 99.269
+        },
+        {
+          "word": "KITAI",
+          "start_time": 99.309,
+          "end_time": 99.691
+        }
+      ]
+    },
+    {
+      "id": 30,
+      "text": "(HIGHER)",
+      "start_time": 102.565,
+      "end_time": 102.846,
+      "group": null,
+      "styles": {
+        "font_size": 45,
+        "stroke_width": 4,
+        "position": "center"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "(HIGHER)",
+          "start_time": 102.565,
+          "end_time": 102.846
+        }
+      ]
+    },
+    {
+      "id": 31,
+      "text": "HITORI DE ISASENAI",
+      "start_time": 106.102,
+      "end_time": 107.408,
+      "group": null,
+      "styles": {
+        "font_size": 45,
+        "stroke_width": 4,
+        "position": "bottom"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "HITORI",
+          "start_time": 106.102,
+          "end_time": 106.282
+        },
+        {
+          "word": "DE",
+          "start_time": 106.303,
+          "end_time": 106.463
+        },
+        {
+          "word": "ISASENAI",
+          "start_time": 106.644,
+          "end_time": 107.408
+        }
+      ]
+    },
+    {
+      "id": 32,
+      "text": "FORM A CIRCLE \nFUUUU",
+      "start_time": 109.638,
+      "end_time": 111.527,
+      "group": null,
+      "styles": {
+        "font_size": 45,
+        "stroke_width": 4,
+        "position": "center"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "FORM",
+          "start_time": 109.638,
+          "end_time": 110.563
+        },
+        {
+          "word": "A",
+          "start_time": 110.643,
+          "end_time": 110.723
+        },
+        {
+          "word": "CIRCLE",
+          "start_time": 110.744,
+          "end_time": 111.145
+        },
+        {
+          "word": "FUUUU",
+          "start_time": 111.166,
+          "end_time": 111.527
+        }
+      ]
+    },
+    {
+      "id": 33,
+      "text": "OKEY-DOKEY (STAND UP) \nSE NI KAERENU ITAMI TO KIOKU O BURASSHU APPU",
+      "start_time": 113.195,
+      "end_time": 116.33,
+      "group": null,
+      "styles": {
+        "font_size": 45,
+        "stroke_width": 4,
+        "position": "bottom"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "OKEY-DOKEY",
+          "start_time": 113.195,
+          "end_time": 113.838
+        },
+        {
+          "word": "(STAND",
+          "start_time": 113.878,
+          "end_time": 114.24
+        },
+        {
+          "word": "UP)",
+          "start_time": 114.381,
+          "end_time": 114.722
+        },
+        {
+          "word": "SE",
+          "start_time": 114.783,
+          "end_time": 114.843
+        },
+        {
+          "word": "NI",
+          "start_time": 114.863,
+          "end_time": 114.923
+        },
+        {
+          "word": "KAERENU",
+          "start_time": 114.963,
+          "end_time": 115.205
+        },
+        {
+          "word": "ITAMI",
+          "start_time": 115.225,
+          "end_time": 115.385
+        },
+        {
+          "word": "TO",
+          "start_time": 115.406,
+          "end_time": 115.486
+        },
+        {
+          "word": "KIOKU",
+          "start_time": 115.526,
+          "end_time": 115.667
+        },
+        {
+          "word": "O",
+          "start_time": 115.707,
+          "end_time": 115.727
+        },
+        {
+          "word": "BURASSHU",
+          "start_time": 115.747,
+          "end_time": 115.988
+        },
+        {
+          "word": "APPU",
+          "start_time": 116.008,
+          "end_time": 116.33
+        }
+      ]
+    },
+    {
+      "id": 34,
+      "text": "(MAMORENAI CHIKAI SHINAI WAKE) \nMY WAY TSUNE BAITARU FUANTEI",
+      "start_time": 116.712,
+      "end_time": 118.741,
+      "group": null,
+      "styles": {
+        "font_size": 45,
+        "stroke_width": 4,
+        "position": "center"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "(MAMORENAI",
+          "start_time": 116.712,
+          "end_time": 117.355
+        },
+        {
+          "word": "CHIKAI",
+          "start_time": 117.395,
+          "end_time": 117.556
+        },
+        {
+          "word": "SHINAI",
+          "start_time": 117.616,
+          "end_time": 117.817
+        },
+        {
+          "word": "WAKE)",
+          "start_time": 117.837,
+          "end_time": 117.958
+        },
+        {
+          "word": "MY",
+          "start_time": 118.018,
+          "end_time": 118.078
+        },
+        {
+          "word": "WAY",
+          "start_time": 118.098,
+          "end_time": 118.219
+        },
+        {
+          "word": "TSUNE",
+          "start_time": 118.239,
+          "end_time": 118.36
+        },
+        {
+          "word": "BAITARU",
+          "start_time": 118.38,
+          "end_time": 118.52
+        },
+        {
+          "word": "FUANTEI",
+          "start_time": 118.581,
+          "end_time": 118.741
+        }
+      ]
+    },
+    {
+      "id": 35,
+      "text": "NEMUTAI MUGEN KONZAIRON BATCHIKOI HITO NO FURI MITE WAGA FURI NAOSE",
+      "start_time": 120.429,
+      "end_time": 123.665,
+      "group": null,
+      "styles": {
+        "font_size": 45,
+        "stroke_width": 4,
+        "position": "bottom"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "NEMUTAI",
+          "start_time": 120.429,
+          "end_time": 120.67
+        },
+        {
+          "word": "MUGEN",
+          "start_time": 120.711,
+          "end_time": 120.912
+        },
+        {
+          "word": "KONZAIRON",
+          "start_time": 120.932,
+          "end_time": 121.193
+        },
+        {
+          "word": "BATCHIKOI",
+          "start_time": 121.213,
+          "end_time": 121.414
+        },
+        {
+          "word": "HITO",
+          "start_time": 121.434,
+          "end_time": 121.555
+        },
+        {
+          "word": "NO",
+          "start_time": 121.575,
+          "end_time": 121.615
+        },
+        {
+          "word": "FURI",
+          "start_time": 121.635,
+          "end_time": 121.756
+        },
+        {
+          "word": "MITE",
+          "start_time": 121.776,
+          "end_time": 121.997
+        },
+        {
+          "word": "WAGA",
+          "start_time": 122.017,
+          "end_time": 122.137
+        },
+        {
+          "word": "FURI",
+          "start_time": 123.263,
+          "end_time": 123.403
+        },
+        {
+          "word": "NAOSE",
+          "start_time": 123.544,
+          "end_time": 123.665
+        }
+      ]
+    },
+    {
+      "id": 36,
+      "text": "DARE YORI MO TAISETSU NA HITO NARABA SHITTERU",
+      "start_time": 123.785,
+      "end_time": 126.86,
+      "group": null,
+      "styles": {
+        "font_size": 45,
+        "stroke_width": 4,
+        "position": "center"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "DARE",
+          "start_time": 123.785,
+          "end_time": 124.247
+        },
+        {
+          "word": "YORI",
+          "start_time": 124.267,
+          "end_time": 124.428
+        },
+        {
+          "word": "MO",
+          "start_time": 124.448,
+          "end_time": 124.529
+        },
+        {
+          "word": "TAISETSU",
+          "start_time": 124.569,
+          "end_time": 124.87
+        },
+        {
+          "word": "NA",
+          "start_time": 124.89,
+          "end_time": 125.011
+        },
+        {
+          "word": "HITO",
+          "start_time": 125.051,
+          "end_time": 125.172
+        },
+        {
+          "word": "NARABA",
+          "start_time": 125.232,
+          "end_time": 125.554
+        },
+        {
+          "word": "SHITTERU",
+          "start_time": 125.614,
+          "end_time": 126.86
+        }
+      ]
+    },
+    {
+      "id": 37,
+      "text": "KANASHIMI NO RENSA TACHIKIRU MIRAI",
+      "start_time": 128.347,
+      "end_time": 130.838,
+      "group": null,
+      "styles": {
+        "font_size": 45,
+        "stroke_width": 4,
+        "position": "bottom"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "KANASHIMI",
+          "start_time": 128.347,
+          "end_time": 128.729
+        },
+        {
+          "word": "NO",
+          "start_time": 128.749,
+          "end_time": 128.889
+        },
+        {
+          "word": "RENSA",
+          "start_time": 128.909,
+          "end_time": 129.331
+        },
+        {
+          "word": "TACHIKIRU",
+          "start_time": 129.351,
+          "end_time": 130.437
+        },
+        {
+          "word": "MIRAI",
+          "start_time": 130.457,
+          "end_time": 130.838
+        }
+      ]
+    },
+    {
+      "id": 38,
+      "text": "KOKORO NASHIKA KUMO GA EGAO MOYOU",
+      "start_time": 131.1,
+      "end_time": 134.335,
+      "group": null,
+      "styles": {
+        "font_size": 45,
+        "stroke_width": 4,
+        "position": "center"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "KOKORO",
+          "start_time": 131.1,
+          "end_time": 131.522
+        },
+        {
+          "word": "NASHIKA",
+          "start_time": 131.703,
+          "end_time": 132.165
+        },
+        {
+          "word": "KUMO",
+          "start_time": 132.185,
+          "end_time": 132.486
+        },
+        {
+          "word": "GA",
+          "start_time": 133.772,
+          "end_time": 133.833
+        },
+        {
+          "word": "EGAO",
+          "start_time": 133.853,
+          "end_time": 134.154
+        },
+        {
+          "word": "MOYOU",
+          "start_time": 134.174,
+          "end_time": 134.335
+        }
+      ]
+    },
+    {
+      "id": 39,
+      "text": "AS THOUGH A SCREAM FROM YOMI ECHOES THROUGH",
+      "start_time": 134.978,
+      "end_time": 137.088,
+      "group": null,
+      "styles": {
+        "font_size": 45,
+        "stroke_width": 4,
+        "position": "bottom"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "AS",
+          "start_time": 134.978,
+          "end_time": 135.018
+        },
+        {
+          "word": "THOUGH",
+          "start_time": 135.038,
+          "end_time": 135.44
+        },
+        {
+          "word": "A",
+          "start_time": 135.501,
+          "end_time": 135.561
+        },
+        {
+          "word": "SCREAM",
+          "start_time": 135.601,
+          "end_time": 136.083
+        },
+        {
+          "word": "FROM",
+          "start_time": 136.123,
+          "end_time": 136.224
+        },
+        {
+          "word": "YOMI",
+          "start_time": 136.264,
+          "end_time": 136.385
+        },
+        {
+          "word": "ECHOES",
+          "start_time": 136.405,
+          "end_time": 136.887
+        },
+        {
+          "word": "THROUGH",
+          "start_time": 136.947,
+          "end_time": 137.088
+        }
+      ]
+    },
+    {
+      "id": 40,
+      "text": "*SCREAM SCREAM*",
+      "start_time": 138.294,
+      "end_time": 139.72,
+      "group": null,
+      "styles": {
+        "font_size": 45,
+        "stroke_width": 4,
+        "position": "center"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "*SCREAM",
+          "start_time": 138.294,
+          "end_time": 139.218
+        },
+        {
+          "word": "SCREAM*",
+          "start_time": 139.359,
+          "end_time": 139.72
+        }
+      ]
+    },
+    {
+      "id": 41,
+      "text": "*SCREAM*",
+      "start_time": 141.469,
+      "end_time": 141.851,
+      "group": null,
+      "styles": {
+        "font_size": 45,
+        "stroke_width": 4,
+        "position": "bottom"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "*SCREAM*",
+          "start_time": 141.469,
+          "end_time": 141.851
+        }
+      ]
+    },
+    {
+      "id": 42,
+      "text": "*SCREAM SCREAM*",
+      "start_time": 147.658,
+      "end_time": 148.442,
+      "group": null,
+      "styles": {
+        "font_size": 45,
+        "stroke_width": 4,
+        "position": "center"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "*SCREAM",
+          "start_time": 147.658,
+          "end_time": 148.14
+        },
+        {
+          "word": "SCREAM*",
+          "start_time": 148.18,
+          "end_time": 148.442
+        }
+      ]
+    },
+    {
+      "id": 43,
+      "text": "*SCREAM*",
+      "start_time": 148.663,
+      "end_time": 148.984,
+      "group": null,
+      "styles": {
+        "font_size": 45,
+        "stroke_width": 4,
+        "position": "bottom"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "*SCREAM*",
+          "start_time": 148.663,
+          "end_time": 148.984
+        }
+      ]
+    },
+    {
+      "id": 44,
+      "text": "*SCREAM SCREAM SCREAM SCREAM*",
+      "start_time": 152.34,
+      "end_time": 153.807,
+      "group": null,
+      "styles": {
+        "font_size": 45,
+        "stroke_width": 4,
+        "position": "center"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "*SCREAM",
+          "start_time": 152.34,
+          "end_time": 152.722
+        },
+        {
+          "word": "SCREAM",
+          "start_time": 152.742,
+          "end_time": 153.003
+        },
+        {
+          "word": "SCREAM",
+          "start_time": 153.023,
+          "end_time": 153.345
+        },
+        {
+          "word": "SCREAM*",
+          "start_time": 153.365,
+          "end_time": 153.807
+        }
+      ]
+    },
+    {
+      "id": 45,
+      "text": "MODOKASHII OMOI KAKAETERU NO?",
+      "start_time": 155.616,
+      "end_time": 156.58,
+      "group": null,
+      "styles": {
+        "font_size": 45,
+        "stroke_width": 4,
+        "position": "bottom"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "MODOKASHII",
+          "start_time": 155.616,
+          "end_time": 155.817
+        },
+        {
+          "word": "OMOI",
+          "start_time": 155.837,
+          "end_time": 155.917
+        },
+        {
+          "word": "KAKAETERU",
+          "start_time": 155.937,
+          "end_time": 156.399
+        },
+        {
+          "word": "NO?",
+          "start_time": 156.419,
+          "end_time": 156.58
+        }
+      ]
+    },
+    {
+      "id": 46,
+      "text": "IKIZURASA YUE NO IKARI",
+      "start_time": 159.172,
+      "end_time": 161.061,
+      "group": null,
+      "styles": {
+        "font_size": 45,
+        "stroke_width": 4,
+        "position": "center"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "IKIZURASA",
+          "start_time": 159.172,
+          "end_time": 159.876
+        },
+        {
+          "word": "YUE",
+          "start_time": 159.896,
+          "end_time": 160.016
+        },
+        {
+          "word": "NO",
+          "start_time": 160.077,
+          "end_time": 160.278
+        },
+        {
+          "word": "IKARI",
+          "start_time": 160.639,
+          "end_time": 161.061
+        }
+      ]
+    },
+    {
+      "id": 47,
+      "text": "ITAI HODO RIKAI DEKITE SHIMAU KURUSHIMI AIZU",
+      "start_time": 162.729,
+      "end_time": 166.085,
+      "group": null,
+      "styles": {
+        "font_size": 45,
+        "stroke_width": 4,
+        "position": "bottom"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "ITAI",
+          "start_time": 162.729,
+          "end_time": 163.091
+        },
+        {
+          "word": "HODO",
+          "start_time": 163.131,
+          "end_time": 163.352
+        },
+        {
+          "word": "RIKAI",
+          "start_time": 163.412,
+          "end_time": 163.895
+        },
+        {
+          "word": "DEKITE",
+          "start_time": 163.955,
+          "end_time": 164.598
+        },
+        {
+          "word": "SHIMAU",
+          "start_time": 164.699,
+          "end_time": 165.161
+        },
+        {
+          "word": "KURUSHIMI",
+          "start_time": 165.241,
+          "end_time": 165.663
+        },
+        {
+          "word": "AIZU",
+          "start_time": 165.723,
+          "end_time": 166.085
+        }
+      ]
+    },
+    {
+      "id": 48,
+      "text": "FUKANZEN NA YUGAMI KARA NOIZU MAMIRE",
+      "start_time": 166.608,
+      "end_time": 168.135,
+      "group": null,
+      "styles": {
+        "font_size": 45,
+        "stroke_width": 4,
+        "position": "center"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "FUKANZEN",
+          "start_time": 166.608,
+          "end_time": 167.03
+        },
+        {
+          "word": "NA",
+          "start_time": 167.07,
+          "end_time": 167.13
+        },
+        {
+          "word": "YUGAMI",
+          "start_time": 167.15,
+          "end_time": 167.351
+        },
+        {
+          "word": "KARA",
+          "start_time": 167.371,
+          "end_time": 167.452
+        },
+        {
+          "word": "NOIZU",
+          "start_time": 167.472,
+          "end_time": 167.753
+        },
+        {
+          "word": "MAMIRE",
+          "start_time": 167.793,
+          "end_time": 168.135
+        }
+      ]
+    },
+    {
+      "id": 49,
+      "text": "MINIKUI \"MANMA\" KAKEDASHITE YUKU IMĒJI",
+      "start_time": 170.225,
+      "end_time": 171.933,
+      "group": null,
+      "styles": {
+        "font_size": 45,
+        "stroke_width": 4,
+        "position": "bottom"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "MINIKUI",
+          "start_time": 170.225,
+          "end_time": 170.466
+        },
+        {
+          "word": "\"MANMA\"",
+          "start_time": 170.506,
+          "end_time": 170.908
+        },
+        {
+          "word": "KAKEDASHITE",
+          "start_time": 170.948,
+          "end_time": 171.571
+        },
+        {
+          "word": "YUKU",
+          "start_time": 171.591,
+          "end_time": 171.732
+        },
+        {
+          "word": "IMĒJI",
+          "start_time": 171.752,
+          "end_time": 171.933
+        }
+      ]
+    },
+    {
+      "id": 50,
+      "text": "*SCREAM*",
+      "start_time": 173.299,
+      "end_time": 173.46,
+      "group": null,
+      "styles": {
+        "font_size": 45,
+        "stroke_width": 4,
+        "position": "center"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "*SCREAM*",
+          "start_time": 173.299,
+          "end_time": 173.46
+        }
+      ]
+    },
+    {
+      "id": 51,
+      "text": "*SCREAM*",
+      "start_time": 176.836,
+      "end_time": 177.238,
+      "group": null,
+      "styles": {
+        "font_size": 45,
+        "stroke_width": 4,
+        "position": "bottom"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "*SCREAM*",
+          "start_time": 176.836,
+          "end_time": 177.238
+        }
+      ]
+    },
+    {
+      "id": 52,
+      "text": "NEMUTAI MUGEN KONZAIRON BATCHIKOI HITO NO FURI MITE WAGA FURI NAOSE",
+      "start_time": 180.373,
+      "end_time": 183.909,
+      "group": null,
+      "styles": {
+        "font_size": 45,
+        "stroke_width": 4,
+        "position": "center"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "NEMUTAI",
+          "start_time": 180.373,
+          "end_time": 180.915
+        },
+        {
+          "word": "MUGEN",
+          "start_time": 180.935,
+          "end_time": 181.257
+        },
+        {
+          "word": "KONZAIRON",
+          "start_time": 181.277,
+          "end_time": 182.081
+        },
+        {
+          "word": "BATCHIKOI",
+          "start_time": 182.121,
+          "end_time": 182.422
+        },
+        {
+          "word": "HITO",
+          "start_time": 182.442,
+          "end_time": 182.663
+        },
+        {
+          "word": "NO",
+          "start_time": 182.684,
+          "end_time": 182.764
+        },
+        {
+          "word": "FURI",
+          "start_time": 182.844,
+          "end_time": 183.085
+        },
+        {
+          "word": "MITE",
+          "start_time": 183.106,
+          "end_time": 183.347
+        },
+        {
+          "word": "WAGA",
+          "start_time": 183.367,
+          "end_time": 183.447
+        },
+        {
+          "word": "FURI",
+          "start_time": 183.487,
+          "end_time": 183.648
+        },
+        {
+          "word": "NAOSE",
+          "start_time": 183.668,
+          "end_time": 183.909
+        }
+      ]
+    },
+    {
+      "id": 53,
+      "text": "TAKUSAN NO TAISETSU NA KOTO DARAKE, MOTTERU.",
+      "start_time": 183.95,
+      "end_time": 185.959,
+      "group": null,
+      "styles": {
+        "font_size": 45,
+        "stroke_width": 4,
+        "position": "bottom"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "TAKUSAN",
+          "start_time": 183.95,
+          "end_time": 184.231
+        },
+        {
+          "word": "NO",
+          "start_time": 184.251,
+          "end_time": 184.331
+        },
+        {
+          "word": "TAISETSU",
+          "start_time": 184.372,
+          "end_time": 184.814
+        },
+        {
+          "word": "NA",
+          "start_time": 184.834,
+          "end_time": 184.914
+        },
+        {
+          "word": "KOTO",
+          "start_time": 184.934,
+          "end_time": 185.155
+        },
+        {
+          "word": "DARAKE,",
+          "start_time": 185.236,
+          "end_time": 185.537
+        },
+        {
+          "word": "MOTTERU.",
+          "start_time": 185.577,
+          "end_time": 185.959
+        }
+      ]
+    },
+    {
+      "id": 54,
+      "text": "UTSUSHIMI NO HATE TAMAYURA SHIZUKU",
+      "start_time": 187.466,
+      "end_time": 188.732,
+      "group": null,
+      "styles": {
+        "font_size": 45,
+        "stroke_width": 4,
+        "position": "center"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "UTSUSHIMI",
+          "start_time": 187.466,
+          "end_time": 187.848
+        },
+        {
+          "word": "NO",
+          "start_time": 187.868,
+          "end_time": 187.908
+        },
+        {
+          "word": "HATE",
+          "start_time": 187.948,
+          "end_time": 188.069
+        },
+        {
+          "word": "TAMAYURA",
+          "start_time": 188.109,
+          "end_time": 188.411
+        },
+        {
+          "word": "SHIZUKU",
+          "start_time": 188.431,
+          "end_time": 188.732
+        }
+      ]
+    },
+    {
+      "id": 55,
+      "text": "YOMI YORI FUTATABI KYOU WA ORIJINARU",
+      "start_time": 190.983,
+      "end_time": 194.52,
+      "group": null,
+      "styles": {
+        "font_size": 45,
+        "stroke_width": 4,
+        "position": "bottom"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "YOMI",
+          "start_time": 190.983,
+          "end_time": 192.008
+        },
+        {
+          "word": "YORI",
+          "start_time": 192.028,
+          "end_time": 192.189
+        },
+        {
+          "word": "FUTATABI",
+          "start_time": 192.289,
+          "end_time": 192.972
+        },
+        {
+          "word": "KYOU",
+          "start_time": 192.992,
+          "end_time": 193.716
+        },
+        {
+          "word": "WA",
+          "start_time": 193.756,
+          "end_time": 194.037
+        },
+        {
+          "word": "ORIJINARU",
+          "start_time": 194.118,
+          "end_time": 194.52
+        }
+      ]
+    },
+    {
+      "id": 56,
+      "text": "MAHOROBA NO KOE",
+      "start_time": 195.283,
+      "end_time": 196.67,
+      "group": null,
+      "styles": {
+        "font_size": 45,
+        "stroke_width": 4,
+        "position": "center"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "MAHOROBA",
+          "start_time": 195.283,
+          "end_time": 196.208
+        },
+        {
+          "word": "NO",
+          "start_time": 196.288,
+          "end_time": 196.489
+        },
+        {
+          "word": "KOE",
+          "start_time": 196.509,
+          "end_time": 196.67
+        }
+      ]
+    },
+    {
+      "id": 57,
+      "text": "*AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA*",
+      "start_time": 198.137,
+      "end_time": 201.513,
+      "group": null,
+      "styles": {
+        "font_size": 45,
+        "stroke_width": 4,
+        "position": "bottom"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "*AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA*",
+          "start_time": 198.137,
+          "end_time": 201.513
+        }
+      ]
+    },
+    {
+      "id": 58,
+      "text": "*AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA*",
+      "start_time": 201.975,
+      "end_time": 204.848,
+      "group": null,
+      "styles": {
+        "font_size": 45,
+        "stroke_width": 4,
+        "position": "center"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "*AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA*",
+          "start_time": 201.975,
+          "end_time": 204.848
+        }
+      ]
+    },
+    {
+      "id": 59,
+      "text": "*AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA*",
+      "start_time": 205.371,
+      "end_time": 208.325,
+      "group": null,
+      "styles": {
+        "font_size": 45,
+        "stroke_width": 4,
+        "position": "bottom"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "*AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA*",
+          "start_time": 205.371,
+          "end_time": 208.325
+        }
+      ]
+    },
+    {
+      "id": 60,
+      "text": "*AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA*",
+      "start_time": 208.687,
+      "end_time": 211.962,
+      "group": null,
+      "styles": {
+        "font_size": 45,
+        "stroke_width": 4,
+        "position": "center"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "*AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA*",
+          "start_time": 208.687,
+          "end_time": 211.962
+        }
+      ]
+    },
+    {
+      "id": 61,
+      "text": "*AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA*",
+      "start_time": 212.585,
+      "end_time": 215.338,
+      "group": null,
+      "styles": {
+        "font_size": 45,
+        "stroke_width": 4,
+        "position": "bottom"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "*AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA*",
+          "start_time": 212.585,
+          "end_time": 215.338
+        }
+      ]
+    },
+    {
+      "id": 62,
+      "text": "*AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA*",
+      "start_time": 215.74,
+      "end_time": 218.312,
+      "group": null,
+      "styles": {
+        "font_size": 45,
+        "stroke_width": 4,
+        "position": "center"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "*AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA*",
+          "start_time": 215.74,
+          "end_time": 218.312
+        }
+      ]
+    },
+    {
+      "id": 63,
+      "text": "*AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA*",
+      "start_time": 219.277,
+      "end_time": 222.693,
+      "group": null,
+      "styles": {
+        "font_size": 45,
+        "stroke_width": 4,
+        "position": "bottom"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "*AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA*",
+          "start_time": 219.277,
+          "end_time": 222.693
+        }
+      ]
+    },
+    {
+      "id": 64,
+      "text": "FUGAINAI BOKURA NO KOE",
+      "start_time": 223.235,
+      "end_time": 224.341,
+      "group": null,
+      "styles": {
+        "font_size": 45,
+        "stroke_width": 4,
+        "position": "center"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "FUGAINAI",
+          "start_time": 223.235,
+          "end_time": 223.517
+        },
+        {
+          "word": "BOKURA",
+          "start_time": 223.537,
+          "end_time": 223.838
+        },
+        {
+          "word": "NO",
+          "start_time": 223.858,
+          "end_time": 223.999
+        },
+        {
+          "word": "KOE",
+          "start_time": 224.14,
+          "end_time": 224.341
+        }
+      ]
+    }
+  ],
+  "global_styles": {
+    "text_color": "#0fff33",
+    "font_family": "Arial",
+    "font_size": 46,
+    "position": "bottom",
+    "stroke_color": "#000000",
+    "stroke_width": 0,
+    "karaoke_secondary_color": "#808080",
+    "effects": {}
+  },
+  "groups": {
+    "(No groups)": {
+      "styles": {},
+      "color": null
+    }
+  },
+  "settings": {},
+  "global_color": "#4682B4",
+  "subtitle_settings": {
+    "advance_subtitles": true,
+    "uppercase_subtitles": true
+  },
+  "vocals_file": "C:/Users/glauc/OneDrive/Escritorio/1_CALLSIGN_(Vocals).wav",
+  "music_file": null
+}

@@ -163,7 +163,7 @@ venv/Scripts/python -m ruff check .
 | 0 | Fix bug G2P: aislamiento por palabra + script→idioma + degradación `phoneme_ipa` | Fix crítico | Medio | `[x]` | Ring A puro; base para que el corpus no registre fallos del bug |
 | 1 | Persistir `sync_report` en `projects/<song>/sync_reports/` | Feature infra | Bajo | `[x]` | Depende de Fase 0 (el report pasa limpio tras el fix) |
 | 2 | Estructura `projects/` + `.gitignore` selectivo | Infra | Bajo | `[x]` | Independiente de Fase 0/1 en código; lógicamente posterior |
-| 3 | Migración de proyectos existentes al nuevo schema | Migración | Bajo | `[ ]` | Depende de Fase 2 |
+| 3 | Migración de proyectos existentes al nuevo schema | Migración | Bajo | `[x]` | Depende de Fase 2 |
 | 4 | Extender `build_reference_from_ass.py` con datos word-level de `project.json` | Feature tooling | Bajo | `[ ]` | Requiere corpus establecido (Fase 3) |
 | 5 | Script de análisis automático del corpus (`corpus_analyze.py`) | Feature tooling | Bajo | `[ ]` | Requiere sync_reports populados (Fase 1) y corpus (Fase 3) |
 | 6 | Gates, docs y cierre | Calidad/Infra | Bajo | `[ ]` | `EVAL_GATES.md`, `docs/procesos/README.md`, archivado |
@@ -519,7 +519,7 @@ verificación es la salida de `git check-ignore`.
 
 # FASE 3 — Migración de proyectos existentes al nuevo schema
 
-**Estado:** `[ ]`
+**Estado:** `[x]`
 
 ## Revisión previa
 
@@ -571,12 +571,12 @@ de media o binario pesado (`.mp4`, `.wav`, etc.), **STOP inmediato**: algo en el
 
 ## Criterio de hecho
 
-- [ ] `projects/CallSign/sync_reports/.gitkeep` (o análogo) existe y se agrega a git.
-- [ ] `projects/IdentityCrisis/sync_reports/.gitkeep` existe y se agrega a git.
-- [ ] `projects/OriginalSatireKaraoke/sync_reports/.gitkeep` existe y se agrega a git.
-- [ ] `project.json` y `subtitles.ass` de los tres proyectos en el staging de git.
-- [ ] Ningún archivo de media en staging (verificado con `git status`).
-- [ ] Commit: `chore(projects): migración inicial CallSign / IdentityCrisis / OriginalSatireKaraoke`
+- [x] `projects/CallSign/sync_reports/.gitkeep` (o análogo) existe y se agrega a git.
+- [x] `projects/IdentityCrisis/sync_reports/.gitkeep` existe y se agrega a git.
+- [x] `projects/OriginalSatireKaraoke/sync_reports/.gitkeep` existe y se agrega a git.
+- [x] `project.json` y `subtitles.ass` de los tres proyectos en el staging de git.
+- [x] Ningún archivo de media en staging (verificado con `git status`).
+- [x] Commit: `chore(projects): migración inicial CallSign / IdentityCrisis / OriginalSatireKaraoke`
 
 ---
 
@@ -772,7 +772,8 @@ documento en `docs/procesos/finalizados/`.
 | 2026-09-08 | 0 | `[x]` | G2P: aislamiento por palabra + `latin`/`greek`/`arabic` en mapa + degradación `phoneme_ipa`. `hangul`/`cjk` ya existían. Si todas las palabras fallan G2P se re-lanza (preserva test preexistente). | `1a65347` | Fase 1 |
 | 2026-09-08 | 1 | `[x]` | Sidecar `sync_reports/*.json` al terminar auto-sync; `ProjectManager` crea la carpeta al crear/abrir/guardar-como. | `ecabba8` | Fase 2 |
 | 2026-09-08 | 1b | `[x]` | Guard: no persistir si `project_dir` no es `str`/`Path` (evita escribir `MagicMock/` desde tests de integración). | `1f86064` | Fase 2 |
-| 2026-09-08 | 2 | `[x]` | `projects/` deja de estar ignorado en bloque; `.gitignore` fino versiona JSON/ASS y excluye media. | (este commit) | Fase 3 |
+| 2026-09-08 | 2 | `[x]` | `projects/` deja de estar ignorado en bloque; `.gitignore` fino versiona JSON/ASS y excluye media. | `dd3594a` | Fase 3 |
+| 2026-09-08 | 3 | `[x]` | Versionados `project.json` + `subtitles.ass` + `sync_reports/.gitkeep` de CallSign, IdentityCrisis y OriginalSatireKaraoke. Sin media. | (este commit) | Fase 4 |
 
 ---
 

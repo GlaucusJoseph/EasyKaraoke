@@ -1,0 +1,1941 @@
+{
+  "version": "1.0",
+  "name": "IdentityCrisis",
+  "created": "2026-01-27T19:05:49.964976",
+  "modified": "2026-01-30T18:23:29.973404",
+  "media_file": "IdentityCrisis Karaoke.mp4",
+  "lyrics_text": "Ake no myōjō bakerō TOKYO \ndokoka shikomo saru mane no tōsō\n\nDoya no kao shite fumu bunmyaku mo \nkochira-sama ni wa tōranu mōsō\n\nKisai gassai tsutsumu tensai \nokori enu? Kaqriyo koso hentai\n\nItai sensai kedo dakara mendoi \nmiushinau omoshirosa no hensachi\n\nKimi to gimikku tokeru? \nimi to michi suberu hibi ni shiki fureru\nWarabeuta\n\nIshi ni kimi kakeru ichi no kiki mamoru \nkiki to shite warau boku koso aware\n\nIji to iji de haribote ne \n(kill me…)\n\nNazo ni niji no sai no me \n(mogaku aidentiti kuraishisu)\nKedo kimi ni todoku made naki tsudzukeru yo\n\nHeppoko kiai mae wa genzai \nonore kaerimi ganbare gendai (a?)\n\nMateba kengai ka hate no zenmai \nkakukaku wa kimochi kunai paisen\n\nHibiku enrai ame to hen’ai \notome no kokoro koso kanchigai\n\nHayaku ikasei heta ka gennari \nkenpai o gyōkai koso genkai?\n\nKimi no gimikku wakeru? \nimi to michi suberu hibi wa shiki fureru\nAmaeru na\n\nIshi ni kimi kakeru kimi no kiki karasu \nkiki to shite warau bokura no namae\n\nIji to iji de haribote ne (kill me…)\n\nNazo ni niji no sai no me \n(sakebu aidentiti kuraishisu)\nKedo kimi ni todoku made naki tsudzukeru yo\n\nYeah I don’t give a fuck!! to wa ie…\n\nyeah yeah...\nFuan tsunoru hibi ni \n\nyeah yeah...\nnegatibu na jibun ni\n\nItsu made tatte mo jishin ga nai. \nnai nante ieru wake nai no dasai\n\nDansu taimu… Dansu taimu… Dansu taimu… \nDansu taimu… Dansu taimu…\n\nKimi no gimikku tokeru? boku no gimikku tokeru.\nKimi to gimikku tokeru? \nimi to michi suberu hibi ni shiki fureru\nWarabeuta\n\nIshi ni kimi kakeru ichi no kiki mamoru \nkiki to shite warau boku koso aware\n\nAidentiti kuraishisu (and you?) genkaku no pātii\nAidentiti kuraishisu (and you?) gendai no bōreikā",
+  "blocks": [
+    {
+      "id": 1,
+      "text": "Ake no myōjō bakerō TOKYO \ndokoka shikomo saru mane no tōsō",
+      "start_time": 23.916,
+      "end_time": 28.56,
+      "group": null,
+      "styles": {
+        "position": {
+          "x": 50,
+          "y": 85
+        },
+        "text_color": "#0914ac",
+        "stroke_color": "#b7c8cf",
+        "stroke_width": 3,
+        "font_family": "Arial"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "Ake",
+          "start_time": 24.009,
+          "end_time": 24.195
+        },
+        {
+          "word": "no",
+          "start_time": 24.172,
+          "end_time": 24.357
+        },
+        {
+          "word": "myōjō",
+          "start_time": 24.218,
+          "end_time": 24.798
+        },
+        {
+          "word": "bakerō",
+          "start_time": 25.147,
+          "end_time": 25.449
+        },
+        {
+          "word": "TOKYO",
+          "start_time": 25.518,
+          "end_time": 26.076
+        },
+        {
+          "word": "dokoka",
+          "start_time": 26.308,
+          "end_time": 26.563
+        },
+        {
+          "word": "shikomo",
+          "start_time": 26.563,
+          "end_time": 27.004
+        },
+        {
+          "word": "saru",
+          "start_time": 27.051,
+          "end_time": 27.353
+        },
+        {
+          "word": "mane",
+          "start_time": 27.422,
+          "end_time": 27.655
+        },
+        {
+          "word": "no",
+          "start_time": 27.678,
+          "end_time": 27.747
+        },
+        {
+          "word": "tōsō",
+          "start_time": 27.817,
+          "end_time": 28.444
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "text": "Doya no kao shite fumu bunmyaku mo \nkochira-sama ni wa tōranu mōsō",
+      "start_time": 28.537,
+      "end_time": 33.158,
+      "group": null,
+      "styles": {
+        "position": {
+          "x": 50,
+          "y": 50
+        },
+        "text_color": "#0914ac",
+        "stroke_color": "#b7c8cf",
+        "stroke_width": 3,
+        "font_family": "Arial"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "Doya",
+          "start_time": 28.56,
+          "end_time": 28.810000000000002
+        },
+        {
+          "word": "no",
+          "start_time": 28.830000000000002,
+          "end_time": 28.95
+        },
+        {
+          "word": "kao",
+          "start_time": 28.978,
+          "end_time": 29.117
+        },
+        {
+          "word": "shite",
+          "start_time": 29.141,
+          "end_time": 29.466
+        },
+        {
+          "word": "fumu",
+          "start_time": 29.489,
+          "end_time": 29.744
+        },
+        {
+          "word": "bunmyaku",
+          "start_time": 29.744,
+          "end_time": 30.325
+        },
+        {
+          "word": "mo",
+          "start_time": 30.348,
+          "end_time": 30.441
+        },
+        {
+          "word": "kochira-sama",
+          "start_time": 30.882,
+          "end_time": 31.37
+        },
+        {
+          "word": "ni",
+          "start_time": 31.463,
+          "end_time": 31.555
+        },
+        {
+          "word": "wa",
+          "start_time": 31.602,
+          "end_time": 31.672
+        },
+        {
+          "word": "tōranu",
+          "start_time": 31.741,
+          "end_time": 32.43
+        },
+        {
+          "word": "mōsō",
+          "start_time": 32.461,
+          "end_time": 33.042
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "text": "Kisai gassai tsutsumu tensai \nokori enu? Kaqriyo koso hentai",
+      "start_time": 33.181,
+      "end_time": 37.639,
+      "group": null,
+      "styles": {
+        "position": {
+          "x": 50,
+          "y": 85
+        },
+        "text_color": "#0914ac",
+        "stroke_color": "#b7c8cf",
+        "stroke_width": 3,
+        "font_family": "Arial"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "Kisai",
+          "start_time": 33.181,
+          "end_time": 33.529
+        },
+        {
+          "word": "gassai",
+          "start_time": 33.436,
+          "end_time": 33.97
+        },
+        {
+          "word": "tsutsumu",
+          "start_time": 34.272,
+          "end_time": 34.621
+        },
+        {
+          "word": "tensai",
+          "start_time": 34.621,
+          "end_time": 35.178
+        },
+        {
+          "word": "okori",
+          "start_time": 35.456,
+          "end_time": 35.712
+        },
+        {
+          "word": "enu?",
+          "start_time": 35.735,
+          "end_time": 36.153
+        },
+        {
+          "word": "Kaqriyo",
+          "start_time": 36.13,
+          "end_time": 36.548
+        },
+        {
+          "word": "koso",
+          "start_time": 36.617,
+          "end_time": 36.896
+        },
+        {
+          "word": "hentai",
+          "start_time": 36.919,
+          "end_time": 37.546
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "text": "Itai sensai kedo dakara mendoi \nmiushinau omoshirosa no hensachi",
+      "start_time": 37.686,
+      "end_time": 42.26,
+      "group": null,
+      "styles": {
+        "position": {
+          "x": 50,
+          "y": 50
+        },
+        "text_color": "#0914ac",
+        "stroke_color": "#b7c8cf",
+        "stroke_width": 3,
+        "font_family": "Arial"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "Itai",
+          "start_time": 37.709,
+          "end_time": 38.034
+        },
+        {
+          "word": "sensai",
+          "start_time": 38.057,
+          "end_time": 38.568
+        },
+        {
+          "word": "kedo",
+          "start_time": 38.545,
+          "end_time": 38.754
+        },
+        {
+          "word": "dakara",
+          "start_time": 38.777,
+          "end_time": 39.172
+        },
+        {
+          "word": "mendoi",
+          "start_time": 39.172,
+          "end_time": 39.636
+        },
+        {
+          "word": "miushinau",
+          "start_time": 39.961,
+          "end_time": 40.635
+        },
+        {
+          "word": "omoshirosa",
+          "start_time": 40.635,
+          "end_time": 41.192
+        },
+        {
+          "word": "no",
+          "start_time": 41.238,
+          "end_time": 41.47
+        },
+        {
+          "word": "hensachi",
+          "start_time": 41.563,
+          "end_time": 42.121
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "text": "Kimi to gimikku tokeru? \nimi to michi suberu hibi ni shiki fureru\nWarabeuta",
+      "start_time": 42.26,
+      "end_time": 46.695,
+      "group": null,
+      "styles": {
+        "position": {
+          "x": 50,
+          "y": 85
+        },
+        "text_color": "#0914ac",
+        "stroke_color": "#b7c8cf",
+        "stroke_width": 3,
+        "font_family": "Arial"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "Kimi",
+          "start_time": 42.26,
+          "end_time": 42.446
+        },
+        {
+          "word": "to",
+          "start_time": 42.446,
+          "end_time": 42.515
+        },
+        {
+          "word": "gimikku",
+          "start_time": 42.515,
+          "end_time": 42.864
+        },
+        {
+          "word": "tokeru?",
+          "start_time": 42.84,
+          "end_time": 43.142
+        },
+        {
+          "word": "imi",
+          "start_time": 43.189,
+          "end_time": 43.398
+        },
+        {
+          "word": "to",
+          "start_time": 43.398,
+          "end_time": 43.537
+        },
+        {
+          "word": "michi",
+          "start_time": 43.583,
+          "end_time": 43.862
+        },
+        {
+          "word": "suberu",
+          "start_time": 43.885,
+          "end_time": 44.257
+        },
+        {
+          "word": "hibi",
+          "start_time": 44.28,
+          "end_time": 44.489
+        },
+        {
+          "word": "ni",
+          "start_time": 44.535,
+          "end_time": 44.675
+        },
+        {
+          "word": "shiki",
+          "start_time": 44.744,
+          "end_time": 44.977
+        },
+        {
+          "word": "fureru",
+          "start_time": 45.0,
+          "end_time": 45.418
+        },
+        {
+          "word": "Warabeuta",
+          "start_time": 45.464,
+          "end_time": 46.44
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "text": "Ishi ni kimi kakeru ichi no kiki mamoru \nkiki to shite warau boku koso aware",
+      "start_time": 46.718,
+      "end_time": 51.176,
+      "group": null,
+      "styles": {
+        "position": {
+          "x": 50,
+          "y": 50
+        },
+        "text_color": "#0914ac",
+        "stroke_color": "#b7c8cf",
+        "stroke_width": 3,
+        "font_family": "Arial"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "Ishi",
+          "start_time": 46.741,
+          "end_time": 46.85
+        },
+        {
+          "word": "ni",
+          "start_time": 46.834,
+          "end_time": 46.95
+        },
+        {
+          "word": "kimi",
+          "start_time": 46.927,
+          "end_time": 47.206
+        },
+        {
+          "word": "kakeru",
+          "start_time": 47.252,
+          "end_time": 47.717
+        },
+        {
+          "word": "ichi",
+          "start_time": 47.763,
+          "end_time": 47.949
+        },
+        {
+          "word": "no",
+          "start_time": 47.972,
+          "end_time": 48.158
+        },
+        {
+          "word": "kiki",
+          "start_time": 48.158,
+          "end_time": 48.436
+        },
+        {
+          "word": "mamoru",
+          "start_time": 48.46,
+          "end_time": 48.854
+        },
+        {
+          "word": "kiki",
+          "start_time": 48.878,
+          "end_time": 49.179
+        },
+        {
+          "word": "to",
+          "start_time": 49.156,
+          "end_time": 49.296
+        },
+        {
+          "word": "shite",
+          "start_time": 49.296,
+          "end_time": 49.574
+        },
+        {
+          "word": "warau",
+          "start_time": 49.574,
+          "end_time": 49.969
+        },
+        {
+          "word": "boku",
+          "start_time": 50.039,
+          "end_time": 50.271
+        },
+        {
+          "word": "koso",
+          "start_time": 50.317,
+          "end_time": 50.619
+        },
+        {
+          "word": "aware",
+          "start_time": 50.619,
+          "end_time": 51.13
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "text": "Iji to iji de haribote ne \n(kill me…)",
+      "start_time": 51.316,
+      "end_time": 53.545,
+      "group": null,
+      "styles": {
+        "position": {
+          "x": 50,
+          "y": 85
+        },
+        "text_color": "#0914ac",
+        "stroke_color": "#b7c8cf",
+        "stroke_width": 3,
+        "font_family": "Arial"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "Iji",
+          "start_time": 51.316,
+          "end_time": 51.54
+        },
+        {
+          "word": "to",
+          "start_time": 51.548,
+          "end_time": 51.618
+        },
+        {
+          "word": "iji",
+          "start_time": 51.618,
+          "end_time": 51.827
+        },
+        {
+          "word": "de",
+          "start_time": 51.85,
+          "end_time": 51.989
+        },
+        {
+          "word": "haribote",
+          "start_time": 52.012,
+          "end_time": 52.546
+        },
+        {
+          "word": "ne",
+          "start_time": 52.546,
+          "end_time": 52.732
+        },
+        {
+          "word": "(kill",
+          "start_time": 52.732,
+          "end_time": 53.127
+        },
+        {
+          "word": "me…)",
+          "start_time": 53.127,
+          "end_time": 53.429
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "text": "Nazo ni niji no sai no me \n(mogaku aidentiti kuraishisu)\nKedo kimi ni todoku made naki tsudzukeru yo",
+      "start_time": 53.707,
+      "end_time": 62.322,
+      "group": null,
+      "styles": {
+        "position": {
+          "x": 50,
+          "y": 50
+        },
+        "text_color": "#0914ac",
+        "stroke_color": "#b7c8cf",
+        "stroke_width": 3,
+        "font_family": "Arial"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "Nazo",
+          "start_time": 53.754,
+          "end_time": 53.916
+        },
+        {
+          "word": "ni",
+          "start_time": 53.823,
+          "end_time": 53.893
+        },
+        {
+          "word": "niji",
+          "start_time": 53.986,
+          "end_time": 54.056
+        },
+        {
+          "word": "no",
+          "start_time": 54.172,
+          "end_time": 54.311
+        },
+        {
+          "word": "sai",
+          "start_time": 54.334,
+          "end_time": 54.497
+        },
+        {
+          "word": "no",
+          "start_time": 54.543,
+          "end_time": 54.706
+        },
+        {
+          "word": "me",
+          "start_time": 54.799,
+          "end_time": 54.938
+        },
+        {
+          "word": "(mogaku",
+          "start_time": 54.961,
+          "end_time": 55.728
+        },
+        {
+          "word": "aidentiti",
+          "start_time": 55.728,
+          "end_time": 57.306
+        },
+        {
+          "word": "kuraishisu)",
+          "start_time": 57.353,
+          "end_time": 57.92
+        },
+        {
+          "word": "Kedo",
+          "start_time": 57.96,
+          "end_time": 58.169000000000004
+        },
+        {
+          "word": "kimi",
+          "start_time": 58.119,
+          "end_time": 58.305
+        },
+        {
+          "word": "ni",
+          "start_time": 58.282,
+          "end_time": 58.444
+        },
+        {
+          "word": "todoku",
+          "start_time": 58.491,
+          "end_time": 58.885
+        },
+        {
+          "word": "made",
+          "start_time": 58.909,
+          "end_time": 59.141
+        },
+        {
+          "word": "naki",
+          "start_time": 59.164,
+          "end_time": 59.443
+        },
+        {
+          "word": "tsudzukeru",
+          "start_time": 59.443,
+          "end_time": 60.0
+        },
+        {
+          "word": "yo",
+          "start_time": 60.046,
+          "end_time": 61.788
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "text": "Heppoko kiai mae wa genzai \nonore kaerimi ganbare gendai (a?)",
+      "start_time": 69.776,
+      "end_time": 74.536,
+      "group": null,
+      "styles": {
+        "position": {
+          "x": 50,
+          "y": 85
+        },
+        "text_color": "#0914ac",
+        "stroke_color": "#b7c8cf",
+        "stroke_width": 3,
+        "font_family": "Arial"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "Heppoko",
+          "start_time": 69.78,
+          "end_time": 70.291
+        },
+        {
+          "word": "kiai",
+          "start_time": 70.31,
+          "end_time": 70.728
+        },
+        {
+          "word": "mae",
+          "start_time": 70.728,
+          "end_time": 71.099
+        },
+        {
+          "word": "wa",
+          "start_time": 71.122,
+          "end_time": 71.26
+        },
+        {
+          "word": "genzai",
+          "start_time": 71.262,
+          "end_time": 71.819
+        },
+        {
+          "word": "onore",
+          "start_time": 71.935,
+          "end_time": 72.27
+        },
+        {
+          "word": "kaerimi",
+          "start_time": 72.283,
+          "end_time": 72.725
+        },
+        {
+          "word": "ganbare",
+          "start_time": 72.771,
+          "end_time": 73.444
+        },
+        {
+          "word": "gendai",
+          "start_time": 73.444,
+          "end_time": 74.14
+        },
+        {
+          "word": "(a?)",
+          "start_time": 74.14,
+          "end_time": 74.24
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "text": "Mateba kengai ka hate no zenmai \nkakukaku wa kimochi kunai paisen",
+      "start_time": 74.257,
+      "end_time": 78.831,
+      "group": null,
+      "styles": {
+        "position": {
+          "x": 50,
+          "y": 50
+        }
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "Mateba",
+          "start_time": 74.26,
+          "end_time": 74.59
+        },
+        {
+          "word": "kengai",
+          "start_time": 74.605,
+          "end_time": 75.209
+        },
+        {
+          "word": "ka",
+          "start_time": 75.23,
+          "end_time": 75.369
+        },
+        {
+          "word": "hate",
+          "start_time": 75.39,
+          "end_time": 75.785
+        },
+        {
+          "word": "no",
+          "start_time": 75.79,
+          "end_time": 75.859
+        },
+        {
+          "word": "zenmai",
+          "start_time": 75.859,
+          "end_time": 76.277
+        },
+        {
+          "word": "kakukaku",
+          "start_time": 76.49,
+          "end_time": 76.974
+        },
+        {
+          "word": "wa",
+          "start_time": 76.951,
+          "end_time": 77.09
+        },
+        {
+          "word": "kimochi",
+          "start_time": 77.16,
+          "end_time": 77.601
+        },
+        {
+          "word": "kunai",
+          "start_time": 77.601,
+          "end_time": 77.995
+        },
+        {
+          "word": "paisen",
+          "start_time": 78.019,
+          "end_time": 78.669
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "text": "Hibiku enrai ame to hen’ai \notome no kokoro koso kanchigai",
+      "start_time": 78.994,
+      "end_time": 83.429,
+      "group": null,
+      "styles": {
+        "position": {
+          "x": 50,
+          "y": 85
+        },
+        "text_color": "#0914ac",
+        "stroke_color": "#b7c8cf",
+        "stroke_width": 3,
+        "font_family": "Arial"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "Hibiku",
+          "start_time": 79.017,
+          "end_time": 79.389
+        },
+        {
+          "word": "enrai",
+          "start_time": 79.482,
+          "end_time": 79.946
+        },
+        {
+          "word": "ame",
+          "start_time": 80.039,
+          "end_time": 80.201
+        },
+        {
+          "word": "to",
+          "start_time": 80.178,
+          "end_time": 80.341
+        },
+        {
+          "word": "hen’ai",
+          "start_time": 80.364,
+          "end_time": 80.944
+        },
+        {
+          "word": "otome",
+          "start_time": 81.037,
+          "end_time": 81.432
+        },
+        {
+          "word": "no",
+          "start_time": 81.386,
+          "end_time": 81.525
+        },
+        {
+          "word": "kokoro",
+          "start_time": 81.618,
+          "end_time": 82.059
+        },
+        {
+          "word": "koso",
+          "start_time": 82.059,
+          "end_time": 82.338
+        },
+        {
+          "word": "kanchigai",
+          "start_time": 82.338,
+          "end_time": 83.266
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "text": "Hayaku ikasei heta ka gennari \nkenpai o gyōkai koso genkai?",
+      "start_time": 83.383,
+      "end_time": 87.818,
+      "group": null,
+      "styles": {
+        "position": {
+          "x": 50,
+          "y": 50
+        },
+        "text_color": "#0914ac",
+        "stroke_color": "#b7c8cf",
+        "stroke_width": 3,
+        "font_family": "Arial"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "Hayaku",
+          "start_time": 83.39,
+          "end_time": 83.72
+        },
+        {
+          "word": "ikasei",
+          "start_time": 83.731,
+          "end_time": 84.14
+        },
+        {
+          "word": "heta",
+          "start_time": 84.14,
+          "end_time": 84.465
+        },
+        {
+          "word": "ka",
+          "start_time": 84.47,
+          "end_time": 84.57
+        },
+        {
+          "word": "gennari",
+          "start_time": 84.59,
+          "end_time": 85.17
+        },
+        {
+          "word": "kenpai",
+          "start_time": 85.658,
+          "end_time": 86.308
+        },
+        {
+          "word": "o",
+          "start_time": 86.308,
+          "end_time": 86.424
+        },
+        {
+          "word": "gyōkai",
+          "start_time": 86.448,
+          "end_time": 86.91
+        },
+        {
+          "word": "koso",
+          "start_time": 86.93,
+          "end_time": 87.237
+        },
+        {
+          "word": "genkai?",
+          "start_time": 87.237,
+          "end_time": 87.771
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "text": "Kimi no gimikku wakeru? \nimi to michi suberu hibi wa shiki fureru\nAmaeru na",
+      "start_time": 87.887,
+      "end_time": 92.462,
+      "group": null,
+      "styles": {
+        "position": {
+          "x": 50,
+          "y": 85
+        },
+        "text_color": "#0914ac",
+        "stroke_color": "#b7c8cf",
+        "stroke_width": 3,
+        "font_family": "Arial"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "Kimi",
+          "start_time": 87.887,
+          "end_time": 88.05
+        },
+        {
+          "word": "no",
+          "start_time": 88.027,
+          "end_time": 88.143
+        },
+        {
+          "word": "gimikku",
+          "start_time": 88.166,
+          "end_time": 88.444
+        },
+        {
+          "word": "wakeru?",
+          "start_time": 88.468,
+          "end_time": 88.886
+        },
+        {
+          "word": "imi",
+          "start_time": 88.909,
+          "end_time": 89.141
+        },
+        {
+          "word": "to",
+          "start_time": 89.164,
+          "end_time": 89.257
+        },
+        {
+          "word": "michi",
+          "start_time": 89.28,
+          "end_time": 89.559
+        },
+        {
+          "word": "suberu",
+          "start_time": 89.605,
+          "end_time": 90.0
+        },
+        {
+          "word": "hibi",
+          "start_time": 90.023,
+          "end_time": 90.279
+        },
+        {
+          "word": "wa",
+          "start_time": 90.279,
+          "end_time": 90.465
+        },
+        {
+          "word": "shiki",
+          "start_time": 90.441,
+          "end_time": 90.743
+        },
+        {
+          "word": "fureru",
+          "start_time": 90.72,
+          "end_time": 91.161
+        },
+        {
+          "word": "Amaeru",
+          "start_time": 91.184,
+          "end_time": 91.695
+        },
+        {
+          "word": "na",
+          "start_time": 91.719,
+          "end_time": 92.229
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "text": "Ishi ni kimi kakeru kimi no kiki karasu \nkiki to shite warau bokura no namae",
+      "start_time": 92.438,
+      "end_time": 96.897,
+      "group": null,
+      "styles": {
+        "position": {
+          "x": 50,
+          "y": 50
+        },
+        "text_color": "#0914ac",
+        "stroke_color": "#b7c8cf",
+        "stroke_width": 3,
+        "font_family": "Arial"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "Ishi",
+          "start_time": 92.438,
+          "end_time": 92.601
+        },
+        {
+          "word": "ni",
+          "start_time": 92.578,
+          "end_time": 92.74
+        },
+        {
+          "word": "kimi",
+          "start_time": 92.74,
+          "end_time": 93.019
+        },
+        {
+          "word": "kakeru",
+          "start_time": 93.042,
+          "end_time": 93.437
+        },
+        {
+          "word": "kimi",
+          "start_time": 93.46,
+          "end_time": 93.739
+        },
+        {
+          "word": "no",
+          "start_time": 93.739,
+          "end_time": 93.901
+        },
+        {
+          "word": "kiki",
+          "start_time": 93.878,
+          "end_time": 94.157
+        },
+        {
+          "word": "karasu",
+          "start_time": 94.18,
+          "end_time": 94.621
+        },
+        {
+          "word": "kiki",
+          "start_time": 94.621,
+          "end_time": 94.876
+        },
+        {
+          "word": "to",
+          "start_time": 94.853,
+          "end_time": 95.016
+        },
+        {
+          "word": "shite",
+          "start_time": 95.016,
+          "end_time": 95.294
+        },
+        {
+          "word": "warau",
+          "start_time": 95.318,
+          "end_time": 95.736
+        },
+        {
+          "word": "bokura",
+          "start_time": 95.759,
+          "end_time": 96.177
+        },
+        {
+          "word": "no",
+          "start_time": 96.177,
+          "end_time": 96.293
+        },
+        {
+          "word": "namae",
+          "start_time": 96.293,
+          "end_time": 96.827
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "text": "Iji to iji de haribote ne (kill me…)",
+      "start_time": 97.036,
+      "end_time": 99.404,
+      "group": null,
+      "styles": {
+        "position": {
+          "x": 50,
+          "y": 85
+        },
+        "text_color": "#0914ac",
+        "stroke_color": "#b7c8cf",
+        "stroke_width": 3,
+        "font_family": "Arial"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "Iji",
+          "start_time": 97.04,
+          "end_time": 97.21000000000001
+        },
+        {
+          "word": "to",
+          "start_time": 97.222,
+          "end_time": 97.315
+        },
+        {
+          "word": "iji",
+          "start_time": 97.315,
+          "end_time": 97.454
+        },
+        {
+          "word": "de",
+          "start_time": 97.477,
+          "end_time": 97.616
+        },
+        {
+          "word": "haribote",
+          "start_time": 97.64,
+          "end_time": 98.313
+        },
+        {
+          "word": "ne",
+          "start_time": 98.336,
+          "end_time": 98.661
+        },
+        {
+          "word": "(kill",
+          "start_time": 98.638,
+          "end_time": 98.893
+        },
+        {
+          "word": "me…)",
+          "start_time": 98.893,
+          "end_time": 99.288
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "text": "Nazo ni niji no sai no me \n(sakebu aidentiti kuraishisu)\nKedo kimi ni todoku made naki tsudzukeru yo",
+      "start_time": 99.381,
+      "end_time": 106.672,
+      "group": null,
+      "styles": {
+        "position": {
+          "x": 50,
+          "y": 50
+        },
+        "text_color": "#0914ac",
+        "stroke_color": "#b7c8cf",
+        "stroke_width": 3,
+        "font_family": "Arial"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "Nazo",
+          "start_time": 99.381,
+          "end_time": 99.544
+        },
+        {
+          "word": "ni",
+          "start_time": 99.544,
+          "end_time": 99.706
+        },
+        {
+          "word": "niji",
+          "start_time": 99.66,
+          "end_time": 99.846
+        },
+        {
+          "word": "no",
+          "start_time": 99.915,
+          "end_time": 100.031
+        },
+        {
+          "word": "sai",
+          "start_time": 100.008,
+          "end_time": 100.171
+        },
+        {
+          "word": "no",
+          "start_time": 100.24,
+          "end_time": 100.356
+        },
+        {
+          "word": "me",
+          "start_time": 100.38,
+          "end_time": 100.658
+        },
+        {
+          "word": "(sakebu",
+          "start_time": 100.681,
+          "end_time": 101.401
+        },
+        {
+          "word": "aidentiti",
+          "start_time": 101.401,
+          "end_time": 103.05
+        },
+        {
+          "word": "kuraishisu)",
+          "start_time": 103.073,
+          "end_time": 103.723
+        },
+        {
+          "word": "Kedo",
+          "start_time": 103.607,
+          "end_time": 103.863
+        },
+        {
+          "word": "kimi",
+          "start_time": 103.816,
+          "end_time": 104.048
+        },
+        {
+          "word": "ni",
+          "start_time": 104.048,
+          "end_time": 104.211
+        },
+        {
+          "word": "todoku",
+          "start_time": 104.211,
+          "end_time": 104.582
+        },
+        {
+          "word": "made",
+          "start_time": 104.559,
+          "end_time": 104.861
+        },
+        {
+          "word": "naki",
+          "start_time": 104.838,
+          "end_time": 105.14
+        },
+        {
+          "word": "tsudzukeru",
+          "start_time": 105.093,
+          "end_time": 105.743
+        },
+        {
+          "word": "yo",
+          "start_time": 105.743,
+          "end_time": 106.37
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "text": "Yeah I don’t give a fuck!! to wa ie…",
+      "start_time": 106.788,
+      "end_time": 115.078,
+      "group": null,
+      "styles": {
+        "position": {
+          "x": 50,
+          "y": 85
+        },
+        "text_color": "#0914ac",
+        "stroke_color": "#b7c8cf",
+        "stroke_width": 3,
+        "font_family": "Arial"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "Yeah",
+          "start_time": 106.79,
+          "end_time": 107.83500000000001
+        },
+        {
+          "word": "I",
+          "start_time": 107.99000000000001,
+          "end_time": 108.153
+        },
+        {
+          "word": "don’t",
+          "start_time": 108.181,
+          "end_time": 108.692
+        },
+        {
+          "word": "give",
+          "start_time": 108.808,
+          "end_time": 109.342
+        },
+        {
+          "word": "a",
+          "start_time": 109.36,
+          "end_time": 109.53
+        },
+        {
+          "word": "fuck!!",
+          "start_time": 109.551,
+          "end_time": 110.712
+        },
+        {
+          "word": "to",
+          "start_time": 112.02,
+          "end_time": 112.39099999999999
+        },
+        {
+          "word": "wa",
+          "start_time": 112.408,
+          "end_time": 112.83
+        },
+        {
+          "word": "ie…",
+          "start_time": 112.849,
+          "end_time": 114.753
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "text": "yeah yeah...\nFuan tsunoru hibi ni",
+      "start_time": 115.867,
+      "end_time": 120.186,
+      "group": null,
+      "styles": {
+        "position": {
+          "x": 50,
+          "y": 50
+        },
+        "text_color": "#0914ac",
+        "stroke_color": "#b7c8cf",
+        "stroke_width": 3,
+        "font_family": "Arial"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "yeah",
+          "start_time": 115.87,
+          "end_time": 116.33500000000001
+        },
+        {
+          "word": "yeah...",
+          "start_time": 116.541,
+          "end_time": 117.516
+        },
+        {
+          "word": "Fuan",
+          "start_time": 118.05,
+          "end_time": 118.491
+        },
+        {
+          "word": "tsunoru",
+          "start_time": 118.514,
+          "end_time": 119.072
+        },
+        {
+          "word": "hibi",
+          "start_time": 119.141,
+          "end_time": 119.536
+        },
+        {
+          "word": "ni",
+          "start_time": 119.559,
+          "end_time": 120.093
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "text": "yeah yeah...\nnegatibu na jibun ni",
+      "start_time": 120.442,
+      "end_time": 124.528,
+      "group": null,
+      "styles": {
+        "position": {
+          "x": 50,
+          "y": 85
+        },
+        "text_color": "#0914ac",
+        "stroke_color": "#b7c8cf",
+        "stroke_width": 3,
+        "font_family": "Arial"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "yeah",
+          "start_time": 120.45,
+          "end_time": 120.88
+        },
+        {
+          "word": "yeah...",
+          "start_time": 121.231,
+          "end_time": 122.09
+        },
+        {
+          "word": "negatibu",
+          "start_time": 122.46000000000001,
+          "end_time": 123.344
+        },
+        {
+          "word": "na",
+          "start_time": 123.344,
+          "end_time": 123.553
+        },
+        {
+          "word": "jibun",
+          "start_time": 123.576,
+          "end_time": 123.994
+        },
+        {
+          "word": "ni",
+          "start_time": 124.018,
+          "end_time": 124.505
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "text": "Itsu made tatte mo jishin ga nai. \nnai nante ieru wake nai no dasai",
+      "start_time": 124.598,
+      "end_time": 128.987,
+      "group": null,
+      "styles": {
+        "position": {
+          "x": 50,
+          "y": 50
+        },
+        "text_color": "#0914ac",
+        "stroke_color": "#b7c8cf",
+        "stroke_width": 3,
+        "font_family": "Arial"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "Itsu",
+          "start_time": 124.6,
+          "end_time": 124.74000000000001
+        },
+        {
+          "word": "made",
+          "start_time": 124.761,
+          "end_time": 124.91
+        },
+        {
+          "word": "tatte",
+          "start_time": 124.923,
+          "end_time": 125.24000000000001
+        },
+        {
+          "word": "mo",
+          "start_time": 125.248,
+          "end_time": 125.457
+        },
+        {
+          "word": "jishin",
+          "start_time": 125.47,
+          "end_time": 125.83
+        },
+        {
+          "word": "ga",
+          "start_time": 125.852,
+          "end_time": 126.038
+        },
+        {
+          "word": "nai.",
+          "start_time": 126.061,
+          "end_time": 126.27
+        },
+        {
+          "word": "nai",
+          "start_time": 126.293,
+          "end_time": 126.549
+        },
+        {
+          "word": "nante",
+          "start_time": 126.572,
+          "end_time": 126.943
+        },
+        {
+          "word": "ieru",
+          "start_time": 126.99,
+          "end_time": 127.315
+        },
+        {
+          "word": "wake",
+          "start_time": 127.454,
+          "end_time": 127.733
+        },
+        {
+          "word": "nai",
+          "start_time": 127.756,
+          "end_time": 127.97
+        },
+        {
+          "word": "no",
+          "start_time": 127.988,
+          "end_time": 128.313
+        },
+        {
+          "word": "dasai",
+          "start_time": 128.313,
+          "end_time": 128.778
+        }
+      ]
+    },
+    {
+      "id": 21,
+      "text": "Dansu taimu… Dansu taimu… Dansu taimu… \nDansu taimu… Dansu taimu…",
+      "start_time": 128.917,
+      "end_time": 133.259,
+      "group": null,
+      "styles": {
+        "position": {
+          "x": 50,
+          "y": 85
+        },
+        "text_color": "#0914ac",
+        "stroke_color": "#b7c8cf",
+        "stroke_width": 3,
+        "font_family": "Arial"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "Dansu",
+          "start_time": 128.94,
+          "end_time": 129.358
+        },
+        {
+          "word": "taimu…",
+          "start_time": 129.358,
+          "end_time": 129.683
+        },
+        {
+          "word": "Dansu",
+          "start_time": 129.753,
+          "end_time": 130.101
+        },
+        {
+          "word": "taimu…",
+          "start_time": 130.124,
+          "end_time": 130.473
+        },
+        {
+          "word": "Dansu",
+          "start_time": 130.496,
+          "end_time": 130.984
+        },
+        {
+          "word": "taimu…",
+          "start_time": 130.984,
+          "end_time": 131.378
+        },
+        {
+          "word": "Dansu",
+          "start_time": 131.401,
+          "end_time": 131.843
+        },
+        {
+          "word": "taimu…",
+          "start_time": 131.866,
+          "end_time": 132.237
+        },
+        {
+          "word": "Dansu",
+          "start_time": 132.284,
+          "end_time": 132.702
+        },
+        {
+          "word": "taimu…",
+          "start_time": 132.748,
+          "end_time": 133.259
+        }
+      ]
+    },
+    {
+      "id": 22,
+      "text": "Kimi no gimikku tokeru? boku no gimikku tokeru.\nKimi to gimikku tokeru? \nimi to michi suberu hibi ni shiki fureru\nWarabeuta",
+      "start_time": 133.468,
+      "end_time": 140.272,
+      "group": null,
+      "styles": {
+        "position": {
+          "x": 50,
+          "y": 50
+        },
+        "text_color": "#0914ac",
+        "stroke_color": "#b7c8cf",
+        "stroke_width": 3,
+        "font_family": "Arial"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "Kimi",
+          "start_time": 133.491,
+          "end_time": 133.654
+        },
+        {
+          "word": "no",
+          "start_time": 133.677,
+          "end_time": 133.84
+        },
+        {
+          "word": "gimikku",
+          "start_time": 133.863,
+          "end_time": 134.17000000000002
+        },
+        {
+          "word": "tokeru?",
+          "start_time": 134.188,
+          "end_time": 134.559
+        },
+        {
+          "word": "boku",
+          "start_time": 134.583,
+          "end_time": 134.861
+        },
+        {
+          "word": "no",
+          "start_time": 134.861,
+          "end_time": 135.024
+        },
+        {
+          "word": "gimikku",
+          "start_time": 135.024,
+          "end_time": 135.395
+        },
+        {
+          "word": "tokeru.",
+          "start_time": 135.419,
+          "end_time": 135.72
+        },
+        {
+          "word": "Kimi",
+          "start_time": 135.744,
+          "end_time": 136.045
+        },
+        {
+          "word": "to",
+          "start_time": 136.045,
+          "end_time": 136.208
+        },
+        {
+          "word": "gimikku",
+          "start_time": 136.231,
+          "end_time": 136.51
+        },
+        {
+          "word": "tokeru?",
+          "start_time": 136.51,
+          "end_time": 136.881
+        },
+        {
+          "word": "imi",
+          "start_time": 136.881,
+          "end_time": 137.137
+        },
+        {
+          "word": "to",
+          "start_time": 137.114,
+          "end_time": 137.299
+        },
+        {
+          "word": "michi",
+          "start_time": 137.276,
+          "end_time": 137.555
+        },
+        {
+          "word": "suberu",
+          "start_time": 137.578,
+          "end_time": 137.996
+        },
+        {
+          "word": "hibi",
+          "start_time": 137.973,
+          "end_time": 138.275
+        },
+        {
+          "word": "ni",
+          "start_time": 138.298,
+          "end_time": 138.414
+        },
+        {
+          "word": "shiki",
+          "start_time": 138.45000000000002,
+          "end_time": 138.669
+        },
+        {
+          "word": "fureru",
+          "start_time": 138.693,
+          "end_time": 139.134
+        },
+        {
+          "word": "Warabeuta",
+          "start_time": 139.157,
+          "end_time": 140.039
+        }
+      ]
+    },
+    {
+      "id": 23,
+      "text": "Ishi ni kimi kakeru ichi no kiki mamoru \nkiki to shite warau boku koso aware",
+      "start_time": 140.434,
+      "end_time": 144.892,
+      "group": null,
+      "styles": {
+        "position": {
+          "x": 50,
+          "y": 85
+        },
+        "text_color": "#0914ac",
+        "stroke_color": "#b7c8cf",
+        "stroke_width": 3,
+        "font_family": "Arial"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "Ishi",
+          "start_time": 140.44,
+          "end_time": 140.57
+        },
+        {
+          "word": "ni",
+          "start_time": 140.58,
+          "end_time": 140.68
+        },
+        {
+          "word": "kimi",
+          "start_time": 140.689,
+          "end_time": 140.968
+        },
+        {
+          "word": "kakeru",
+          "start_time": 140.991,
+          "end_time": 141.433
+        },
+        {
+          "word": "ichi",
+          "start_time": 141.433,
+          "end_time": 141.734
+        },
+        {
+          "word": "no",
+          "start_time": 141.734,
+          "end_time": 141.897
+        },
+        {
+          "word": "kiki",
+          "start_time": 141.897,
+          "end_time": 142.152
+        },
+        {
+          "word": "mamoru",
+          "start_time": 142.176,
+          "end_time": 142.57
+        },
+        {
+          "word": "kiki",
+          "start_time": 142.594,
+          "end_time": 142.849
+        },
+        {
+          "word": "to",
+          "start_time": 142.849,
+          "end_time": 143.011
+        },
+        {
+          "word": "shite",
+          "start_time": 143.011,
+          "end_time": 143.29
+        },
+        {
+          "word": "warau",
+          "start_time": 143.313,
+          "end_time": 143.731
+        },
+        {
+          "word": "boku",
+          "start_time": 143.731,
+          "end_time": 144.056
+        },
+        {
+          "word": "koso",
+          "start_time": 144.056,
+          "end_time": 144.358
+        },
+        {
+          "word": "aware",
+          "start_time": 144.358,
+          "end_time": 144.73
+        }
+      ]
+    },
+    {
+      "id": 24,
+      "text": "Aidentiti kuraishisu (and you?) genkaku no pātii\nAidentiti kuraishisu (and you?) gendai no bōreikā",
+      "start_time": 144.846,
+      "end_time": 155.69,
+      "group": null,
+      "styles": {
+        "position": {
+          "x": 50,
+          "y": 50
+        },
+        "text_color": "#0914ac",
+        "stroke_color": "#b7c8cf",
+        "stroke_width": 3,
+        "font_family": "Arial"
+      },
+      "style_mode": "individual",
+      "word_timings": [
+        {
+          "word": "Aidentiti",
+          "start_time": 144.85,
+          "end_time": 145.96
+        },
+        {
+          "word": "kuraishisu",
+          "start_time": 145.984,
+          "end_time": 146.541
+        },
+        {
+          "word": "(and",
+          "start_time": 146.564,
+          "end_time": 146.8
+        },
+        {
+          "word": "you?)",
+          "start_time": 146.8,
+          "end_time": 147.04700000000003
+        },
+        {
+          "word": "genkaku",
+          "start_time": 147.052,
+          "end_time": 147.59
+        },
+        {
+          "word": "no",
+          "start_time": 147.632,
+          "end_time": 147.772
+        },
+        {
+          "word": "pātii",
+          "start_time": 147.841,
+          "end_time": 148.213
+        },
+        {
+          "word": "Aidentiti",
+          "start_time": 148.166,
+          "end_time": 149.211
+        },
+        {
+          "word": "kuraishisu",
+          "start_time": 149.188,
+          "end_time": 149.606
+        },
+        {
+          "word": "(and",
+          "start_time": 149.583,
+          "end_time": 149.722
+        },
+        {
+          "word": "you?)",
+          "start_time": 149.699,
+          "end_time": 149.885
+        },
+        {
+          "word": "gendai",
+          "start_time": 149.954,
+          "end_time": 150.813
+        },
+        {
+          "word": "no",
+          "start_time": 150.79,
+          "end_time": 151.069
+        },
+        {
+          "word": "bōreikā",
+          "start_time": 151.022,
+          "end_time": 155.225
+        }
+      ]
+    }
+  ],
+  "global_styles": {
+    "text_color": "#0051ff",
+    "font_family": "Calibri",
+    "font_size": 80,
+    "position": {
+      "x": 50,
+      "y": 85
+    },
+    "stroke_color": "#000000",
+    "stroke_width": 2,
+    "karaoke_secondary_color": "#808080",
+    "effects": {}
+  },
+  "groups": {
+    "(No groups)": {
+      "styles": {},
+      "color": null
+    }
+  },
+  "settings": {},
+  "global_color": "#4682B4",
+  "subtitle_settings": {
+    "advance_subtitles": true,
+    "uppercase_subtitles": true
+  }
+}

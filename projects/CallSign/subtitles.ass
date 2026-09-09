@@ -1,0 +1,79 @@
+[Script Info]
+Title: EasyKaraoke Subtitles
+ScriptType: v4.00+
+Collisions: Normal
+PlayDepth: 0
+PlayResX: 1920
+PlayResY: 1080
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,Arial,46,&H0033FF0F&,&H00808080&,&H00000000&,&H80000000&,0,0,0,0,100,100,0,0,1,0,0,2,10,10,10,1
+Style: Group_(No groups),Arial,46,&H0033FF0F&,&H00808080&,&H00000000&,&H80000000&,0,0,0,0,100,100,0,0,1,0,0,2,10,10,10,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:02.47,0:00:05.30,Default,,0,0,0,,{\q2\fs45\bord4\pos(960,540)\an5}{\k150} {\kf12}LET {\k14} {\kf12}ME {\k2} {\kf40}FLY {\k8} {\kf44}AWAY
+Dialogue: 0,0:00:04.41,0:00:06.05,Default,,0,0,0,,{\q2\c&H0000FF&\fs45\bord4}{\kf14}PLAY!
+Dialogue: 0,0:00:06.73,0:00:09.08,Default,,0,0,0,,{\q2\fs45\bord4}{\k150} {\kf16}BREAK {\k4} {\kf9}THE {\k3} {\kf32}CHAINS {\k4} {\kf16}TODAY
+Dialogue: 0,0:00:09.51,0:00:12.03,Default,,0,0,0,,{\q2\fs45\bord4\pos(960,540)\an5}{\k150} {\kf24}WHERE {\k2} {\kf8}THE {\k4} {\kf16}PAIN {\k4} {\kf30}CAN’T {\k2} {\kf12}STAY.
+Dialogue: 0,0:00:12.86,0:00:17.62,Default,,0,0,0,,{\q2\fs45\bord4}{\k150} {\kf38}LET {\k16} {\kf14}THE {\k179} {\kf16}SKY {\k12} {\kf22}TURN {\k10} {\kf18}GRAY
+Dialogue: 0,0:00:16.54,0:00:18.72,Default,,0,0,0,,{\q2\fs45\bord4\pos(960,540)\an5}{\k150} {\kf3}AS {\k7} {\kf9}I {\k3} {\kf46}DRIFT
+Dialogue: 0,0:00:19.76,0:00:21.38,Default,,0,0,0,,{\q2\fs45\bord4}{\k150} {\kf12}ASTRAY
+Dialogue: 0,0:00:23.45,0:00:27.46,Default,,0,0,0,,{\q2\fs45\bord4\pos(960,540)\an5}{\k150} {\kf58}MEZZO {\k8} {\kf46}RENKIN {\k14} {\kf22}SAICHUU {\k4} {\kf8}HEN {\k2} {\kf8}NO {\k2} {\kf40}MABOROSHI {\k3} {\kf26}JIZAI {\k2} {\kf8}CHUU
+Dialogue: 0,0:00:26.83,0:00:29.84,Default,,0,0,0,,{\q2\fs45\bord4}{\k150} {\kf26}OFURO {\k6} {\kf6}WA {\k4} {\kf16}KATA {\k2} {\kf40}MADE {\k10} {\kf40}TSUKARANAKYA
+Dialogue: 0,0:00:30.32,0:00:32.31,Default,,0,0,0,,{\q2\fs45\bord4\pos(960,540)\an5}{\k150} {\kf48}SHINOBINAI
+Dialogue: 0,0:00:33.90,0:00:35.58,Default,,0,0,0,,{\q2\fs45\bord4}{\k150} {\kf18}(FIRE)
+Dialogue: 0,0:00:37.40,0:00:39.54,Default,,0,0,0,,{\q2\fs45\bord4\pos(960,540)\an5}{\k150} {\kf64}TSUKISASENU
+Dialogue: 0,0:00:41.14,0:00:42.96,Default,,0,0,0,,{\q2\fs45\bord4}{\k150} {\kf32}(DESIRE)
+Dialogue: 0,0:00:44.59,0:00:48.59,Default,,0,0,0,,{\q2\fs45\bord4\pos(960,540)\an5}{\k150} {\kf30}MUBOU {\k2} {\kf26}SAKU {\k4} {\kf30}TOKA {\k12} {\kf40}IRANAI {\k2} {\kf36}FACE {\k4} {\kf7}THE {\k5} {\kf28}BURNING {\k7} {\kf16}PYRE
+Dialogue: 0,0:00:48.01,0:00:52.81,Default,,0,0,0,,{\q2\fs45\bord4}{\k150} {\kf106}(MACHIGAENAI {\k4} {\kf26}MIRAI {\k2} {\kf24}UBAIAI)\N{\k2} {\kf28}KITTO {\k16} {\kf30}EMO {\k7} {\kf11}IENU {\k5} {\kf28}RANDAMU {\k2} {\kf24}SURECHIGAI {\k2} {\kf12}WHY?
+Dialogue: 0,0:00:51.99,0:00:56.56,Default,,0,0,0,,{\q2\fs45\bord4\pos(960,540)\an5}{\k150} {\kf74}(MAMORENAI {\k2} {\kf18}CHIKAI {\k8} {\kf26}SHINAI {\k2} {\kf34}TOKERU {\k6} {\kf24}UNMEI)\N{\k2} {\kf20}WAGA {\k6} {\kf10}TOI {\k3} {\kf3}NI {\k3} {\kf14}SAKU {\k2} {\kf20}KIMI {\k2} {\kf7}NO {\k7} {\kf14}AI
+Dialogue: 0,0:00:55.08,0:01:00.02,Default,,0,0,0,,{\q2\fs45\bord4}{\k150} {\kf50}NEMUTAI {\k2} {\kf24}MUGEN {\k6} {\kf44}KONZAIRON {\k4} {\kf52}BATCHIKOI {\k4} {\kf12}HITO {\k2} {\kf5}NO {\k12} {\kf22}FURI {\k2} {\kf18}MITE {\k6} {\kf30}WAGA {\k4} {\kf14}FURI {\k6} {\kf24}NAOSE
+Dialogue: 0,0:00:58.78,0:01:03.39,Default,,0,0,0,,{\q2\fs45\bord4\pos(960,540)\an5}{\k150} {\kf52}NANI {\k48} {\kf10}YORI {\k4} {\kf6}MO {\k2} {\kf52}TAISETSU {\k4} {\kf20}NA {\k2} {\kf22}KOTO {\k3} {\kf54}NARABA {\k4} {\kf28}SHITTERU
+Dialogue: 0,0:01:03.36,0:01:06.75,Default,,0,0,0,,{\q2\fs45\bord4}{\k150} {\kf86}UTSUSHIMI {\k6} {\kf6}NO {\k2} {\kf22}HATE {\k2} {\kf44}TAMAYURA {\k2} {\kf18}SHIZUKU
+Dialogue: 0,0:01:06.09,0:01:10.63,Default,,0,0,0,,{\q2\fs45\bord4\pos(960,540)\an5}{\k150} {\kf30}YOMI {\k2} {\kf12}YORI {\k2} {\kf48}FUTATABI {\k4} {\kf164}KYOU {\k3} {\kf4}WA {\k6} {\kf28}ORIJINARU
+Dialogue: 0,0:01:09.43,0:01:12.32,Default,,0,0,0,,{\q2\fs45\bord4}{\k150} {\kf74}MAHOROBA {\k12} {\kf22}NO {\k10} {\kf20}KOE
+Dialogue: 0,0:01:13.01,0:01:15.45,Default,,0,0,0,,{\q2\fs45\bord4\pos(960,540)\an5}{\k150} {\kf24}LET {\k4} {\kf14}ME {\k2} {\kf24}FLY {\k10} {\kf16}AWAY
+Dialogue: 0,0:01:16.75,0:01:19.87,Default,,0,0,0,,{\q2\fs45\bord4}{\k150} {\kf32}BREAK {\k2} {\kf9}THE {\k5} {\kf30}CHAINS {\k50} {\kf34}TODAY
+Dialogue: 0,0:01:19.84,0:01:21.92,Default,,0,0,0,,{\q2\fs45\bord4\pos(960,540)\an5}{\k150} {\kf14}WHERE {\k1} {\kf10}THE {\k3} {\kf11}PAIN {\k3} {\kf16}CAN’T…
+Dialogue: 0,0:01:23.44,0:01:25.56,Default,,0,0,0,,{\q2\fs45\bord4}{\k150} {\kf4}AS {\k6} {\kf6}I {\k2} {\kf22}DRIFT {\k6} {\kf15}ASTRAY
+Dialogue: 0,0:01:26.99,0:01:31.95,Default,,0,0,0,,{\q2\fs45\bord4\pos(960,540)\an5}{\k150} {\kf20}ECHO {\k2} {\kf44}KANADERU {\k4} {\kf60}SAICHUU {\k4} {\kf6}HEN {\k4} {\kf6}NO {\k8} {\kf56}MABOROSHI {\k3} {\kf18}JIRAI {\k4} {\kf20}PYUU {\k2} {\kf36}GOMENNASAI {\k2} {\kf7}TO {\k7} {\kf22}ARIGATOU, {\k2} {\kf8}DE.
+Dialogue: 0,0:01:30.45,0:01:32.23,Default,,0,0,0,,{\q2\fs45\bord4}{\k150} {\kf28}TAYORINAI
+Dialogue: 0,0:01:34.41,0:01:36.11,Default,,0,0,0,,{\q2\fs45\bord4\pos(960,540)\an5}{\k150} {\kf20}(FIRE)
+Dialogue: 0,0:01:37.54,0:01:39.69,Default,,0,0,0,,{\q2\fs45\bord4}{\k150} {\kf22}KEDO {\k4} {\kf38}KITAI
+Dialogue: 0,0:01:41.06,0:01:42.84,Default,,0,0,0,,{\q2\fs45\bord4\pos(960,540)\an5}{\k150} {\kf28}(HIGHER)
+Dialogue: 0,0:01:44.60,0:01:47.40,Default,,0,0,0,,{\q2\fs45\bord4}{\k150} {\kf17}HITORI {\k3} {\kf15}DE {\k19} {\kf76}ISASENAI
+Dialogue: 0,0:01:48.13,0:01:51.52,Default,,0,0,0,,{\q2\fs45\bord4\pos(960,540)\an5}{\k150} {\kf92}FORM {\k8} {\kf7}A {\k3} {\kf40}CIRCLE\N{\k2} {\kf36}FUUUU
+Dialogue: 0,0:01:51.69,0:01:56.32,Default,,0,0,0,,{\q2\fs45\bord4}{\k150} {\kf64}OKEY-DOKEY {\k4} {\kf36}(STAND {\k14} {\kf34}UP)\N{\k6} {\kf6}SE {\k2} {\kf6}NI {\k4} {\kf24}KAERENU {\k3} {\kf16}ITAMI {\k2} {\kf7}TO {\k5} {\kf14}KIOKU {\k4} {\kf2}O {\k2} {\kf24}BURASSHU {\k2} {\kf32}APPU
+Dialogue: 0,0:01:55.21,0:01:58.74,Default,,0,0,0,,{\q2\fs45\bord4\pos(960,540)\an5}{\k150} {\kf64}(MAMORENAI {\k4} {\kf16}CHIKAI {\k6} {\kf20}SHINAI {\k2} {\kf12}WAKE)\N{\k6} {\kf6}MY {\k2} {\kf12}WAY {\k2} {\kf12}TSUNE {\k2} {\kf14}BAITARU {\k6} {\kf15}FUANTEI
+Dialogue: 0,0:01:58.92,0:02:03.66,Default,,0,0,0,,{\q2\fs45\bord4}{\k150} {\kf24}NEMUTAI {\k4} {\kf20}MUGEN {\k2} {\kf26}KONZAIRON {\k2} {\kf20}BATCHIKOI {\k2} {\kf12}HITO {\k2} {\kf3}NO {\k3} {\kf12}FURI {\k2} {\kf22}MITE {\k2} {\kf12}WAGA {\k113} {\kf14}FURI {\k14} {\kf12}NAOSE
+Dialogue: 0,0:02:02.28,0:02:06.85,Default,,0,0,0,,{\q2\fs45\bord4\pos(960,540)\an5}{\k150} {\kf46}DARE {\k2} {\kf16}YORI {\k2} {\kf8}MO {\k4} {\kf30}TAISETSU {\k2} {\kf12}NA {\k4} {\kf12}HITO {\k6} {\kf32}NARABA {\k6} {\kf124}SHITTERU
+Dialogue: 0,0:02:06.84,0:02:10.83,Default,,0,0,0,,{\q2\fs45\bord4}{\k150} {\kf38}KANASHIMI {\k2} {\kf14}NO {\k2} {\kf42}RENSA {\k2} {\kf108}TACHIKIRU {\k2} {\kf38}MIRAI
+Dialogue: 0,0:02:09.59,0:02:14.33,Default,,0,0,0,,{\q2\fs45\bord4\pos(960,540)\an5}{\k150} {\kf42}KOKORO {\k18} {\kf46}NASHIKA {\k2} {\kf30}KUMO {\k129} {\kf6}GA {\k2} {\kf30}EGAO {\k2} {\kf16}MOYOU
+Dialogue: 0,0:02:13.47,0:02:17.08,Default,,0,0,0,,{\q2\fs45\bord4}{\k150} {\kf3}AS {\k3} {\kf40}THOUGH {\k6} {\kf6}A {\k4} {\kf48}SCREAM {\k4} {\kf10}FROM {\k4} {\kf12}YOMI {\k2} {\kf48}ECHOES {\k6} {\kf14}THROUGH
+Dialogue: 0,0:02:16.79,0:02:19.71,Default,,0,0,0,,{\q2\fs45\bord4\pos(960,540)\an5}{\k150} {\kf92}*SCREAM {\k14} {\kf36}SCREAM*
+Dialogue: 0,0:02:19.96,0:02:21.85,Default,,0,0,0,,{\q2\fs45\bord4}{\k150} {\kf38}*SCREAM*
+Dialogue: 0,0:02:26.15,0:02:28.44,Default,,0,0,0,,{\q2\fs45\bord4\pos(960,540)\an5}{\k150} {\kf48}*SCREAM {\k4} {\kf26}SCREAM*
+Dialogue: 0,0:02:27.16,0:02:28.98,Default,,0,0,0,,{\q2\fs45\bord4}{\k150} {\kf32}*SCREAM*
+Dialogue: 0,0:02:30.84,0:02:33.80,Default,,0,0,0,,{\q2\fs45\bord4\pos(960,540)\an5}{\k150} {\kf38}*SCREAM {\k2} {\kf26}SCREAM {\k2} {\kf32}SCREAM {\k2} {\kf44}SCREAM*
+Dialogue: 0,0:02:34.11,0:02:36.58,Default,,0,0,0,,{\q2\fs45\bord4}{\k150} {\kf20}MODOKASHII {\k2} {\kf8}OMOI {\k2} {\kf46}KAKAETERU {\k2} {\kf16}NO?
+Dialogue: 0,0:02:37.67,0:02:41.06,Default,,0,0,0,,{\q2\fs45\bord4\pos(960,540)\an5}{\k150} {\kf70}IKIZURASA {\k2} {\kf12}YUE {\k6} {\kf20}NO {\k36} {\kf42}IKARI
+Dialogue: 0,0:02:41.22,0:02:46.08,Default,,0,0,0,,{\q2\fs45\bord4}{\k150} {\kf36}ITAI {\k4} {\kf22}HODO {\k6} {\kf48}RIKAI {\k6} {\kf64}DEKITE {\k10} {\kf46}SHIMAU {\k9} {\kf42}KURUSHIMI {\k6} {\kf36}AIZU
+Dialogue: 0,0:02:45.10,0:02:48.13,Default,,0,0,0,,{\q2\fs45\bord4\pos(960,540)\an5}{\k150} {\kf42}FUKANZEN {\k4} {\kf6}NA {\k2} {\kf20}YUGAMI {\k2} {\kf8}KARA {\k2} {\kf28}NOIZU {\k4} {\kf34}MAMIRE
+Dialogue: 0,0:02:48.72,0:02:51.93,Default,,0,0,0,,{\q2\fs45\bord4}{\k150} {\kf24}MINIKUI {\k4} {\kf40}"MANMA" {\k4} {\kf62}KAKEDASHITE {\k2} {\kf14}YUKU {\k2} {\kf18}IMĒJI
+Dialogue: 0,0:02:51.79,0:02:53.46,Default,,0,0,0,,{\q2\fs45\bord4\pos(960,540)\an5}{\k150} {\kf16}*SCREAM*
+Dialogue: 0,0:02:55.33,0:02:57.23,Default,,0,0,0,,{\q2\fs45\bord4}{\k150} {\kf40}*SCREAM*
+Dialogue: 0,0:02:58.87,0:03:03.90,Default,,0,0,0,,{\q2\fs45\bord4\pos(960,540)\an5}{\k150} {\kf54}NEMUTAI {\k2} {\kf32}MUGEN {\k2} {\kf80}KONZAIRON {\k4} {\kf30}BATCHIKOI {\k2} {\kf22}HITO {\k3} {\kf8}NO {\k8} {\kf24}FURI {\k2} {\kf24}MITE {\k2} {\kf8}WAGA {\k4} {\kf16}FURI {\k2} {\kf24}NAOSE
+Dialogue: 0,0:03:02.44,0:03:05.95,Default,,0,0,0,,{\q2\fs45\bord4}{\k150} {\kf28}TAKUSAN {\k2} {\kf7}NO {\k5} {\kf44}TAISETSU {\k2} {\kf7}NA {\k3} {\kf22}KOTO {\k8} {\kf30}DARAKE, {\k4} {\kf38}MOTTERU.
+Dialogue: 0,0:03:05.96,0:03:08.73,Default,,0,0,0,,{\q2\fs45\bord4\pos(960,540)\an5}{\k150} {\kf38}UTSUSHIMI {\k2} {\kf3}NO {\k5} {\kf12}HATE {\k4} {\kf30}TAMAYURA {\k2} {\kf30}SHIZUKU
+Dialogue: 0,0:03:09.48,0:03:14.52,Default,,0,0,0,,{\q2\fs45\bord4}{\k150} {\kf102}YOMI {\k2} {\kf16}YORI {\k10} {\kf68}FUTATABI {\k2} {\kf72}KYOU {\k5} {\kf28}WA {\k8} {\kf40}ORIJINARU
+Dialogue: 0,0:03:13.78,0:03:16.66,Default,,0,0,0,,{\q2\fs45\bord4\pos(960,540)\an5}{\k150} {\kf92}MAHOROBA {\k8} {\kf20}NO {\k2} {\kf16}KOE
+Dialogue: 0,0:03:16.63,0:03:21.51,Default,,0,0,0,,{\q2\fs45\bord4}{\k150} {\kf337}*AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA*
+Dialogue: 0,0:03:20.47,0:03:24.84,Default,,0,0,0,,{\q2\fs45\bord4\pos(960,540)\an5}{\k150} {\kf287}*AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA*
+Dialogue: 0,0:03:23.87,0:03:28.32,Default,,0,0,0,,{\q2\fs45\bord4}{\k150} {\kf295}*AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA*
+Dialogue: 0,0:03:27.18,0:03:31.96,Default,,0,0,0,,{\q2\fs45\bord4\pos(960,540)\an5}{\k150} {\kf327}*AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA*
+Dialogue: 0,0:03:31.08,0:03:35.33,Default,,0,0,0,,{\q2\fs45\bord4}{\k150} {\kf275}*AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA*
+Dialogue: 0,0:03:34.24,0:03:38.31,Default,,0,0,0,,{\q2\fs45\bord4\pos(960,540)\an5}{\k150} {\kf257}*AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA*
+Dialogue: 0,0:03:37.77,0:03:42.69,Default,,0,0,0,,{\q2\fs45\bord4}{\k150} {\kf341}*AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA*
+Dialogue: 0,0:03:41.73,0:03:44.34,Default,,0,0,0,,{\q2\fs45\bord4\pos(960,540)\an5}{\k150} {\kf28}FUGAINAI {\k2} {\kf30}BOKURA {\k2} {\kf14}NO {\k14} {\kf20}KOE
