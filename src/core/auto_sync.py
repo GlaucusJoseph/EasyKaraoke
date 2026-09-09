@@ -1562,8 +1562,9 @@ def sync_lyrics_to_audio(
                 )
             except Exception as exc:  # noqa: BLE001
                 if (
-                    getattr(backend, "kind", "") == "romanized"
-                    or getattr(backend, "model_id", "") == "mms_fa"
+                    getattr(backend, "kind", "") in ("romanized", "phoneme")
+                    or getattr(backend, "model_id", "")
+                    in ("mms_fa", "wav2vec2_lv60_espeak_cv_ft")
                 ):
                     logger.warning(
                         "Auto-sync: phonetic alignment failed (%s); degrading to grapheme",

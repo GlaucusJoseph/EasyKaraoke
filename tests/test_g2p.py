@@ -91,6 +91,17 @@ class TestG2PContractsAndDegradation(unittest.TestCase):
         self.assertEqual(normalize_g2p_language("it"), "it")
         self.assertEqual(normalize_g2p_language("pt"), "pt-br")
 
+    def test_latin_script_language_maps_to_espeak_safe_voice(self):
+        """Script names from detect_script() must map to voices espeak-ng accepts."""
+        self.assertEqual(normalize_g2p_language("latin"), "en-us")
+        self.assertNotEqual(normalize_g2p_language("latin"), "latin")
+        self.assertEqual(normalize_g2p_language("greek"), "el")
+        self.assertEqual(normalize_g2p_language("arabic"), "ar")
+        self.assertEqual(normalize_g2p_language("hangul"), "ko")
+        self.assertEqual(normalize_g2p_language("cjk"), "cmn")
+        self.assertEqual(normalize_g2p_language("kana"), "ja")
+        self.assertEqual(normalize_g2p_language("cyrillic"), "ru")
+
 
 class TestIPAFoldTableAndVocabulary(unittest.TestCase):
     """Ring A: IPA fold table, vocabulary coverage, and normalization."""
@@ -220,6 +231,33 @@ class TestPhonemicUnitizer(unittest.TestCase):
         with patch("src.core.alignment.g2p.is_espeak_available", return_value=False):
             with self.assertRaises(G2PUnavailableError):
                 unitizer.unitize([LyricBlock(id=1, text="hola", start_time=0.0, end_time=2.0)])
+
+    def test_g2p_per_word_isolation(self):
+        """A single word that fails G2P emits <star> and does not abort the rest."""
+
+        def fake_text_to_ipa(word, language="es", *, g2p_provider=None):
+            if word.lower() == "utakata":
+                raise G2PUnavailableError('language "latin" is not supported')
+            return _mock_g2p_provider(word, language)
+
+        unitizer = PhonemicUnitizer(language="latin")
+        blocks = [
+            LyricBlock(id=1, text="Utakata hola mundo", start_time=0.0, end_time=4.0),
+        ]
+        with patch("src.core.alignment.g2p.text_to_ipa", side_effect=fake_text_to_ipa):
+            with self.assertLogs("src.core.alignment.g2p", level="WARNING") as log_ctx:
+                tokens = unitizer.unitize(blocks)
+
+        lyric_tokens = [t for t in tokens if t.kind == "lyric"]
+        star_tokens = [t for t in tokens if t.kind == "star"]
+        self.assertGreaterEqual(len(star_tokens), 1)
+        self.assertTrue(any("Utakata" in msg or "utakata" in msg.lower() for msg in log_ctx.output))
+
+        hola = [t.unit for t in lyric_tokens if t.word_index == 1]
+        mundo = [t.unit for t in lyric_tokens if t.word_index == 2]
+        self.assertEqual(hola, ["h", "o", "l", "a"])
+        self.assertEqual(mundo, ["m", "u", "n", "d", "o"])
+        self.assertFalse(any(t.word_index == 0 and t.kind == "lyric" for t in tokens))
 
 
 class TestPreparePhonemicTokens(unittest.TestCase):

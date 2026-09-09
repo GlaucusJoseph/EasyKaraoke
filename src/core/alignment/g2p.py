@@ -8,6 +8,7 @@ whisperx, or transformers.
 from __future__ import annotations
 
 import json
+import logging
 import os
 import re
 import shutil
@@ -18,6 +19,8 @@ from typing import Callable, Optional, Sequence
 from src.core.alignment.base import AlignToken
 from src.core.alignment.units import sanitize_text_for_ctc
 from src.models import LyricBlock
+
+logger = logging.getLogger(__name__)
 
 VOCAB_PATH = Path(__file__).resolve().parent / "espeak_vocab.json"
 
@@ -131,6 +134,9 @@ _LANGUAGE_MAP: dict[str, str] = {
     "hangul": "ko",
     "zh": "cmn",
     "cjk": "cmn",
+    "latin": "en-us",  # script detect fallback: Latin-script without declared language
+    "greek": "el",
+    "arabic": "ar",
 }
 
 
@@ -646,6 +652,7 @@ class PhonemicUnitizer:
 
         add_star()
         emitted_any = False
+        last_g2p_error: Optional[G2PUnavailableError] = None
 
         for block in blocks:
             display_words = block.get_words()
@@ -656,11 +663,23 @@ class PhonemicUnitizer:
                 if not clean:
                     continue
 
-                phonemes = text_to_ipa(
-                    clean,
-                    language=self.language,
-                    g2p_provider=self.g2p_provider,
-                )
+                try:
+                    phonemes = text_to_ipa(
+                        clean,
+                        language=self.language,
+                        g2p_provider=self.g2p_provider,
+                    )
+                except G2PUnavailableError as exc:
+                    logger.warning(
+                        "G2P failed for word %r (language=%r): %s; emitting <star>",
+                        clean,
+                        self.language,
+                        exc,
+                    )
+                    tokens.append(AlignToken(kind="star"))
+                    emitted_word = True
+                    last_g2p_error = exc
+                    continue
                 if not phonemes:
                     continue
 
@@ -686,6 +705,8 @@ class PhonemicUnitizer:
                 add_stars()
 
         if not emitted_any:
+            if last_g2p_error is not None:
+                raise last_g2p_error
             raise ValueError("No usable lyric tokens")
 
         return tokens

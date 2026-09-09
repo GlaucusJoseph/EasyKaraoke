@@ -5,6 +5,7 @@ from __future__ import annotations
 import unittest
 from unittest.mock import patch
 
+from src.core.alignment.base import AlignmentBackend, AlignmentError
 from src.core.alignment.romanize import MMS_DICT, RomanizedUnitizer
 from src.core.alignment.script_detect import detect_script
 from src.core.alignment.tokens import build_align_tokens
@@ -146,6 +147,49 @@ class TestLanguageReportIntegration(unittest.TestCase):
         self.assertIn("align_language_source", report)
         self.assertEqual(report["align_language_source"], "detected")
         self.assertEqual(report["align_language"], "latin")
+
+
+class TestPhonemeIpaDegradation(unittest.TestCase):
+    """Ring B: phoneme_ipa alignment failure degrades to grapheme instead of aborting."""
+
+    def test_phoneme_ipa_degradation_catch(self):
+        """backend.kind == 'phoneme' + align failure → phonetic_unavailable, no raise."""
+
+        class FailingPhonemeBackend(AlignmentBackend):
+            kind = "phoneme"
+            model_id = "wav2vec2_lv60_espeak_cv_ft"
+
+            def align_global(self, audio, tokens, language, device, *, window=None):
+                raise AlignmentError("simulated phoneme_ipa crash")
+
+        model = LyricsModel()
+        model.add_block("First anchor", 1.0, 2.0)
+        model.add_block("Interior phrase to align")
+        model.add_block("Last anchor", 8.0, 9.0)
+
+        with (
+            patch("src.core.auto_sync.get_media_duration", return_value=10.0),
+            patch("src.core.auto_sync.os.path.isfile", return_value=True),
+            patch("src.core.auto_sync._run_whisperx_align"),
+            patch("src.core.auto_sync._estimate_speech_intervals", return_value=[]),
+            patch(
+                "src.core.alignment.g2p.text_to_ipa",
+                side_effect=lambda word, language="es", **kw: list(word.lower()) or ["a"],
+            ),
+        ):
+            report = sync_lyrics_to_audio(
+                model,
+                "fake.wav",
+                language="auto",
+                device="cpu",
+                alignment_backend=FailingPhonemeBackend(),
+                align_engine="phoneme_ipa",
+                audio_source="vocals",
+                quality_mode="fast",
+                allow_degradation=True,
+            )
+
+        self.assertEqual(report.get("degradation_step"), "phonetic_unavailable")
 
 
 if __name__ == "__main__":

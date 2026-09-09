@@ -160,7 +160,7 @@ venv/Scripts/python -m ruff check .
 
 | Fase | Sección | Tipo | Riesgo | Estado | Notas |
 |------|---------|------|--------|--------|-------|
-| 0 | Fix bug G2P: aislamiento por palabra + script→idioma + degradación `phoneme_ipa` | Fix crítico | Medio | `[ ]` | Ring A puro; base para que el corpus no registre fallos del bug |
+| 0 | Fix bug G2P: aislamiento por palabra + script→idioma + degradación `phoneme_ipa` | Fix crítico | Medio | `[x]` | Ring A puro; base para que el corpus no registre fallos del bug |
 | 1 | Persistir `sync_report` en `projects/<song>/sync_reports/` | Feature infra | Bajo | `[ ]` | Depende de Fase 0 (el report pasa limpio tras el fix) |
 | 2 | Estructura `projects/` + `.gitignore` selectivo | Infra | Bajo | `[ ]` | Independiente de Fase 0/1 en código; lógicamente posterior |
 | 3 | Migración de proyectos existentes al nuevo schema | Migración | Bajo | `[ ]` | Depende de Fase 2 |
@@ -174,7 +174,7 @@ Orden: **0 → 1 → 2 → 3 → 4 → 5 → 6**.
 
 # FASE 0 — Fix bug G2P: aislamiento por palabra + script→idioma + degradación `phoneme_ipa`
 
-**Estado:** `[ ]`
+**Estado:** `[x]`
 
 ## Contexto técnico (diagnóstico desde inspección del código)
 
@@ -321,12 +321,12 @@ sigue siendo correcto. El fix opera en la capa de G2P, no en la de resolución.
 
 ## Criterio de hecho
 
-- [ ] `normalize_g2p_language("latin")` devuelve `"en-us"` (y análogos para los scripts agregados).
-- [ ] `PhonemicUnitizer.unitize()` con una palabra que reventa G2P sigue procesando el resto de la canción y emite `<star>` + warning para la palabra fallida.
-- [ ] `sync_lyrics_to_audio` con `phoneme_ipa` y fallo en alineación degrada a `grapheme` con `degradation_step == "phonetic_unavailable"` (no propaga excepción).
-- [ ] Tests nuevos en verde. **Ningún test preexistente en rojo.**
-- [ ] Suite completa verde + ruff limpio.
-- [ ] Commit: `fix(g2p): aislamiento por palabra + scripts en _LANGUAGE_MAP + degradación phoneme_ipa`
+- [x] `normalize_g2p_language("latin")` devuelve `"en-us"` (y análogos para los scripts agregados).
+- [x] `PhonemicUnitizer.unitize()` con una palabra que reventa G2P sigue procesando el resto de la canción y emite `<star>` + warning para la palabra fallida.
+- [x] `sync_lyrics_to_audio` con `phoneme_ipa` y fallo en alineación degrada a `grapheme` con `degradation_step == "phonetic_unavailable"` (no propaga excepción).
+- [x] Tests nuevos en verde. **Ningún test preexistente en rojo.**
+- [x] Suite completa verde + ruff limpio.
+- [x] Commit: `fix(g2p): aislamiento por palabra + scripts en _LANGUAGE_MAP + degradación phoneme_ipa`
 
 ---
 
@@ -768,7 +768,8 @@ documento en `docs/procesos/finalizados/`.
 
 | Fecha | Fase | Estado | Resumen (1 línea) | Commit | Siguiente |
 |-------|------|--------|-------------------|--------|-----------|
-| 2026-09-08 | — | `[ ]` | Plan creado tras conversación: bug latin→espeak diagnosticado, corpus e infra de mejora continua diseñados | plan only | Fase 0 |
+| 2026-09-08 | — | `[x]` | Plan creado tras conversación: bug latin→espeak diagnosticado, corpus e infra de mejora continua diseñados | plan only | Fase 0 |
+| 2026-09-08 | 0 | `[x]` | G2P: aislamiento por palabra + `latin`/`greek`/`arabic` en mapa + degradación `phoneme_ipa`. `hangul`/`cjk` ya existían. Si todas las palabras fallan G2P se re-lanza (preserva test preexistente). | (este commit) | Fase 1 |
 
 ---
 
