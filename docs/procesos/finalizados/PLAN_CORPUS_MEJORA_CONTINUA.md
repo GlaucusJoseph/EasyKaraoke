@@ -26,11 +26,11 @@ sigue en `False` y no se reabre.
 
 | Documento | Rol |
 |-----------|-----|
-| **PLAN_CORPUS_MEJORA_CONTINUA.md** (este) | Checklist ejecutable (**activo**) |
-| [PLAN_AUTO_SYNC_FONEMAS_IPA.md](finalizados/PLAN_AUTO_SYNC_FONEMAS_IPA.md) | Ciclo previo (cerrado): motor fonético IPA productivo. **Base sobre la que opera este ciclo** |
-| [PLAN_AUTO_SYNC_FONETICO_MULTILINGUE.md](finalizados/PLAN_AUTO_SYNC_FONETICO_MULTILINGUE.md) | Ciclo previo (cerrado): script detection, stems de 1ª clase |
-| [EVAL_GATES.md](../../build_tools/auto_sync_spike/fixtures/EVAL_GATES.md) | Gates vigentes que este ciclo amplía con fixtures de proyectos reales |
-| [README.md](../../build_tools/auto_sync_spike/fixtures/README.md) | Tooling existente de eval/spike que se extiende |
+| **PLAN_CORPUS_MEJORA_CONTINUA.md** (este) | Checklist ejecutable (**cerrado / archivado**) |
+| [PLAN_AUTO_SYNC_FONEMAS_IPA.md](PLAN_AUTO_SYNC_FONEMAS_IPA.md) | Ciclo previo (cerrado): motor fonético IPA productivo. **Base sobre la que opera este ciclo** |
+| [PLAN_AUTO_SYNC_FONETICO_MULTILINGUE.md](PLAN_AUTO_SYNC_FONETICO_MULTILINGUE.md) | Ciclo previo (cerrado): script detection, stems de 1ª clase |
+| [EVAL_GATES.md](../../../build_tools/auto_sync_spike/fixtures/EVAL_GATES.md) | Gates vigentes que este ciclo amplía con fixtures de proyectos reales |
+| [README.md](../../../build_tools/auto_sync_spike/fixtures/README.md) | Tooling existente de eval/spike que se extiende |
 
 ---
 
@@ -166,7 +166,7 @@ venv/Scripts/python -m ruff check .
 | 3 | Migración de proyectos existentes al nuevo schema | Migración | Bajo | `[x]` | Depende de Fase 2 |
 | 4 | Extender `build_reference_from_ass.py` con datos word-level de `project.json` | Feature tooling | Bajo | `[x]` | Requiere corpus establecido (Fase 3) |
 | 5 | Script de análisis automático del corpus (`corpus_analyze.py`) | Feature tooling | Bajo | `[x]` | Requiere sync_reports populados (Fase 1) y corpus (Fase 3) |
-| 6 | Gates, docs y cierre | Calidad/Infra | Bajo | `[ ]` | `EVAL_GATES.md`, `docs/procesos/README.md`, archivado |
+| 6 | Gates, docs y cierre | Calidad/Infra | Bajo | `[x]` | `EVAL_GATES.md`, `docs/procesos/README.md`, archivado |
 
 Orden: **0 → 1 → 2 → 3 → 4 → 5 → 6**.
 
@@ -721,7 +721,7 @@ gitignorado como los demás `*_result.json`) y una salida de texto a stdout.
 
 # FASE 6 — Gates, docs y cierre
 
-**Estado:** `[ ]`
+**Estado:** `[x]`
 
 ## Objetivo
 
@@ -750,17 +750,26 @@ documento en `docs/procesos/finalizados/`.
 
 ## Criterio de hecho
 
-- [ ] `EVAL_GATES.md` actualizado con sección de corpus real.
-- [ ] `docs/procesos/README.md` actualizado.
-- [ ] Plan archivado en `finalizados/`.
-- [ ] Suite completa verde + ruff limpio.
-- [ ] Commit: `docs(plan): cierre PLAN_CORPUS_MEJORA_CONTINUA`
+- [x] `EVAL_GATES.md` actualizado con sección de corpus real.
+- [x] `docs/procesos/README.md` actualizado.
+- [x] Plan archivado en `finalizados/`.
+- [x] Suite completa verde + ruff limpio.
+- [x] Commit: `docs(plan): cierre PLAN_CORPUS_MEJORA_CONTINUA`
 
 ---
 
 ## Resultado al cerrar
 
-*(Se completa al finalizar la Fase 6.)*
+Ciclo cerrado 2026-09-08. El bug `language="latin"` → espeak-ng ya no tumba la
+canción entera: `_LANGUAGE_MAP` cubre scripts faltantes (`latin`→`en-us`,
+`greek`→`el`, `arabic`→`ar`; `hangul`/`cjk` ya existían), `PhonemicUnitizer`
+aísla fallos G2P por palabra emitiendo `<star>`, y `phoneme_ipa` degrada a
+`grapheme` con `degradation_step="phonetic_unavailable"`. Infra de corpus:
+`projects/` versionado con `.gitignore` fino (sin media), sidecar
+`sync_reports/` en cada auto-sync, `build_reference_from_ass.py --project-json`
+y `corpus_analyze.py`. Baseline de `correction_rate`: CallSign 0.000,
+IdentityCrisis 0.000 (`timing_source` ausente), OriginalSatireKaraoke 0.096.
+`AUTO_TUNING_ENABLED` sigue en `False`.
 
 ---
 
@@ -775,7 +784,8 @@ documento en `docs/procesos/finalizados/`.
 | 2026-09-08 | 2 | `[x]` | `projects/` deja de estar ignorado en bloque; `.gitignore` fino versiona JSON/ASS y excluye media. | `dd3594a` | Fase 3 |
 | 2026-09-08 | 3 | `[x]` | Versionados `project.json` + `subtitles.ass` + `sync_reports/.gitkeep` de CallSign, IdentityCrisis y OriginalSatireKaraoke. Sin media. | `6cd3220` | Fase 4 |
 | 2026-09-08 | 4 | `[x]` | `--project-json` adjunta word timings manual/anchor. En OriginalSatire: 9/83 bloques con words (36 manual); calidad global sigue ASS porque <50%. | `2a78020` | Fase 5 |
-| 2026-09-08 | 5 | `[x]` | `corpus_analyze.py` sobre 3 canciones: CallSign 0.000, IdentityCrisis 0.000 (timing_source ausente), OriginalSatire 0.096. Sin sync_reports aún. | (este commit) | Fase 6 |
+| 2026-09-08 | 5 | `[x]` | `corpus_analyze.py` sobre 3 canciones: CallSign 0.000, IdentityCrisis 0.000 (timing_source ausente), OriginalSatire 0.096. Sin sync_reports aún. | `d72092f` | Fase 6 |
+| 2026-09-08 | 6 | `[x]` | Gates de corpus, README a Finalizados, plan archivado. | (este commit) | — |
 
 ---
 

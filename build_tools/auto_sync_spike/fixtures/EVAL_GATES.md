@@ -106,4 +106,27 @@ Cycle gates for acoustic phoneme-level forced alignment (`wav2vec2_lv60_espeak_c
 | ASS export \kf mode | Subtitle generator | Real syllable-level `\kf` for `phoneme_ipa`; word-level `\kf` fallback for legacy engines (`grapheme`, `mms_fa`) intact |
 | Acoustic model tuning | Auto-tuning / fine-tuning | Explicitly disabled (`AUTO_TUNING_ENABLED = False`) |
 
+## Corpus de proyectos reales (PLAN_CORPUS_MEJORA_CONTINUA)
+
+Baseline from the first `venv/Scripts/python build_tools/corpus_analyze.py` run
+(2026-09-08). `correction_rate` = blocks with `timing_source == "manual"` /
+total blocks. CallSign and IdentityCrisis currently have no `timing_source`
+field populated (legacy saves); OriginalSatireKaraoke is the first project
+with mixed auto/manual provenance.
+
+| Project | `n_blocks_total` | `n_blocks_manual` | `correction_rate` | Notes |
+|---------|------------------|-------------------|-------------------|-------|
+| `CallSign` | 64 | 0 | **0.000** | Auto-sync gone wrong; negative reference. `timing_source` unspecified. |
+| `IdentityCrisis` | 24 | 0 | **0.000** | Historically 100% manual, but `timing_source` not written on those blocks yet. |
+| `OriginalSatireKaraoke` | 83 | 8 | **0.096** | Mix of auto-sync + in-progress manual correction. |
+
+Informal loop gate: after a code improvement (G2P, language mapping, windows),
+re-run auto-sync on the same engine and the same song. `correction_rate` of
+new manual edits versus that run should **decrease** over time. This is the
+KPI of the continuous-improvement loop, not a CI fail.
+
+`delta_timing_mean_ms` is omitted until `sync_reports/*.json` contain per-block
+auto timings. `AUTO_TUNING_ENABLED` remains `False`.
+
+
 

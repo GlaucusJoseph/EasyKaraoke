@@ -6,7 +6,7 @@ Planes, revisiones y bitácoras de mejora del proyecto EasyKaraoke.
 
 | Documento | Descripción |
 |-----------|-------------|
-| [PLAN_CORPUS_MEJORA_CONTINUA.md](PLAN_CORPUS_MEJORA_CONTINUA.md) | Fix bug G2P `latin`→espeak, persistencia de `sync_report` por corrida, carpeta `projects/` versionada con `.gitignore` selectivo de media, y script de análisis automático del corpus de correcciones manuales (activo sep 2026) |
+| — | No hay plan abierto. |
 
 ## Guías vivas (no son planes)
 
@@ -21,6 +21,7 @@ Planes cerrados → [finalizados/](finalizados/).
 
 | Documento | Descripción |
 |-----------|-------------|
+| [PLAN_CORPUS_MEJORA_CONTINUA.md](finalizados/PLAN_CORPUS_MEJORA_CONTINUA.md) | Corpus de proyectos reales + loop de mejora continua: fix G2P `latin`→espeak, `sync_reports/`, `projects/` versionado, `corpus_analyze.py` (cerrado sep 2026) |
 | [PLAN_AUTO_SYNC_FONEMAS_IPA.md](finalizados/PLAN_AUTO_SYNC_FONEMAS_IPA.md) | Motor fonético IPA (`wav2vec2_lv60_espeak_cv_ft`, 392 clases) sobre stem de voz con G2P puro (`espeak-ng`/`phonemizer`), motor recomendado con voz, y silabificación real para tags `\kf` de ASS (cerrado sep 2026) |
 | [PLAN_AUTO_SYNC_FONETICO_MULTILINGUE.md](finalizados/PLAN_AUTO_SYNC_FONETICO_MULTILINGUE.md) | Auto-sync fonético / multilingüe por unidades de sonido (MMS_FA) sobre stems de voz; detección de script y prioridad de voz (cerrado sep 2026) |
 | [PLAN_AUTO_SYNC_PRECISION_PALABRA.md](finalizados/PLAN_AUTO_SYNC_PRECISION_PALABRA.md) | Precisión fina Auto-sync: offset, `quality_mode`, confianza CTC y dudoso por palabra (cerrado ago 2026; MAE de palabra gated) |
