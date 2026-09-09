@@ -735,12 +735,25 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         """Persiste el reporte de la corrida de auto-sync como sidecar JSON."""
         if not isinstance(report, dict):
             return
-        if project_dir is None:
+        if not isinstance(project_dir, (str, Path)):
             logger.warning(
                 "Auto-sync report not persisted: project has no saved directory"
             )
             return
         try:
+            reports_dir = Path(project_dir) / "sync_reports"
+            reports_dir.mkdir(parents=True, exist_ok=True)
+            ts = datetime.now().strftime("%Y%m%d_%H%M%S")
+            engine = report.get("align_engine", "unknown")
+            lang = report.get("align_language", "unknown")
+            source = report.get("align_language_source", "unknown")
+            fname = f"{ts}_{engine}_{lang}_{source}.json"
+            (reports_dir / fname).write_text(
+                json.dumps(report, indent=2, ensure_ascii=False),
+                encoding="utf-8",
+            )
+        except OSError as exc:
+            logger.warning("Failed to persist auto-sync report: %s", exc)
             reports_dir = Path(project_dir) / "sync_reports"
             reports_dir.mkdir(parents=True, exist_ok=True)
             ts = datetime.now().strftime("%Y%m%d_%H%M%S")

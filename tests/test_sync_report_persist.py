@@ -51,6 +51,12 @@ class TestWriteSyncReport(unittest.TestCase):
         with self.assertLogs("src.ui.main_window", level="WARNING"):
             MainWindow._write_sync_report(window, SAMPLE_REPORT, None)
 
+    def test_write_sync_report_ignores_non_path_project_dir(self):
+        window = _stub_main_window()
+        with self.assertLogs("src.ui.main_window", level="WARNING"):
+            MainWindow._write_sync_report(window, SAMPLE_REPORT, MagicMock())
+        self.assertFalse(Path("MagicMock").exists())
+
     def test_on_auto_sync_finished_writes_report_after_success(self):
         window = _stub_main_window()
         window._auto_sync_progress_dialog = None

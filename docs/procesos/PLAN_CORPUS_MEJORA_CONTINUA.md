@@ -770,7 +770,8 @@ documento en `docs/procesos/finalizados/`.
 |-------|------|--------|-------------------|--------|-----------|
 | 2026-09-08 | — | `[x]` | Plan creado tras conversación: bug latin→espeak diagnosticado, corpus e infra de mejora continua diseñados | plan only | Fase 0 |
 | 2026-09-08 | 0 | `[x]` | G2P: aislamiento por palabra + `latin`/`greek`/`arabic` en mapa + degradación `phoneme_ipa`. `hangul`/`cjk` ya existían. Si todas las palabras fallan G2P se re-lanza (preserva test preexistente). | `1a65347` | Fase 1 |
-| 2026-09-08 | 1 | `[x]` | Sidecar `sync_reports/*.json` al terminar auto-sync; `ProjectManager` crea la carpeta al crear/abrir/guardar-como. | (este commit) | Fase 2 |
+| 2026-09-08 | 1 | `[x]` | Sidecar `sync_reports/*.json` al terminar auto-sync; `ProjectManager` crea la carpeta al crear/abrir/guardar-como. | `ecabba8` | Fase 2 |
+| 2026-09-08 | 1b | `[x]` | Guard: no persistir si `project_dir` no es `str`/`Path` (evita escribir `MagicMock/` desde tests de integración). | (este commit) | Fase 2 |
 
 ---
 
