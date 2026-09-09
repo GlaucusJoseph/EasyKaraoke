@@ -12,6 +12,7 @@ Planes, revisiones y bitácoras de mejora del proyecto EasyKaraoke.
 
 | Documento | Descripción |
 |-----------|-------------|
+| [CORPUS_ANALISIS.md](CORPUS_ANALISIS.md) | Cómo correr Auto-Sync → corregir → `corpus_analyze.py` y leer métricas del corpus real |
 | [ASS_LIVE_DEV.md](ASS_LIVE_DEV.md) | Notas de desarrollo live ASS (env, CI marker, packaging) |
 | [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md) | Avisos libass / fribidi / etc. en el instalable |
 

@@ -1,0 +1,789 @@
+{
+  "id": "original_satire_v2",
+  "language": "ja",
+  "audio": "audio/original_satire_v2.wav",
+  "audio_note": "Local user-provided audio; phrase timings derived from ASS. Some word timings taken from project.json manual/anchor corrections.",
+  "phrase_ref_quality": "from_ass_dialogue",
+  "word_ref_quality": "not_available",
+  "blocks": [
+    {
+      "text": "YEAH",
+      "ref_start": 9.07,
+      "ref_end": 11.29,
+      "word_timings": [
+        {
+          "word": "Yeah",
+          "ref_start": 10.574005446848272,
+          "ref_end": 11.290000000000001,
+          "timing_source": "manual",
+          "anchor": true
+        }
+      ]
+    },
+    {
+      "text": "UTAKATA HOJICHA\n MATTARI  SHITE  DOUSHITA?",
+      "ref_start": 9.87,
+      "ref_end": 13.97,
+      "word_timings": [
+        {
+          "word": "Utakata",
+          "ref_start": 11.37758505670447,
+          "ref_end": 11.96,
+          "timing_source": "manual",
+          "anchor": true
+        },
+        {
+          "word": "hojicha",
+          "ref_start": 11.964610401875234,
+          "ref_end": 12.38,
+          "timing_source": "manual",
+          "anchor": true
+        },
+        {
+          "word": "mattari",
+          "ref_start": 12.390741385480961,
+          "ref_end": 12.93,
+          "timing_source": "manual",
+          "anchor": true
+        },
+        {
+          "word": "shite",
+          "ref_start": 12.948973189754446,
+          "ref_end": 13.209146638720423,
+          "timing_source": "manual",
+          "anchor": true
+        },
+        {
+          "word": "doushita?",
+          "ref_start": 13.218812541694463,
+          "ref_end": 13.97,
+          "timing_source": "manual",
+          "anchor": true
+        }
+      ]
+    },
+    {
+      "text": "SARUMANE  NO  HIDOI YOUGISHA\n WAAI",
+      "ref_start": 12.69,
+      "ref_end": 16.5,
+      "word_timings": [
+        {
+          "word": "Sarumane",
+          "ref_start": 14.199466310873916,
+          "ref_end": 14.859906604402937,
+          "timing_source": "auto",
+          "anchor": true
+        },
+        {
+          "word": "no",
+          "ref_start": 14.939959973315544,
+          "ref_end": 15.000000000000002,
+          "timing_source": "auto",
+          "anchor": true
+        },
+        {
+          "word": "hidoi",
+          "ref_start": 15.10006671114076,
+          "ref_end": 15.51034022681788,
+          "timing_source": "auto",
+          "anchor": true
+        },
+        {
+          "word": "yougisha",
+          "ref_start": 15.51034022681788,
+          "ref_end": 15.920613742494998,
+          "timing_source": "auto",
+          "anchor": true
+        },
+        {
+          "word": "waai",
+          "ref_start": 15.950000000000001,
+          "ref_end": 16.50100066711141,
+          "timing_source": "auto",
+          "anchor": true
+        }
+      ]
+    },
+    {
+      "text": "MODERU  KĒSU  MITSUME  CHOROI",
+      "ref_start": 15.08,
+      "ref_end": 19.24
+    },
+    {
+      "text": "ONE  TWO  YAYAYAI  MOHOUTOUJISHA",
+      "ref_start": 17.88,
+      "ref_end": 21.68
+    },
+    {
+      "text": "HYAKUBUN  WA  IKKEN  NI\n SHIKAZU  NANONI  RONPA",
+      "ref_start": 20.4,
+      "ref_end": 24.28,
+      "word_timings": [
+        {
+          "word": "Hyakubun",
+          "ref_start": 21.904603068712476,
+          "ref_end": 22.40493662441628,
+          "timing_source": "manual",
+          "anchor": false,
+          "score": 0.14869276589268823
+        },
+        {
+          "word": "wa",
+          "ref_start": 22.44496330887258,
+          "ref_end": 22.52501667778519,
+          "timing_source": "manual",
+          "anchor": false,
+          "score": 0.39775701259952545
+        },
+        {
+          "word": "ikken",
+          "ref_start": 22.665110073382255,
+          "ref_end": 23.085390260173448,
+          "timing_source": "manual",
+          "anchor": false,
+          "score": 0.23748267223537947
+        },
+        {
+          "word": "ni",
+          "ref_start": 23.12541694462975,
+          "ref_end": 23.165443629086056,
+          "timing_source": "manual",
+          "anchor": false,
+          "score": 0.42029395826138516
+        },
+        {
+          "word": "shikazu",
+          "ref_start": 23.18545697131421,
+          "ref_end": 23.545697131420944,
+          "timing_source": "manual",
+          "anchor": false,
+          "score": 0.23045648753001372
+        },
+        {
+          "word": "nanoni",
+          "ref_start": 23.625750500333556,
+          "ref_end": 23.84589726484323,
+          "timing_source": "manual",
+          "anchor": false,
+          "score": 0.12224244140441427
+        },
+        {
+          "word": "ronpa",
+          "ref_start": 23.925950633755836,
+          "ref_end": 24.286190793862573,
+          "timing_source": "manual",
+          "anchor": false,
+          "score": 0.29087452192149715
+        }
+      ]
+    },
+    {
+      "text": "CHANTO  MITE  MONO  IE  HONMA",
+      "ref_start": 23.18,
+      "ref_end": 26.78
+    },
+    {
+      "text": "BAKA  NE  TONDA\n HYONNA  ONPA",
+      "ref_start": 25.33,
+      "ref_end": 29.83,
+      "word_timings": [
+        {
+          "word": "Baka",
+          "ref_start": 26.84,
+          "ref_end": 27.054713630842432,
+          "timing_source": "manual",
+          "anchor": true
+        },
+        {
+          "word": "ne",
+          "ref_start": 27.109399724354084,
+          "ref_end": 27.29,
+          "timing_source": "manual",
+          "anchor": true
+        },
+        {
+          "word": "tonda",
+          "ref_start": 27.334358729910228,
+          "ref_end": 28.22,
+          "timing_source": "manual",
+          "anchor": true
+        },
+        {
+          "word": "hyonna",
+          "ref_start": 28.62,
+          "ref_end": 29.22,
+          "timing_source": "manual",
+          "anchor": true
+        },
+        {
+          "word": "onpa",
+          "ref_start": 29.310000000000002,
+          "ref_end": 29.83122081387592,
+          "timing_source": "manual",
+          "anchor": true
+        }
+      ]
+    },
+    {
+      "text": "KANZEN  HANZAI",
+      "ref_start": 28.47,
+      "ref_end": 31.35
+    },
+    {
+      "text": "KONYA  SO  HIGH",
+      "ref_start": 29.99,
+      "ref_end": 33.29,
+      "word_timings": [
+        {
+          "word": "konya",
+          "ref_start": 31.492328218812542,
+          "ref_end": 32.21,
+          "timing_source": "manual",
+          "anchor": true
+        },
+        {
+          "word": "So",
+          "ref_start": 32.23282188125417,
+          "ref_end": 32.57,
+          "timing_source": "manual",
+          "anchor": true
+        },
+        {
+          "word": "High",
+          "ref_start": 32.617055152939095,
+          "ref_end": 33.3,
+          "timing_source": "manual",
+          "anchor": true
+        }
+      ]
+    },
+    {
+      "text": "DONNA  MONDAI",
+      "ref_start": 32.65,
+      "ref_end": 35.83
+    },
+    {
+      "text": "HATENA  DARAKE",
+      "ref_start": 35.05,
+      "ref_end": 37.85
+    },
+    {
+      "text": "MACHIGAI  KAZU ARU\n HAIKAI  WIFI",
+      "ref_start": 36.41,
+      "ref_end": 40.49
+    },
+    {
+      "text": "BACHIGAI  GYOUKAI\nNYA  YAI  YAI  YAI",
+      "ref_start": 39.05,
+      "ref_end": 43.04
+    },
+    {
+      "text": "SUGU  UTSU  NOMU  NO  WAY!",
+      "ref_start": 42.72,
+      "ref_end": 46.16,
+      "word_timings": [
+        {
+          "word": "Sugu",
+          "ref_start": 44.22081387591728,
+          "ref_end": 44.58,
+          "timing_source": "manual",
+          "anchor": true
+        },
+        {
+          "word": "utsu",
+          "ref_start": 44.62068612388801,
+          "ref_end": 44.94,
+          "timing_source": "manual",
+          "anchor": true
+        },
+        {
+          "word": "nomu",
+          "ref_start": 44.96185245894617,
+          "ref_end": 45.24,
+          "timing_source": "manual",
+          "anchor": true
+        },
+        {
+          "word": "No",
+          "ref_start": 45.292530447424184,
+          "ref_end": 45.64,
+          "timing_source": "manual",
+          "anchor": true
+        },
+        {
+          "word": "way!",
+          "ref_start": 45.67,
+          "ref_end": 46.160000000000004,
+          "timing_source": "manual",
+          "anchor": true
+        }
+      ]
+    },
+    {
+      "text": "BARERU  FUTEI  NI  WA  O.A",
+      "ref_start": 45.3,
+      "ref_end": 48.12,
+      "word_timings": [
+        {
+          "word": "Bareru",
+          "ref_start": 46.762508338892594,
+          "ref_end": 47.14276184122748,
+          "timing_source": "manual",
+          "anchor": false,
+          "score": 0.021012967610024844
+        },
+        {
+          "word": "futei",
+          "ref_start": 47.202801867911944,
+          "ref_end": 47.48298865910607,
+          "timing_source": "manual",
+          "anchor": false,
+          "score": 0.1726800507566583
+        },
+        {
+          "word": "ni",
+          "ref_start": 47.74316210807205,
+          "ref_end": 47.82321547698466,
+          "timing_source": "manual",
+          "anchor": false,
+          "score": 0.3941149270264867
+        },
+        {
+          "word": "wa",
+          "ref_start": 47.903268845897266,
+          "ref_end": 47.983322214809874,
+          "timing_source": "manual",
+          "anchor": false,
+          "score": 0.029559166260200262
+        },
+        {
+          "word": "O.A",
+          "ref_start": 48.04336224149433,
+          "ref_end": 48.083388925950636,
+          "timing_source": "manual",
+          "anchor": false,
+          "score": 0.03154928158741231
+        }
+      ]
+    },
+    {
+      "text": "AKUMA  NO  SHOUMEI",
+      "ref_start": 46.78,
+      "ref_end": 49.68
+    },
+    {
+      "text": "HATE  NO  KARUMA  KA  ITAMI  O  SHIRE",
+      "ref_start": 48.24,
+      "ref_end": 53.64
+    },
+    {
+      "text": "TAMARANAI  NE!  TAMARANAIDE!",
+      "ref_start": 52.22,
+      "ref_end": 55.12
+    },
+    {
+      "text": "KOKO WA  SANZU  WATARANAIDE!",
+      "ref_start": 53.74,
+      "ref_end": 58.09
+    },
+    {
+      "text": "HAMARANAI  NE?  HAMARANAIDE!",
+      "ref_start": 57.07,
+      "ref_end": 60.65
+    },
+    {
+      "text": "OVA  KAMORANAIDE!",
+      "ref_start": 59.17,
+      "ref_end": 63.65
+    },
+    {
+      "text": "YAWARAKAI NE?  ATATAKAI  NE?",
+      "ref_start": 62.23,
+      "ref_end": 66.01
+    },
+    {
+      "text": "OPP  KOJINSA  DESHO?",
+      "ref_start": 64.93,
+      "ref_end": 68.43
+    },
+    {
+      "text": "KARAMAWARI  NE?  TAKAWARAI  NE?\n AZAWARAI  NE?",
+      "ref_start": 67.27,
+      "ref_end": 72.62
+    },
+    {
+      "text": "CHIJIMI YUKU  UTSUWA  NE?",
+      "ref_start": 71.58,
+      "ref_end": 74.92
+    },
+    {
+      "text": "SABITSUITA",
+      "ref_start": 74.06,
+      "ref_end": 77.2
+    },
+    {
+      "text": "JIBUN  NO  BUKI  GA\n NANI  KA  MO  WASURESARI",
+      "ref_start": 75.9,
+      "ref_end": 80.46
+    },
+    {
+      "text": "KAMITSUITA  JIDAI",
+      "ref_start": 79.36,
+      "ref_end": 83.28
+    },
+    {
+      "text": "BY BYE  BYE  BYE  BY  BYE  BYE  BYE",
+      "ref_start": 81.88,
+      "ref_end": 85.35
+    },
+    {
+      "text": "TONCHIN  KAN  MAZATTE  YO  KOUGEKI",
+      "ref_start": 84.31,
+      "ref_end": 88.37
+    },
+    {
+      "text": "CHUN  CHUN  CHUN\n TE  NO  NARU  HOU  E",
+      "ref_start": 87.09,
+      "ref_end": 91.31
+    },
+    {
+      "text": "BAN  BAN  BAN\n 9-MIRI  KOUKEI",
+      "ref_start": 89.97,
+      "ref_end": 93.67
+    },
+    {
+      "text": "ZUN  ZUN  ZUN",
+      "ref_start": 92.39,
+      "ref_end": 94.67
+    },
+    {
+      "text": "NUN  NUN  NUN",
+      "ref_start": 93.71,
+      "ref_end": 96.09
+    },
+    {
+      "text": "IKIRI  MIKIRI  HASSHA\n DAZO  MITSUKETA  ESA",
+      "ref_start": 94.65,
+      "ref_end": 99.0
+    },
+    {
+      "text": "SAA  DOUSHIYOU  FUDAN  NO USA",
+      "ref_start": 98.06,
+      "ref_end": 101.22
+    },
+    {
+      "text": "HARASU  TAME  DAREKA\n O  KIZUTSUKERU  NO  SA",
+      "ref_start": 99.84,
+      "ref_end": 104.3
+    },
+    {
+      "text": "YOU  SAY  YOU  DON’T  KNOW",
+      "ref_start": 103.1,
+      "ref_end": 105.84
+    },
+    {
+      "text": "ONE  TWO  PAANCHI",
+      "ref_start": 104.82,
+      "ref_end": 107.52
+    },
+    {
+      "text": "\"YUUUTSU  SHINU\"  ALWAYS",
+      "ref_start": 106.72,
+      "ref_end": 109.96
+    },
+    {
+      "text": "DATSURAKU  MATSU  SHOU  REESU",
+      "ref_start": 109.4,
+      "ref_end": 112.62
+    },
+    {
+      "text": "KITAI  HAZURE NO  KOKKEI",
+      "ref_start": 111.87,
+      "ref_end": 114.97
+    },
+    {
+      "text": "KYOUSEI  DEKINU  SEI  NO  BOUREI",
+      "ref_start": 113.71,
+      "ref_end": 117.25
+    },
+    {
+      "text": "KAMAWANAIDE! (USO)  KAMAWANAINE!",
+      "ref_start": 115.81,
+      "ref_end": 119.33
+    },
+    {
+      "text": "BOKU  WA  HITORI ETSU  NI  HITARE!",
+      "ref_start": 118.15,
+      "ref_end": 122.01
+    },
+    {
+      "text": "NAKATAGAI  NE?  HARA  KAWARI  NE!",
+      "ref_start": 120.85,
+      "ref_end": 124.85
+    },
+    {
+      "text": "JUNBAN  NI  IJIMENAI  DE!",
+      "ref_start": 123.71,
+      "ref_end": 127.64
+    },
+    {
+      "text": "YAWARAKAI  NE? ATATAKAI  NE?",
+      "ref_start": 126.24,
+      "ref_end": 131.0
+    },
+    {
+      "text": "OPP  SAWARITAI  NE?",
+      "ref_start": 129.58,
+      "ref_end": 132.46
+    },
+    {
+      "text": "BAKA WARAI  NE?  HESO  MAGARI  NE?\n HANASAKARI  NE?",
+      "ref_start": 131.54,
+      "ref_end": 136.82
+    },
+    {
+      "text": "CHIJIMI  YUKU  UTSUWA  NE?",
+      "ref_start": 135.58,
+      "ref_end": 139.0
+    },
+    {
+      "text": "SABITSUITA",
+      "ref_start": 138.04,
+      "ref_end": 141.19
+    },
+    {
+      "text": "JIBUN  NO  KIMOCHI  NANI\n KA  MO WASURESARI",
+      "ref_start": 139.91,
+      "ref_end": 144.35
+    },
+    {
+      "text": "KAMITSUITA  ITAI",
+      "ref_start": 144.39,
+      "ref_end": 148.03
+    },
+    {
+      "text": "BY  BYE  BYE BYE  BY  BYE  BYE  BYE",
+      "ref_start": 146.75,
+      "ref_end": 160.6
+    },
+    {
+      "text": "MONDAY,  TUESDAY,  WEDNESDAY\n THURSDAY,  FRIDAY",
+      "ref_start": 159.2,
+      "ref_end": 165.26
+    },
+    {
+      "text": "SATURDAY,  SUNDAY,  HOLIDAY\n SHUUN,  BUN  SHUN",
+      "ref_start": 164.02,
+      "ref_end": 170.99
+    },
+    {
+      "text": "ICHIKIJI  IKURA?",
+      "ref_start": 169.51,
+      "ref_end": 172.71
+    },
+    {
+      "text": "KURUWASU  TASHA  NO JINSEI  WA?",
+      "ref_start": 171.51,
+      "ref_end": 175.01
+    },
+    {
+      "text": "KAMI  NOMIZO  SHIRU  HATE",
+      "ref_start": 173.63,
+      "ref_end": 178.03
+    },
+    {
+      "text": "BREAK!",
+      "ref_start": 176.77,
+      "ref_end": 180.65
+    },
+    {
+      "text": "SUGU  UTSU  NOMU  NO  WAY!",
+      "ref_start": 180.09,
+      "ref_end": 182.75
+    },
+    {
+      "text": "BARERU  FUTEI  WA  O.A",
+      "ref_start": 181.33,
+      "ref_end": 186.08
+    },
+    {
+      "text": "AKUMA  NO  SHOUMEI",
+      "ref_start": 185.78,
+      "ref_end": 188.34
+    },
+    {
+      "text": "HATE  NO  KARUMA  NO  SHOUGEKI",
+      "ref_start": 187.88,
+      "ref_end": 191.02
+    },
+    {
+      "text": "\"YUUUTSU  SHINU\"  ALWAYS",
+      "ref_start": 190.76,
+      "ref_end": 195.1
+    },
+    {
+      "text": "DATSURAKU  MATSU  SHOU  REESU",
+      "ref_start": 193.88,
+      "ref_end": 198.41
+    },
+    {
+      "text": "KITAI  HAZURE  NO  KOKKEI",
+      "ref_start": 197.43,
+      "ref_end": 201.07
+    },
+    {
+      "text": "KYOUSEI  DEKINU  SEI  NO  BOUREI",
+      "ref_start": 199.73,
+      "ref_end": 202.25
+    },
+    {
+      "text": "TAMARANAI  NE!  TAMARANAIDE!",
+      "ref_start": 200.91,
+      "ref_end": 203.65
+    },
+    {
+      "text": "KOKO  KAKURIYO  MA  NO  KAKUSHIGO!",
+      "ref_start": 202.23,
+      "ref_end": 206.19
+    },
+    {
+      "text": "HAMARANAI  NE?  HAMARANAIDE!",
+      "ref_start": 204.89,
+      "ref_end": 208.63
+    },
+    {
+      "text": "MAYAKU  WA  KORE",
+      "ref_start": 207.53,
+      "ref_end": 210.29
+    },
+    {
+      "text": "ONGAKU  DESHO!",
+      "ref_start": 209.05,
+      "ref_end": 211.58
+    },
+    {
+      "text": "YAWARAKAI  NE? ATATAKAI NE?",
+      "ref_start": 210.26,
+      "ref_end": 213.98
+    },
+    {
+      "text": "OPPAPI  KOJIMA YOSHIO",
+      "ref_start": 213.08,
+      "ref_end": 216.54
+    },
+    {
+      "text": "KARAMAWARI  NE?  TAKAWARAI  NE?\n AZAWARAI NE?",
+      "ref_start": 215.14,
+      "ref_end": 220.78
+    },
+    {
+      "text": "CHIJIMI  YUKU  UTSUWA  NE?",
+      "ref_start": 219.56,
+      "ref_end": 222.68
+    },
+    {
+      "text": "SABITSUITA",
+      "ref_start": 221.72,
+      "ref_end": 224.92
+    },
+    {
+      "text": "JIBUN  MIUSHINAI  WARE  O  WASURESARI",
+      "ref_start": 223.93,
+      "ref_end": 228.29
+    },
+    {
+      "text": "KAMITSUITA  MIRAI",
+      "ref_start": 227.07,
+      "ref_end": 231.29,
+      "word_timings": [
+        {
+          "word": "Kamitsuita",
+          "ref_start": 228.57558295086392,
+          "ref_end": 230.5179418654463,
+          "timing_source": "manual",
+          "anchor": false,
+          "score": 0.08912183138253578
+        },
+        {
+          "word": "mirai",
+          "ref_start": 230.77827058585314,
+          "ref_end": 231.2988947542152,
+          "timing_source": "manual",
+          "anchor": false,
+          "score": 0.19796256809034032
+        }
+      ]
+    },
+    {
+      "text": "BY BYE  BYE  BYE  BY  BYE  BYE  BYE",
+      "ref_start": 230.07,
+      "ref_end": 233.9,
+      "word_timings": [
+        {
+          "word": "By",
+          "ref_start": 231.5792479076674,
+          "ref_end": 231.69938341512233,
+          "timing_source": "manual",
+          "anchor": false,
+          "score": 0.05463661991077706
+        },
+        {
+          "word": "Bye",
+          "ref_start": 231.69939450593952,
+          "ref_end": 231.87960331253055,
+          "timing_source": "manual",
+          "anchor": false,
+          "score": 0.014656183915713541
+        },
+        {
+          "word": "Bye",
+          "ref_start": 231.91966326943844,
+          "ref_end": 232.0598232099387,
+          "timing_source": "manual",
+          "anchor": false,
+          "score": 0.1047745754116466
+        },
+        {
+          "word": "Bye",
+          "ref_start": 232.24005419816413,
+          "ref_end": 232.36018970561906,
+          "timing_source": "manual",
+          "anchor": false,
+          "score": 0.048107588578238575
+        },
+        {
+          "word": "BY",
+          "ref_start": 232.5804695599352,
+          "ref_end": 232.7206295004355,
+          "timing_source": "manual",
+          "anchor": false,
+          "score": 0.06574547525036693
+        },
+        {
+          "word": "bye",
+          "ref_start": 232.92088492170626,
+          "ref_end": 233.18119146047866,
+          "timing_source": "manual",
+          "anchor": false,
+          "score": 0.016427391808632414
+        },
+        {
+          "word": "bye",
+          "ref_start": 233.24127585043195,
+          "ref_end": 233.42148465702297,
+          "timing_source": "manual",
+          "anchor": false,
+          "score": 0.03453262758648689
+        },
+        {
+          "word": "bye",
+          "ref_start": 233.56166677915766,
+          "ref_end": 233.9020710501115,
+          "timing_source": "manual",
+          "anchor": false,
+          "score": 0.010718757798615699
+        }
+      ]
+    }
+  ]
+}

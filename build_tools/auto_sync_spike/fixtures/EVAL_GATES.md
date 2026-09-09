@@ -108,17 +108,16 @@ Cycle gates for acoustic phoneme-level forced alignment (`wav2vec2_lv60_espeak_c
 
 ## Corpus de proyectos reales (PLAN_CORPUS_MEJORA_CONTINUA)
 
-Baseline from the first `venv/Scripts/python build_tools/corpus_analyze.py` run
+Baseline from early `venv/Scripts/python build_tools/corpus_analyze.py` runs
 (2026-09-08). `correction_rate` = blocks with `timing_source == "manual"` /
-total blocks. CallSign and IdentityCrisis currently have no `timing_source`
-field populated (legacy saves); OriginalSatireKaraoke is the first project
-with mixed auto/manual provenance.
+total blocks. That metric only reflects **tagged** provenance; legacy projects
+without the field under-report manual work.
 
-| Project | `n_blocks_total` | `n_blocks_manual` | `correction_rate` | Notes |
-|---------|------------------|-------------------|-------------------|-------|
+| Project | `n_blocks_total` | `n_blocks_manual` (tagged) | `correction_rate` | Notes |
+|---------|------------------|----------------------------|-------------------|-------|
 | `CallSign` | 64 | 0 | **0.000** | Auto-sync gone wrong; negative reference. `timing_source` unspecified. |
-| `IdentityCrisis` | 24 | 0 | **0.000** | Historically 100% manual, but `timing_source` not written on those blocks yet. |
-| `OriginalSatireKaraoke` | 83 | 8 | **0.096** | Mix of auto-sync + in-progress manual correction. |
+| `IdentityCrisis` | 24 | 0 | **0.000** (metric only) | **100% human-timed before Auto-Sync existed.** All timings are manual; `timing_source` was never written (legacy). Do **not** treat `0.000` as “no manual work”. |
+| `OriginalSatireKaraoke` | 83 | 8 → 9 | **0.096 → 0.108** | Mix of auto-sync + manual. First post-fix run with report: `phoneme_ipa` / `ja` / `user` (`20260908_235759_...`). |
 
 Informal loop gate: after a code improvement (G2P, language mapping, windows),
 re-run auto-sync on the same engine and the same song. `correction_rate` of

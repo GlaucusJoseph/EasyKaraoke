@@ -14,7 +14,7 @@ Style: Group_(No groups),Arial,76,&H0000FF00&,&H00808080&,&H00000000&,&H80000000
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 Dialogue: 0,0:00:09.07,0:00:11.29,Default,,0,0,0,,{\q2}{\k150} {\kf71}YEAH
-Dialogue: 0,0:00:09.87,0:00:13.55,Default,,0,0,0,,{\q2\pos(960,540)\an5}{\k150} {\kf4}U{\kf13}TA{\kf17}KA{\kf14}TA {\k4} {\kf14}HO{\kf10}JI{\kf8}CHA\N{\k12} {\kf17}MAT{\kf18}TA{\kf11}RI {\k6} {\kf15}SHI{\kf11}TE {\k10} {\kf14}DOU{\kf13}SHI{\kf7}TA?
+Dialogue: 0,0:00:09.87,0:00:13.97,Default,,0,0,0,,{\q2\pos(960,540)\an5}{\k150} {\kf58}UTAKATA {\kf41}HOJICHA\N{\k2} {\kf53}MATTARI {\k3} {\kf26}SHITE {\k1} {\kf75}DOUSHITA?
 Dialogue: 0,0:00:12.69,0:00:16.50,Default,,0,0,0,,{\q2}{\k150} {\kf66}SARUMANE {\k8} {\kf6}NO {\k10} {\kf41}HIDOI {\kf41}YOUGISHA\N{\k3} {\kf55}WAAI
 Dialogue: 0,0:00:15.08,0:00:19.24,Default,,0,0,0,,{\q2\pos(960,540)\an5}{\k150} {\kf17}MO{\kf26}DE{\kf15}RU {\k10} {\kf40}KĒ{\kf16}SU {\k10} {\kf15}MIT{\kf25}SU{\kf14}ME {\k10} {\kf20}CHO{\kf48}ROI
 Dialogue: 0,0:00:17.88,0:00:21.68,Default,,0,0,0,,{\q2}{\k150} {\kf6}O{\kf8}NE {\k6} {\kf10}TWO {\k8} {\kf9}YA{\kf28}YA{\kf37}YAI {\k6} {\kf14}MO{\kf23}HOU{\kf25}TOU{\kf26}JI{\kf24}SHA

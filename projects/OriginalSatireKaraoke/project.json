@@ -2,7 +2,7 @@
   "version": "1.0",
   "name": "OriginalSatireKaraoke",
   "created": "2026-08-25T19:36:13.663861",
-  "modified": "2026-09-08T22:28:20.253211",
+  "modified": "2026-09-08T23:59:08.968886",
   "media_file": "C:\\Users\\glauc\\Downloads\\Original Satire\\Original Satire (1080p_25fps_H264-128kbit_AAC).mp4",
   "lyrics_text": "Yeah\n\nUtakata hojicha \nmattari shite doushita?\n\nSarumane no hidoi yougisha \nwaai\n\nModeru kēsu mitsume choroi\n\none two yayayai mohoutoujisha\n\nHyakubun wa ikken ni \nshikazu nanoni ronpa\n\nChanto mite mono ie honma\n\nBaka ne tonda \nhyonna onpa\n\nKanzen hanzai \n\nkonya So High\n\nDonna mondai \n\nhatena darake\n\nMachigai kazu aru \nhaikai WiFi\n\nBachigai gyoukai \nnya Yai yai yai\n\nSugu utsu nomu No way!\n\nBareru futei ni wa O.A\n\nAkuma no shoumei\n\nHate no karuma ka itami o shire\n\nTamaranai ne! tamaranaide!\n\nKoko wa sanzu wataranaide!\n\nHamaranai ne? hamaranaide!\n\nOVA kamoranaide!\n\nYawarakai ne? atatakai ne?\n\nOPP kojinsa desho?\n\nKaramawari ne? takawarai ne?\nazawarai ne?\n\nChijimi yuku utsuwa ne?\n\nSabitsuita\n\nJibun no buki ga \nnani ka mo wasuresari\n\nKamitsuita jidai \n\nBy Bye Bye Bye BY bye bye bye\n\nTonchin kan mazatte yo kougeki\n\nChun chun chun \nte no naru hou e\n\nBan ban ban \n9-miri koukei\n\nZun zun zun \n\nnun nun nun\n\nIkiri mikiri hassha\ndazo mitsuketa esa\n\nSaa doushiyou fudan no usa\n\nHarasu tame dareka \no kizutsukeru no sa\n\nYou say you don’t know\n\none two paanchi\n\n\"Yuuutsu shinu\" Always\n\nDatsuraku matsu shou reesu\n\nKitai hazure no kokkei\n\nKyousei dekinu sei no bourei\n\nKamawanaide! (uso) kamawanaine!\n\nBoku wa hitori etsu ni hitare!\n\nNakatagai ne? hara kawari ne! \n\njunban ni Ijimenai de!\n\nYawarakai ne? atatakai ne?\n\nOPP sawaritai ne?\n\nBaka warai ne? heso magari ne? \nHanasakari ne? \n\nchijimi yuku utsuwa ne?\n\nSabitsuita\n\nJibun no kimochi nani \nka mo wasuresari\n\nKamitsuita itai \n\nBy Bye Bye Bye BY bye bye bye\n\nMonday, Tuesday, Wednesday\nThursday, Friday\n\nSaturday, Sunday, holiday\nShuun, Bun shun\n\nIchikiji ikura?\n\nKuruwasu tasha no jinsei wa?\n\nKami nomizo shiru Hate \n\nBreak!\n\nSugu utsu nomu No way! \n\nBareru futei wa O.A\n\nAkuma no shoumei \n\nhate no karuma no shougeki\n\n\"Yuuutsu shinu\" Always\n\nDatsuraku matsu shou reesu\n\nKitai hazure no kokkei\n\nKyousei dekinu sei no bourei\n\nTamaranai ne! tamaranaide!\n\nKoko kakuriyo ma no kakushigo!\n\nHamaranai ne? hamaranaide!\n\nMayaku wa kore\n\nOngaku desho!\n\nYawarakai ne? atatakai ne?\n\nOppapi kojima yoshio\n\nKaramawari ne? takawarai ne? \nazawarai ne?\n\nChijimi yuku utsuwa ne?\n\nSabitsuita\n\nJibun miushinai ware o wasuresari\n\nKamitsuita mirai \n\nBy Bye Bye Bye BY bye bye bye",
   "blocks": [
@@ -30,7 +30,7 @@
       "id": 2,
       "text": "Utakata hojicha \nmattari shite doushita?",
       "start_time": 11.37758505670447,
-      "end_time": 13.559039359573049,
+      "end_time": 13.97,
       "group": null,
       "styles": {
         "position": "center"
@@ -40,136 +40,31 @@
         {
           "word": "Utakata",
           "start_time": 11.37758505670447,
-          "end_time": 11.85790527018012,
-          "score": 0.3700056803831147,
-          "syllables": [
-            {
-              "text": "U",
-              "start_time": 11.37758505670447,
-              "end_time": 11.417611741160774,
-              "score": 1.5034606038539497e-05
-            },
-            {
-              "text": "ta",
-              "start_time": 11.417611741160774,
-              "end_time": 11.547698465643762,
-              "score": 0.36417356050095406
-            },
-            {
-              "text": "ka",
-              "start_time": 11.547698465643762,
-              "end_time": 11.717811874583056,
-              "score": 0.5948473186593137
-            },
-            {
-              "text": "ta",
-              "start_time": 11.717811874583056,
-              "end_time": 11.85790527018012,
-              "score": 0.3359914848776145
-            }
-          ]
+          "end_time": 11.96
         },
         {
           "word": "hojicha",
-          "start_time": 11.897931954636425,
-          "end_time": 12.218145430286858,
-          "score": 0.1912512277387346,
-          "syllables": [
-            {
-              "text": "ho",
-              "start_time": 11.897931954636425,
-              "end_time": 12.03802535023349,
-              "score": 0.07860588295022634
-            },
-            {
-              "text": "ji",
-              "start_time": 12.03802535023349,
-              "end_time": 12.13809206137425,
-              "score": 0.00017742156727802214
-            },
-            {
-              "text": "cha",
-              "start_time": 12.13809206137425,
-              "end_time": 12.218145430286858,
-              "score": 0.4949703786986995
-            }
-          ]
+          "start_time": 11.964610401875234,
+          "end_time": 12.38
         },
         {
           "word": "mattari",
-          "start_time": 12.338225483655771,
-          "end_time": 12.79853235490327,
-          "score": 0.2393799319930381,
-          "syllables": [
-            {
-              "text": "mat",
-              "start_time": 12.338225483655771,
-              "end_time": 12.508338892595063,
-              "score": 0.26938179185373023
-            },
-            {
-              "text": "ta",
-              "start_time": 12.508338892595063,
-              "end_time": 12.688458972648434,
-              "score": 0.43137391887229676
-            },
-            {
-              "text": "ri",
-              "start_time": 12.688458972648434,
-              "end_time": 12.79853235490327,
-              "score": 0.002383155322741112
-            }
-          ]
+          "start_time": 12.390741385480961,
+          "end_time": 12.93
         },
         {
           "word": "shite",
-          "start_time": 12.858572381587726,
-          "end_time": 13.118745830553703,
-          "score": 0.0942844573416841,
-          "syllables": [
-            {
-              "text": "shi",
-              "start_time": 12.858572381587726,
-              "end_time": 13.008672448298867,
-              "score": 0.12488521767874673
-            },
-            {
-              "text": "te",
-              "start_time": 13.008672448298867,
-              "end_time": 13.118745830553703,
-              "score": 0.06368369700462145
-            }
-          ]
+          "start_time": 12.948973189754446,
+          "end_time": 13.209146638720423
         },
         {
           "word": "doushita?",
           "start_time": 13.218812541694463,
-          "end_time": 13.559039359573049,
-          "score": 0.15464391986633014,
-          "syllables": [
-            {
-              "text": "dou",
-              "start_time": 13.218812541694463,
-              "end_time": 13.358905937291528,
-              "score": 0.025099722718990174
-            },
-            {
-              "text": "shi",
-              "start_time": 13.358905937291528,
-              "end_time": 13.488992661774518,
-              "score": 0.29544314943262734
-            },
-            {
-              "text": "ta?",
-              "start_time": 13.488992661774518,
-              "end_time": 13.559039359573049,
-              "score": 0.1433888874473729
-            }
-          ]
+          "end_time": 13.97
         }
       ],
-      "timing_source": "auto",
-      "anchor": false
+      "timing_source": "manual",
+      "anchor": true
     },
     {
       "id": 3,
@@ -1229,8 +1124,8 @@
     {
       "id": 16,
       "text": "Bareru futei ni wa O.A",
-      "start_time": 46.80087814491266,
-      "end_time": 48.1217587319707,
+      "start_time": 46.762508338892594,
+      "end_time": 48.083388925950636,
       "group": null,
       "styles": {
         "position": "center"
@@ -1239,33 +1134,97 @@
       "word_timings": [
         {
           "word": "Bareru",
-          "start_time": 46.80087814491266,
-          "end_time": 47.18113164724755,
-          "score": 0.021012967610024844
+          "start_time": 46.762508338892594,
+          "end_time": 47.14276184122748,
+          "score": 0.021012967610024844,
+          "syllables": [
+            {
+              "text": "Ba",
+              "start_time": 46.762508338892594,
+              "end_time": 46.92261507671781,
+              "score": 0.05741561658974094
+            },
+            {
+              "text": "re",
+              "start_time": 46.92261507671781,
+              "end_time": 47.06270847231488,
+              "score": 0.0035582144600445
+            },
+            {
+              "text": "ru",
+              "start_time": 47.06270847231488,
+              "end_time": 47.14276184122748,
+              "score": 0.0020650717802890915
+            }
+          ]
         },
         {
           "word": "futei",
-          "start_time": 47.24117167393201,
-          "end_time": 47.521358465126134,
-          "score": 0.1726800507566583
+          "start_time": 47.202801867911944,
+          "end_time": 47.48298865910607,
+          "score": 0.1726800507566583,
+          "syllables": [
+            {
+              "text": "fu",
+              "start_time": 47.202801867911944,
+              "end_time": 47.352901934623084,
+              "score": 0.00024723351041096655
+            },
+            {
+              "text": "tei",
+              "start_time": 47.352901934623084,
+              "end_time": 47.48298865910607,
+              "score": 0.3451128680029056
+            }
+          ]
         },
         {
           "word": "ni",
-          "start_time": 47.78153191409211,
-          "end_time": 47.86158528300472,
-          "score": 0.3941149270264867
+          "start_time": 47.74316210807205,
+          "end_time": 47.82321547698466,
+          "score": 0.3941149270264867,
+          "syllables": [
+            {
+              "text": "ni",
+              "start_time": 47.74316210807205,
+              "end_time": 47.82321547698466,
+              "score": 0.3941149270264867
+            }
+          ]
         },
         {
           "word": "wa",
-          "start_time": 47.94163865191733,
-          "end_time": 48.02169202082994,
-          "score": 0.029559166260200262
+          "start_time": 47.903268845897266,
+          "end_time": 47.983322214809874,
+          "score": 0.029559166260200262,
+          "syllables": [
+            {
+              "text": "wa",
+              "start_time": 47.903268845897266,
+              "end_time": 47.983322214809874,
+              "score": 0.029559166260200262
+            }
+          ]
         },
         {
           "word": "O.A",
-          "start_time": 48.08173204751439,
-          "end_time": 48.1217587319707,
-          "score": 0.03154928158741231
+          "start_time": 48.04336224149433,
+          "end_time": 48.083388925950636,
+          "score": 0.03154928158741231,
+          "syllables": [
+            {
+              "text": "O",
+              "start_time": 48.04336224149433,
+              "end_time": 48.06337558372248,
+              "score": 0.008367859655235428
+            },
+            {
+              "text": ".A",
+              "start_time": 48.06337558372248,
+              "end_time": 48.083388925950636,
+              "score": 0.05473070351958919
+            }
+          ]
         }
       ],
       "timing_source": "manual",
@@ -8183,11 +8142,11 @@
     "advance_subtitles": true,
     "uppercase_subtitles": true
   },
-  "vocals_file": "C:/Users/glauc/OneDrive/Escritorio/1_Original Satire (128kbit_AAC)_(Vocals).wav",
-  "music_file": null,
+  "vocals_file": "files-used\\1_Original Satire (128kbit_AAC)_(Vocals).wav",
+  "music_file": "files-used\\1_Original Satire (128kbit_AAC)_(Instrumental).wav",
   "stems": {
     "mix": "C:\\Users\\glauc\\Downloads\\Original Satire\\Original Satire (1080p_25fps_H264-128kbit_AAC).mp4",
-    "vocals": "C:/Users/glauc/OneDrive/Escritorio/1_Original Satire (128kbit_AAC)_(Vocals).wav",
-    "music": null
+    "vocals": "files-used\\1_Original Satire (128kbit_AAC)_(Vocals).wav",
+    "music": "files-used\\1_Original Satire (128kbit_AAC)_(Instrumental).wav"
   }
 }
