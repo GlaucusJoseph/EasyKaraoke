@@ -165,7 +165,7 @@ venv/Scripts/python -m ruff check .
 | 2 | Estructura `projects/` + `.gitignore` selectivo | Infra | Bajo | `[x]` | Independiente de Fase 0/1 en código; lógicamente posterior |
 | 3 | Migración de proyectos existentes al nuevo schema | Migración | Bajo | `[x]` | Depende de Fase 2 |
 | 4 | Extender `build_reference_from_ass.py` con datos word-level de `project.json` | Feature tooling | Bajo | `[x]` | Requiere corpus establecido (Fase 3) |
-| 5 | Script de análisis automático del corpus (`corpus_analyze.py`) | Feature tooling | Bajo | `[ ]` | Requiere sync_reports populados (Fase 1) y corpus (Fase 3) |
+| 5 | Script de análisis automático del corpus (`corpus_analyze.py`) | Feature tooling | Bajo | `[x]` | Requiere sync_reports populados (Fase 1) y corpus (Fase 3) |
 | 6 | Gates, docs y cierre | Calidad/Infra | Bajo | `[ ]` | `EVAL_GATES.md`, `docs/procesos/README.md`, archivado |
 
 Orden: **0 → 1 → 2 → 3 → 4 → 5 → 6**.
@@ -641,7 +641,7 @@ python build_tools/auto_sync_spike/build_reference_from_ass.py \
 
 # FASE 5 — Script de análisis automático del corpus (`corpus_analyze.py`)
 
-**Estado:** `[ ]`
+**Estado:** `[x]`
 
 ## Revisión previa
 
@@ -711,11 +711,11 @@ gitignorado como los demás `*_result.json`) y una salida de texto a stdout.
 
 ## Criterio de hecho
 
-- [ ] `python build_tools/corpus_analyze.py` corre sin error sobre los tres proyectos existentes.
-- [ ] Genera salida de texto legible con las métricas por canción.
-- [ ] `corpus_analyze_result.json` en el `.gitignore` raíz.
-- [ ] Ruff limpio sobre el script nuevo.
-- [ ] Commit: `feat(tooling): corpus_analyze.py — análisis automático de correcciones manuales`
+- [x] `python build_tools/corpus_analyze.py` corre sin error sobre los tres proyectos existentes.
+- [x] Genera salida de texto legible con las métricas por canción.
+- [x] `corpus_analyze_result.json` en el `.gitignore` raíz.
+- [x] Ruff limpio sobre el script nuevo.
+- [x] Commit: `feat(tooling): corpus_analyze.py — análisis automático de correcciones manuales`
 
 ---
 
@@ -774,7 +774,8 @@ documento en `docs/procesos/finalizados/`.
 | 2026-09-08 | 1b | `[x]` | Guard: no persistir si `project_dir` no es `str`/`Path` (evita escribir `MagicMock/` desde tests de integración). | `1f86064` | Fase 2 |
 | 2026-09-08 | 2 | `[x]` | `projects/` deja de estar ignorado en bloque; `.gitignore` fino versiona JSON/ASS y excluye media. | `dd3594a` | Fase 3 |
 | 2026-09-08 | 3 | `[x]` | Versionados `project.json` + `subtitles.ass` + `sync_reports/.gitkeep` de CallSign, IdentityCrisis y OriginalSatireKaraoke. Sin media. | `6cd3220` | Fase 4 |
-| 2026-09-08 | 4 | `[x]` | `--project-json` adjunta word timings manual/anchor. En OriginalSatire: 9/83 bloques con words (36 manual); calidad global sigue ASS porque <50%. | (este commit) | Fase 5 |
+| 2026-09-08 | 4 | `[x]` | `--project-json` adjunta word timings manual/anchor. En OriginalSatire: 9/83 bloques con words (36 manual); calidad global sigue ASS porque <50%. | `2a78020` | Fase 5 |
+| 2026-09-08 | 5 | `[x]` | `corpus_analyze.py` sobre 3 canciones: CallSign 0.000, IdentityCrisis 0.000 (timing_source ausente), OriginalSatire 0.096. Sin sync_reports aún. | (este commit) | Fase 6 |
 
 ---
 
