@@ -1,7 +1,10 @@
 """Main window for the EasyKaraoke application."""
 
+import json
 import logging
 import os
+from datetime import datetime
+from pathlib import Path
 from typing import Optional
 
 from PyQt6.QtCore import QEvent, QSettings, Qt
@@ -707,6 +710,8 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
                 self.timeline_widget.update_blocks(blocks_model)
                 self.style_panel.set_blocks_model(blocks_model)
             self._show_auto_sync_quality_summary(quality_report)
+            project_dir = getattr(self.project_manager, "current_project_path", None)
+            self._write_sync_report(quality_report, project_dir)
         elif discarded or message == AutoSyncStatus.CANCELLED:
             QMessageBox.information(
                 self,
@@ -725,6 +730,30 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
                 self.tr("Auto-sync"),
                 self.tr("Error al sincronizar: ") + detail,
             )
+
+    def _write_sync_report(self, report: object, project_dir: Optional[Path]) -> None:
+        """Persiste el reporte de la corrida de auto-sync como sidecar JSON."""
+        if not isinstance(report, dict):
+            return
+        if project_dir is None:
+            logger.warning(
+                "Auto-sync report not persisted: project has no saved directory"
+            )
+            return
+        try:
+            reports_dir = Path(project_dir) / "sync_reports"
+            reports_dir.mkdir(parents=True, exist_ok=True)
+            ts = datetime.now().strftime("%Y%m%d_%H%M%S")
+            engine = report.get("align_engine", "unknown")
+            lang = report.get("align_language", "unknown")
+            source = report.get("align_language_source", "unknown")
+            fname = f"{ts}_{engine}_{lang}_{source}.json"
+            (reports_dir / fname).write_text(
+                json.dumps(report, indent=2, ensure_ascii=False),
+                encoding="utf-8",
+            )
+        except OSError as exc:
+            logger.warning("Failed to persist auto-sync report: %s", exc)
 
     def _on_style_changed(self, block_id: int):
         """Handle style change in a block."""

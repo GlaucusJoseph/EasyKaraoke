@@ -166,6 +166,23 @@ class TestProjectManagerRoundtrip(unittest.TestCase):
         self.assertEqual(data["stems"]["music"], "legacy_music.wav")
         self.assertEqual(data["media_file"], "legacy_song.mp3")
 
+    def test_create_new_project_ensures_sync_reports_dir(self):
+        pm = ProjectManager()
+        self.assertTrue(pm.create_new_project(self.project_dir))
+        self.assertTrue((self.project_dir / "sync_reports").is_dir())
+
+    def test_open_project_ensures_sync_reports_dir(self):
+        pm = ProjectManager()
+        self.assertTrue(pm.create_new_project(self.project_dir))
+        reports = self.project_dir / "sync_reports"
+        reports.rmdir()
+        self.assertFalse(reports.exists())
+
+        pm2 = ProjectManager()
+        ok, err = pm2.open_project(self.project_dir)
+        self.assertTrue(ok, err)
+        self.assertTrue(reports.is_dir())
+
 
 if __name__ == "__main__":
     unittest.main()

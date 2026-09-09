@@ -161,7 +161,7 @@ venv/Scripts/python -m ruff check .
 | Fase | Sección | Tipo | Riesgo | Estado | Notas |
 |------|---------|------|--------|--------|-------|
 | 0 | Fix bug G2P: aislamiento por palabra + script→idioma + degradación `phoneme_ipa` | Fix crítico | Medio | `[x]` | Ring A puro; base para que el corpus no registre fallos del bug |
-| 1 | Persistir `sync_report` en `projects/<song>/sync_reports/` | Feature infra | Bajo | `[ ]` | Depende de Fase 0 (el report pasa limpio tras el fix) |
+| 1 | Persistir `sync_report` en `projects/<song>/sync_reports/` | Feature infra | Bajo | `[x]` | Depende de Fase 0 (el report pasa limpio tras el fix) |
 | 2 | Estructura `projects/` + `.gitignore` selectivo | Infra | Bajo | `[ ]` | Independiente de Fase 0/1 en código; lógicamente posterior |
 | 3 | Migración de proyectos existentes al nuevo schema | Migración | Bajo | `[ ]` | Depende de Fase 2 |
 | 4 | Extender `build_reference_from_ass.py` con datos word-level de `project.json` | Feature tooling | Bajo | `[ ]` | Requiere corpus establecido (Fase 3) |
@@ -332,7 +332,7 @@ sigue siendo correcto. El fix opera en la capa de G2P, no en la de resolución.
 
 # FASE 1 — Persistir `sync_report` en `projects/<song>/sync_reports/`
 
-**Estado:** `[ ]`
+**Estado:** `[x]`
 
 ## Revisión previa
 
@@ -411,12 +411,12 @@ el repo de verdad.
 
 ## Criterio de hecho
 
-- [ ] Cada corrida de auto-sync escribe un `.json` en `projects/<song>/sync_reports/`.
-- [ ] El nombre del archivo incluye timestamp, engine, lang y source.
-- [ ] El contenido es el dict completo del reporte (`align_engine`, `degradation_step`, etc.).
-- [ ] Si el proyecto no tiene carpeta en `projects/`, no crashea: silencia y loguea.
-- [ ] Test unitario mock en verde. Suite completa verde + ruff limpio.
-- [ ] Commit: `feat(project): persistir sync_report en projects/<song>/sync_reports/`
+- [x] Cada corrida de auto-sync escribe un `.json` en `projects/<song>/sync_reports/`.
+- [x] El nombre del archivo incluye timestamp, engine, lang y source.
+- [x] El contenido es el dict completo del reporte (`align_engine`, `degradation_step`, etc.).
+- [x] Si el proyecto no tiene carpeta en `projects/`, no crashea: silencia y loguea.
+- [x] Test unitario mock en verde. Suite completa verde + ruff limpio.
+- [x] Commit: `feat(project): persistir sync_report en projects/<song>/sync_reports/`
 
 ---
 
@@ -769,7 +769,8 @@ documento en `docs/procesos/finalizados/`.
 | Fecha | Fase | Estado | Resumen (1 línea) | Commit | Siguiente |
 |-------|------|--------|-------------------|--------|-----------|
 | 2026-09-08 | — | `[x]` | Plan creado tras conversación: bug latin→espeak diagnosticado, corpus e infra de mejora continua diseñados | plan only | Fase 0 |
-| 2026-09-08 | 0 | `[x]` | G2P: aislamiento por palabra + `latin`/`greek`/`arabic` en mapa + degradación `phoneme_ipa`. `hangul`/`cjk` ya existían. Si todas las palabras fallan G2P se re-lanza (preserva test preexistente). | (este commit) | Fase 1 |
+| 2026-09-08 | 0 | `[x]` | G2P: aislamiento por palabra + `latin`/`greek`/`arabic` en mapa + degradación `phoneme_ipa`. `hangul`/`cjk` ya existían. Si todas las palabras fallan G2P se re-lanza (preserva test preexistente). | `1a65347` | Fase 1 |
+| 2026-09-08 | 1 | `[x]` | Sidecar `sync_reports/*.json` al terminar auto-sync; `ProjectManager` crea la carpeta al crear/abrir/guardar-como. | (este commit) | Fase 2 |
 
 ---
 

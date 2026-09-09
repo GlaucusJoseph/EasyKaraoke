@@ -31,6 +31,7 @@ class ProjectManager:
     """Manages project state and operations (no Qt dependency)."""
 
     PROJECT_FILE = "project.json"
+    SYNC_REPORTS_DIR = "sync_reports"
     # Format written on save / new projects. Bump when the on-disk schema changes.
     CURRENT_VERSION = "1.0"
     # Refuse to open projects below this (even if a migrator exists). Keep ≤ CURRENT.
@@ -47,6 +48,12 @@ class ProjectManager:
     def version_needs_migration(version: str, current: str) -> bool:
         """True if ``version`` is strictly older than ``current`` (semantic)."""
         return parse_project_version(version) < parse_project_version(current)
+
+    def _ensure_sync_reports_dir(self, project_dir: Path) -> Path:
+        """Create ``<project_dir>/sync_reports/`` if missing. Does not touch project.json."""
+        reports_dir = Path(project_dir) / self.SYNC_REPORTS_DIR
+        reports_dir.mkdir(parents=True, exist_ok=True)
+        return reports_dir
 
     def create_new_project(self, project_dir: Path) -> bool:
         """
@@ -72,6 +79,8 @@ class ProjectManager:
 
             with open(project_file, "w", encoding="utf-8") as f:
                 json.dump(project_data, f, indent=2, ensure_ascii=False)
+
+            self._ensure_sync_reports_dir(project_dir)
 
             # Set as current project
             self.current_project_path = project_dir
@@ -157,6 +166,8 @@ class ProjectManager:
             self.current_project_path = project_dir
             self.is_project_open = True
             self._project_data = project_data
+
+            self._ensure_sync_reports_dir(project_dir)
 
             success, error = self.save_project(silent=True)
             if not success:
@@ -276,6 +287,8 @@ class ProjectManager:
             new_project_file = new_project_dir / self.PROJECT_FILE
             with open(new_project_file, "w", encoding="utf-8") as f:
                 json.dump(project_data, f, indent=2, ensure_ascii=False)
+
+            self._ensure_sync_reports_dir(new_project_dir)
 
             # Update current project
             self.current_project_path = new_project_dir
