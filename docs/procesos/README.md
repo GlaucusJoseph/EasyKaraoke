@@ -4,7 +4,9 @@ Planes, revisiones y bitácoras de mejora del proyecto EasyKaraoke.
 
 ## En curso
 
-*(Ningún plan operativo abierto).*
+| Documento | Descripción |
+|-----------|-------------|
+| [PLAN_CORPUS_MEJORA_CONTINUA.md](PLAN_CORPUS_MEJORA_CONTINUA.md) | Fix bug G2P `latin`→espeak, persistencia de `sync_report` por corrida, carpeta `projects/` versionada con `.gitignore` selectivo de media, y script de análisis automático del corpus de correcciones manuales (activo sep 2026) |
 
 ## Guías vivas (no son planes)
 
