@@ -1,0 +1,98 @@
+[Script Info]
+Title: EasyKaraoke Subtitles
+ScriptType: v4.00+
+Collisions: Normal
+PlayDepth: 0
+PlayResX: 1920
+PlayResY: 1080
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,Arial,76,&H0000FF00&,&H00808080&,&H00000000&,&H80000000&,0,0,0,0,100,100,0,0,1,16,0,2,10,10,10,1
+Style: Group_(No groups),Arial,76,&H0000FF00&,&H00808080&,&H00000000&,&H80000000&,0,0,0,0,100,100,0,0,1,16,0,2,10,10,10,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:09.07,0:00:11.29,Default,,0,0,0,,{\q2}{\k150} {\kf71}YEAH
+Dialogue: 0,0:00:09.87,0:00:13.92,Default,,0,0,0,,{\q2\pos(960,540)\an5}{\k150} {\kf60}UTAKATA {\k4} {\kf35}HOJICHA\N{\k5} {\kf46}MATTARI {\k6} {\kf32}SHITE {\k6} {\kf60}DOUSHITA?
+Dialogue: 0,0:00:12.69,0:00:16.50,Default,,0,0,0,,{\q2}{\k150} {\kf17}SA{\kf17}RU{\kf19}MA{\kf13}NE {\k8} {\kf6}NO {\k10} {\kf11}HI{\kf30}DOI {\kf10}YOU{\kf17}GI{\kf14}SHA\N{\k24} {\kf12}WA{\kf22}AI
+Dialogue: 0,0:00:15.08,0:00:19.24,Default,,0,0,0,,{\q2\pos(960,540)\an5}{\k150} {\kf17}MO{\kf26}DE{\kf15}RU {\k10} {\kf40}KĒ{\kf16}SU {\k10} {\kf15}MIT{\kf25}SU{\kf14}ME {\k10} {\kf20}CHO{\kf48}ROI
+Dialogue: 0,0:00:17.88,0:00:21.68,Default,,0,0,0,,{\q2}{\k150} {\kf6}O{\kf8}NE {\k6} {\kf10}TWO {\k8} {\kf9}YA{\kf28}YA{\kf37}YAI {\k6} {\kf14}MO{\kf23}HOU{\kf25}TOU{\kf26}JI{\kf24}SHA
+Dialogue: 0,0:00:20.40,0:00:24.28,Default,,0,0,0,,{\q2\pos(960,540)\an5}{\k150} {\kf14}HYA{\kf17}KU{\kf19}BUN {\k4} {\kf8}WA {\k14} {\kf12}IK{\kf30}KEN {\k4} {\kf4}NI\N{\k2} {\kf9}SHI{\kf13}KA{\kf14}ZU {\k8} {\kf8}NA{\kf7}NO{\kf7}NI {\k8} {\kf24}RON{\kf12}PA
+Dialogue: 0,0:00:23.18,0:00:26.78,Default,,0,0,0,,{\q2}{\k150} {\kf31}CHAN{\kf13}TO {\k14} {\kf10}MI{\kf12}TE {\k10} {\kf13}MO{\kf11}NO {\k18} {\kf32}IE {\k14} {\kf12}HON{\kf20}MA
+Dialogue: 0,0:00:25.37,0:00:29.83,Default,,0,0,0,,{\q2\pos(960,540)\an5}{\k150} {\kf22}BAKA {\k2} {\kf10}NE {\k12} {\kf88}TONDA\N{\k40} {\kf63}HYONNA {\k13} {\kf46}ONPA
+Dialogue: 0,0:00:28.47,0:00:31.35,Default,,0,0,0,,{\q2}{\k150} {\kf21}KAN{\kf27}ZEN {\k8} {\kf31}HAN{\kf51}ZAI
+Dialogue: 0,0:00:29.99,0:00:33.32,Default,,0,0,0,,{\q2\pos(960,540)\an5}{\k150} {\kf75}KONYA {\k5} {\kf24}SO {\k3} {\kf75}HIGH
+Dialogue: 0,0:00:32.53,0:00:35.83,Default,,0,0,0,,{\q2}{\k150} {\kf89}DONNA {\k7} {\kf83}MONDAI
+Dialogue: 0,0:00:35.05,0:00:37.85,Default,,0,0,0,,{\q2\pos(960,540)\an5}{\k150} {\kf19}HA{\kf29}TE{\kf10}NA {\k10} {\kf14}DA{\kf30}RA{\kf18}KE
+Dialogue: 0,0:00:36.41,0:00:40.49,Default,,0,0,0,,{\q2}{\k150} {\kf64}MACHIGAI {\k4} {\kf36}KAZU {\k2} {\kf35}ARU\N{\k1} {\kf61}HAIKAI {\k8} {\kf46}WIFI
+Dialogue: 0,0:00:39.05,0:00:43.04,Default,,0,0,0,,{\q2\pos(960,540)\an5}{\k150} {\kf14}BA{\kf18}CHI{\kf28}GAI {\k6} {\kf12}GYOU{\kf23}KAI\N{\kf35}NYA {\k2} {\kf40}YAI {\k2} {\kf20}YAI {\k2} {\kf46}YAI
+Dialogue: 0,0:00:42.72,0:00:45.30,Default,,0,0,0,,{\q2}{\k150} {\kf15}SU{\kf13}GU {\k12} {\kf6}UT{\kf14}SU {\k4} {\kf5}NO{\kf9}MU {\k6} {\kf8}NO {\k8} {\kf8}WAY!
+Dialogue: 0,0:00:43.98,0:00:48.08,Default,,0,0,0,,{\q2\pos(960,540)\an5}{\k174} {\kf11}BA{\kf11}RE{\kf90}RU {\kf44}FU{\kf20}TEI {\k26} {\kf8}NI {\k8} {\kf8}WA {\k6} {\kf2}O{\kf2}.A
+Dialogue: 0,0:00:46.78,0:00:49.68,Default,,0,0,0,,{\q2}{\k150} {\kf15}A{\kf55}KU{\kf4}MA {\k4} {\kf8}NO {\k6} {\kf25}SHOU{\kf23}MEI
+Dialogue: 0,0:00:48.24,0:00:53.64,Default,,0,0,0,,{\q2\pos(960,540)\an5}{\k232} {\kf18}HA{\kf34}TE {\k10} {\kf8}NO {\k32} {\kf11}KA{\kf12}RU{\kf15}MA {\k22} {\kf10}KA {\k28} {\kf10}I{\kf18}TA{\kf20}MI {\k6} {\kf2}O {\k12} {\kf18}SHI{\kf18}RE
+Dialogue: 0,0:00:52.22,0:00:55.12,Default,,0,0,0,,{\q2}{\k150} {\kf13}TA{\kf15}MA{\kf14}RA{\kf10}NAI {\k2} {\kf4}NE! {\k12} {\kf11}TA{\kf22}MA{\kf12}RA{\kf15}NAI{\kf10}DE!
+Dialogue: 0,0:00:53.74,0:00:58.09,Default,,0,0,0,,{\q2\pos(960,540)\an5}{\k150} {\kf61}KO{\kf15}KO {\kf10}WA {\k16} {\kf25}SAN{\kf21}ZU {\k38} {\kf13}WA{\kf26}TA{\kf25}RA{\kf17}NAI{\kf17}DE!
+Dialogue: 0,0:00:57.07,0:01:00.65,Default,,0,0,0,,{\q2}{\k150} {\kf28}HA{\kf13}MA{\kf17}RA{\kf18}NAI {\k6} {\kf10}NE? {\k24} {\kf15}HA{\kf19}MA{\kf13}RA{\kf31}NAI{\kf14}DE!
+Dialogue: 0,0:00:59.17,0:01:03.65,Default,,0,0,0,,{\q2\pos(960,540)\an5}{\k150} {\kf15}O{\kf21}VA {\k20} {\kf17}KA{\kf26}MO{\kf31}RA{\kf76}NAI{\kf50}DE!
+Dialogue: 0,0:01:02.23,0:01:06.01,Default,,0,0,0,,{\q2}{\k150} {\kf9}YA{\kf15}WA{\kf16}RA{\kf9}KAI {\kf49}NE? {\k40} {\kf8}A{\kf16}TA{\kf17}TA{\kf31}KAI {\k2} {\kf16}NE?
+Dialogue: 0,0:01:04.93,0:01:08.43,Default,,0,0,0,,{\q2\pos(960,540)\an5}{\k150} {\kf12}OPP {\k36} {\kf22}KO{\kf49}JIN{\kf19}SA {\k10} {\kf20}DE{\kf32}SHO?
+Dialogue: 0,0:01:07.27,0:01:12.62,Default,,0,0,0,,{\q2}{\k150} {\kf20}KA{\kf28}RA{\kf29}MA{\kf15}WA{\kf10}RI {\k8} {\kf8}NE? {\k44} {\kf11}TA{\kf24}KA{\kf19}WA{\kf18}RAI {\k2} {\kf4}NE?\N{\k16} {\kf14}A{\kf21}ZA{\kf15}WA{\kf16}RAI {\k8} {\kf54}NE?
+Dialogue: 0,0:01:11.58,0:01:14.92,Default,,0,0,0,,{\q2\pos(960,540)\an5}{\k150} {\kf14}CHI{\kf11}JI{\kf5}MI {\kf21}YU{\kf23}KU {\k22} {\kf11}UT{\kf32}SU{\kf21}WA {\k18} {\kf6}NE?
+Dialogue: 0,0:01:14.06,0:01:17.20,Default,,0,0,0,,{\q2}{\k150} {\kf63}SA{\kf29}BI{\kf36}TS{\kf22}UI{\kf14}TA
+Dialogue: 0,0:01:15.90,0:01:20.46,Default,,0,0,0,,{\q2\pos(960,540)\an5}{\k150} {\kf17}JI{\kf21}BUN {\k8} {\kf8}NO {\k14} {\kf12}BU{\kf12}KI {\k8} {\kf8}GA\N{\k16} {\kf7}NA{\kf9}NI {\k10} {\kf6}KA {\k12} {\kf4}MO {\k14} {\kf11}WA{\kf19}SU{\kf21}RE{\kf35}SA{\kf34}RI
+Dialogue: 0,0:01:19.36,0:01:23.28,Default,,0,0,0,,{\q2}{\k150} {\kf39}KA{\kf58}MI{\kf31}TS{\kf39}UI{\kf29}TA {\k34} {\kf6}JI{\kf6}DAI
+Dialogue: 0,0:01:21.88,0:01:25.35,Default,,0,0,0,,{\q2\pos(960,540)\an5}{\k150} {\kf7}BY {\kf7}BYE {\k4} {\kf8}BYE {\k10} {\kf12}BYE {\k6} {\kf22}BY {\k10} {\kf24}BYE {\k10} {\kf32}BYE {\k8} {\kf36}BYE
+Dialogue: 0,0:01:24.31,0:01:28.37,Default,,0,0,0,,{\q2}{\k150} {\kf29}TON{\kf23}CHIN {\k10} {\kf18}KAN {\k46} {\kf9}MA{\kf42}ZAT{\kf11}TE {\k10} {\kf6}YO {\k10} {\kf12}KOU{\kf17}GE{\kf13}KI
+Dialogue: 0,0:01:27.09,0:01:31.31,Default,,0,0,0,,{\q2\pos(960,540)\an5}{\k150} {\kf18}CHUN {\k6} {\kf18}CHUN {\k8} {\kf24}CHUN\N{\k58} {\kf8}TE {\k8} {\kf8}NO {\k10} {\kf12}NA{\kf10}RU {\k38} {\kf4}HOU {\k40} {\kf2}E
+Dialogue: 0,0:01:29.97,0:01:33.67,Default,,0,0,0,,{\q2}{\k150} {\kf18}BAN {\k8} {\kf34}BAN {\k52} {\kf30}BAN\N{\k4} {\kf9}9-MI{\kf11}RI {\k14} {\kf19}KOU{\kf21}KEI
+Dialogue: 0,0:01:32.39,0:01:34.67,Default,,0,0,0,,{\q2\pos(960,540)\an5}{\k150} {\kf18}ZUN {\k8} {\kf16}ZUN {\k8} {\kf28}ZUN
+Dialogue: 0,0:01:33.71,0:01:36.09,Default,,0,0,0,,{\q2}{\k150} {\kf22}NUN {\k2} {\kf26}NUN {\k26} {\kf12}NUN
+Dialogue: 0,0:01:34.65,0:01:39.00,Default,,0,0,0,,{\q2\pos(960,540)\an5}{\k150} {\kf6}I{\kf17}KI{\kf9}RI {\k10} {\kf14}MI{\kf20}KI{\kf14}RI {\k8} {\kf32}HAS{\kf10}SHA\N{\k18} {\kf12}DA{\kf12}ZO {\k12} {\kf11}MIT{\kf19}SU{\kf15}KE{\kf13}TA {\k14} {\kf5}E{\kf13}SA
+Dialogue: 0,0:01:38.06,0:01:41.22,Default,,0,0,0,,{\q2}{\k150} {\kf10}SAA {\k26} {\kf16}DOU{\kf12}SHI{\kf6}YOU {\k18} {\kf10}FU{\kf30}DAN {\k6} {\kf4}NO {\kf10}U{\kf18}SA
+Dialogue: 0,0:01:39.84,0:01:44.30,Default,,0,0,0,,{\q2\pos(960,540)\an5}{\k150} {\kf21}HA{\kf17}RA{\kf16}SU {\k8} {\kf15}TA{\kf15}ME {\k16} {\kf9}DA{\kf20}RE{\kf15}KA\N{\k24} {\kf2}O {\k12} {\kf15}KI{\kf25}ZUT{\kf22}SU{\kf11}KE{\kf7}RU {\k4} {\kf4}NO {\k10} {\kf8}SA
+Dialogue: 0,0:01:43.10,0:01:45.84,Default,,0,0,0,,{\q2}{\k150} {\kf10}YOU {\k22} {\kf10}SAY {\k12} {\kf4}YOU {\k8} {\kf28}DO{\kf12}N’T {\k14} {\kf4}KNOW
+Dialogue: 0,0:01:44.82,0:01:47.52,Default,,0,0,0,,{\q2\pos(960,540)\an5}{\k150} {\kf7}O{\kf9}NE {\k10} {\kf8}TWO {\k32} {\kf37}PAAN{\kf17}CHI
+Dialogue: 0,0:01:46.72,0:01:49.96,Default,,0,0,0,,{\q2}{\k150} {\kf25}"YU{\kf22}UU{\kf9}TSU {\k2} {\kf23}SHI{\kf11}NU" {\k14} {\kf22}AL{\kf46}WAYS
+Dialogue: 0,0:01:49.40,0:01:52.62,Default,,0,0,0,,{\q2\pos(960,540)\an5}{\k152} {\kf14}DAT{\kf16}SU{\kf14}RA{\kf12}KU {\k8} {\kf10}MAT{\kf8}SU {\k4} {\kf16}SHOU {\k8} {\kf15}REE{\kf25}SU
+Dialogue: 0,0:01:51.87,0:01:54.97,Default,,0,0,0,,{\q2}{\k150} {\kf12}KI{\kf30}TAI {\k2} {\kf21}HA{\kf18}ZU{\kf13}RE {\kf12}NO {\k8} {\kf32}KOK{\kf12}KEI
+Dialogue: 0,0:01:53.71,0:01:57.25,Default,,0,0,0,,{\q2\pos(960,540)\an5}{\k182} {\kf28}KYOU{\kf16}SEI {\k26} {\kf11}DE{\kf12}KI{\kf5}NU {\k2} {\kf6}SEI {\k2} {\kf4}NO {\k6} {\kf12}BOU{\kf14}REI
+Dialogue: 0,0:01:55.81,0:01:59.33,Default,,0,0,0,,{\q2}{\k150} {\kf14}KA{\kf6}MA{\kf12}WA{\kf33}NAI{\kf17}DE! {\kf6}(U{\kf12}SO) {\k8} {\kf11}KA{\kf27}MA{\kf10}WA{\kf33}NAI{\kf13}NE!
+Dialogue: 0,0:01:58.15,0:02:02.01,Default,,0,0,0,,{\q2\pos(960,540)\an5}{\k150} {\kf18}BO{\kf18}KU {\k38} {\kf8}WA {\k12} {\kf6}HI{\kf13}TO{\kf9}RI {\kf21}ET{\kf29}SU {\k8} {\kf8}NI {\k6} {\kf11}HI{\kf15}TA{\kf16}RE!
+Dialogue: 0,0:02:00.85,0:02:04.85,Default,,0,0,0,,{\q2}{\k150} {\kf15}NA{\kf16}KA{\kf18}TA{\kf45}GAI {\k2} {\kf20}NE? {\k20} {\kf11}HA{\kf11}RA {\k30} {\kf5}KA{\kf8}WA{\kf9}RI {\k8} {\kf32}NE!
+Dialogue: 0,0:02:03.71,0:02:07.64,Default,,0,0,0,,{\q2\pos(960,540)\an5}{\k150} {\kf31}JUN{\kf27}BAN {\k46} {\kf6}NI {\k12} {\kf7}I{\kf16}JI{\kf14}ME{\kf37}NAI {\k6} {\kf40}DE!
+Dialogue: 0,0:02:06.24,0:02:11.00,Default,,0,0,0,,{\q2}{\k152} {\kf13}YA{\kf25}WA{\kf20}RA{\kf20}KAI {\k4} {\kf24}NE? {\kf15}A{\kf24}TA{\kf15}TA{\kf42}KAI {\k12} {\kf12}NE?
+Dialogue: 0,0:02:09.58,0:02:12.46,Default,,0,0,0,,{\q2\pos(960,540)\an5}{\k150} {\kf20}OPP {\k44} {\kf12}SA{\kf15}WA{\kf21}RI{\kf20}TAI {\k2} {\kf4}NE?
+Dialogue: 0,0:02:11.54,0:02:16.82,Default,,0,0,0,,{\q2}{\k150} {\kf14}BA{\kf12}KA {\kf9}WA{\kf39}RAI {\k2} {\kf16}NE? {\k10} {\kf30}HE{\kf26}SO {\k12} {\kf12}MA{\kf22}GA{\kf4}RI {\k6} {\kf12}NE?\N{\k24} {\kf5}HA{\kf25}NA{\kf17}SA{\kf17}KA{\kf28}RI {\k8} {\kf28}NE?
+Dialogue: 0,0:02:15.58,0:02:19.00,Default,,0,0,0,,{\q2\pos(960,540)\an5}{\k150} {\kf12}CHI{\kf14}JI{\kf14}MI {\k6} {\kf13}YU{\kf17}KU {\k16} {\kf13}UT{\kf35}SU{\kf28}WA {\k12} {\kf12}NE?
+Dialogue: 0,0:02:18.04,0:02:21.19,Default,,0,0,0,,{\q2}{\k152} {\kf13}SA{\kf37}BI{\kf30}TS{\kf14}UI{\kf20}TA
+Dialogue: 0,0:02:19.91,0:02:24.35,Default,,0,0,0,,{\q2\pos(960,540)\an5}{\k150} {\kf14}JI{\kf24}BUN {\k2} {\kf14}NO {\k12} {\kf17}KI{\kf14}MO{\kf15}CHI {\k8} {\kf9}NA{\kf9}NI\N{\k12} {\kf8}KA {\k8} {\kf4}MO {\kf19}WA{\kf26}SU{\kf21}RE{\kf34}SA{\kf24}RI
+Dialogue: 0,0:02:24.39,0:02:28.03,Default,,0,0,0,,{\q2}{\k150} {\kf32}KA{\kf79}MI{\kf46}TS{\kf8}UI{\kf11}TA {\k18} {\kf5}I{\kf15}TAI
+Dialogue: 0,0:02:26.75,0:02:40.60,Default,,0,0,0,,{\q2\pos(960,540)\an5}{\k150} {\kf10}BY {\k22} {\kf28}BYE {\k4} {\kf16}BYE {\kf14}BYE {\k4} {\kf12}BY {\k20} {\kf24}BYE {\k22} {\kf200}BYE {\k852} {\kf6}BYE
+Dialogue: 0,0:02:39.20,0:02:45.26,Default,,0,0,0,,{\q2}{\k150} {\kf22}MON{\kf24}DAY, {\k18} {\kf71}TUES{\kf47}DAY, {\k16} {\kf12}WED{\kf16}NESDAY\N{\k24} {\kf50}THUR{\kf26}SDAY, {\k24} {\kf76}FRI{\kf30}DAY
+Dialogue: 0,0:02:44.02,0:02:50.99,Default,,0,0,0,,{\q2\pos(960,540)\an5}{\k150} {\kf26}SA{\kf36}TUR{\kf18}DAY, {\k50} {\kf43}SUN{\kf11}DAY, {\k14} {\kf37}HO{\kf55}LI{\kf28}DAY\N{\k20} {\kf124}SHUUN, {\k4} {\kf30}BUN {\k30} {\kf20}SHUN
+Dialogue: 0,0:02:49.51,0:02:52.71,Default,,0,0,0,,{\q2}{\k152} {\kf10}I{\kf30}CHI{\kf34}KI{\kf18}JI {\k10} {\kf10}I{\kf30}KU{\kf10}RA?
+Dialogue: 0,0:02:51.51,0:02:55.01,Default,,0,0,0,,{\q2\pos(960,540)\an5}{\k188} {\kf13}KU{\kf16}RU{\kf21}WA{\kf12}SU {\k4} {\kf11}TA{\kf15}SHA {\k6} {\kf4}NO {\kf15}JIN{\kf11}SEI {\k26} {\kf6}WA?
+Dialogue: 0,0:02:53.63,0:02:58.03,Default,,0,0,0,,{\q2}{\k152} {\kf10}KA{\kf8}MI {\k2} {\kf11}NO{\kf31}MI{\kf48}ZO {\k40} {\kf23}SHI{\kf21}RU {\k16} {\kf22}HA{\kf20}TE
+Dialogue: 0,0:02:56.77,0:03:00.65,Default,,0,0,0,,{\q2\pos(960,540)\an5}{\k150} {\kf200}BREAK!
+Dialogue: 0,0:03:00.09,0:03:02.75,Default,,0,0,0,,{\q2}{\k150} {\kf15}SU{\kf11}GU {\k8} {\kf9}UT{\kf13}SU {\k4} {\kf5}NO{\kf9}MU {\k12} {\kf4}NO {\k8} {\kf18}WAY!
+Dialogue: 0,0:03:01.33,0:03:06.08,Default,,0,0,0,,{\q2\pos(960,540)\an5}{\k150} {\kf7}BA{\kf67}RE{\kf58}RU {\k32} {\kf19}FU{\kf33}TEI {\k8} {\kf22}WA {\k18} {\kf30}O{\kf30}.A
+Dialogue: 0,0:03:05.78,0:03:08.34,Default,,0,0,0,,{\q2}{\k150} {\kf9}A{\kf18}KU{\kf13}MA {\k10} {\kf6}NO {\k6} {\kf24}SHOU{\kf20}MEI
+Dialogue: 0,0:03:07.88,0:03:11.02,Default,,0,0,0,,{\q2\pos(960,540)\an5}{\k150} {\kf15}HA{\kf13}TE {\k10} {\kf6}NO {\k12} {\kf13}KA{\kf16}RU{\kf13}MA {\k10} {\kf6}NO {\k8} {\kf14}SHOU{\kf15}GE{\kf13}KI
+Dialogue: 0,0:03:10.76,0:03:15.10,Default,,0,0,0,,{\q2}{\k150} {\kf15}"YU{\kf8}UU{\kf13}TSU {\k22} {\kf18}SHI{\kf26}NU" {\k14} {\kf10}AL{\kf158}WAYS
+Dialogue: 0,0:03:13.88,0:03:18.41,Default,,0,0,0,,{\q2\pos(960,540)\an5}{\k168} {\kf15}DAT{\kf71}SU{\kf80}RA{\kf22}KU {\k34} {\kf7}MAT{\kf11}SU {\k10} {\kf8}SHOU {\k8} {\kf8}REE{\kf8}SU
+Dialogue: 0,0:03:17.43,0:03:21.07,Default,,0,0,0,,{\q2}{\k150} {\kf35}KI{\kf73}TAI {\k4} {\kf14}HA{\kf19}ZU{\kf11}RE {\k8} {\kf6}NO {\k12} {\kf22}KOK{\kf10}KEI
+Dialogue: 0,0:03:19.73,0:03:22.25,Default,,0,0,0,,{\q2\pos(960,540)\an5}{\k150} {\kf9}KYOU{\kf15}SEI {\k8} {\kf9}DE{\kf11}KI{\kf6}NU {\k4} {\kf6}SEI {\k2} {\kf4}NO {\k2} {\kf12}BOU{\kf14}REI
+Dialogue: 0,0:03:20.91,0:03:23.65,Default,,0,0,0,,{\q2}{\k150} {\kf12}TA{\kf13}MA{\kf7}RA{\kf14}NAI {\k4} {\kf6}NE! {\k6} {\kf5}TA{\kf12}MA{\kf15}RA{\kf21}NAI{\kf9}DE!
+Dialogue: 0,0:03:22.23,0:03:26.19,Default,,0,0,0,,{\q2\pos(960,540)\an5}{\k150} {\kf10}KO{\kf12}KO {\k10} {\kf13}KA{\kf29}KU{\kf9}RI{\kf11}YO {\k34} {\kf8}MA {\k2} {\kf4}NO {\k22} {\kf12}KA{\kf16}KU{\kf25}SHI{\kf29}GO!
+Dialogue: 0,0:03:24.89,0:03:28.63,Default,,0,0,0,,{\q2}{\k150} {\kf9}HA{\kf22}MA{\kf39}RA{\kf22}NAI {\k16} {\kf4}NE? {\k8} {\kf18}HA{\kf20}MA{\kf18}RA{\kf34}NAI{\kf14}DE!
+Dialogue: 0,0:03:27.53,0:03:30.29,Default,,0,0,0,,{\q2\pos(960,540)\an5}{\k150} {\kf10}MA{\kf8}YA{\kf8}KU {\k22} {\kf8}WA {\k12} {\kf16}KO{\kf42}RE
+Dialogue: 0,0:03:29.05,0:03:31.58,Default,,0,0,0,,{\q2}{\k150} {\kf16}ON{\kf13}GA{\kf17}KU {\k22} {\kf30}DE{\kf4}SHO!
+Dialogue: 0,0:03:30.26,0:03:33.98,Default,,0,0,0,,{\q2\pos(960,540)\an5}{\k150} {\kf12}YA{\kf15}WA{\kf15}RA{\kf26}KAI {\k12} {\kf6}NE? {\kf23}A{\kf48}TA{\kf16}TA{\kf35}KAI {\kf14}NE?
+Dialogue: 0,0:03:33.08,0:03:36.54,Default,,0,0,0,,{\q2}{\k150} {\kf20}OP{\kf33}PA{\kf45}PI {\k18} {\kf13}KO{\kf19}JI{\kf14}MA {\kf18}YO{\kf16}SHIO
+Dialogue: 0,0:03:35.14,0:03:40.78,Default,,0,0,0,,{\q2\pos(960,540)\an5}{\k150} {\kf57}KA{\kf32}RA{\kf16}MA{\kf17}WA{\kf14}RI {\k4} {\kf18}NE? {\k16} {\kf14}TA{\kf19}KA{\kf36}WA{\kf7}RAI {\k10} {\kf20}NE?\N{\k12} {\kf8}A{\kf19}ZA{\kf14}WA{\kf67}RAI {\kf14}NE?
+Dialogue: 0,0:03:39.56,0:03:42.68,Default,,0,0,0,,{\q2}{\k150} {\kf12}CHI{\kf16}JI{\kf12}MI {\k4} {\kf18}YU{\kf12}KU {\k28} {\kf9}UT{\kf15}SU{\kf4}WA {\k10} {\kf22}NE?
+Dialogue: 0,0:03:41.72,0:03:44.92,Default,,0,0,0,,{\q2\pos(960,540)\an5}{\k184} {\kf38}SA{\kf38}BI{\kf7}TS{\kf13}UI{\kf18}TA
+Dialogue: 0,0:03:43.93,0:03:48.29,Default,,0,0,0,,{\q2}{\k150} {\kf10}JI{\kf42}BUN {\k8} {\kf6}MI{\kf7}US{\kf20}HIN{\kf27}AI {\k10} {\kf16}WA{\kf16}RE {\k10} {\kf2}O {\k2} {\kf13}WA{\kf19}SU{\kf19}RE{\kf27}SA{\kf32}RI
+Dialogue: 0,0:03:47.07,0:03:51.29,Default,,0,0,0,,{\q2\pos(960,540)\an5}{\k150} {\kf97}KA{\kf27}MI{\kf30}TS{\kf22}UI{\kf18}TA {\k26} {\kf11}MI{\kf41}RAI
+Dialogue: 0,0:03:50.07,0:03:53.90,Default,,0,0,0,,{\q2}{\k150} {\kf12}BY {\kf18}BYE {\k4} {\kf14}BYE {\k18} {\kf12}BYE {\k22} {\kf14}BY {\k20} {\kf26}BYE {\k6} {\kf18}BYE {\k14} {\kf34}BYE
