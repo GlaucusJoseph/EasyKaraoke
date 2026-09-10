@@ -669,7 +669,7 @@ correctamente.
 
 #### Resultado al cerrar
 
-**2026-09-09** · Hecho: pre-check de abreviatura en `text_to_ipa` (ja);
+**2026-09-09** · Commit `98bd335` · Hecho: pre-check de abreviatura en `text_to_ipa` (ja);
 `O.A`/`D.J.` → en-us; `ne!` sigue romaji. Suite: `661 passed, 1 skipped`; ruff OK.
 · Desvíos: ninguno (regex del plan validado). · Siguiente: Fase 3 (delta timing).
 
@@ -699,15 +699,15 @@ devuelve `None` (retrocompatible).
 
 | # | Pregunta | Respuesta |
 |---|----------|-----------|
-| 1 | ¿Hay tests que verifican la estructura exacta del sync report? | Verificar en `test_auto_sync_metrics.py` y `test_sync_report_persist.py` |
-| 2 | ¿Añadir campos nuevos rompe esos tests? | Probablemente no (tests suelen hacer `assertIn` no igualdad exacta), pero verificar |
+| 1 | ¿Hay tests que verifican la estructura exacta del sync report? | No: ni `test_auto_sync_metrics` ni `test_sync_report_persist` asertan shape exacta de `blocks[]` |
+| 2 | ¿Añadir campos nuevos rompe esos tests? | No (confirmado en auditoría 2026-09-09) |
 | 3 | ¿El matching por índice vs `block_id` puede producir resultados distintos? | Sí si hay bloques reordenados; por eso el fix es matching por `block_id` |
-| 4 | Criterio de hecho verificable | `corpus_analyze.py` muestra un número en `delta_timing_mean_ms` para OriginalSatireKaraoke(2) |
-| 5 | GO | Condicionado a punto 2 |
+| 4 | Criterio de hecho verificable | Tests nuevos verdes; reportes viejos siguen `n/a`; reportes nuevos con timings computan delta |
+| 5 | GO | ✓ |
 
 #### Subtareas
 
-- [ ] **3.1 — Auditar tests que verifican estructura del sync report**
+- [x] **3.1 — Auditar tests que verifican estructura del sync report**
 
   ```bash
   venv/Scripts/python -m pytest tests/test_auto_sync_metrics.py tests/test_sync_report_persist.py -v
@@ -718,124 +718,43 @@ devuelve `None` (retrocompatible).
   
   | Test | ¿Verifica estructura exacta de `blocks[]`? | ¿Rompe con campos nuevos? |
   |------|------------------------------------------|--------------------------|
-  | … | … | … |
+  | `test_auto_sync_metrics.py` (todos) | No | No |
+  | `test_sync_report_persist.py` | No (`blocks` ausente en SAMPLE) | No |
+  | `test_auto_sync.py::TestQualityReport` | Campos parciales / `assertIn` | No |
 
-- [ ] **3.2 — Escribir test para el nuevo campo en `test_auto_sync_metrics.py`**
+- [x] **3.2 — Escribir test para el nuevo campo en `test_auto_sync.py`**
 
-  ```python
-  def test_sync_report_blocks_include_start_end_time(self):
-      """Each block entry in the sync report must include start_time and end_time."""
-      # Build a minimal sync report via build_sync_report with a mock LyricsModel
-      # Verify that each block dict has 'start_time' and 'end_time' keys.
-      # This is anillo B (mock / contrato).
-      ...
-  ```
+  > **Desvío:** el plan sugería `test_auto_sync_metrics.py`, pero el builder real es
+  > `build_quality_report` y ya se testeaba en `TestQualityReport` → test añadido ahí.
 
-  Adaptar al estilo existente en el archivo. Este test debe estar en ROJO antes del fix.
-
-- [ ] **3.3 — Escribir test para `delta_timing_mean_ms` en `test_corpus_analyze.py`**
+- [x] **3.3 — Escribir test para `delta_timing_mean_ms` en `test_corpus_analyze.py`**
 
   Extender el test existente `test_correction_rate_and_summary_without_sync_report`
-  o añadir uno nuevo:
+  o añadir uno nuevo. Hecho: `test_delta_timing_mean_ms_computed_when_report_has_timings`
+  (500.0 ms). Fixture con formato NUEVO; test sin report sigue pasando.
 
-  ```python
-  def test_delta_timing_mean_ms_computed_when_report_has_timings(self):
-      """delta_timing_mean_ms is a float when the sync report includes block timings."""
-      # Create a temp project with:
-      # - project.json: one manual block (start_time=2.5) + one auto block
-      # - sync_report: same block with start_time=2.0 (auto original)
-      # Expected: delta_timing_mean_ms = abs(2.5 - 2.0) * 1000 = 500.0 ms
-      ...
-      self.assertAlmostEqual(song_row["delta_timing_mean_ms"], 500.0, places=0)
+- [x] **3.4 — Añadir `start_time`/`end_time` en `build_quality_report` (`auto_sync.py`)**
+
+  > Nombre real: `build_quality_report` (no `build_sync_report`).
+
+- [x] **3.5 — Actualizar `_delta_timing_mean_ms` en `corpus_analyze.py`**
+
+  Matching por `block_id`; retrocompatible con reportes viejos (`None`/`n/a`).
+
+- [x] **3.6 — Tests focalizados**
+
+- [x] **3.7 — Cinturón de seguridad**
+
+- [x] **3.8 — Suite completa + ruff**
+
+  > Suite: `663 passed, 1 skipped`; ruff OK.
+
+- [x] **3.9 — Commit**
+
+  Un solo commit (cambios acoplados):
   ```
-
-  > Verificar que el sync report fixture del test usa el formato NUEVO (con
-  > `start_time` en `blocks[]`), y que el test existente sin report sigue pasando.
-
-- [ ] **3.4 — Añadir `start_time`/`end_time` en `build_sync_report` (`auto_sync.py`)**
-
-  Buscar la función `build_sync_report` (o el equivalente que construye el dict con
-  `"counts"`, `"blocks"`, etc.) y en el loop que construye cada entrada de bloque,
-  añadir:
-
-  ```python
-  entry["start_time"] = float(block.start_time) if block.start_time is not None else None
-  entry["end_time"]   = float(block.end_time)   if block.end_time   is not None else None
+  fix(sync-report): persist block start_time/end_time; compute corpus delta by block_id
   ```
-
-  Donde `block` es el `LyricBlock` del `lyrics_model.get_blocks()`.
-
-- [ ] **3.5 — Actualizar `_delta_timing_mean_ms` en `corpus_analyze.py`**
-
-  Reemplazar el matching por índice por matching por `block_id`:
-
-  ```python
-  def _delta_timing_mean_ms(blocks: list[dict], report: Optional[dict]) -> Optional[float]:
-      """Mean |start_corrected - start_auto| in ms using block_id matching."""
-      if not report:
-          return None
-      auto_blocks = report.get("blocks") or []
-      if not auto_blocks:
-          return None
-      # Build lookup by block_id for robustness
-      auto_by_id: dict[int, dict] = {}
-      for ab in auto_blocks:
-          if isinstance(ab, dict) and ab.get("block_id") is not None:
-              auto_by_id[int(ab["block_id"])] = ab
-      if not auto_by_id:
-          return None
-      deltas: list[float] = []
-      for block in blocks:
-          bid = block.get("id")
-          if bid is None:
-              continue
-          auto = auto_by_id.get(int(bid))
-          if auto is None:
-              continue
-          auto_start = auto.get("start_time")          # new field
-          corrected  = block.get("start_time")
-          if auto_start is None or corrected is None:
-              continue
-          try:
-              deltas.append(abs(float(corrected) - float(auto_start)) * 1000.0)
-          except (TypeError, ValueError):
-              continue
-      return (sum(deltas) / len(deltas)) if deltas else None
-  ```
-
-- [ ] **3.6 — Tests focalizados**
-
-  ```bash
-  venv/Scripts/python -m pytest tests/test_corpus_analyze.py tests/test_auto_sync_metrics.py -v
-  ```
-
-- [ ] **3.7 — Cinturón de seguridad**
-
-  ```bash
-  venv/Scripts/python -m pytest \
-    tests/test_auto_sync.py \
-    tests/test_sync_report_persist.py \
-    tests/test_auto_sync_metrics.py \
-    tests/test_alignment_backend.py \
-    -q
-  ```
-
-- [ ] **3.8 — Suite completa + ruff**
-
-  ```bash
-  venv/Scripts/python -m pytest tests/ -q
-  venv/Scripts/python -m ruff check .
-  ```
-
-- [ ] **3.9 — Commit**
-
-  ```
-  fix(sync-report): persist block start_time/end_time for corpus delta metric
-  fix(corpus): compute delta_timing_mean_ms using block_id matching
-  ```
-
-  > Si los cambios son pequeños e independientes, puede ser un solo commit. Si son
-  > significativos por separado, dividir en dos commits.
 
 #### Criterio de hecho
 
@@ -847,7 +766,10 @@ devuelve `None` (retrocompatible).
 
 #### Resultado al cerrar
 
-_Fecha/commit · Hecho · Desvíos · Deja para después_
+**2026-09-09** · Hecho: `build_quality_report` persiste timings; `_delta_timing_mean_ms`
+match por `block_id`. Suite `663 passed`. Reportes viejos siguen `n/a` (esperado).
+· Desvíos: test de contrato en `TestQualityReport` (no metrics); builder = `build_quality_report`.
+· Siguiente: Fase 4 (re-sync manual + corpus_analyze).
 
 ---
 
@@ -919,7 +841,8 @@ _Fecha/commit · Hecho · Desvíos · Deja para después_
 | 2026-09-09 | — | `[ ]` | Plan creado desde análisis corpus OriginalSatireKaraoke2 | plan only | Fase 0 |
 | 2026-09-09 | 0 | `[x]` | Tests regresión bye/O.A; baseline 2 failed (bugs), 655 passed | `2b60b64` | Fase 1 |
 | 2026-09-09 | 1 | `[x]` | Remove "bye" from mora map; bye→None, bya/byu/byo OK | `2c0f0a1` | Fase 2 |
-| 2026-09-09 | 2 | `[x]` | Skip romaji for abbrev. (O.A); ne! intact; suite 661 passed | (pendiente) | Fase 3 |
+| 2026-09-09 | 2 | `[x]` | Skip romaji for abbrev. (O.A); ne! intact; suite 661 passed | `98bd335` | Fase 3 |
+| 2026-09-09 | 3 | `[x]` | Persist block timings + delta by block_id; suite 663 passed | (pendiente) | Fase 4 |
 
 ---
 

@@ -662,6 +662,19 @@ class TestQualityReport(unittest.TestCase):
         )
         self.assertEqual(report["blocks"][0]["dubious_word_indices"], [1])
 
+    def test_sync_report_blocks_include_start_end_time(self):
+        """Each block entry in the quality/sync report must include start_time and end_time."""
+        model = LyricsModel()
+        model.add_block("Hello", 1.0, 2.0)
+        blocks = model.get_blocks()
+        blocks[0].word_timings = [WordTiming("Hello", 1.0, 2.0)]
+        report = build_quality_report(model)
+        entry = report["blocks"][0]
+        self.assertIn("start_time", entry)
+        self.assertIn("end_time", entry)
+        self.assertEqual(entry["start_time"], 1.0)
+        self.assertEqual(entry["end_time"], 2.0)
+
     def test_resolve_sync_audio_prefers_vocals(self):
         with (
             patch("src.core.auto_sync.os.path.isfile", side_effect=lambda p: True),

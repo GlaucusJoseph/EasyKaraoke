@@ -804,6 +804,12 @@ def build_quality_report(
             "block_id": block.id,
             "status": status,
             "text": block.text,
+            "start_time": (
+                float(block.start_time) if block.start_time is not None else None
+            ),
+            "end_time": (
+                float(block.end_time) if block.end_time is not None else None
+            ),
         }
         if block.is_positioned():
             entry["word_confidences"] = [

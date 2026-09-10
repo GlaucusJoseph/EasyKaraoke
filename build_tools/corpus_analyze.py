@@ -73,18 +73,32 @@ def _pearson_score_vs_corrected(blocks: list[dict]) -> Optional[float]:
 
 
 def _delta_timing_mean_ms(blocks: list[dict], report: Optional[dict]) -> Optional[float]:
-    """Mean |start_corrected - start_auto| in ms when the report has block times."""
+    """Mean |start_corrected - start_auto| in ms using block_id matching."""
     if not report:
         return None
     auto_blocks = report.get("blocks") or report.get("segments") or []
     if not auto_blocks:
         return None
+    # Build lookup by block_id for robustness
+    auto_by_id: dict[int, dict] = {}
+    for ab in auto_blocks:
+        if isinstance(ab, dict) and ab.get("block_id") is not None:
+            try:
+                auto_by_id[int(ab["block_id"])] = ab
+            except (TypeError, ValueError):
+                continue
+    if not auto_by_id:
+        return None
     deltas: list[float] = []
-    for index, block in enumerate(blocks):
-        if index >= len(auto_blocks):
-            break
-        auto = auto_blocks[index]
-        if not isinstance(auto, dict):
+    for block in blocks:
+        bid = block.get("id")
+        if bid is None:
+            continue
+        try:
+            auto = auto_by_id.get(int(bid))
+        except (TypeError, ValueError):
+            continue
+        if auto is None:
             continue
         auto_start = auto.get("start_time", auto.get("start"))
         corrected = block.get("start_time")
@@ -94,9 +108,7 @@ def _delta_timing_mean_ms(blocks: list[dict], report: Optional[dict]) -> Optiona
             deltas.append(abs(float(corrected) - float(auto_start)) * 1000.0)
         except (TypeError, ValueError):
             continue
-    if not deltas:
-        return None
-    return sum(deltas) / len(deltas)
+    return (sum(deltas) / len(deltas)) if deltas else None
 
 
 def analyze_project(project_dir: Path) -> dict[str, Any]:
