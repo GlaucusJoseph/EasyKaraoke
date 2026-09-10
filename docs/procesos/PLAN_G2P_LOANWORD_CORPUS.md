@@ -374,7 +374,7 @@ Esto da un gate mecánico y un historial exacto del before/after.
 
 #### Resultado al cerrar
 
-**2026-09-09** · Hecho: bugs `bye` y `O.A` reproducidos; 4 tests de regresión añadidos
+**2026-09-09** · Commit `2b60b64` · Hecho: bugs `bye` y `O.A` reproducidos; 4 tests de regresión añadidos
 (2 rojos intencionales, 2 verdes de documentación/yōon). Baseline suite:
 `2 failed, 655 passed, 1 skipped`; ruff OK. · Desvíos: ninguno. · Siguiente: Fase 1
 (eliminar `"bye"` del mora map).
@@ -400,7 +400,7 @@ ningún romaji legítimo.
 
 #### Subtareas
 
-- [ ] **1.1 — Eliminar `"bye"` de `_ROMAJI_MORA_MAP` en `src/core/alignment/g2p.py`**
+- [x] **1.1 — Eliminar `"bye"` de `_ROMAJI_MORA_MAP` en `src/core/alignment/g2p.py`**
 
   Localizar el bloque yōon de `by-`:
 
@@ -413,7 +413,7 @@ ningún romaji legítimo.
 
   No tocar `"bya"`, `"byu"`, `"byo"`.
 
-- [ ] **1.2 — Añadir `"bye"` al test `test_romaji_to_ipa_rejects_english_words` existente**
+- [x] **1.2 — Añadir `"bye"` al test `test_romaji_to_ipa_rejects_english_words` existente**
 
   En `tests/test_g2p.py`, clase `TestRomajiToIPA`:
 
@@ -431,7 +431,7 @@ ningún romaji legítimo.
 
   Este test ahora valida tanto el comportamiento heredado como el fix nuevo.
 
-- [ ] **1.3 — Tests focalizados**
+- [x] **1.3 — Tests focalizados**
 
   ```bash
   venv/Scripts/python -m pytest tests/test_g2p.py -v
@@ -439,7 +439,7 @@ ningún romaji legítimo.
 
   Esperado: todos en verde, incluidos los tests de regresión de Fase 0.
 
-- [ ] **1.4 — Cinturón de seguridad del motor**
+- [x] **1.4 — Cinturón de seguridad del motor**
 
   ```bash
   venv/Scripts/python -m pytest \
@@ -451,14 +451,14 @@ ningún romaji legítimo.
     -q
   ```
 
-- [ ] **1.5 — Suite completa + ruff**
+- [x] **1.5 — Suite completa + ruff**
 
   ```bash
   venv/Scripts/python -m pytest tests/ -q
   venv/Scripts/python -m ruff check .
   ```
 
-- [ ] **1.6 — Commit**
+- [x] **1.6 — Commit**
 
   ```
   fix(g2p): remove "bye" from romaji mora map (false positive for English "Bye")
@@ -473,7 +473,9 @@ ningún romaji legítimo.
 
 #### Resultado al cerrar
 
-_Fecha/commit · Hecho · Desvíos · Deja para después_
+**2026-09-09** · Hecho: eliminado `"bye"` del mora map; yōon `bya/byu/byo` intactos.
+Suite: `1 failed` (O.A, Fase 2), `656 passed`; cinturón 104 passed; ruff OK.
+· Desvíos: ninguno. · Siguiente: Fase 2 (abreviaturas).
 
 ---
 
@@ -912,7 +914,8 @@ _Fecha/commit · Hecho · Desvíos · Deja para después_
 | Fecha | Fase | Estado | Resumen (1 línea) | Commit | Seguimiento |
 |-------|------|--------|-------------------|--------|-------------|
 | 2026-09-09 | — | `[ ]` | Plan creado desde análisis corpus OriginalSatireKaraoke2 | plan only | Fase 0 |
-| 2026-09-09 | 0 | `[x]` | Tests regresión bye/O.A; baseline 2 failed (bugs), 655 passed | (pendiente) | Fase 1 |
+| 2026-09-09 | 0 | `[x]` | Tests regresión bye/O.A; baseline 2 failed (bugs), 655 passed | `2b60b64` | Fase 1 |
+| 2026-09-09 | 1 | `[x]` | Remove "bye" from mora map; bye→None, bya/byu/byo OK | (pendiente) | Fase 2 |
 
 ---
 

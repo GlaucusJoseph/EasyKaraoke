@@ -352,6 +352,8 @@ class TestRomajiToIPA(unittest.TestCase):
         self.assertIsNone(romaji_to_ipa("friday"))
         self.assertIsNone(romaji_to_ipa("thursday"))
         self.assertIsNone(romaji_to_ipa("yeah"))
+        self.assertIsNone(romaji_to_ipa("bye"))
+        self.assertIsNone(romaji_to_ipa("Bye"))
 
     def test_text_to_ipa_ja_uses_romaji_purely(self):
         """text_to_ipa for Japanese romaji works purely without needing espeak-ng."""

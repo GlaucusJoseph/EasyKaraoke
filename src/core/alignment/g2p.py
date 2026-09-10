@@ -330,7 +330,6 @@ _ROMAJI_MORA_MAP: dict[str, list[str]] = {
     "bya": ["b", "j", "a"],
     "byu": ["b", "j", "ɯ"],
     "byo": ["b", "j", "o"],
-    "bye": ["b", "j", "e"],
     "pya": ["p", "j", "a"],
     "pyu": ["p", "j", "ɯ"],
     "pyo": ["p", "j", "o"],
