@@ -392,5 +392,40 @@ class TestRomajiToIPA(unittest.TestCase):
         # The fix happens in text_to_ipa, not in romaji_to_ipa itself.
 
 
+class TestTextToIpaJaCodeSwitch(unittest.TestCase):
+    """Ring A: Verify that abbreviations and code-switch words route correctly."""
+
+    def test_oa_abbreviation_does_not_produce_romaji_vowels(self):
+        """'O.A' in a ja song must NOT produce ['o','a'] romaji tokens."""
+        with (
+            patch("src.core.alignment.g2p.is_phonemizer_available", return_value=False),
+            patch("src.core.alignment.g2p.is_espeak_available", return_value=False),
+        ):
+            with self.assertRaises(G2PUnavailableError):
+                # After fix: routes to en-us, espeak unavailable → raises
+                text_to_ipa("O.A", language="ja")
+
+    def test_ne_with_exclamation_still_romaji(self):
+        """'ne!' in a ja song must still produce romaji ['n','e'] (trailing punct only)."""
+        result = text_to_ipa("ne!", language="ja")
+        self.assertEqual(result, ["n", "e"])
+
+    def test_dj_abbreviation_routes_to_english(self):
+        """'D.J.' is an abbreviation; must not be parsed as romaji."""
+        with (
+            patch("src.core.alignment.g2p.is_phonemizer_available", return_value=False),
+            patch("src.core.alignment.g2p.is_espeak_available", return_value=False),
+        ):
+            with self.assertRaises(G2PUnavailableError):
+                text_to_ipa("D.J.", language="ja")
+
+    def test_plain_romaji_word_not_affected(self):
+        """Plain romaji words (no internal punct) still use romaji path."""
+        result = text_to_ipa("tamaranai", language="ja")
+        # Expected: pure romaji parse, no espeak needed
+        self.assertIsNotNone(result)
+        self.assertGreater(len(result), 0)
+
+
 if __name__ == "__main__":
     unittest.main()

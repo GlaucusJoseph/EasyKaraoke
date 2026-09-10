@@ -566,15 +566,19 @@ def text_to_ipa(
             re.search(r"[\u3040-\u30ff\u31f0-\u31ff\u4e00-\u9fff]", clean_word)
         )
         if not has_japanese_script:
-            # Latin alphabet in Japanese lyrics: try Romaji first
-            romaji_phones = romaji_to_ipa(clean_word)
-            if romaji_phones is not None:
-                return [
-                    fold_ipa_phone(p)
-                    for p in romaji_phones
-                    if fold_ipa_phone(p) and fold_ipa_phone(p) not in (" ", "-", "_")
-                ]
-            # English loanword fallback within Japanese song (e.g. 'break', 'always', 'friday')
+            # Skip romaji for abbreviations: letters separated by non-alpha chars
+            # e.g. "O.A" -> clean_word="O A"; skip so en-us handles it.
+            # Trailing punct only ("ne!") is NOT an abbreviation.
+            is_abbreviation = bool(re.search(r"[A-Za-z][^A-Za-z\s][A-Za-z]", word))
+            if not is_abbreviation:
+                romaji_phones = romaji_to_ipa(clean_word)
+                if romaji_phones is not None:
+                    return [
+                        fold_ipa_phone(p)
+                        for p in romaji_phones
+                        if fold_ipa_phone(p) and fold_ipa_phone(p) not in (" ", "-", "_")
+                    ]
+            # English loanword fallback (incl. abbreviations)
             espeak_lang = "en-us"
 
     if not is_phonemizer_available():

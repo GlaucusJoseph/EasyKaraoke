@@ -473,7 +473,7 @@ ningún romaji legítimo.
 
 #### Resultado al cerrar
 
-**2026-09-09** · Hecho: eliminado `"bye"` del mora map; yōon `bya/byu/byo` intactos.
+**2026-09-09** · Commit `2c0f0a1` · Hecho: eliminado `"bye"` del mora map; yōon `bya/byu/byo` intactos.
 Suite: `1 failed` (O.A, Fase 2), `656 passed`; cinturón 104 passed; ruff OK.
 · Desvíos: ninguno. · Siguiente: Fase 2 (abreviaturas).
 
@@ -510,7 +510,7 @@ correctamente.
 
 #### Subtareas
 
-- [ ] **2.1 — Análisis de casos límite: anotar resultado en Ritual previo**
+- [x] **2.1 — Análisis de casos límite: anotar resultado en Ritual previo**
 
   Ejecutar manualmente (o vía test temporal) los siguientes casos con el código
   actual para entender el terreno:
@@ -520,18 +520,19 @@ correctamente.
   | `"O.A"` | `"O A"` | `["o","a"]` (bug) | `None` (fix ✓) |
   | `"ne!"` | `"ne"` | `["n","e"]` ✓ | `None` (regresión ✗) |
   | `"way!"` | `"way"` | `None` ✓ | `None` ✓ |
-  | `"Bye"` | `"Bye"` | `["b","j","e"]` (bug, cubierto fase 1) | N/A post fase 1 |
-  | `"D.J."` | `"D J "` → `"D J"` | `["d","dʑ"]`? (bug) | `None` ✓ |
-  | `"WiFi"` | `"WiFi"` | `["w","i","ɸ","i"]` aprox? | igual |
-  | `"9-miri"` | `"-miri"` | ver nota abajo | "kyuːmiri"? |
+  | `"Bye"` | `"Bye"` | `None` (post F1) | `None` ✓ |
+  | `"D.J."` | `"D J"` | `None` (ya cae a en-us) | `None` ✓ |
+  | `"WiFi"` | `"WiFi"` | `["w","i","ɸ","i"]` | igual |
+  | `"9-miri"` | `"-miri"` | `None` → en-us | `None` |
 
-  > **Nota sobre `9-miri`:** si con el original `romaji_to_ipa("9-miri")` funciona
-  > mejor que con el sanitizado → documentarlo pero NO priorizarlo (está en auto, no
-  > en manual).
+  > **Nota sobre `9-miri`:** con original también `None`; no priorizar (está en auto).
 
   Documentar los resultados reales en la tabla y decidir el approach.
 
-- [ ] **2.2 — Diseñar el fix más quirúrgico**
+  > **Decisión 2026-09-09:** approach regex `[A-Za-z][^A-Za-z\s][A-Za-z]` sobre
+  > `word` original. Captura `O.A`/`D.J.` sin tocar `ne!`.
+
+- [x] **2.2 — Diseñar el fix más quirúrgico**
 
   **Approach recomendado (mínimo cambio, sin regresiones):**
   en `text_to_ipa`, para el path `ja` con texto latin, **antes de llamar a
@@ -556,7 +557,7 @@ correctamente.
   > una alternativa más simple que cumpla el criterio de hecho sin regresiones.
   > No forzar si no se puede verificar que `"ne!"` sigue funcionando.
 
-- [ ] **2.3 — Implementar el pre-check en `text_to_ipa`**
+- [x] **2.3 — Implementar el pre-check en `text_to_ipa`**
 
   Editar `src/core/alignment/g2p.py` función `text_to_ipa`, bloque del path `ja`:
 
@@ -585,7 +586,7 @@ correctamente.
   > La variable `word` (original) es el primer parámetro de `text_to_ipa`. Verificar
   > que está en scope en ese punto del código.
 
-- [ ] **2.4 — Escribir tests de las dos caras del fix**
+- [x] **2.4 — Escribir tests de las dos caras del fix**
 
   En `tests/test_g2p.py`, clase nueva `TestTextToIpaJaCodeSwitch` (anillo A,
   usando mocks para espeak):
@@ -628,13 +629,13 @@ correctamente.
           self.assertGreater(len(result), 0)
   ```
 
-- [ ] **2.5 — Tests focalizados**
+- [x] **2.5 — Tests focalizados**
 
   ```bash
   venv/Scripts/python -m pytest tests/test_g2p.py -v
   ```
 
-- [ ] **2.6 — Cinturón de seguridad**
+- [x] **2.6 — Cinturón de seguridad**
 
   ```bash
   venv/Scripts/python -m pytest \
@@ -646,14 +647,14 @@ correctamente.
     -q
   ```
 
-- [ ] **2.7 — Suite completa + ruff**
+- [x] **2.7 — Suite completa + ruff**
 
   ```bash
   venv/Scripts/python -m pytest tests/ -q
   venv/Scripts/python -m ruff check .
   ```
 
-- [ ] **2.8 — Commit**
+- [x] **2.8 — Commit**
 
   ```
   fix(g2p): skip romaji parse for abbreviations with internal punctuation (e.g. O.A)
@@ -668,7 +669,9 @@ correctamente.
 
 #### Resultado al cerrar
 
-_Fecha/commit · Hecho · Desvíos · Deja para después_
+**2026-09-09** · Hecho: pre-check de abreviatura en `text_to_ipa` (ja);
+`O.A`/`D.J.` → en-us; `ne!` sigue romaji. Suite: `661 passed, 1 skipped`; ruff OK.
+· Desvíos: ninguno (regex del plan validado). · Siguiente: Fase 3 (delta timing).
 
 ---
 
@@ -915,7 +918,8 @@ _Fecha/commit · Hecho · Desvíos · Deja para después_
 |-------|------|--------|-------------------|--------|-------------|
 | 2026-09-09 | — | `[ ]` | Plan creado desde análisis corpus OriginalSatireKaraoke2 | plan only | Fase 0 |
 | 2026-09-09 | 0 | `[x]` | Tests regresión bye/O.A; baseline 2 failed (bugs), 655 passed | `2b60b64` | Fase 1 |
-| 2026-09-09 | 1 | `[x]` | Remove "bye" from mora map; bye→None, bya/byu/byo OK | (pendiente) | Fase 2 |
+| 2026-09-09 | 1 | `[x]` | Remove "bye" from mora map; bye→None, bya/byu/byo OK | `2c0f0a1` | Fase 2 |
+| 2026-09-09 | 2 | `[x]` | Skip romaji for abbrev. (O.A); ne! intact; suite 661 passed | (pendiente) | Fase 3 |
 
 ---
 
