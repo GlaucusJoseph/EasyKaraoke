@@ -259,6 +259,28 @@ class TestPhonemicUnitizer(unittest.TestCase):
         self.assertEqual(mundo, ["m", "u", "n", "d", "o"])
         self.assertFalse(any(t.word_index == 0 and t.kind == "lyric" for t in tokens))
 
+    def test_text_to_ipa_ja_oa_abbreviation_not_romaji_vowels(self):
+        """text_to_ipa('O.A', language='ja') must not produce ['o','a'].
+
+        After the fix, either returns None / empty (espeak unavailable)
+        or falls through to en-us and produces a valid English pronunciation.
+        """
+        # Patch espeak as unavailable so we can test the routing logic cleanly
+        with patch("src.core.alignment.g2p.is_phonemizer_available", return_value=False):
+            with patch("src.core.alignment.g2p.is_espeak_available", return_value=False):
+                # Before fix: text_to_ipa("O.A", "ja") returns ["o","a"] (romaji path)
+                # After fix: raises G2PUnavailableError (routed to en-us, but espeak unavailable)
+                try:
+                    result = text_to_ipa("O.A", language="ja")
+                    # If we reach here without error, the romaji bug is still present
+                    self.assertNotEqual(
+                        result,
+                        ["o", "a"],
+                        "O.A was incorrectly routed to romaji and parsed as ['o','a']",
+                    )
+                except G2PUnavailableError:
+                    pass  # Expected after fix: en-us path was taken, espeak unavailable
+
 
 class TestPreparePhonemicTokens(unittest.TestCase):
     """Ring A: CTC target ID encoding and wildcard rate."""
@@ -335,6 +357,37 @@ class TestRomajiToIPA(unittest.TestCase):
         """text_to_ipa for Japanese romaji works purely without needing espeak-ng."""
         result = text_to_ipa("sakura", language="ja")
         self.assertEqual(result, ["s", "a", "k", "ɯ", "ɾ", "a"])
+
+    def test_romaji_to_ipa_rejects_bye_as_english(self):
+        """'bye' must return None so en-us fallback handles it, not romaji びぇ."""
+        # Currently FAILS: returns ["b", "j", "e"] (mora map entry for びぇ)
+        # Will PASS after removing "bye" from _ROMAJI_MORA_MAP
+        self.assertIsNone(romaji_to_ipa("bye"))
+        self.assertIsNone(romaji_to_ipa("Bye"))
+
+    def test_romaji_to_ipa_still_handles_bya_byu_byo(self):
+        """Removing 'bye' must not affect real yōon び variants."""
+        self.assertEqual(romaji_to_ipa("bya"), ["b", "j", "a"])
+        self.assertEqual(romaji_to_ipa("byu"), ["b", "j", "ɯ"])
+        self.assertEqual(romaji_to_ipa("byo"), ["b", "j", "o"])
+        for phone in romaji_to_ipa("bya"):
+            self.assertIn(phone, ESPEAK_VOCAB)
+
+    def test_text_to_ipa_ja_abbreviation_does_not_parse_as_romaji(self):
+        """Abbreviations like 'O.A' must not be tokenized as Japanese vowels.
+
+        sanitize_text_for_ctc("O.A") produces "O A"; the two-vowel sequence
+        ["o","a"] is phonetically wrong for an English abbreviation.
+        After the fix, the path falls through to en-us (or star if unavailable).
+        """
+        from src.core.alignment.units import sanitize_text_for_ctc
+
+        # Document the sanitize behavior (must remain unchanged):
+        self.assertEqual(sanitize_text_for_ctc("O.A"), "O A")
+        # Document that "O A" parses as romaji (the root cause):
+        self.assertEqual(romaji_to_ipa("O A"), ["o", "a"])  # bug carrier
+        # This test passes today because it documents the current state.
+        # The fix happens in text_to_ipa, not in romaji_to_ipa itself.
 
 
 if __name__ == "__main__":

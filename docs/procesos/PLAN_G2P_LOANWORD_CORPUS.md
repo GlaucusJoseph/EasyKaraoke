@@ -238,7 +238,7 @@ Esto da un gate mecánico y un historial exacto del before/after.
 
 #### Subtareas
 
-- [ ] **0.1 — Verificar bug `bye` manualmente**
+- [x] **0.1 — Verificar bug `bye` manualmente**
 
   Confirmar en consola / test temporal que el comportamiento actual es el esperado:
 
@@ -251,7 +251,9 @@ Esto da un gate mecánico y un historial exacto del before/after.
   Si la aserción falla (el bug ya fue corregido de alguna forma), documentarlo y
   saltar a Fase 1 directamente.
 
-- [ ] **0.2 — Verificar bug `O.A` manualmente**
+  > **Verificado 2026-09-09:** `romaji_to_ipa("bye")` = `["b","j","e"]` (bug presente).
+
+- [x] **0.2 — Verificar bug `O.A` manualmente**
 
   ```python
   from src.core.alignment.g2p import text_to_ipa
@@ -263,7 +265,9 @@ Esto da un gate mecánico y un historial exacto del before/after.
   Si espeak-ng no está disponible en el entorno de test, verificarlo a través de los
   helpers de mock o inspeccionando el camino de código lógicamente (ver 0.3).
 
-- [ ] **0.3 — Escribir tests de regresión en `tests/test_g2p.py`**
+  > **Verificado 2026-09-09:** `sanitize("O.A")="O A"`; `text_to_ipa("O.A","ja")=["o","a"]` (bug presente).
+
+- [x] **0.3 — Escribir tests de regresión en `tests/test_g2p.py`**
 
   Agregar al final de la clase `TestRomajiToIPA`:
 
@@ -288,7 +292,7 @@ Esto da un gate mecánico y un historial exacto del before/after.
   Estos tests deben **fallar** en este momento (el primero) y pasar (el segundo).
   Verificarlo explícitamente con `pytest tests/test_g2p.py::TestRomajiToIPA::test_romaji_to_ipa_rejects_bye_as_english -v`.
 
-- [ ] **0.4 — Escribir test de regresión para `O.A` en `tests/test_g2p.py`**
+- [x] **0.4 — Escribir test de regresión para `O.A` en `tests/test_g2p.py`**
 
   Agregar a una clase nueva o a `TestRomajiToIPA`:
 
@@ -340,7 +344,7 @@ Esto da un gate mecánico y un historial exacto del before/after.
   > **Nota:** con espeak-ng no disponible en CI, el test verifica la RUTA de código
   > (¿va a romaji o a en-us?), no el fonema final. Es anillo A correcto.
 
-- [ ] **0.5 — Verificar que los nuevos tests corren sin error de colección**
+- [x] **0.5 — Verificar que los nuevos tests corren sin error de colección**
 
   ```bash
   venv/Scripts/python -m pytest tests/test_g2p.py -v
@@ -350,7 +354,7 @@ Esto da un gate mecánico y un historial exacto del before/after.
   (bug presente); `test_text_to_ipa_ja_oa_abbreviation_not_romaji_vowels` puede estar
   rojo o verde según estado actual.
 
-- [ ] **0.6 — Suite completa baseline**
+- [x] **0.6 — Suite completa baseline**
 
   ```bash
   venv/Scripts/python -m pytest tests/ -q
@@ -359,6 +363,10 @@ Esto da un gate mecánico y un historial exacto del before/after.
 
   Anotar exactamente cuántos tests pasan/fallan antes de cualquier cambio.
 
+  > **Baseline 2026-09-09:** `2 failed, 655 passed, 1 skipped`; ruff limpio.
+  > Rojos intencionales (bugs): `test_romaji_to_ipa_rejects_bye_as_english`,
+  > `test_text_to_ipa_ja_oa_abbreviation_not_romaji_vowels`.
+
 #### Criterio de hecho
 
 - Tests nuevos añadidos y corriendo sin errores de sintaxis/colección.
@@ -366,7 +374,10 @@ Esto da un gate mecánico y un historial exacto del before/after.
 
 #### Resultado al cerrar
 
-_Fecha/commit · Hecho · Desvíos · Deja para después_
+**2026-09-09** · Hecho: bugs `bye` y `O.A` reproducidos; 4 tests de regresión añadidos
+(2 rojos intencionales, 2 verdes de documentación/yōon). Baseline suite:
+`2 failed, 655 passed, 1 skipped`; ruff OK. · Desvíos: ninguno. · Siguiente: Fase 1
+(eliminar `"bye"` del mora map).
 
 ---
 
@@ -901,6 +912,7 @@ _Fecha/commit · Hecho · Desvíos · Deja para después_
 | Fecha | Fase | Estado | Resumen (1 línea) | Commit | Seguimiento |
 |-------|------|--------|-------------------|--------|-------------|
 | 2026-09-09 | — | `[ ]` | Plan creado desde análisis corpus OriginalSatireKaraoke2 | plan only | Fase 0 |
+| 2026-09-09 | 0 | `[x]` | Tests regresión bye/O.A; baseline 2 failed (bugs), 655 passed | (pendiente) | Fase 1 |
 
 ---
 
