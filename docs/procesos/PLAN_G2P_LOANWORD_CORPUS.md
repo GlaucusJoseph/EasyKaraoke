@@ -766,7 +766,7 @@ devuelve `None` (retrocompatible).
 
 #### Resultado al cerrar
 
-**2026-09-09** · Hecho: `build_quality_report` persiste timings; `_delta_timing_mean_ms`
+**2026-09-09** · Commit `022da18` · Hecho: `build_quality_report` persiste timings; `_delta_timing_mean_ms`
 match por `block_id`. Suite `663 passed`. Reportes viejos siguen `n/a` (esperado).
 · Desvíos: test de contrato en `TestQualityReport` (no metrics); builder = `build_quality_report`.
 · Siguiente: Fase 4 (re-sync manual + corpus_analyze).
@@ -785,7 +785,7 @@ un nuevo Auto-Sync sobre el proyecto de referencia.
 
 #### Subtareas
 
-- [ ] **4.1 — Instruir al usuario para re-sync**
+- [~] **4.1 — Instruir al usuario para re-sync**
 
   El agente documenta el procedimiento exacto para el usuario:
 
@@ -799,6 +799,9 @@ un nuevo Auto-Sync sobre el proyecto de referencia.
   5. Revisar específicamente: id 83 "By Bye Bye...", id 16 "Bareru... O.A".
   6. Guardar el proyecto.
   ```
+
+  > **STOP 2026-09-09:** Fases 0–3 completas (último commit `022da18`). Esperando
+  > re-sync manual del usuario antes de 4.2.
 
 - [ ] **4.2 — Correr corpus_analyze y anotar resultado**
 
@@ -830,7 +833,7 @@ un nuevo Auto-Sync sobre el proyecto de referencia.
 
 #### Resultado al cerrar
 
-_Fecha/commit · Hecho · Desvíos · Deja para después_
+_Fecha/commit · Hecho · Desvíos · Deja para después_ (pendiente re-sync usuario)
 
 ---
 
@@ -842,7 +845,8 @@ _Fecha/commit · Hecho · Desvíos · Deja para después_
 | 2026-09-09 | 0 | `[x]` | Tests regresión bye/O.A; baseline 2 failed (bugs), 655 passed | `2b60b64` | Fase 1 |
 | 2026-09-09 | 1 | `[x]` | Remove "bye" from mora map; bye→None, bya/byu/byo OK | `2c0f0a1` | Fase 2 |
 | 2026-09-09 | 2 | `[x]` | Skip romaji for abbrev. (O.A); ne! intact; suite 661 passed | `98bd335` | Fase 3 |
-| 2026-09-09 | 3 | `[x]` | Persist block timings + delta by block_id; suite 663 passed | (pendiente) | Fase 4 |
+| 2026-09-09 | 3 | `[x]` | Persist block timings + delta by block_id; suite 663 passed | `022da18` | Fase 4 |
+| 2026-09-09 | 4 | `[~]` | STOP: esperando re-sync manual OriginalSatireKaraoke2 | `022da18` | 4.2 tras sync |
 
 ---
 
