@@ -785,7 +785,7 @@ un nuevo Auto-Sync sobre el proyecto de referencia.
 
 #### Subtareas
 
-- [~] **4.1 — Instruir al usuario para re-sync**
+- [x] **4.1 — Instruir al usuario para re-sync**
 
   El agente documenta el procedimiento exacto para el usuario:
 
@@ -800,10 +800,12 @@ un nuevo Auto-Sync sobre el proyecto de referencia.
   6. Guardar el proyecto.
   ```
 
-  > **STOP 2026-09-09:** Fases 0–3 completas (último commit `022da18`). Esperando
-  > re-sync manual del usuario antes de 4.2.
+  > **Desvío:** el usuario creó `projects/OriginalSatireKaraoke3/` (copia + re-sync
+  > `phoneme_ipa`/`ja`) en lugar de re-sincronizar Karaoke2. Validación post-fix
+  > sobre Karaoke3. Último reporte:
+  > `projects/OriginalSatireKaraoke3/sync_reports/20260909_214737_phoneme_ipa_ja_user.json`.
 
-- [ ] **4.2 — Correr corpus_analyze y anotar resultado**
+- [x] **4.2 — Correr corpus_analyze y anotar resultado**
 
   ```bash
   venv/Scripts/python build_tools/corpus_analyze.py
@@ -813,14 +815,26 @@ un nuevo Auto-Sync sobre el proyecto de referencia.
 
   | Proyecto | Antes (baseline) | Después (post-fix) |
   |----------|-----------------|-------------------|
-  | OriginalSatireKaraoke2 | correction_rate=0.120 | … |
-  | delta_timing_mean_ms | n/a | … |
+  | OriginalSatireKaraoke2 | correction_rate=0.120 · delta=n/a · report `…200440…` (sin timings) | sin re-sync post-fix (sigue 0.120 · delta=n/a) |
+  | OriginalSatireKaraoke3 | — (proyecto nuevo) | correction_rate=0.120 · **delta=19.8 ms** · report `…214737…` |
+  | delta_timing_mean_ms | n/a (reportes pre-Fase 3) | **19.8** en Karaoke3 (Fase 3 OK) |
 
-  **KPI objetivo:** `correction_rate ≤ 0.08` para OriginalSatireKaraoke2 con
-  anclas mínimas (solo ids 1 y 83). Si no se alcanza, documentar qué bloques
-  siguen en manual y por qué.
+  **KPI objetivo:** `correction_rate ≤ 0.08` con anclas mínimas (solo ids 1 y 83).
+  **No alcanzado** (sigue 0.120 = 10/83). Causa: Karaoke3 conserva las mismas 10
+  anclas `timing_source=manual` que Karaoke2; no se redujo a anclas mínimas.
 
-- [ ] **4.3 — Commit de documentación**
+  Manuales que siguen (ids): 1 Yeah, 2 Utakata…, 6 Hyakubun…, 8 Baka ne…,
+  10 konya So High, 11 Donna mondai, 15 No way!, **16 O.A**, 82 Kamitsuita mirai,
+  **83 Bye…**.
+
+  Señal de los fixes G2P en el sidecar (status del motor, no `timing_source`):
+
+  | block_id | Texto | Baseline K2 `…200440…` | Post-fix K3 `…214737…` |
+  |----------|-------|------------------------|-------------------------|
+  | 83 | By Bye Bye… | `partial` (conf≈0.044) | **`exact`** (mejorado) |
+  | 16 | … O.A | `partial` (conf≈0.133) | `partial` (igual; G2P ya da `['oʊ','eɪ']` pero CTC sigue bajo) |
+
+- [x] **4.3 — Commit de documentación**
 
   ```
   docs(plan): record post-fix corpus validation results
@@ -833,7 +847,16 @@ un nuevo Auto-Sync sobre el proyecto de referencia.
 
 #### Resultado al cerrar
 
-_Fecha/commit · Hecho · Desvíos · Deja para después_ (pendiente re-sync usuario)
+**2026-09-09** · Commit docs(plan) post-4.2 · Hecho: `corpus_analyze` corrido; tabla
+before/after completa; `delta_timing_mean_ms=19.8` en Karaoke3 (KPI Fase 3
+validado en eval). Bye (id 83) pasó `partial→exact` en el sidecar.
+· Desvíos: validación en **OriginalSatireKaraoke3** (no Karaoke2); `correction_rate`
+sigue 0.120 (anclas no mínimas); O.A sigue `partial`/manual (fonética OK, alineación no).
+· Deja para después: re-sync con anclas mínimas para medir KPI ≤0.08; O.A / loanwords
+restantes fuera de alcance G2P puro.
+· Suite al cerrar: `663 passed` (1 skipped). Una corrida previa mostró flake
+  intermitente en `test_default_preference_keeps_grapheme_backend` (pasa aislado;
+  no regresión de este plan).
 
 ---
 
@@ -846,7 +869,7 @@ _Fecha/commit · Hecho · Desvíos · Deja para después_ (pendiente re-sync usu
 | 2026-09-09 | 1 | `[x]` | Remove "bye" from mora map; bye→None, bya/byu/byo OK | `2c0f0a1` | Fase 2 |
 | 2026-09-09 | 2 | `[x]` | Skip romaji for abbrev. (O.A); ne! intact; suite 661 passed | `98bd335` | Fase 3 |
 | 2026-09-09 | 3 | `[x]` | Persist block timings + delta by block_id; suite 663 passed | `022da18` | Fase 4 |
-| 2026-09-09 | 4 | `[~]` | STOP: esperando re-sync manual OriginalSatireKaraoke2 | `022da18` | 4.2 tras sync |
+| 2026-09-09 | 4 | `[x]` | Re-sync Karaoke3; delta=19.8ms; rate 0.120 (anclas); Bye exact | docs(plan) | cierre ciclo |
 
 ---
 
