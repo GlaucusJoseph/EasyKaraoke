@@ -1,0 +1,19 @@
+[
+  {
+    "id": "identity_crisis",
+    "kind": "project",
+    "project": "../../projects/IdentityCrisis",
+    "trusted": "all",
+    "audio": "../../projects/IdentityCrisis2/files-used/1_IdentityCrisis Karaoke_(Vocals).wav",
+    "language": "ja",
+    "mix": "cache/identity_crisis_mix.wav"
+  },
+  {
+    "id": "original_satire",
+    "kind": "project",
+    "project": "../../projects/OriginalSatireKaraoke2",
+    "trusted": "manual",
+    "language": "ja",
+    "mix": "cache/original_satire_mix.wav"
+  }
+]
