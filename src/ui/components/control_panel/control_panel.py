@@ -41,14 +41,8 @@ class ControlPanel(QWidget):
     # Signal emitted when generate preview is requested
     generate_preview_requested = pyqtSignal()
 
-    # Signal emitted when calibrate positions is requested
-    calibrate_positions_requested = pyqtSignal()
-
     # Signal emitted when settings dialog is requested
     subtitle_settings_requested = pyqtSignal()
-
-    # Signal emitted when bulk apply styles dialog is requested
-    bulk_apply_styles_requested = pyqtSignal()
 
     # Signal emitted when the selected unpositioned block should be placed.
     place_block_requested = pyqtSignal()
@@ -140,34 +134,6 @@ class ControlPanel(QWidget):
             )
         )
         layout.addWidget(self.subtitle_settings_button)
-
-        # Bulk apply styles button (initially hidden)
-        self.bulk_apply_styles_button = QPushButton(self.tr("Apply Styles"))
-        self.bulk_apply_styles_button.clicked.connect(
-            self._on_bulk_apply_styles_clicked
-        )
-        self.bulk_apply_styles_button.setVisible(False)
-        self.bulk_apply_styles_button.setToolTip(
-            self.tr(
-                "Aplicar cambios de estilo de forma masiva a todos los bloques en modo Individual.\n"
-                "Cada opción tiene su propio botón 'Aplicar'."
-            )
-        )
-        layout.addWidget(self.bulk_apply_styles_button)
-
-        # Calibrate positions button (initially hidden)
-        self.calibrate_positions_button = QPushButton(self.tr("Calibrate Positions"))
-        self.calibrate_positions_button.clicked.connect(
-            self._on_calibrate_positions_clicked
-        )
-        self.calibrate_positions_button.setVisible(False)
-        self.calibrate_positions_button.setToolTip(
-            self.tr(
-                "Asignar posiciones alternadas a todos los bloques (Bottom/Center)\n"
-                "sin cambiar el texto ni los timings."
-            )
-        )
-        layout.addWidget(self.calibrate_positions_button)
 
         # Generate preview button (initially hidden)
         self.generate_preview_button = QPushButton(self.tr("Generate Preview"))
@@ -602,12 +568,8 @@ class ControlPanel(QWidget):
         if hasattr(self, "auto_sync_button"):
             self.auto_sync_button.setVisible(False)
         self.generate_preview_button.setVisible(False)
-        if hasattr(self, "calibrate_positions_button"):
-            self.calibrate_positions_button.setVisible(should_show)
         if hasattr(self, "subtitle_settings_button"):
             self.subtitle_settings_button.setVisible(should_show)
-        if hasattr(self, "bulk_apply_styles_button"):
-            self.bulk_apply_styles_button.setVisible(should_show)
         if hasattr(self, "place_block_button"):
             self.place_block_button.setVisible(
                 should_show
@@ -663,14 +625,6 @@ class ControlPanel(QWidget):
                     "this does not replace the live preview."
                 )
             )
-        if hasattr(self, "calibrate_positions_button"):
-            self.calibrate_positions_button.setText(self.tr("Calibrate Positions"))
-            self.calibrate_positions_button.setToolTip(
-                self.tr(
-                    "Asignar posiciones alternadas a todos los bloques (Bottom/Center)\n"
-                    "sin cambiar el texto ni los timings."
-                )
-            )
         if hasattr(self, "subtitle_settings_button"):
             self.subtitle_settings_button.setText(self.tr("Settings"))
             self.subtitle_settings_button.setToolTip(
@@ -678,14 +632,6 @@ class ControlPanel(QWidget):
                     "Configuración de subtítulos (afecta preview y exportación)\n"
                     "- Adelantar aparición\n"
                     "- Convertir a MAYÚSCULAS"
-                )
-            )
-        if hasattr(self, "bulk_apply_styles_button"):
-            self.bulk_apply_styles_button.setText(self.tr("Apply Styles"))
-            self.bulk_apply_styles_button.setToolTip(
-                self.tr(
-                    "Aplicar cambios de estilo de forma masiva a todos los bloques en modo Individual.\n"
-                    "Cada opción tiene su propio botón 'Aplicar'."
                 )
             )
         if hasattr(self, "export_video_button"):
@@ -724,45 +670,9 @@ class ControlPanel(QWidget):
         # Emit signal to request preview generation
         self.generate_preview_requested.emit()
 
-    def _on_calibrate_positions_clicked(self):
-        """Handle calibrate positions button click with confirmation."""
-        msg = (
-            self.tr("This will recalibrate the position of ALL blocks.")
-            + "\n\n"
-            + self.tr("What it will do:")
-            + "\n"
-            + "- "
-            + self.tr("Change all blocks to Individual style")
-            + "\n"
-            + "- "
-            + self.tr(
-                "Assign alternating position: Bottom / Center / Bottom / Center ..."
-            )
-            + "\n"
-            + "- "
-            + self.tr("Only position is modified (text and timings unchanged)")
-            + "\n\n"
-            + self.tr("Note: Custom per-block positions will be replaced.")
-            + "\n\n"
-            + self.tr("Do you want to continue?")
-        )
-        result = QMessageBox.question(
-            self,
-            self.tr("Calibrate Positions"),
-            msg,
-            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-            QMessageBox.StandardButton.No,
-        )
-        if result == QMessageBox.StandardButton.Yes:
-            self.calibrate_positions_requested.emit()
-
     def _on_subtitle_settings_clicked(self):
         """Open subtitle settings dialog (handled by MainWindow)."""
         self.subtitle_settings_requested.emit()
-
-    def _on_bulk_apply_styles_clicked(self):
-        """Open bulk apply styles dialog (handled by MainWindow)."""
-        self.bulk_apply_styles_requested.emit()
 
     def _on_export_video_clicked(self):
         """Handle export video button click."""

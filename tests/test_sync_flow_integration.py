@@ -44,6 +44,7 @@ def _window(widget: TimelineWidget) -> MainWindow:
     window.project_manager = MagicMock()
     window.control_panel = MagicMock()
     window.style_panel = MagicMock()
+    window.lyrics_editor = MagicMock()
     window._refresh_ass_live = MagicMock()
     window._sync_preview_overlay = MagicMock()
     window._update_save_status = MagicMock()

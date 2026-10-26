@@ -42,7 +42,6 @@ from src.ui.components import (
     WordTimingsPanel,
 )
 from src.ui.components.progress_manager import ProgressManager
-from src.ui.dialogs.bulk_apply_styles_dialog import BulkApplyStylesDialog
 from src.ui.dialogs.export_video_dialog import ExportVideoDialog
 from src.ui.dialogs.subtitle_settings_dialog import SubtitleSettingsDialog
 from src.ui.main_window_layout import CollapsiblePanel, InspectorTabs, MainToolbar, panel
@@ -109,17 +108,9 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         )
         # Connect ControlPanel auto_sync_requested signal
         self.control_panel.auto_sync_requested.connect(self._on_auto_sync_requested)
-        # Connect ControlPanel calibrate_positions_requested signal
-        self.control_panel.calibrate_positions_requested.connect(
-            self._on_calibrate_positions_requested
-        )
         # Connect ControlPanel subtitle_settings_requested signal
         self.control_panel.subtitle_settings_requested.connect(
             self._on_subtitle_settings_requested
-        )
-        # Connect ControlPanel bulk_apply_styles_requested signal
-        self.control_panel.bulk_apply_styles_requested.connect(
-            self._on_bulk_apply_styles_requested
         )
         # Connect ControlPanel placement request to the timeline action.
         self.control_panel.place_block_requested.connect(
@@ -179,6 +170,14 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         self.timeline_widget.select_next_unpositioned_requested.connect(
             self._on_timeline_select_next_unpositioned
         )
+        # Blocks mode (lyrics tab): bulk group / position edits
+        blocks_view = self.lyrics_editor.blocks_view
+        blocks_view.blocks_changed.connect(lambda: self._on_style_changed(-1))
+        blocks_view.auto_assign_requested.connect(self._on_calibrate_positions_requested)
+        blocks_view.block_activated.connect(
+            lambda block_id: self.timeline_widget.select_block(block_id)
+        )
+        self.timeline_widget.block_selected.connect(blocks_view.select_block)
         # Connect TimelineWidget block_selected signal to StylePanel
         self.timeline_widget.block_selected.connect(self.style_panel.set_selected_block)
         self.timeline_widget.block_selected.connect(
@@ -799,6 +798,7 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
                 apply_project_styles_to_lyrics_model(blocks_model, project_data)
                 self.timeline_widget.update_blocks(blocks_model)
                 self.style_panel.set_blocks_model(blocks_model)
+                self.lyrics_editor.blocks_view.set_model(blocks_model)
             self._show_auto_sync_quality_summary(quality_report)
             project_dir = getattr(self.project_manager, "current_project_path", None)
             self._write_sync_report(quality_report, project_dir)
@@ -1130,21 +1130,6 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         self._refresh_ass_live(force=True)
         self._sync_preview_overlay()
 
-    def _on_bulk_apply_styles_requested(self):
-        """Open bulk apply styles dialog and persist changes."""
-        blocks_model = self.timeline_widget.get_blocks_model()
-        if not blocks_model:
-            QMessageBox.warning(
-                self,
-                self.tr("Error"),
-                self.tr("No hay bloques disponibles."),
-            )
-            return
-
-        dialog = BulkApplyStylesDialog(parent=self, lyrics_model=blocks_model)
-        dialog.styles_applied.connect(lambda: self._on_style_changed(-1))
-        dialog.exec()
-
     def _on_calibrate_positions_requested(self):
         """Auto-assign upper/lower slots by on-screen overlap (styles untouched)."""
         blocks_model = self.timeline_widget.get_blocks_model()
@@ -1185,6 +1170,7 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         if selected_id is not None:
             self.style_panel.set_selected_block(blocks_model.get_block(selected_id))
         self.timeline_widget.update()
+        self.lyrics_editor.blocks_view.refresh()
 
     def _on_export_video_requested(self):
         """Handle export video request from menu."""

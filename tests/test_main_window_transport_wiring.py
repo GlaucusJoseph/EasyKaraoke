@@ -28,6 +28,7 @@ def _stub_main_window() -> MainWindow:
     window._update_save_status = MagicMock()
     window._ass_refresh = MagicMock()
     window.style_panel = MagicMock()
+    window.lyrics_editor = MagicMock()
     window.undo_stack = MagicMock()
     window._pending_edit_before = None
     window._pending_edit_block_id = None

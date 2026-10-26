@@ -12,6 +12,7 @@ from PyQt6.QtWidgets import (
     QMessageBox,
     QPlainTextEdit,
     QPushButton,
+    QStackedWidget,
     QToolTip,
     QVBoxLayout,
     QWidget,
@@ -20,6 +21,8 @@ from PyQt6.QtWidgets import (
 from src.core.parser import parse_lyrics_to_model, parse_lyrics_with_preserved_timings
 from src.core.project_manager import ProjectManager
 from src.models import LyricsModel
+from src.ui.components.lyrics_editor.blocks_view import BlocksView
+from src.ui.components.segmented import SegmentedControl
 
 logger = logging.getLogger(__name__)
 
@@ -44,8 +47,12 @@ class LineLengthHighlighter(QSyntaxHighlighter):
             self.setFormat(overflow_start, overflow_length, self._format)
 
 
+MODE_TEXT = "text"
+MODE_BLOCKS = "blocks"
+
+
 class LyricsEditor(QWidget):
-    """Text editor for lyrics with manual save functionality."""
+    """Lyrics tab: a Text mode (edit + apply) and a Blocks mode (group/position)."""
 
     # Signal emitted when text changes (for updating TimelineWidget)
     text_changed = pyqtSignal(str)  # Emits the new text content
@@ -70,9 +77,25 @@ class LyricsEditor(QWidget):
 
     def _setup_ui(self):
         """Set up the UI."""
-        layout = QVBoxLayout()
-        layout.setContentsMargins(5, 5, 5, 5)
-        self.setLayout(layout)
+        outer = QVBoxLayout()
+        outer.setContentsMargins(5, 5, 5, 5)
+        self.setLayout(outer)
+
+        self.mode_switch = SegmentedControl(
+            [(MODE_TEXT, self.tr("Text")), (MODE_BLOCKS, self.tr("Blocks"))]
+        )
+        self.mode_switch.current_changed.connect(self._on_mode_changed)
+        self.mode_switch.setEnabled(False)  # Until a project is open
+        outer.addWidget(self.mode_switch)
+
+        self.pages = QStackedWidget()
+        outer.addWidget(self.pages)
+        text_page = QWidget()
+        layout = QVBoxLayout(text_page)
+        layout.setContentsMargins(0, 0, 0, 0)
+        self.pages.addWidget(text_page)
+        self.blocks_view = BlocksView()
+        self.pages.addWidget(self.blocks_view)
 
         # Title label with unsaved changes indicator
         title_layout = QHBoxLayout()
@@ -109,7 +132,7 @@ class LyricsEditor(QWidget):
         self.text_edit.setReadOnly(True)  # Disabled until project is open
         self.text_edit.setToolTip(
             self.tr(
-                "Lyrics editor (plain text). Separate blocks with blank lines. Use [Group] before a block. Lines over %1 characters may not fit on screen."
+                "Lyrics editor (plain text). Separate phrases with blank lines. Lines over %1 characters may not fit on screen."
             ).replace("%1", str(self._max_line_length))
         )
 
@@ -172,9 +195,12 @@ class LyricsEditor(QWidget):
             )
             self.text_edit.setToolTip(
                 self.tr(
-                    "Lyrics editor (plain text). Separate blocks with blank lines. Use [Group] before a block. Lines over %1 characters may not fit on screen."
+                    "Lyrics editor (plain text). Separate phrases with blank lines. Lines over %1 characters may not fit on screen."
                 ).replace("%1", str(self._max_line_length))
             )
+        if hasattr(self, "mode_switch"):
+            self.mode_switch.set_label(MODE_TEXT, self.tr("Text"))
+            self.mode_switch.set_label(MODE_BLOCKS, self.tr("Blocks"))
         current = getattr(self, "unsaved_label", None)
         if current and current.text():
             self.unsaved_label.setText(self.tr("Unsaved Changes"))
@@ -206,6 +232,33 @@ class LyricsEditor(QWidget):
         """Connect signals for text change notifications."""
         # Connect textChanged to detect unsaved changes
         self.text_edit.textChanged.connect(self._on_text_changed)
+        self.blocks_parsed.connect(self.blocks_view.set_model)
+
+    def _on_mode_changed(self, mode: str) -> None:
+        """Switch pages; unapplied text must be applied or discarded first."""
+        if mode == MODE_BLOCKS and self.has_unsaved_changes():
+            reply = QMessageBox.question(
+                self,
+                self.tr("Unsaved Changes"),
+                self.tr("Apply the edited lyrics before working with phrases?"),
+                QMessageBox.StandardButton.Apply
+                | QMessageBox.StandardButton.Discard
+                | QMessageBox.StandardButton.Cancel,
+                QMessageBox.StandardButton.Apply,
+            )
+            if reply == QMessageBox.StandardButton.Apply:
+                self._on_save_clicked()
+            elif reply == QMessageBox.StandardButton.Discard:
+                self._restore_saved_text()
+            if self.has_unsaved_changes():
+                self.mode_switch.set_current(MODE_TEXT)
+                return
+        self.pages.setCurrentIndex(0 if mode == MODE_TEXT else 1)
+        if mode == MODE_BLOCKS:
+            self.blocks_view.refresh()
+
+    def has_unsaved_changes(self) -> bool:
+        return self.text_edit.toPlainText() != self._saved_text
 
     def _on_text_changed(self):
         """Handle text changes to detect unsaved modifications."""
@@ -313,12 +366,13 @@ class LyricsEditor(QWidget):
         )
 
         if reply == QMessageBox.StandardButton.Yes:
-            # Restore saved text
-            self._is_loading = True
-            self.text_edit.setPlainText(self._saved_text)
-            self._is_loading = False
-            # Update indicator (should hide now)
-            self._update_unsaved_indicator(self._saved_text)
+            self._restore_saved_text()
+
+    def _restore_saved_text(self) -> None:
+        self._is_loading = True
+        self.text_edit.setPlainText(self._saved_text)
+        self._is_loading = False
+        self._update_unsaved_indicator(self._saved_text)
 
     def _save_lyrics(self, text: str):
         """Save lyrics to project, parse blocks, and emit signals."""
@@ -414,6 +468,7 @@ class LyricsEditor(QWidget):
 
     def set_project_state(self, has_project: bool):
         """Update widget state based on project status."""
+        self.mode_switch.setEnabled(has_project)
         if has_project:
             self.text_edit.setReadOnly(False)
             self.save_button.setEnabled(True)
@@ -421,6 +476,9 @@ class LyricsEditor(QWidget):
             # Load lyrics from project if available
             self._load_lyrics_from_project()
         else:
+            self.mode_switch.set_current(MODE_TEXT)
+            self.pages.setCurrentIndex(0)
+            self.blocks_view.set_model(None)
             self.text_edit.setReadOnly(True)
             self.save_button.setEnabled(False)
             self.discard_button.setEnabled(False)
