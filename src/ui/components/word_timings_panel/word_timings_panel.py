@@ -14,6 +14,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+from src.core.review import accept_word, is_dubious
 from src.core.timing_ops import distribute_words_evenly
 from src.core.word_blocks import (
     build_word_blocks_model,
@@ -60,6 +61,7 @@ class WordTimingsPanel(QWidget):
     """
 
     word_timings_committed = pyqtSignal(int, object)
+    next_dubious_requested = pyqtSignal()
     closed = pyqtSignal()
 
     def __init__(self, *, playback, parent=None) -> None:
@@ -95,11 +97,15 @@ class WordTimingsPanel(QWidget):
         layout.addWidget(self.timeline_widget, 1)
 
         button_layout = QHBoxLayout()
+        self.next_dubious_button = QPushButton(self.tr("Next dubious word (F8)"))
+        self.accept_button = QPushButton(self.tr("Accept word"))
         self.distribute_button = QPushButton(self.tr("Distribute evenly"))
         self.reset_button = QPushButton(self.tr("Restore (Auto-sync)"))
         self.clear_button = QPushButton(self.tr("Clear word timings"))
         self.close_button = QPushButton(self.tr("Close"))
         for button in (
+            self.next_dubious_button,
+            self.accept_button,
             self.distribute_button,
             self.reset_button,
             self.clear_button,
@@ -108,6 +114,8 @@ class WordTimingsPanel(QWidget):
             button_layout.addWidget(button)
         layout.addLayout(button_layout)
 
+        self.next_dubious_button.clicked.connect(self.next_dubious_requested.emit)
+        self.accept_button.clicked.connect(self._accept_words)
         self.distribute_button.clicked.connect(self._distribute_words)
         self.reset_button.clicked.connect(self._restore_auto_snapshot)
         self.clear_button.clicked.connect(self._clear_word_timings)
@@ -124,6 +132,8 @@ class WordTimingsPanel(QWidget):
 
     def _retranslate_ui(self) -> None:
         """Refresh button and current-block labels after a language change."""
+        self.next_dubious_button.setText(self.tr("Next dubious word (F8)"))
+        self.accept_button.setText(self.tr("Accept word"))
         self.distribute_button.setText(self.tr("Distribute evenly"))
         self.reset_button.setText(self.tr("Restore (Auto-sync)"))
         self.clear_button.setText(self.tr("Clear word timings"))
@@ -284,7 +294,26 @@ class WordTimingsPanel(QWidget):
         model = self.timeline_widget.get_blocks_model()
         if model is None:
             return
-        timings = word_timings_from_block_model(model, self._block.get_words())
+        timings = word_timings_from_block_model(
+            model, self._block.get_words(), tuple(self._block.word_timings)
+        )
+        self._emit_timings(timings)
+
+    def _accept_words(self) -> None:
+        """Confirm the selected word (or every dubious word of the block)."""
+        if self._block is None or not self._block.word_timings:
+            return
+        timings = tuple(self._block.word_timings)
+        selected = self.timeline_widget.get_selected_block_id()
+        word_model = self.timeline_widget.get_blocks_model()
+        word_ids = [b.id for b in word_model.get_blocks()] if word_model else []
+        if selected in word_ids:
+            indices = [word_ids.index(selected)]
+        else:
+            indices = [i for i, w in enumerate(timings) if is_dubious(w)]
+        for index in indices:
+            if index < len(timings):
+                timings = accept_word(timings, index)
         self._emit_timings(timings)
 
     def _distribute_words(self) -> None:

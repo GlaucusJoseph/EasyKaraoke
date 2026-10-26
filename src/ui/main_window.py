@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Optional
 
 from PyQt6.QtCore import QEvent, QSettings, Qt
-from PyQt6.QtGui import QKeyEvent, QUndoStack
+from PyQt6.QtGui import QKeyEvent, QKeySequence, QShortcut, QUndoStack
 from PyQt6.QtWidgets import (
     QApplication,
     QCheckBox,
@@ -170,6 +170,8 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         self.word_timings_panel.word_timings_committed.connect(
             self._on_word_timings_committed
         )
+        self.word_timings_panel.next_dubious_requested.connect(self._jump_to_next_dubious)
+        QShortcut(QKeySequence("F8"), self, activated=self._jump_to_next_dubious)
         self.timeline_widget.select_next_unpositioned_requested.connect(
             self._on_timeline_select_next_unpositioned
         )
@@ -687,7 +689,23 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
             block_id = int(dubious_block_ids[0])
         else:
             return
+        self._focus_word(block_id, word_index)
 
+    def _jump_to_next_dubious(self) -> None:
+        """F8 / panel button: next dubious word after the playhead (wraps)."""
+        from src.core.review import next_dubious_target
+
+        model = self.timeline_widget.get_blocks_model()
+        if not model:
+            return
+        target = next_dubious_target(model.get_blocks(), self.playback.position())
+        if target is None:
+            self._update_save_status(self.tr("No quedan palabras dudosas"))
+            return
+        self._focus_word(target.block_id, target.word_index)
+
+    def _focus_word(self, block_id: int, word_index: Optional[int]) -> None:
+        """Select a block, open the word panel on ``word_index`` and seek there."""
         self.timeline_widget.select_block(block_id)
         model = self.timeline_widget.get_blocks_model()
         block = model.get_block(block_id) if model else None

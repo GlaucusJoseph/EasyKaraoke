@@ -27,6 +27,8 @@ def _panel(block: LyricBlock | None = None) -> WordTimingsPanel:
     panel.clear_button = MagicMock()
     panel.distribute_button = MagicMock()
     panel.close_button = MagicMock()
+    panel.next_dubious_button = MagicMock()
+    panel.accept_button = MagicMock()
     panel.tr = lambda text: f"translated:{text}"
     return panel
 
@@ -47,6 +49,10 @@ class TestWordTimingsPanel(unittest.TestCase):
             "translated:Clear word timings"
         )
         panel.close_button.setText.assert_called_once_with("translated:Close")
+        panel.next_dubious_button.setText.assert_called_once_with(
+            "translated:Next dubious word (F8)"
+        )
+        panel.accept_button.setText.assert_called_once_with("translated:Accept word")
 
     def test_open_for_block_configures_restricted_range(self) -> None:
         block = LyricBlock(id=7, text="one two", start_time=2.0, end_time=4.0)
@@ -169,3 +175,37 @@ class TestWordTimingsPanel(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestAcceptWords(unittest.TestCase):
+    def _block(self):
+        return LyricBlock(
+            id=3,
+            text="ka mi",
+            start_time=0.0,
+            end_time=1.0,
+            word_timings=[
+                WordTiming("ka", 0.0, 0.5, score=0.3),
+                WordTiming("mi", 0.5, 1.0, score=0.3),
+            ],
+        )
+
+    def test_accept_selected_word_only(self) -> None:
+        panel = _panel(self._block())
+        word_model = MagicMock()
+        word_model.get_blocks.return_value = [MagicMock(id=11), MagicMock(id=12)]
+        panel.timeline_widget.get_blocks_model.return_value = word_model
+        panel.timeline_widget.get_selected_block_id.return_value = 12
+        emitted = []
+        panel._emit_timings = emitted.append
+        panel._accept_words()
+        self.assertEqual([w.score for w in emitted[0]], [0.3, 1.0])
+
+    def test_accept_without_selection_confirms_all_dubious(self) -> None:
+        panel = _panel(self._block())
+        panel.timeline_widget.get_blocks_model.return_value = None
+        panel.timeline_widget.get_selected_block_id.return_value = None
+        emitted = []
+        panel._emit_timings = emitted.append
+        panel._accept_words()
+        self.assertEqual([w.score for w in emitted[0]], [1.0, 1.0])
