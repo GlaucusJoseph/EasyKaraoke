@@ -1,0 +1,2384 @@
+{
+  "counts": {
+    "exact": 1,
+    "partial": 23,
+    "failed": 0
+  },
+  "blocks": [
+    {
+      "block_id": 1,
+      "status": "exact",
+      "text": "Ake no myōjō bakerō TOKYO \ndokoka shikomo saru mane no tōsō",
+      "start_time": 23.916,
+      "end_time": 28.56,
+      "word_confidences": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "mean_word_confidence": null,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 2,
+      "status": "partial",
+      "text": "Doya no kao shite fumu bunmyaku mo \nkochira-sama ni wa tōranu mōsō",
+      "start_time": 28.729152768512343,
+      "end_time": 32.63308872581722,
+      "word_confidences": [
+        0.1596866525263826,
+        0.023794799728021225,
+        0.05340310868181367,
+        0.040639519366108746,
+        0.002121261126482914,
+        0.025386755062823556,
+        0.023018574059206386,
+        0.01807079939720165,
+        0.1217458728654941,
+        0.10321791637973578,
+        0.03688217769798966,
+        0.02178286030049587
+      ],
+      "mean_word_confidence": 0.052479191432646344,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 3,
+      "status": "partial",
+      "text": "Kisai gassai tsutsumu tensai \nokori enu? Kaqriyo koso hentai",
+      "start_time": 32.89326217478319,
+      "end_time": 36.95597064709807,
+      "word_confidences": [
+        0.06573912809867338,
+        0.06908764889665193,
+        0.0028450643382120517,
+        0.07430833442586052,
+        0.04485711699047883,
+        0.011475738534264618,
+        0.002852167828224631,
+        0.07048093695209896,
+        0.06668913074991754
+      ],
+      "mean_word_confidence": 0.045370585201598056,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 4,
+      "status": "partial",
+      "text": "Itai sensai kedo dakara mendoi \nmiushinau omoshirosa no hensachi",
+      "start_time": 36.97598398932622,
+      "end_time": 41.77918612408273,
+      "word_confidences": [
+        0.07857944138757801,
+        0.07501663455611407,
+        0.027355347668659366,
+        0.07530439126097983,
+        0.022083792391820765,
+        0.044882059551959064,
+        0.050286414757961216,
+        0.03727769248944661,
+        0.0345108275757019
+      ],
+      "mean_word_confidence": 0.04947740018224676,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 5,
+      "status": "partial",
+      "text": "Kimi to gimikku tokeru? \nimi to michi suberu hibi ni shiki fureru\nWarabeuta",
+      "start_time": 41.99933288859239,
+      "end_time": 46.06204136090727,
+      "word_confidences": [
+        0.09252464673972055,
+        0.09867278286237352,
+        0.052146826349236855,
+        0.04002236442571564,
+        0.10821855461420858,
+        0.07120249843627502,
+        0.08677262548638542,
+        0.0174159598581094,
+        0.06727338506251081,
+        0.047027081134619536,
+        0.05818722102212891,
+        0.010134585859231271,
+        0.06157705130813515
+      ],
+      "mean_word_confidence": 0.06239812178143467,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 6,
+      "status": "partial",
+      "text": "Ishi ni kimi kakeru ichi no kiki mamoru \nkiki to shite warau boku koso aware",
+      "start_time": 46.58238825883923,
+      "end_time": 51.24549699799867,
+      "word_confidences": [
+        0.10733597414211976,
+        0.030433563021746855,
+        0.07657319506720174,
+        0.047128814022878614,
+        0.031180576725452606,
+        0.03127694000379873,
+        0.10546578101697711,
+        0.03682855086830586,
+        0.05339417113548986,
+        0.042229195863750305,
+        0.05018179340114471,
+        0.027198304546350964,
+        0.02081109397088186,
+        0.04673676971348339,
+        0.06415732817724976
+      ],
+      "mean_word_confidence": 0.051395470111788806,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 7,
+      "status": "partial",
+      "text": "Iji to iji de haribote ne \n(kill me…)",
+      "start_time": 51.34556370913943,
+      "end_time": 53.28685790527018,
+      "word_confidences": [
+        0.0321020759227385,
+        0.016504647865054317,
+        0.030110027983629994,
+        0.028445712987525573,
+        0.04359385836266494,
+        0.034786119600675444,
+        0.013986302800563925,
+        0.029275231708595684
+      ],
+      "mean_word_confidence": 0.028600497153931047,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 8,
+      "status": "partial",
+      "text": "Nazo ni niji no sai no me \n(mogaku aidentiti kuraishisu)\nKedo kimi ni todoku made naki tsudzukeru yo",
+      "start_time": 53.38692461641094,
+      "end_time": 70.17945296864576,
+      "word_confidences": [
+        0.039060754925069816,
+        0.039407366052262284,
+        0.04404490257731594,
+        0.0392881267971409,
+        0.11925549804152145,
+        0.027825758475851073,
+        0.01228206668991378,
+        0.04185538326794341,
+        0.07186388262257593,
+        0.06922628764058524,
+        0.06533826489848141,
+        0.051918576521007065,
+        0.04253266245740078,
+        0.040421907740848174,
+        0.05415140790262756,
+        0.0755866435432222,
+        0.07100094655080044,
+        0.02396545143035378
+      ],
+      "mean_word_confidence": 0.051612549340828956,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17
+      ],
+      "reasons": [
+        "low_word_confidence",
+        "word_duration_limit",
+        "word_duration_limit",
+        "duration_limit"
+      ]
+    },
+    {
+      "block_id": 9,
+      "status": "partial",
+      "text": "Heppoko kiai mae wa genzai \nonore kaerimi ganbare gendai (a?)",
+      "start_time": 70.4996664442962,
+      "end_time": 73.92194796531021,
+      "word_confidences": [
+        0.04610261277902787,
+        0.15194090799929494,
+        0.1438249241623332,
+        0.1648158430946933,
+        0.039882171010719676,
+        0.01771530687066878,
+        0.034337410855867896,
+        0.10134103715550115,
+        0.08384758701754495,
+        0.032653569918228896
+      ],
+      "mean_word_confidence": 0.08164613708638806,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 10,
+      "status": "partial",
+      "text": "Mateba kengai ka hate no zenmai \nkakukaku wa kimochi kunai paisen",
+      "start_time": 74.04202801867912,
+      "end_time": 78.40493662441628,
+      "word_confidences": [
+        0.12330807747318752,
+        0.12478626965398754,
+        0.31538481233367865,
+        0.2170328121957805,
+        0.10508449110772435,
+        0.053664048895412486,
+        0.1208260466936115,
+        0.12179818471460797,
+        0.16378164510487833,
+        0.22895868710988432,
+        0.04706364451783963
+      ],
+      "mean_word_confidence": 0.14742624725459932,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 11,
+      "status": "partial",
+      "text": "Hibiku enrai ame to hen’ai \notome no kokoro koso kanchigai",
+      "start_time": 78.46497665110073,
+      "end_time": 82.7878585723816,
+      "word_confidences": [
+        0.028591211701516888,
+        0.0804313643255159,
+        0.005144692188937282,
+        0.08230429616078426,
+        0.05904626128955217,
+        0.08786771658477117,
+        0.0743203323162411,
+        0.044377587231462214,
+        0.06866627109806378,
+        0.1180345373741758
+      ],
+      "mean_word_confidence": 0.06487842702710206,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 12,
+      "status": "partial",
+      "text": "Hayaku ikasei heta ka gennari \nkenpai o gyōkai koso genkai?",
+      "start_time": 83.04803202134757,
+      "end_time": 87.43228819212808,
+      "word_confidences": [
+        0.1118659907432956,
+        0.07066749955231177,
+        0.1367786075431553,
+        0.23332484811738574,
+        0.16259114788751283,
+        0.09403525747142057,
+        0.04139271328947632,
+        0.006777757961672161,
+        0.0397935240869063,
+        0.03248330657318931
+      ],
+      "mean_word_confidence": 0.09297106532263259,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 13,
+      "status": "partial",
+      "text": "Kimi no gimikku wakeru? \nimi to michi suberu hibi wa shiki fureru\nAmaeru na",
+      "start_time": 87.69246164109406,
+      "end_time": 91.79519679786524,
+      "word_confidences": [
+        0.08361014122383977,
+        0.028427434754505133,
+        0.07538677316065501,
+        0.036729197896227986,
+        0.04594813164406214,
+        0.03339410530613241,
+        0.08921107347453802,
+        0.017812094255297947,
+        0.08036519465080255,
+        0.010694347845580422,
+        0.06887374120492433,
+        0.0048596665422029695,
+        0.04738134480374991,
+        0.07859461226441437
+      ],
+      "mean_word_confidence": 0.05009198993049522,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 14,
+      "status": "partial",
+      "text": "Ishi ni kimi kakeru kimi no kiki karasu \nkiki to shite warau bokura no namae",
+      "start_time": 92.29553035356905,
+      "end_time": 96.91861240827218,
+      "word_confidences": [
+        0.20331669731332644,
+        0.025105025611792103,
+        0.07933389291023395,
+        0.02535086127637064,
+        0.12938842943498083,
+        0.02502467839886552,
+        0.3121440594912245,
+        0.027219821057672493,
+        0.12264530334508537,
+        0.09227842880766726,
+        0.13282868789963811,
+        0.02848910089642041,
+        0.029641838768881074,
+        0.02932777208128307,
+        0.06935755723796144
+      ],
+      "mean_word_confidence": 0.0887634769687602,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 15,
+      "status": "partial",
+      "text": "Iji to iji de haribote ne (kill me…)",
+      "start_time": 97.03869246164109,
+      "end_time": 98.89993328885924,
+      "word_confidences": [
+        0.03901969750676403,
+        0.02302080784999664,
+        0.03510784363195834,
+        0.020194240408920695,
+        0.06217844526183073,
+        0.020386692753334032,
+        0.010319835050395217,
+        0.01503679701688188
+      ],
+      "mean_word_confidence": 0.028158044935010194,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 16,
+      "status": "partial",
+      "text": "Nazo ni niji no sai no me \n(sakebu aidentiti kuraishisu)\nKedo kimi ni todoku made naki tsudzukeru yo",
+      "start_time": 99.16010673782522,
+      "end_time": 108.84656437625084,
+      "word_confidences": [
+        0.0427119998472114,
+        0.07929674701632562,
+        0.06619022093206325,
+        0.014204181393235947,
+        0.07370778134672135,
+        0.031603585968387166,
+        0.019828266424615215,
+        0.053173809618043466,
+        0.04333139013416705,
+        0.06623426242213862,
+        0.04028320828662135,
+        0.03393932407064816,
+        0.14159939951028533,
+        0.05142285306945294,
+        0.06057165611626079,
+        0.040321384134287326,
+        0.00599258258974924,
+        0.031474525193852285
+      ],
+      "mean_word_confidence": 0.04977150989300369,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 17,
+      "status": "partial",
+      "text": "Yeah I don’t give a fuck!! to wa ie…",
+      "start_time": 108.866577718479,
+      "end_time": 112.94929953302201,
+      "word_confidences": [
+        0.0026092503252004347,
+        0.18910885957320808,
+        0.051785591331508396,
+        0.00581206712294255,
+        0.07381746476351064,
+        0.0065989134113996145,
+        0.05447040160869185,
+        0.07946899855388448,
+        0.05284119349020674
+      ],
+      "mean_word_confidence": 0.05739030446450587,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 18,
+      "status": "partial",
+      "text": "yeah yeah...\nFuan tsunoru hibi ni",
+      "start_time": 115.67244829886592,
+      "end_time": 119.95530353569046,
+      "word_confidences": [
+        0.0032343578661959225,
+        0.008457909901493848,
+        0.03219048440150931,
+        0.007904154676117318,
+        0.11472051444776206,
+        0.10312485627930057
+      ],
+      "mean_word_confidence": 0.044938712928729835,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 19,
+      "status": "partial",
+      "text": "yeah yeah...\nnegatibu na jibun ni",
+      "start_time": 121.37625083388926,
+      "end_time": 124.31821214142762,
+      "word_confidences": [
+        0.015235803479726674,
+        0.004188348495224622,
+        0.08454724403881472,
+        0.02853769352772536,
+        0.021303481132181175,
+        0.224061303321308
+      ],
+      "mean_word_confidence": 0.06297897899916342,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 20,
+      "status": "partial",
+      "text": "Itsu made tatte mo jishin ga nai. \nnai nante ieru wake nai no dasai",
+      "start_time": 124.33822548365578,
+      "end_time": 128.7811874583055,
+      "word_confidences": [
+        0.14681743698624744,
+        0.06558759716732782,
+        0.11730245484715547,
+        0.01970681588022506,
+        0.1653734210273673,
+        0.10237498316142436,
+        0.045376608327841635,
+        0.041578669766336944,
+        0.05205720549805829,
+        0.015274408017759911,
+        0.1319285548016756,
+        0.06794820952870055,
+        0.015283183038580922,
+        0.08322574295874663
+      ],
+      "mean_word_confidence": 0.076416806500532,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 21,
+      "status": "partial",
+      "text": "Dansu taimu… Dansu taimu… Dansu taimu… \nDansu taimu… Dansu taimu…",
+      "start_time": 128.98132088058705,
+      "end_time": 132.80386924616408,
+      "word_confidences": [
+        0.0685469332256707,
+        0.07029033584885704,
+        0.025439337505863295,
+        0.10739251884726628,
+        0.026218501497406323,
+        0.07645147048674136,
+        0.03854190492169902,
+        0.0851784810885144,
+        0.028700034478143198,
+        0.04235038010395269
+      ],
+      "mean_word_confidence": 0.05691098980041143,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 22,
+      "status": "partial",
+      "text": "Kimi no gimikku tokeru? boku no gimikku tokeru.\nKimi to gimikku tokeru? \nimi to michi suberu hibi ni shiki fureru\nWarabeuta",
+      "start_time": 133.4242828552368,
+      "end_time": 139.76851234156106,
+      "word_confidences": [
+        0.19207021632044988,
+        0.03818138941694775,
+        0.0716856659110067,
+        0.014992891304530506,
+        0.015593820275088174,
+        0.010792794331199135,
+        0.023297228846587793,
+        0.054532642963397014,
+        0.14197613270262094,
+        0.031022108075956577,
+        0.07339116118764923,
+        0.04617351413573328,
+        0.11231122377776814,
+        0.14337391625225382,
+        0.07317124442585503,
+        0.011259022308456676,
+        0.08364033343414672,
+        0.044042507112199966,
+        0.0936746442240885,
+        0.004850810330901984,
+        0.08075430646292342
+      ],
+      "mean_word_confidence": 0.06479940827617911,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 23,
+      "status": "partial",
+      "text": "Ishi ni kimi kakeru ichi no kiki mamoru \nkiki to shite warau boku koso aware",
+      "start_time": 140.30887258172115,
+      "end_time": 144.75316877918613,
+      "word_confidences": [
+        0.21962808349470486,
+        0.03836977241808524,
+        0.15749007812756816,
+        0.07412566470443764,
+        0.1491910954462817,
+        0.03849417848253875,
+        0.31176496791606395,
+        0.04774819122678308,
+        0.24403598091019116,
+        0.1830927024170965,
+        0.055768993833102284,
+        0.04198615908431337,
+        0.016370148021888256,
+        0.08726580202405823,
+        0.055716356843573955
+      ],
+      "mean_word_confidence": 0.11473654499671247,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 24,
+      "status": "partial",
+      "text": "Aidentiti kuraishisu (and you?) genkaku no pātii\nAidentiti kuraishisu (and you?) gendai no bōreikā",
+      "start_time": 144.846,
+      "end_time": 155.69,
+      "word_confidences": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "mean_word_confidence": null,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": [
+        13
+      ],
+      "reasons": [
+        "word_duration_limit",
+        "duration_limit"
+      ]
+    }
+  ],
+  "dubious_block_ids": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24
+  ],
+  "dubious_word_targets": [
+    {
+      "block_id": 2,
+      "word_index": 0
+    },
+    {
+      "block_id": 2,
+      "word_index": 1
+    },
+    {
+      "block_id": 2,
+      "word_index": 2
+    },
+    {
+      "block_id": 2,
+      "word_index": 3
+    },
+    {
+      "block_id": 2,
+      "word_index": 4
+    },
+    {
+      "block_id": 2,
+      "word_index": 5
+    },
+    {
+      "block_id": 2,
+      "word_index": 6
+    },
+    {
+      "block_id": 2,
+      "word_index": 7
+    },
+    {
+      "block_id": 2,
+      "word_index": 8
+    },
+    {
+      "block_id": 2,
+      "word_index": 9
+    },
+    {
+      "block_id": 2,
+      "word_index": 10
+    },
+    {
+      "block_id": 2,
+      "word_index": 11
+    },
+    {
+      "block_id": 3,
+      "word_index": 0
+    },
+    {
+      "block_id": 3,
+      "word_index": 1
+    },
+    {
+      "block_id": 3,
+      "word_index": 2
+    },
+    {
+      "block_id": 3,
+      "word_index": 3
+    },
+    {
+      "block_id": 3,
+      "word_index": 4
+    },
+    {
+      "block_id": 3,
+      "word_index": 5
+    },
+    {
+      "block_id": 3,
+      "word_index": 6
+    },
+    {
+      "block_id": 3,
+      "word_index": 7
+    },
+    {
+      "block_id": 3,
+      "word_index": 8
+    },
+    {
+      "block_id": 4,
+      "word_index": 0
+    },
+    {
+      "block_id": 4,
+      "word_index": 1
+    },
+    {
+      "block_id": 4,
+      "word_index": 2
+    },
+    {
+      "block_id": 4,
+      "word_index": 3
+    },
+    {
+      "block_id": 4,
+      "word_index": 4
+    },
+    {
+      "block_id": 4,
+      "word_index": 5
+    },
+    {
+      "block_id": 4,
+      "word_index": 6
+    },
+    {
+      "block_id": 4,
+      "word_index": 7
+    },
+    {
+      "block_id": 4,
+      "word_index": 8
+    },
+    {
+      "block_id": 5,
+      "word_index": 0
+    },
+    {
+      "block_id": 5,
+      "word_index": 1
+    },
+    {
+      "block_id": 5,
+      "word_index": 2
+    },
+    {
+      "block_id": 5,
+      "word_index": 3
+    },
+    {
+      "block_id": 5,
+      "word_index": 4
+    },
+    {
+      "block_id": 5,
+      "word_index": 5
+    },
+    {
+      "block_id": 5,
+      "word_index": 6
+    },
+    {
+      "block_id": 5,
+      "word_index": 7
+    },
+    {
+      "block_id": 5,
+      "word_index": 8
+    },
+    {
+      "block_id": 5,
+      "word_index": 9
+    },
+    {
+      "block_id": 5,
+      "word_index": 10
+    },
+    {
+      "block_id": 5,
+      "word_index": 11
+    },
+    {
+      "block_id": 5,
+      "word_index": 12
+    },
+    {
+      "block_id": 6,
+      "word_index": 0
+    },
+    {
+      "block_id": 6,
+      "word_index": 1
+    },
+    {
+      "block_id": 6,
+      "word_index": 2
+    },
+    {
+      "block_id": 6,
+      "word_index": 3
+    },
+    {
+      "block_id": 6,
+      "word_index": 4
+    },
+    {
+      "block_id": 6,
+      "word_index": 5
+    },
+    {
+      "block_id": 6,
+      "word_index": 6
+    },
+    {
+      "block_id": 6,
+      "word_index": 7
+    },
+    {
+      "block_id": 6,
+      "word_index": 8
+    },
+    {
+      "block_id": 6,
+      "word_index": 9
+    },
+    {
+      "block_id": 6,
+      "word_index": 10
+    },
+    {
+      "block_id": 6,
+      "word_index": 11
+    },
+    {
+      "block_id": 6,
+      "word_index": 12
+    },
+    {
+      "block_id": 6,
+      "word_index": 13
+    },
+    {
+      "block_id": 6,
+      "word_index": 14
+    },
+    {
+      "block_id": 7,
+      "word_index": 0
+    },
+    {
+      "block_id": 7,
+      "word_index": 1
+    },
+    {
+      "block_id": 7,
+      "word_index": 2
+    },
+    {
+      "block_id": 7,
+      "word_index": 3
+    },
+    {
+      "block_id": 7,
+      "word_index": 4
+    },
+    {
+      "block_id": 7,
+      "word_index": 5
+    },
+    {
+      "block_id": 7,
+      "word_index": 6
+    },
+    {
+      "block_id": 7,
+      "word_index": 7
+    },
+    {
+      "block_id": 8,
+      "word_index": 0
+    },
+    {
+      "block_id": 8,
+      "word_index": 1
+    },
+    {
+      "block_id": 8,
+      "word_index": 2
+    },
+    {
+      "block_id": 8,
+      "word_index": 3
+    },
+    {
+      "block_id": 8,
+      "word_index": 4
+    },
+    {
+      "block_id": 8,
+      "word_index": 5
+    },
+    {
+      "block_id": 8,
+      "word_index": 6
+    },
+    {
+      "block_id": 8,
+      "word_index": 7
+    },
+    {
+      "block_id": 8,
+      "word_index": 8
+    },
+    {
+      "block_id": 8,
+      "word_index": 9
+    },
+    {
+      "block_id": 8,
+      "word_index": 10
+    },
+    {
+      "block_id": 8,
+      "word_index": 11
+    },
+    {
+      "block_id": 8,
+      "word_index": 12
+    },
+    {
+      "block_id": 8,
+      "word_index": 13
+    },
+    {
+      "block_id": 8,
+      "word_index": 14
+    },
+    {
+      "block_id": 8,
+      "word_index": 15
+    },
+    {
+      "block_id": 8,
+      "word_index": 16
+    },
+    {
+      "block_id": 8,
+      "word_index": 17
+    },
+    {
+      "block_id": 9,
+      "word_index": 0
+    },
+    {
+      "block_id": 9,
+      "word_index": 1
+    },
+    {
+      "block_id": 9,
+      "word_index": 2
+    },
+    {
+      "block_id": 9,
+      "word_index": 3
+    },
+    {
+      "block_id": 9,
+      "word_index": 4
+    },
+    {
+      "block_id": 9,
+      "word_index": 5
+    },
+    {
+      "block_id": 9,
+      "word_index": 6
+    },
+    {
+      "block_id": 9,
+      "word_index": 7
+    },
+    {
+      "block_id": 9,
+      "word_index": 8
+    },
+    {
+      "block_id": 9,
+      "word_index": 9
+    },
+    {
+      "block_id": 10,
+      "word_index": 0
+    },
+    {
+      "block_id": 10,
+      "word_index": 1
+    },
+    {
+      "block_id": 10,
+      "word_index": 2
+    },
+    {
+      "block_id": 10,
+      "word_index": 3
+    },
+    {
+      "block_id": 10,
+      "word_index": 4
+    },
+    {
+      "block_id": 10,
+      "word_index": 5
+    },
+    {
+      "block_id": 10,
+      "word_index": 6
+    },
+    {
+      "block_id": 10,
+      "word_index": 7
+    },
+    {
+      "block_id": 10,
+      "word_index": 8
+    },
+    {
+      "block_id": 10,
+      "word_index": 9
+    },
+    {
+      "block_id": 10,
+      "word_index": 10
+    },
+    {
+      "block_id": 11,
+      "word_index": 0
+    },
+    {
+      "block_id": 11,
+      "word_index": 1
+    },
+    {
+      "block_id": 11,
+      "word_index": 2
+    },
+    {
+      "block_id": 11,
+      "word_index": 3
+    },
+    {
+      "block_id": 11,
+      "word_index": 4
+    },
+    {
+      "block_id": 11,
+      "word_index": 5
+    },
+    {
+      "block_id": 11,
+      "word_index": 6
+    },
+    {
+      "block_id": 11,
+      "word_index": 7
+    },
+    {
+      "block_id": 11,
+      "word_index": 8
+    },
+    {
+      "block_id": 11,
+      "word_index": 9
+    },
+    {
+      "block_id": 12,
+      "word_index": 0
+    },
+    {
+      "block_id": 12,
+      "word_index": 1
+    },
+    {
+      "block_id": 12,
+      "word_index": 2
+    },
+    {
+      "block_id": 12,
+      "word_index": 3
+    },
+    {
+      "block_id": 12,
+      "word_index": 4
+    },
+    {
+      "block_id": 12,
+      "word_index": 5
+    },
+    {
+      "block_id": 12,
+      "word_index": 6
+    },
+    {
+      "block_id": 12,
+      "word_index": 7
+    },
+    {
+      "block_id": 12,
+      "word_index": 8
+    },
+    {
+      "block_id": 12,
+      "word_index": 9
+    },
+    {
+      "block_id": 13,
+      "word_index": 0
+    },
+    {
+      "block_id": 13,
+      "word_index": 1
+    },
+    {
+      "block_id": 13,
+      "word_index": 2
+    },
+    {
+      "block_id": 13,
+      "word_index": 3
+    },
+    {
+      "block_id": 13,
+      "word_index": 4
+    },
+    {
+      "block_id": 13,
+      "word_index": 5
+    },
+    {
+      "block_id": 13,
+      "word_index": 6
+    },
+    {
+      "block_id": 13,
+      "word_index": 7
+    },
+    {
+      "block_id": 13,
+      "word_index": 8
+    },
+    {
+      "block_id": 13,
+      "word_index": 9
+    },
+    {
+      "block_id": 13,
+      "word_index": 10
+    },
+    {
+      "block_id": 13,
+      "word_index": 11
+    },
+    {
+      "block_id": 13,
+      "word_index": 12
+    },
+    {
+      "block_id": 13,
+      "word_index": 13
+    },
+    {
+      "block_id": 14,
+      "word_index": 0
+    },
+    {
+      "block_id": 14,
+      "word_index": 1
+    },
+    {
+      "block_id": 14,
+      "word_index": 2
+    },
+    {
+      "block_id": 14,
+      "word_index": 3
+    },
+    {
+      "block_id": 14,
+      "word_index": 4
+    },
+    {
+      "block_id": 14,
+      "word_index": 5
+    },
+    {
+      "block_id": 14,
+      "word_index": 6
+    },
+    {
+      "block_id": 14,
+      "word_index": 7
+    },
+    {
+      "block_id": 14,
+      "word_index": 8
+    },
+    {
+      "block_id": 14,
+      "word_index": 9
+    },
+    {
+      "block_id": 14,
+      "word_index": 10
+    },
+    {
+      "block_id": 14,
+      "word_index": 11
+    },
+    {
+      "block_id": 14,
+      "word_index": 12
+    },
+    {
+      "block_id": 14,
+      "word_index": 13
+    },
+    {
+      "block_id": 14,
+      "word_index": 14
+    },
+    {
+      "block_id": 15,
+      "word_index": 0
+    },
+    {
+      "block_id": 15,
+      "word_index": 1
+    },
+    {
+      "block_id": 15,
+      "word_index": 2
+    },
+    {
+      "block_id": 15,
+      "word_index": 3
+    },
+    {
+      "block_id": 15,
+      "word_index": 4
+    },
+    {
+      "block_id": 15,
+      "word_index": 5
+    },
+    {
+      "block_id": 15,
+      "word_index": 6
+    },
+    {
+      "block_id": 15,
+      "word_index": 7
+    },
+    {
+      "block_id": 16,
+      "word_index": 0
+    },
+    {
+      "block_id": 16,
+      "word_index": 1
+    },
+    {
+      "block_id": 16,
+      "word_index": 2
+    },
+    {
+      "block_id": 16,
+      "word_index": 3
+    },
+    {
+      "block_id": 16,
+      "word_index": 4
+    },
+    {
+      "block_id": 16,
+      "word_index": 5
+    },
+    {
+      "block_id": 16,
+      "word_index": 6
+    },
+    {
+      "block_id": 16,
+      "word_index": 7
+    },
+    {
+      "block_id": 16,
+      "word_index": 8
+    },
+    {
+      "block_id": 16,
+      "word_index": 9
+    },
+    {
+      "block_id": 16,
+      "word_index": 10
+    },
+    {
+      "block_id": 16,
+      "word_index": 11
+    },
+    {
+      "block_id": 16,
+      "word_index": 12
+    },
+    {
+      "block_id": 16,
+      "word_index": 13
+    },
+    {
+      "block_id": 16,
+      "word_index": 14
+    },
+    {
+      "block_id": 16,
+      "word_index": 15
+    },
+    {
+      "block_id": 16,
+      "word_index": 16
+    },
+    {
+      "block_id": 16,
+      "word_index": 17
+    },
+    {
+      "block_id": 17,
+      "word_index": 0
+    },
+    {
+      "block_id": 17,
+      "word_index": 1
+    },
+    {
+      "block_id": 17,
+      "word_index": 2
+    },
+    {
+      "block_id": 17,
+      "word_index": 3
+    },
+    {
+      "block_id": 17,
+      "word_index": 4
+    },
+    {
+      "block_id": 17,
+      "word_index": 5
+    },
+    {
+      "block_id": 17,
+      "word_index": 6
+    },
+    {
+      "block_id": 17,
+      "word_index": 7
+    },
+    {
+      "block_id": 17,
+      "word_index": 8
+    },
+    {
+      "block_id": 18,
+      "word_index": 0
+    },
+    {
+      "block_id": 18,
+      "word_index": 1
+    },
+    {
+      "block_id": 18,
+      "word_index": 2
+    },
+    {
+      "block_id": 18,
+      "word_index": 3
+    },
+    {
+      "block_id": 18,
+      "word_index": 4
+    },
+    {
+      "block_id": 18,
+      "word_index": 5
+    },
+    {
+      "block_id": 19,
+      "word_index": 0
+    },
+    {
+      "block_id": 19,
+      "word_index": 1
+    },
+    {
+      "block_id": 19,
+      "word_index": 2
+    },
+    {
+      "block_id": 19,
+      "word_index": 3
+    },
+    {
+      "block_id": 19,
+      "word_index": 4
+    },
+    {
+      "block_id": 19,
+      "word_index": 5
+    },
+    {
+      "block_id": 20,
+      "word_index": 0
+    },
+    {
+      "block_id": 20,
+      "word_index": 1
+    },
+    {
+      "block_id": 20,
+      "word_index": 2
+    },
+    {
+      "block_id": 20,
+      "word_index": 3
+    },
+    {
+      "block_id": 20,
+      "word_index": 4
+    },
+    {
+      "block_id": 20,
+      "word_index": 5
+    },
+    {
+      "block_id": 20,
+      "word_index": 6
+    },
+    {
+      "block_id": 20,
+      "word_index": 7
+    },
+    {
+      "block_id": 20,
+      "word_index": 8
+    },
+    {
+      "block_id": 20,
+      "word_index": 9
+    },
+    {
+      "block_id": 20,
+      "word_index": 10
+    },
+    {
+      "block_id": 20,
+      "word_index": 11
+    },
+    {
+      "block_id": 20,
+      "word_index": 12
+    },
+    {
+      "block_id": 20,
+      "word_index": 13
+    },
+    {
+      "block_id": 21,
+      "word_index": 0
+    },
+    {
+      "block_id": 21,
+      "word_index": 1
+    },
+    {
+      "block_id": 21,
+      "word_index": 2
+    },
+    {
+      "block_id": 21,
+      "word_index": 3
+    },
+    {
+      "block_id": 21,
+      "word_index": 4
+    },
+    {
+      "block_id": 21,
+      "word_index": 5
+    },
+    {
+      "block_id": 21,
+      "word_index": 6
+    },
+    {
+      "block_id": 21,
+      "word_index": 7
+    },
+    {
+      "block_id": 21,
+      "word_index": 8
+    },
+    {
+      "block_id": 21,
+      "word_index": 9
+    },
+    {
+      "block_id": 22,
+      "word_index": 0
+    },
+    {
+      "block_id": 22,
+      "word_index": 1
+    },
+    {
+      "block_id": 22,
+      "word_index": 2
+    },
+    {
+      "block_id": 22,
+      "word_index": 3
+    },
+    {
+      "block_id": 22,
+      "word_index": 4
+    },
+    {
+      "block_id": 22,
+      "word_index": 5
+    },
+    {
+      "block_id": 22,
+      "word_index": 6
+    },
+    {
+      "block_id": 22,
+      "word_index": 7
+    },
+    {
+      "block_id": 22,
+      "word_index": 8
+    },
+    {
+      "block_id": 22,
+      "word_index": 9
+    },
+    {
+      "block_id": 22,
+      "word_index": 10
+    },
+    {
+      "block_id": 22,
+      "word_index": 11
+    },
+    {
+      "block_id": 22,
+      "word_index": 12
+    },
+    {
+      "block_id": 22,
+      "word_index": 13
+    },
+    {
+      "block_id": 22,
+      "word_index": 14
+    },
+    {
+      "block_id": 22,
+      "word_index": 15
+    },
+    {
+      "block_id": 22,
+      "word_index": 16
+    },
+    {
+      "block_id": 22,
+      "word_index": 17
+    },
+    {
+      "block_id": 22,
+      "word_index": 18
+    },
+    {
+      "block_id": 22,
+      "word_index": 19
+    },
+    {
+      "block_id": 22,
+      "word_index": 20
+    },
+    {
+      "block_id": 23,
+      "word_index": 0
+    },
+    {
+      "block_id": 23,
+      "word_index": 1
+    },
+    {
+      "block_id": 23,
+      "word_index": 2
+    },
+    {
+      "block_id": 23,
+      "word_index": 3
+    },
+    {
+      "block_id": 23,
+      "word_index": 4
+    },
+    {
+      "block_id": 23,
+      "word_index": 5
+    },
+    {
+      "block_id": 23,
+      "word_index": 6
+    },
+    {
+      "block_id": 23,
+      "word_index": 7
+    },
+    {
+      "block_id": 23,
+      "word_index": 8
+    },
+    {
+      "block_id": 23,
+      "word_index": 9
+    },
+    {
+      "block_id": 23,
+      "word_index": 10
+    },
+    {
+      "block_id": 23,
+      "word_index": 11
+    },
+    {
+      "block_id": 23,
+      "word_index": 12
+    },
+    {
+      "block_id": 23,
+      "word_index": 13
+    },
+    {
+      "block_id": 23,
+      "word_index": 14
+    },
+    {
+      "block_id": 24,
+      "word_index": 13
+    }
+  ],
+  "positioned": 24,
+  "total_text_blocks": 24,
+  "windows_fallback": false,
+  "audio_source": "vocals",
+  "invariants_ok": false,
+  "invariant_violations": [
+    {
+      "code": "word_duration_limit",
+      "block_id": 8,
+      "detail": "word 15 exceeds 2.000s",
+      "word_index": 15
+    },
+    {
+      "code": "word_duration_limit",
+      "block_id": 8,
+      "detail": "word 16 exceeds 2.000s",
+      "word_index": 16
+    },
+    {
+      "code": "word_duration_limit",
+      "block_id": 24,
+      "detail": "word 13 exceeds 2.000s",
+      "word_index": 13
+    }
+  ],
+  "mean_word_confidence": 0.06620174735874498,
+  "low_conf_word_count": 261,
+  "low_confidence_threshold": 0.5,
+  "degradation_step": null,
+  "align_engine": "phoneme_ipa",
+  "dropped_anchor_ids": [],
+  "vocals_coherent": true,
+  "vocals_reject_reason": null,
+  "vocal_activity_coverage_s": 129.105,
+  "unmatched_activity_intervals": [
+    [
+      21.43,
+      23.916
+    ],
+    [
+      46.062,
+      46.5824
+    ],
+    [
+      91.7952,
+      92.2955
+    ],
+    [
+      112.9493,
+      115.055
+    ],
+    [
+      119.9553,
+      121.3763
+    ],
+    [
+      132.8039,
+      133.4243
+    ],
+    [
+      139.7685,
+      140.3089
+    ]
+  ],
+  "align_language": "ja",
+  "align_language_source": "user",
+  "anchor_span": [
+    23.916,
+    155.69
+  ],
+  "anchor_mode": "legacy",
+  "anchors_preserved": [],
+  "quality_mode": "max",
+  "quality_word_refinement_passes": 2,
+  "quality_extra_scoring": true,
+  "refined_word_block_ids": [],
+  "align_units_kind": "phoneme",
+  "align_model_id": "wav2vec2_lv60_espeak_cv_ft",
+  "wildcard_unit_rate": 0.0,
+  "stem_role_used": "vocals",
+  "mix_duration_s": 171.55,
+  "vocals_duration_s": 171.55,
+  "vocals_offset_estimated_s": 0.0,
+  "vocals_offset_confidence": 0.4585549236416506,
+  "vocals_offset_applied": true
+}

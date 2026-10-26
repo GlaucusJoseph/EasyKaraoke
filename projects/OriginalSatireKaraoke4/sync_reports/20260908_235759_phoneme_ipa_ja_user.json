@@ -1,0 +1,3766 @@
+{
+  "counts": {
+    "exact": 6,
+    "partial": 77,
+    "failed": 0
+  },
+  "blocks": [
+    {
+      "block_id": 1,
+      "status": "exact",
+      "text": "Yeah",
+      "word_confidences": [
+        null
+      ],
+      "mean_word_confidence": null,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 2,
+      "status": "exact",
+      "text": "Utakata hojicha \nmattari shite doushita?",
+      "word_confidences": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "mean_word_confidence": null,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 3,
+      "status": "exact",
+      "text": "Sarumane no hidoi yougisha \nwaai",
+      "word_confidences": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "mean_word_confidence": null,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 4,
+      "status": "partial",
+      "text": "Moderu kēsu mitsume choroi",
+      "word_confidences": [
+        0.207293782332723,
+        0.0961276909494277,
+        0.45628271218086097,
+        0.02060627722970291
+      ],
+      "mean_word_confidence": 0.19507761567317863,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 5,
+      "status": "partial",
+      "text": "one two yayayai mohoutoujisha",
+      "word_confidences": [
+        0.12013194978709484,
+        0.009889115850385847,
+        0.14708340023210384,
+        0.07174191528211812
+      ],
+      "mean_word_confidence": 0.08721159528792566,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 6,
+      "status": "partial",
+      "text": "Hyakubun wa ikken ni \nshikazu nanoni ronpa",
+      "word_confidences": [
+        0.14869276589268823,
+        0.39775701259952545,
+        0.23748267223537947,
+        0.42029395826138516,
+        0.23045648753001372,
+        0.12224244140441427,
+        0.29087452192149715
+      ],
+      "mean_word_confidence": 0.2639714085492719,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 7,
+      "status": "partial",
+      "text": "Chanto mite mono ie honma",
+      "word_confidences": [
+        0.28772304968938245,
+        0.19452141239451728,
+        0.04230754167144583,
+        0.005896374767948562,
+        0.07234725184991975
+      ],
+      "mean_word_confidence": 0.12055912607464277,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 8,
+      "status": "exact",
+      "text": "Baka ne tonda \nhyonna onpa",
+      "word_confidences": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "mean_word_confidence": null,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 9,
+      "status": "partial",
+      "text": "Kanzen hanzai",
+      "word_confidences": [
+        0.1278941920658974,
+        0.061613464581678046
+      ],
+      "mean_word_confidence": 0.09475382832378772,
+      "low_conf_word_indices": [
+        0,
+        1
+      ],
+      "dubious_word_indices": [
+        0,
+        1
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 10,
+      "status": "exact",
+      "text": "konya So High",
+      "word_confidences": [
+        null,
+        null,
+        null
+      ],
+      "mean_word_confidence": null,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 11,
+      "status": "partial",
+      "text": "Donna mondai",
+      "word_confidences": [
+        0.05657715395977183,
+        0.08338342904657486
+      ],
+      "mean_word_confidence": 0.06998029150317335,
+      "low_conf_word_indices": [
+        0,
+        1
+      ],
+      "dubious_word_indices": [
+        0,
+        1
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 12,
+      "status": "partial",
+      "text": "hatena darake",
+      "word_confidences": [
+        0.06826214261158049,
+        0.05607019876389894
+      ],
+      "mean_word_confidence": 0.06216617068773972,
+      "low_conf_word_indices": [
+        0,
+        1
+      ],
+      "dubious_word_indices": [
+        0,
+        1
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 13,
+      "status": "partial",
+      "text": "Machigai kazu aru \nhaikai WiFi",
+      "word_confidences": [
+        0.15103907169315164,
+        0.18555091058164266,
+        0.04538428967019909,
+        0.21949985061469482,
+        0.012711723760457245
+      ],
+      "mean_word_confidence": 0.1228371692640291,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 14,
+      "status": "partial",
+      "text": "Bachigai gyoukai \nnya Yai yai yai",
+      "word_confidences": [
+        0.19084236401255675,
+        0.05103183427375219,
+        0.1328699465277541,
+        0.1894807336627008,
+        0.12336118622321478,
+        0.20410851405942698
+      ],
+      "mean_word_confidence": 0.1486157631265676,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 15,
+      "status": "exact",
+      "text": "Sugu utsu nomu No way!",
+      "word_confidences": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "mean_word_confidence": null,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 16,
+      "status": "partial",
+      "text": "Bareru futei ni wa O.A",
+      "word_confidences": [
+        0.021012967610024844,
+        0.1726800507566583,
+        0.3941149270264867,
+        0.029559166260200262,
+        0.03154928158741231
+      ],
+      "mean_word_confidence": 0.12978327864815647,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 17,
+      "status": "partial",
+      "text": "Akuma no shoumei",
+      "word_confidences": [
+        0.032165971622534345,
+        0.024292142551896552,
+        0.0033673921222646904
+      ],
+      "mean_word_confidence": 0.019941835432231863,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 18,
+      "status": "partial",
+      "text": "Hate no karuma ka itami o shire",
+      "word_confidences": [
+        0.05357358275781716,
+        0.023151079201665353,
+        0.023121179985958428,
+        0.051965716025535215,
+        0.17859889087022893,
+        0.012538748838876625,
+        0.013224809246313966
+      ],
+      "mean_word_confidence": 0.050882000989485095,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 19,
+      "status": "partial",
+      "text": "Tamaranai ne! tamaranaide!",
+      "word_confidences": [
+        0.09251185484072737,
+        0.04908556486322631,
+        0.16299508169709745
+      ],
+      "mean_word_confidence": 0.10153083380035037,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 20,
+      "status": "partial",
+      "text": "Koko wa sanzu wataranaide!",
+      "word_confidences": [
+        0.07754973827925751,
+        0.01992227253148312,
+        0.03002994716461339,
+        0.06453588530830875
+      ],
+      "mean_word_confidence": 0.04800946082091569,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 21,
+      "status": "partial",
+      "text": "Hamaranai ne? hamaranaide!",
+      "word_confidences": [
+        0.095410140602652,
+        0.08163980680054231,
+        0.05691418294052719
+      ],
+      "mean_word_confidence": 0.07798804344790716,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 22,
+      "status": "partial",
+      "text": "OVA kamoranaide!",
+      "word_confidences": [
+        0.028506560744906304,
+        0.03678684884189492
+      ],
+      "mean_word_confidence": 0.03264670479340061,
+      "low_conf_word_indices": [
+        0,
+        1
+      ],
+      "dubious_word_indices": [
+        0,
+        1
+      ],
+      "reasons": [
+        "low_word_confidence",
+        "word_duration_limit",
+        "duration_limit"
+      ]
+    },
+    {
+      "block_id": 23,
+      "status": "partial",
+      "text": "Yawarakai ne? atatakai ne?",
+      "word_confidences": [
+        0.08437232178653817,
+        0.09018175034976073,
+        0.1708198888436513,
+        0.08696216633491688
+      ],
+      "mean_word_confidence": 0.10808403182871676,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 24,
+      "status": "partial",
+      "text": "OPP kojinsa desho?",
+      "word_confidences": [
+        0.01360574159261878,
+        0.09455701791085773,
+        0.025166410078070845
+      ],
+      "mean_word_confidence": 0.04444305652718245,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 25,
+      "status": "partial",
+      "text": "Karamawari ne? takawarai ne?\nazawarai ne?",
+      "word_confidences": [
+        0.08708252107944064,
+        0.09731448037173918,
+        0.1293410356531001,
+        0.06680517500422305,
+        0.07395702582778713,
+        0.03505254519073721
+      ],
+      "mean_word_confidence": 0.08159213052117122,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 26,
+      "status": "partial",
+      "text": "Chijimi yuku utsuwa ne?",
+      "word_confidences": [
+        0.1457423611263063,
+        0.021072880828469365,
+        0.009194452976662345,
+        0.03303481426607392
+      ],
+      "mean_word_confidence": 0.052261127299377985,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 27,
+      "status": "partial",
+      "text": "Sabitsuita",
+      "word_confidences": [
+        0.09608039620473582
+      ],
+      "mean_word_confidence": 0.09608039620473582,
+      "low_conf_word_indices": [
+        0
+      ],
+      "dubious_word_indices": [
+        0
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 28,
+      "status": "partial",
+      "text": "Jibun no buki ga \nnani ka mo wasuresari",
+      "word_confidences": [
+        0.06573938896165968,
+        0.028608926397097265,
+        0.19687939207597868,
+        0.05223902091906092,
+        0.16830755543260859,
+        0.08422995130015568,
+        0.015488842300416387,
+        0.08834136895089048
+      ],
+      "mean_word_confidence": 0.08747930579223345,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 29,
+      "status": "partial",
+      "text": "Kamitsuita jidai",
+      "word_confidences": [
+        0.09312463497822766,
+        0.13337209148557394
+      ],
+      "mean_word_confidence": 0.1132483632319008,
+      "low_conf_word_indices": [
+        0,
+        1
+      ],
+      "dubious_word_indices": [
+        0,
+        1
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 30,
+      "status": "partial",
+      "text": "By Bye Bye Bye BY bye bye bye",
+      "word_confidences": [
+        0.0053255407830128075,
+        0.02940263284329461,
+        0.011126210061694465,
+        0.030150178238722163,
+        0.02939592720645019,
+        0.04929179814026002,
+        0.028442192196409272,
+        0.01195985844276908
+      ],
+      "mean_word_confidence": 0.024386792239076575,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 31,
+      "status": "partial",
+      "text": "Tonchin kan mazatte yo kougeki",
+      "word_confidences": [
+        0.24041082250229642,
+        0.14293387564790558,
+        0.046957486014249594,
+        0.014405766213756777,
+        0.10020444536137306
+      ],
+      "mean_word_confidence": 0.10898247914791628,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 32,
+      "status": "partial",
+      "text": "Chun chun chun \nte no naru hou e",
+      "word_confidences": [
+        0.31032989797907556,
+        0.5486796298681823,
+        0.30850469090182536,
+        0.2348218919371539,
+        0.017600319388303153,
+        0.008226633969954385,
+        0.0003310083594238113,
+        0.00604225619451166
+      ],
+      "mean_word_confidence": 0.17931704107480376,
+      "low_conf_word_indices": [
+        0,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "dubious_word_indices": [
+        0,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 33,
+      "status": "partial",
+      "text": "Ban ban ban \n9-miri koukei",
+      "word_confidences": [
+        0.027739724796206913,
+        0.02527176201318127,
+        0.0017681807313571433,
+        0.05881861778475597,
+        0.21853372549223232
+      ],
+      "mean_word_confidence": 0.06642640216354673,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 34,
+      "status": "partial",
+      "text": "Zun zun zun",
+      "word_confidences": [
+        0.1057860930659577,
+        0.15840893632546824,
+        0.13428728253824482
+      ],
+      "mean_word_confidence": 0.13282743730989024,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 35,
+      "status": "partial",
+      "text": "nun nun nun",
+      "word_confidences": [
+        0.11001362028303431,
+        0.05024427256608981,
+        0.05726280187603721
+      ],
+      "mean_word_confidence": 0.07250689824172045,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 36,
+      "status": "partial",
+      "text": "Ikiri mikiri hassha\ndazo mitsuketa esa",
+      "word_confidences": [
+        0.010035647571364551,
+        0.012229235509663596,
+        0.021687317592503856,
+        0.008697123432762523,
+        0.13487750024625575,
+        0.13890938778366135
+      ],
+      "mean_word_confidence": 0.054406035356035276,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 37,
+      "status": "partial",
+      "text": "Saa doushiyou fudan no usa",
+      "word_confidences": [
+        0.07847341630374696,
+        0.03067961627021022,
+        0.020465725354411612,
+        0.023137657809280312,
+        0.052615960033212415
+      ],
+      "mean_word_confidence": 0.0410744751541723,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 38,
+      "status": "partial",
+      "text": "Harasu tame dareka \no kizutsukeru no sa",
+      "word_confidences": [
+        0.04091690784917956,
+        0.014030775712929053,
+        0.13273565260171866,
+        0.0021183074733444208,
+        0.0061831997382875694,
+        0.052218637426922815,
+        0.08149694821204659
+      ],
+      "mean_word_confidence": 0.04710006128777552,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 39,
+      "status": "partial",
+      "text": "You say you don’t know",
+      "word_confidences": [
+        0.010661600391129735,
+        0.10976882106902132,
+        0.035557535134327654,
+        0.029164588159532785,
+        0.005282209712759686
+      ],
+      "mean_word_confidence": 0.03808695089335424,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 40,
+      "status": "partial",
+      "text": "one two paanchi",
+      "word_confidences": [
+        0.01294393239191751,
+        0.06406586287034814,
+        0.06954457179832649
+      ],
+      "mean_word_confidence": 0.04885145568686405,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 41,
+      "status": "partial",
+      "text": "\"Yuuutsu shinu\" Always",
+      "word_confidences": [
+        0.14042005675204577,
+        0.17550340338228004,
+        0.07061055888030139
+      ],
+      "mean_word_confidence": 0.12884467300487573,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 42,
+      "status": "partial",
+      "text": "Datsuraku matsu shou reesu",
+      "word_confidences": [
+        0.0814668327227699,
+        0.019661332884452036,
+        0.1545193497377827,
+        0.0014658292150449201
+      ],
+      "mean_word_confidence": 0.06427833614001238,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 43,
+      "status": "partial",
+      "text": "Kitai hazure no kokkei",
+      "word_confidences": [
+        0.26456403941791934,
+        0.03477914079453324,
+        0.020456066249805234,
+        0.06719457613911536
+      ],
+      "mean_word_confidence": 0.09674845565034329,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 44,
+      "status": "partial",
+      "text": "Kyousei dekinu sei no bourei",
+      "word_confidences": [
+        0.03958971677360298,
+        0.12643758207593322,
+        0.010183087083722335,
+        0.021393377061687917,
+        0.005427993383289705
+      ],
+      "mean_word_confidence": 0.04060635127564723,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 45,
+      "status": "partial",
+      "text": "Kamawanaide! (uso) kamawanaine!",
+      "word_confidences": [
+        0.0662348763974134,
+        0.2685515117834006,
+        0.08553978890060586
+      ],
+      "mean_word_confidence": 0.1401087256938066,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 46,
+      "status": "partial",
+      "text": "Boku wa hitori etsu ni hitare!",
+      "word_confidences": [
+        0.029217325453478705,
+        0.1139757965217519,
+        0.03754005229992488,
+        0.013436960323096206,
+        0.26899161918339687,
+        0.14672973011853022
+      ],
+      "mean_word_confidence": 0.1016485806500298,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 47,
+      "status": "partial",
+      "text": "Nakatagai ne? hara kawari ne!",
+      "word_confidences": [
+        0.14933369130357,
+        0.03346535947500388,
+        0.09312391770121668,
+        0.035589066072271226,
+        0.07537290065237087
+      ],
+      "mean_word_confidence": 0.07737698704088654,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 48,
+      "status": "partial",
+      "text": "junban ni Ijimenai de!",
+      "word_confidences": [
+        0.030915522138280565,
+        0.08420272767521511,
+        0.11319230022249066,
+        0.04229337931269215
+      ],
+      "mean_word_confidence": 0.06765098233716962,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 49,
+      "status": "partial",
+      "text": "Yawarakai ne? atatakai ne?",
+      "word_confidences": [
+        0.08278785773053982,
+        0.03882733131592177,
+        0.1354374852304825,
+        0.07958149682275176
+      ],
+      "mean_word_confidence": 0.08415854277492396,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 50,
+      "status": "partial",
+      "text": "OPP sawaritai ne?",
+      "word_confidences": [
+        0.06824307247227848,
+        0.1725011312096335,
+        0.023696921723643835
+      ],
+      "mean_word_confidence": 0.08814704180185194,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 51,
+      "status": "partial",
+      "text": "Baka warai ne? heso magari ne? \nHanasakari ne?",
+      "word_confidences": [
+        0.07026876026063505,
+        0.11984015083462674,
+        0.06184441636556639,
+        0.04991130907182422,
+        0.056324609285010936,
+        0.03804412859929593,
+        0.12052091136908064,
+        0.039438253793316336
+      ],
+      "mean_word_confidence": 0.06952406744741953,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 52,
+      "status": "partial",
+      "text": "chijimi yuku utsuwa ne?",
+      "word_confidences": [
+        0.23922792538373028,
+        0.022790691982145846,
+        0.021994153331508493,
+        0.0373937878834463
+      ],
+      "mean_word_confidence": 0.08035163964520772,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 53,
+      "status": "partial",
+      "text": "Sabitsuita",
+      "word_confidences": [
+        0.11961333134937384
+      ],
+      "mean_word_confidence": 0.11961333134937384,
+      "low_conf_word_indices": [
+        0
+      ],
+      "dubious_word_indices": [
+        0
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 54,
+      "status": "partial",
+      "text": "Jibun no kimochi nani \nka mo wasuresari",
+      "word_confidences": [
+        0.0161439218829326,
+        0.14351888652663441,
+        0.08496749615264039,
+        0.06004132573300551,
+        0.06755484990369509,
+        0.005435723164534891,
+        0.09521306431437869
+      ],
+      "mean_word_confidence": 0.06755360966826023,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 55,
+      "status": "partial",
+      "text": "Kamitsuita itai",
+      "word_confidences": [
+        0.06511603313739293,
+        0.143067726563574
+      ],
+      "mean_word_confidence": 0.10409187985048346,
+      "low_conf_word_indices": [
+        0,
+        1
+      ],
+      "dubious_word_indices": [
+        0,
+        1
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 56,
+      "status": "partial",
+      "text": "By Bye Bye Bye BY bye bye bye",
+      "word_confidences": [
+        0.027865984570722438,
+        0.015861029652930164,
+        0.0032025909541453412,
+        0.021938345426867775,
+        0.015091150461401333,
+        0.002146948264647888,
+        0.17451865188089358,
+        0.01443223135655175
+      ],
+      "mean_word_confidence": 0.034382116571020034,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "reasons": [
+        "low_word_confidence",
+        "word_duration_limit",
+        "duration_limit"
+      ]
+    },
+    {
+      "block_id": 57,
+      "status": "partial",
+      "text": "Monday, Tuesday, Wednesday\nThursday, Friday",
+      "word_confidences": [
+        0.02023914538579575,
+        0.026451875127032825,
+        0.008916376935663524,
+        0.0039182674535243696,
+        0.02003790790083767
+      ],
+      "mean_word_confidence": 0.015912714560570827,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 58,
+      "status": "partial",
+      "text": "Saturday, Sunday, holiday\nShuun, Bun shun",
+      "word_confidences": [
+        0.08983848029604424,
+        0.16485504292875255,
+        0.006260012818153893,
+        0.10346569773166853,
+        0.007100483307993353,
+        0.03922409297585457
+      ],
+      "mean_word_confidence": 0.06845730167641119,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 59,
+      "status": "partial",
+      "text": "Ichikiji ikura?",
+      "word_confidences": [
+        0.09778346126745545,
+        0.002381651879213268
+      ],
+      "mean_word_confidence": 0.05008255657333436,
+      "low_conf_word_indices": [
+        0,
+        1
+      ],
+      "dubious_word_indices": [
+        0,
+        1
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 60,
+      "status": "partial",
+      "text": "Kuruwasu tasha no jinsei wa?",
+      "word_confidences": [
+        0.016215771066236204,
+        0.09728771345644152,
+        0.03431719541064903,
+        0.03210588648805254,
+        0.001057935362723404
+      ],
+      "mean_word_confidence": 0.036196900356820536,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 61,
+      "status": "partial",
+      "text": "Kami nomizo shiru Hate",
+      "word_confidences": [
+        0.00407472406975414,
+        0.007910785078261942,
+        0.0027238035146238473,
+        0.13113448063836994
+      ],
+      "mean_word_confidence": 0.036460948325252464,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 62,
+      "status": "partial",
+      "text": "Break!",
+      "word_confidences": [
+        0.0019148980961790584
+      ],
+      "mean_word_confidence": 0.0019148980961790584,
+      "low_conf_word_indices": [
+        0
+      ],
+      "dubious_word_indices": [
+        0
+      ],
+      "reasons": [
+        "low_word_confidence",
+        "word_duration_limit",
+        "duration_limit"
+      ]
+    },
+    {
+      "block_id": 63,
+      "status": "partial",
+      "text": "Sugu utsu nomu No way!",
+      "word_confidences": [
+        0.0744004216130941,
+        0.058164277196114604,
+        0.0449586055380953,
+        0.126509076236958,
+        0.022992370684918554
+      ],
+      "mean_word_confidence": 0.06540495025383611,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 64,
+      "status": "partial",
+      "text": "Bareru futei wa O.A",
+      "word_confidences": [
+        0.0018272003856467085,
+        0.09173518808063959,
+        0.08547633610870396,
+        0.0008158577773779448
+      ],
+      "mean_word_confidence": 0.04496364558809205,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 65,
+      "status": "partial",
+      "text": "Akuma no shoumei",
+      "word_confidences": [
+        0.11684015868925068,
+        0.04307409764646538,
+        0.07473765093461429
+      ],
+      "mean_word_confidence": 0.07821730242344345,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 66,
+      "status": "partial",
+      "text": "hate no karuma no shougeki",
+      "word_confidences": [
+        0.15788451876549706,
+        0.056000849691036206,
+        0.1854966233480112,
+        0.05074745099277149,
+        0.07550287863266827
+      ],
+      "mean_word_confidence": 0.10512646428599685,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 67,
+      "status": "partial",
+      "text": "\"Yuuutsu shinu\" Always",
+      "word_confidences": [
+        0.0019890405123144366,
+        0.18125434376116567,
+        0.04452529058075123
+      ],
+      "mean_word_confidence": 0.07592289161807711,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 68,
+      "status": "partial",
+      "text": "Datsuraku matsu shou reesu",
+      "word_confidences": [
+        0.03204497706712955,
+        0.008025194603948033,
+        0.00036340767767765233,
+        0.010108017614271873
+      ],
+      "mean_word_confidence": 0.012635399240756776,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "reasons": [
+        "low_word_confidence",
+        "word_duration_limit",
+        "duration_limit"
+      ]
+    },
+    {
+      "block_id": 69,
+      "status": "partial",
+      "text": "Kitai hazure no kokkei",
+      "word_confidences": [
+        0.12623564249240718,
+        0.01739951645606449,
+        0.021252130923169292,
+        0.06393472479084253
+      ],
+      "mean_word_confidence": 0.05720550366562087,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 70,
+      "status": "partial",
+      "text": "Kyousei dekinu sei no bourei",
+      "word_confidences": [
+        0.021571895277553446,
+        0.019550532150882354,
+        0.006097427255463064,
+        0.041198156244398196,
+        0.0047156277522552555
+      ],
+      "mean_word_confidence": 0.018626727736110463,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 71,
+      "status": "partial",
+      "text": "Tamaranai ne! tamaranaide!",
+      "word_confidences": [
+        0.2398574810277555,
+        0.23537121979785497,
+        0.05140365870501548
+      ],
+      "mean_word_confidence": 0.17554411984354198,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 72,
+      "status": "partial",
+      "text": "Koko kakuriyo ma no kakushigo!",
+      "word_confidences": [
+        0.03336067207847219,
+        0.08134793735151183,
+        0.048894769917231094,
+        0.021763822050538027,
+        0.04664825802770742
+      ],
+      "mean_word_confidence": 0.04640309188509211,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 73,
+      "status": "partial",
+      "text": "Hamaranai ne? hamaranaide!",
+      "word_confidences": [
+        0.10961765531539125,
+        0.04600437978121011,
+        0.057120302720350964
+      ],
+      "mean_word_confidence": 0.07091411260565077,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 74,
+      "status": "partial",
+      "text": "Mayaku wa kore",
+      "word_confidences": [
+        0.06915481412497279,
+        0.07395751404370414,
+        0.024133875503992534
+      ],
+      "mean_word_confidence": 0.05574873455755649,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 75,
+      "status": "partial",
+      "text": "Ongaku desho!",
+      "word_confidences": [
+        0.047957424348846645,
+        0.012440883587599535
+      ],
+      "mean_word_confidence": 0.03019915396822309,
+      "low_conf_word_indices": [
+        0,
+        1
+      ],
+      "dubious_word_indices": [
+        0,
+        1
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 76,
+      "status": "partial",
+      "text": "Yawarakai ne? atatakai ne?",
+      "word_confidences": [
+        0.11684818506762075,
+        0.15035806649003788,
+        0.1012166093226285,
+        0.06802416832302266
+      ],
+      "mean_word_confidence": 0.10911175730082745,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 77,
+      "status": "partial",
+      "text": "Oppapi kojima yoshio",
+      "word_confidences": [
+        0.1102576423413321,
+        0.0766376929000103,
+        0.03691521364078732
+      ],
+      "mean_word_confidence": 0.07460351629404324,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 78,
+      "status": "partial",
+      "text": "Karamawari ne? takawarai ne? \nazawarai ne?",
+      "word_confidences": [
+        0.08026112323890248,
+        0.12616099381188847,
+        0.2045261014826517,
+        0.11832036988500957,
+        0.09958739954517136,
+        0.018286338690147334
+      ],
+      "mean_word_confidence": 0.10785705444229515,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 79,
+      "status": "partial",
+      "text": "Chijimi yuku utsuwa ne?",
+      "word_confidences": [
+        0.10993250995056608,
+        0.02588048451851549,
+        0.021906607604494265,
+        0.02176975006691152
+      ],
+      "mean_word_confidence": 0.04487233803512184,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 80,
+      "status": "partial",
+      "text": "Sabitsuita",
+      "word_confidences": [
+        0.0819521732630464
+      ],
+      "mean_word_confidence": 0.0819521732630464,
+      "low_conf_word_indices": [
+        0
+      ],
+      "dubious_word_indices": [
+        0
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 81,
+      "status": "partial",
+      "text": "Jibun miushinai ware o wasuresari",
+      "word_confidences": [
+        0.14923174655426336,
+        0.1858584497455247,
+        0.0191698374126524,
+        0.001659241275492411,
+        0.12303753612830812
+      ],
+      "mean_word_confidence": 0.0957913622232482,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 82,
+      "status": "partial",
+      "text": "Kamitsuita mirai",
+      "word_confidences": [
+        0.08912183138253578,
+        0.19796256809034032
+      ],
+      "mean_word_confidence": 0.14354219973643806,
+      "low_conf_word_indices": [
+        0,
+        1
+      ],
+      "dubious_word_indices": [
+        0,
+        1
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 83,
+      "status": "partial",
+      "text": "By Bye Bye Bye BY bye bye bye",
+      "word_confidences": [
+        0.05463661991077706,
+        0.014656183915713541,
+        0.1047745754116466,
+        0.048107588578238575,
+        0.06574547525036693,
+        0.016427391808632414,
+        0.03453262758648689,
+        0.010718757798615699
+      ],
+      "mean_word_confidence": 0.04369990253255972,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    }
+  ],
+  "dubious_block_ids": [
+    4,
+    5,
+    6,
+    7,
+    9,
+    11,
+    12,
+    13,
+    14,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57,
+    58,
+    59,
+    60,
+    61,
+    62,
+    63,
+    64,
+    65,
+    66,
+    67,
+    68,
+    69,
+    70,
+    71,
+    72,
+    73,
+    74,
+    75,
+    76,
+    77,
+    78,
+    79,
+    80,
+    81,
+    82,
+    83
+  ],
+  "dubious_word_targets": [
+    {
+      "block_id": 4,
+      "word_index": 0
+    },
+    {
+      "block_id": 4,
+      "word_index": 1
+    },
+    {
+      "block_id": 4,
+      "word_index": 2
+    },
+    {
+      "block_id": 4,
+      "word_index": 3
+    },
+    {
+      "block_id": 5,
+      "word_index": 0
+    },
+    {
+      "block_id": 5,
+      "word_index": 1
+    },
+    {
+      "block_id": 5,
+      "word_index": 2
+    },
+    {
+      "block_id": 5,
+      "word_index": 3
+    },
+    {
+      "block_id": 6,
+      "word_index": 0
+    },
+    {
+      "block_id": 6,
+      "word_index": 1
+    },
+    {
+      "block_id": 6,
+      "word_index": 2
+    },
+    {
+      "block_id": 6,
+      "word_index": 3
+    },
+    {
+      "block_id": 6,
+      "word_index": 4
+    },
+    {
+      "block_id": 6,
+      "word_index": 5
+    },
+    {
+      "block_id": 6,
+      "word_index": 6
+    },
+    {
+      "block_id": 7,
+      "word_index": 0
+    },
+    {
+      "block_id": 7,
+      "word_index": 1
+    },
+    {
+      "block_id": 7,
+      "word_index": 2
+    },
+    {
+      "block_id": 7,
+      "word_index": 3
+    },
+    {
+      "block_id": 7,
+      "word_index": 4
+    },
+    {
+      "block_id": 9,
+      "word_index": 0
+    },
+    {
+      "block_id": 9,
+      "word_index": 1
+    },
+    {
+      "block_id": 11,
+      "word_index": 0
+    },
+    {
+      "block_id": 11,
+      "word_index": 1
+    },
+    {
+      "block_id": 12,
+      "word_index": 0
+    },
+    {
+      "block_id": 12,
+      "word_index": 1
+    },
+    {
+      "block_id": 13,
+      "word_index": 0
+    },
+    {
+      "block_id": 13,
+      "word_index": 1
+    },
+    {
+      "block_id": 13,
+      "word_index": 2
+    },
+    {
+      "block_id": 13,
+      "word_index": 3
+    },
+    {
+      "block_id": 13,
+      "word_index": 4
+    },
+    {
+      "block_id": 14,
+      "word_index": 0
+    },
+    {
+      "block_id": 14,
+      "word_index": 1
+    },
+    {
+      "block_id": 14,
+      "word_index": 2
+    },
+    {
+      "block_id": 14,
+      "word_index": 3
+    },
+    {
+      "block_id": 14,
+      "word_index": 4
+    },
+    {
+      "block_id": 14,
+      "word_index": 5
+    },
+    {
+      "block_id": 16,
+      "word_index": 0
+    },
+    {
+      "block_id": 16,
+      "word_index": 1
+    },
+    {
+      "block_id": 16,
+      "word_index": 2
+    },
+    {
+      "block_id": 16,
+      "word_index": 3
+    },
+    {
+      "block_id": 16,
+      "word_index": 4
+    },
+    {
+      "block_id": 17,
+      "word_index": 0
+    },
+    {
+      "block_id": 17,
+      "word_index": 1
+    },
+    {
+      "block_id": 17,
+      "word_index": 2
+    },
+    {
+      "block_id": 18,
+      "word_index": 0
+    },
+    {
+      "block_id": 18,
+      "word_index": 1
+    },
+    {
+      "block_id": 18,
+      "word_index": 2
+    },
+    {
+      "block_id": 18,
+      "word_index": 3
+    },
+    {
+      "block_id": 18,
+      "word_index": 4
+    },
+    {
+      "block_id": 18,
+      "word_index": 5
+    },
+    {
+      "block_id": 18,
+      "word_index": 6
+    },
+    {
+      "block_id": 19,
+      "word_index": 0
+    },
+    {
+      "block_id": 19,
+      "word_index": 1
+    },
+    {
+      "block_id": 19,
+      "word_index": 2
+    },
+    {
+      "block_id": 20,
+      "word_index": 0
+    },
+    {
+      "block_id": 20,
+      "word_index": 1
+    },
+    {
+      "block_id": 20,
+      "word_index": 2
+    },
+    {
+      "block_id": 20,
+      "word_index": 3
+    },
+    {
+      "block_id": 21,
+      "word_index": 0
+    },
+    {
+      "block_id": 21,
+      "word_index": 1
+    },
+    {
+      "block_id": 21,
+      "word_index": 2
+    },
+    {
+      "block_id": 22,
+      "word_index": 0
+    },
+    {
+      "block_id": 22,
+      "word_index": 1
+    },
+    {
+      "block_id": 23,
+      "word_index": 0
+    },
+    {
+      "block_id": 23,
+      "word_index": 1
+    },
+    {
+      "block_id": 23,
+      "word_index": 2
+    },
+    {
+      "block_id": 23,
+      "word_index": 3
+    },
+    {
+      "block_id": 24,
+      "word_index": 0
+    },
+    {
+      "block_id": 24,
+      "word_index": 1
+    },
+    {
+      "block_id": 24,
+      "word_index": 2
+    },
+    {
+      "block_id": 25,
+      "word_index": 0
+    },
+    {
+      "block_id": 25,
+      "word_index": 1
+    },
+    {
+      "block_id": 25,
+      "word_index": 2
+    },
+    {
+      "block_id": 25,
+      "word_index": 3
+    },
+    {
+      "block_id": 25,
+      "word_index": 4
+    },
+    {
+      "block_id": 25,
+      "word_index": 5
+    },
+    {
+      "block_id": 26,
+      "word_index": 0
+    },
+    {
+      "block_id": 26,
+      "word_index": 1
+    },
+    {
+      "block_id": 26,
+      "word_index": 2
+    },
+    {
+      "block_id": 26,
+      "word_index": 3
+    },
+    {
+      "block_id": 27,
+      "word_index": 0
+    },
+    {
+      "block_id": 28,
+      "word_index": 0
+    },
+    {
+      "block_id": 28,
+      "word_index": 1
+    },
+    {
+      "block_id": 28,
+      "word_index": 2
+    },
+    {
+      "block_id": 28,
+      "word_index": 3
+    },
+    {
+      "block_id": 28,
+      "word_index": 4
+    },
+    {
+      "block_id": 28,
+      "word_index": 5
+    },
+    {
+      "block_id": 28,
+      "word_index": 6
+    },
+    {
+      "block_id": 28,
+      "word_index": 7
+    },
+    {
+      "block_id": 29,
+      "word_index": 0
+    },
+    {
+      "block_id": 29,
+      "word_index": 1
+    },
+    {
+      "block_id": 30,
+      "word_index": 0
+    },
+    {
+      "block_id": 30,
+      "word_index": 1
+    },
+    {
+      "block_id": 30,
+      "word_index": 2
+    },
+    {
+      "block_id": 30,
+      "word_index": 3
+    },
+    {
+      "block_id": 30,
+      "word_index": 4
+    },
+    {
+      "block_id": 30,
+      "word_index": 5
+    },
+    {
+      "block_id": 30,
+      "word_index": 6
+    },
+    {
+      "block_id": 30,
+      "word_index": 7
+    },
+    {
+      "block_id": 31,
+      "word_index": 0
+    },
+    {
+      "block_id": 31,
+      "word_index": 1
+    },
+    {
+      "block_id": 31,
+      "word_index": 2
+    },
+    {
+      "block_id": 31,
+      "word_index": 3
+    },
+    {
+      "block_id": 31,
+      "word_index": 4
+    },
+    {
+      "block_id": 32,
+      "word_index": 0
+    },
+    {
+      "block_id": 32,
+      "word_index": 2
+    },
+    {
+      "block_id": 32,
+      "word_index": 3
+    },
+    {
+      "block_id": 32,
+      "word_index": 4
+    },
+    {
+      "block_id": 32,
+      "word_index": 5
+    },
+    {
+      "block_id": 32,
+      "word_index": 6
+    },
+    {
+      "block_id": 32,
+      "word_index": 7
+    },
+    {
+      "block_id": 33,
+      "word_index": 0
+    },
+    {
+      "block_id": 33,
+      "word_index": 1
+    },
+    {
+      "block_id": 33,
+      "word_index": 2
+    },
+    {
+      "block_id": 33,
+      "word_index": 3
+    },
+    {
+      "block_id": 33,
+      "word_index": 4
+    },
+    {
+      "block_id": 34,
+      "word_index": 0
+    },
+    {
+      "block_id": 34,
+      "word_index": 1
+    },
+    {
+      "block_id": 34,
+      "word_index": 2
+    },
+    {
+      "block_id": 35,
+      "word_index": 0
+    },
+    {
+      "block_id": 35,
+      "word_index": 1
+    },
+    {
+      "block_id": 35,
+      "word_index": 2
+    },
+    {
+      "block_id": 36,
+      "word_index": 0
+    },
+    {
+      "block_id": 36,
+      "word_index": 1
+    },
+    {
+      "block_id": 36,
+      "word_index": 2
+    },
+    {
+      "block_id": 36,
+      "word_index": 3
+    },
+    {
+      "block_id": 36,
+      "word_index": 4
+    },
+    {
+      "block_id": 36,
+      "word_index": 5
+    },
+    {
+      "block_id": 37,
+      "word_index": 0
+    },
+    {
+      "block_id": 37,
+      "word_index": 1
+    },
+    {
+      "block_id": 37,
+      "word_index": 2
+    },
+    {
+      "block_id": 37,
+      "word_index": 3
+    },
+    {
+      "block_id": 37,
+      "word_index": 4
+    },
+    {
+      "block_id": 38,
+      "word_index": 0
+    },
+    {
+      "block_id": 38,
+      "word_index": 1
+    },
+    {
+      "block_id": 38,
+      "word_index": 2
+    },
+    {
+      "block_id": 38,
+      "word_index": 3
+    },
+    {
+      "block_id": 38,
+      "word_index": 4
+    },
+    {
+      "block_id": 38,
+      "word_index": 5
+    },
+    {
+      "block_id": 38,
+      "word_index": 6
+    },
+    {
+      "block_id": 39,
+      "word_index": 0
+    },
+    {
+      "block_id": 39,
+      "word_index": 1
+    },
+    {
+      "block_id": 39,
+      "word_index": 2
+    },
+    {
+      "block_id": 39,
+      "word_index": 3
+    },
+    {
+      "block_id": 39,
+      "word_index": 4
+    },
+    {
+      "block_id": 40,
+      "word_index": 0
+    },
+    {
+      "block_id": 40,
+      "word_index": 1
+    },
+    {
+      "block_id": 40,
+      "word_index": 2
+    },
+    {
+      "block_id": 41,
+      "word_index": 0
+    },
+    {
+      "block_id": 41,
+      "word_index": 1
+    },
+    {
+      "block_id": 41,
+      "word_index": 2
+    },
+    {
+      "block_id": 42,
+      "word_index": 0
+    },
+    {
+      "block_id": 42,
+      "word_index": 1
+    },
+    {
+      "block_id": 42,
+      "word_index": 2
+    },
+    {
+      "block_id": 42,
+      "word_index": 3
+    },
+    {
+      "block_id": 43,
+      "word_index": 0
+    },
+    {
+      "block_id": 43,
+      "word_index": 1
+    },
+    {
+      "block_id": 43,
+      "word_index": 2
+    },
+    {
+      "block_id": 43,
+      "word_index": 3
+    },
+    {
+      "block_id": 44,
+      "word_index": 0
+    },
+    {
+      "block_id": 44,
+      "word_index": 1
+    },
+    {
+      "block_id": 44,
+      "word_index": 2
+    },
+    {
+      "block_id": 44,
+      "word_index": 3
+    },
+    {
+      "block_id": 44,
+      "word_index": 4
+    },
+    {
+      "block_id": 45,
+      "word_index": 0
+    },
+    {
+      "block_id": 45,
+      "word_index": 1
+    },
+    {
+      "block_id": 45,
+      "word_index": 2
+    },
+    {
+      "block_id": 46,
+      "word_index": 0
+    },
+    {
+      "block_id": 46,
+      "word_index": 1
+    },
+    {
+      "block_id": 46,
+      "word_index": 2
+    },
+    {
+      "block_id": 46,
+      "word_index": 3
+    },
+    {
+      "block_id": 46,
+      "word_index": 4
+    },
+    {
+      "block_id": 46,
+      "word_index": 5
+    },
+    {
+      "block_id": 47,
+      "word_index": 0
+    },
+    {
+      "block_id": 47,
+      "word_index": 1
+    },
+    {
+      "block_id": 47,
+      "word_index": 2
+    },
+    {
+      "block_id": 47,
+      "word_index": 3
+    },
+    {
+      "block_id": 47,
+      "word_index": 4
+    },
+    {
+      "block_id": 48,
+      "word_index": 0
+    },
+    {
+      "block_id": 48,
+      "word_index": 1
+    },
+    {
+      "block_id": 48,
+      "word_index": 2
+    },
+    {
+      "block_id": 48,
+      "word_index": 3
+    },
+    {
+      "block_id": 49,
+      "word_index": 0
+    },
+    {
+      "block_id": 49,
+      "word_index": 1
+    },
+    {
+      "block_id": 49,
+      "word_index": 2
+    },
+    {
+      "block_id": 49,
+      "word_index": 3
+    },
+    {
+      "block_id": 50,
+      "word_index": 0
+    },
+    {
+      "block_id": 50,
+      "word_index": 1
+    },
+    {
+      "block_id": 50,
+      "word_index": 2
+    },
+    {
+      "block_id": 51,
+      "word_index": 0
+    },
+    {
+      "block_id": 51,
+      "word_index": 1
+    },
+    {
+      "block_id": 51,
+      "word_index": 2
+    },
+    {
+      "block_id": 51,
+      "word_index": 3
+    },
+    {
+      "block_id": 51,
+      "word_index": 4
+    },
+    {
+      "block_id": 51,
+      "word_index": 5
+    },
+    {
+      "block_id": 51,
+      "word_index": 6
+    },
+    {
+      "block_id": 51,
+      "word_index": 7
+    },
+    {
+      "block_id": 52,
+      "word_index": 0
+    },
+    {
+      "block_id": 52,
+      "word_index": 1
+    },
+    {
+      "block_id": 52,
+      "word_index": 2
+    },
+    {
+      "block_id": 52,
+      "word_index": 3
+    },
+    {
+      "block_id": 53,
+      "word_index": 0
+    },
+    {
+      "block_id": 54,
+      "word_index": 0
+    },
+    {
+      "block_id": 54,
+      "word_index": 1
+    },
+    {
+      "block_id": 54,
+      "word_index": 2
+    },
+    {
+      "block_id": 54,
+      "word_index": 3
+    },
+    {
+      "block_id": 54,
+      "word_index": 4
+    },
+    {
+      "block_id": 54,
+      "word_index": 5
+    },
+    {
+      "block_id": 54,
+      "word_index": 6
+    },
+    {
+      "block_id": 55,
+      "word_index": 0
+    },
+    {
+      "block_id": 55,
+      "word_index": 1
+    },
+    {
+      "block_id": 56,
+      "word_index": 0
+    },
+    {
+      "block_id": 56,
+      "word_index": 1
+    },
+    {
+      "block_id": 56,
+      "word_index": 2
+    },
+    {
+      "block_id": 56,
+      "word_index": 3
+    },
+    {
+      "block_id": 56,
+      "word_index": 4
+    },
+    {
+      "block_id": 56,
+      "word_index": 5
+    },
+    {
+      "block_id": 56,
+      "word_index": 6
+    },
+    {
+      "block_id": 56,
+      "word_index": 7
+    },
+    {
+      "block_id": 57,
+      "word_index": 0
+    },
+    {
+      "block_id": 57,
+      "word_index": 1
+    },
+    {
+      "block_id": 57,
+      "word_index": 2
+    },
+    {
+      "block_id": 57,
+      "word_index": 3
+    },
+    {
+      "block_id": 57,
+      "word_index": 4
+    },
+    {
+      "block_id": 58,
+      "word_index": 0
+    },
+    {
+      "block_id": 58,
+      "word_index": 1
+    },
+    {
+      "block_id": 58,
+      "word_index": 2
+    },
+    {
+      "block_id": 58,
+      "word_index": 3
+    },
+    {
+      "block_id": 58,
+      "word_index": 4
+    },
+    {
+      "block_id": 58,
+      "word_index": 5
+    },
+    {
+      "block_id": 59,
+      "word_index": 0
+    },
+    {
+      "block_id": 59,
+      "word_index": 1
+    },
+    {
+      "block_id": 60,
+      "word_index": 0
+    },
+    {
+      "block_id": 60,
+      "word_index": 1
+    },
+    {
+      "block_id": 60,
+      "word_index": 2
+    },
+    {
+      "block_id": 60,
+      "word_index": 3
+    },
+    {
+      "block_id": 60,
+      "word_index": 4
+    },
+    {
+      "block_id": 61,
+      "word_index": 0
+    },
+    {
+      "block_id": 61,
+      "word_index": 1
+    },
+    {
+      "block_id": 61,
+      "word_index": 2
+    },
+    {
+      "block_id": 61,
+      "word_index": 3
+    },
+    {
+      "block_id": 62,
+      "word_index": 0
+    },
+    {
+      "block_id": 63,
+      "word_index": 0
+    },
+    {
+      "block_id": 63,
+      "word_index": 1
+    },
+    {
+      "block_id": 63,
+      "word_index": 2
+    },
+    {
+      "block_id": 63,
+      "word_index": 3
+    },
+    {
+      "block_id": 63,
+      "word_index": 4
+    },
+    {
+      "block_id": 64,
+      "word_index": 0
+    },
+    {
+      "block_id": 64,
+      "word_index": 1
+    },
+    {
+      "block_id": 64,
+      "word_index": 2
+    },
+    {
+      "block_id": 64,
+      "word_index": 3
+    },
+    {
+      "block_id": 65,
+      "word_index": 0
+    },
+    {
+      "block_id": 65,
+      "word_index": 1
+    },
+    {
+      "block_id": 65,
+      "word_index": 2
+    },
+    {
+      "block_id": 66,
+      "word_index": 0
+    },
+    {
+      "block_id": 66,
+      "word_index": 1
+    },
+    {
+      "block_id": 66,
+      "word_index": 2
+    },
+    {
+      "block_id": 66,
+      "word_index": 3
+    },
+    {
+      "block_id": 66,
+      "word_index": 4
+    },
+    {
+      "block_id": 67,
+      "word_index": 0
+    },
+    {
+      "block_id": 67,
+      "word_index": 1
+    },
+    {
+      "block_id": 67,
+      "word_index": 2
+    },
+    {
+      "block_id": 68,
+      "word_index": 0
+    },
+    {
+      "block_id": 68,
+      "word_index": 1
+    },
+    {
+      "block_id": 68,
+      "word_index": 2
+    },
+    {
+      "block_id": 68,
+      "word_index": 3
+    },
+    {
+      "block_id": 69,
+      "word_index": 0
+    },
+    {
+      "block_id": 69,
+      "word_index": 1
+    },
+    {
+      "block_id": 69,
+      "word_index": 2
+    },
+    {
+      "block_id": 69,
+      "word_index": 3
+    },
+    {
+      "block_id": 70,
+      "word_index": 0
+    },
+    {
+      "block_id": 70,
+      "word_index": 1
+    },
+    {
+      "block_id": 70,
+      "word_index": 2
+    },
+    {
+      "block_id": 70,
+      "word_index": 3
+    },
+    {
+      "block_id": 70,
+      "word_index": 4
+    },
+    {
+      "block_id": 71,
+      "word_index": 0
+    },
+    {
+      "block_id": 71,
+      "word_index": 1
+    },
+    {
+      "block_id": 71,
+      "word_index": 2
+    },
+    {
+      "block_id": 72,
+      "word_index": 0
+    },
+    {
+      "block_id": 72,
+      "word_index": 1
+    },
+    {
+      "block_id": 72,
+      "word_index": 2
+    },
+    {
+      "block_id": 72,
+      "word_index": 3
+    },
+    {
+      "block_id": 72,
+      "word_index": 4
+    },
+    {
+      "block_id": 73,
+      "word_index": 0
+    },
+    {
+      "block_id": 73,
+      "word_index": 1
+    },
+    {
+      "block_id": 73,
+      "word_index": 2
+    },
+    {
+      "block_id": 74,
+      "word_index": 0
+    },
+    {
+      "block_id": 74,
+      "word_index": 1
+    },
+    {
+      "block_id": 74,
+      "word_index": 2
+    },
+    {
+      "block_id": 75,
+      "word_index": 0
+    },
+    {
+      "block_id": 75,
+      "word_index": 1
+    },
+    {
+      "block_id": 76,
+      "word_index": 0
+    },
+    {
+      "block_id": 76,
+      "word_index": 1
+    },
+    {
+      "block_id": 76,
+      "word_index": 2
+    },
+    {
+      "block_id": 76,
+      "word_index": 3
+    },
+    {
+      "block_id": 77,
+      "word_index": 0
+    },
+    {
+      "block_id": 77,
+      "word_index": 1
+    },
+    {
+      "block_id": 77,
+      "word_index": 2
+    },
+    {
+      "block_id": 78,
+      "word_index": 0
+    },
+    {
+      "block_id": 78,
+      "word_index": 1
+    },
+    {
+      "block_id": 78,
+      "word_index": 2
+    },
+    {
+      "block_id": 78,
+      "word_index": 3
+    },
+    {
+      "block_id": 78,
+      "word_index": 4
+    },
+    {
+      "block_id": 78,
+      "word_index": 5
+    },
+    {
+      "block_id": 79,
+      "word_index": 0
+    },
+    {
+      "block_id": 79,
+      "word_index": 1
+    },
+    {
+      "block_id": 79,
+      "word_index": 2
+    },
+    {
+      "block_id": 79,
+      "word_index": 3
+    },
+    {
+      "block_id": 80,
+      "word_index": 0
+    },
+    {
+      "block_id": 81,
+      "word_index": 0
+    },
+    {
+      "block_id": 81,
+      "word_index": 1
+    },
+    {
+      "block_id": 81,
+      "word_index": 2
+    },
+    {
+      "block_id": 81,
+      "word_index": 3
+    },
+    {
+      "block_id": 81,
+      "word_index": 4
+    },
+    {
+      "block_id": 82,
+      "word_index": 0
+    },
+    {
+      "block_id": 82,
+      "word_index": 1
+    },
+    {
+      "block_id": 83,
+      "word_index": 0
+    },
+    {
+      "block_id": 83,
+      "word_index": 1
+    },
+    {
+      "block_id": 83,
+      "word_index": 2
+    },
+    {
+      "block_id": 83,
+      "word_index": 3
+    },
+    {
+      "block_id": 83,
+      "word_index": 4
+    },
+    {
+      "block_id": 83,
+      "word_index": 5
+    },
+    {
+      "block_id": 83,
+      "word_index": 6
+    },
+    {
+      "block_id": 83,
+      "word_index": 7
+    }
+  ],
+  "positioned": 83,
+  "total_text_blocks": 83,
+  "windows_fallback": false,
+  "audio_source": "vocals",
+  "invariants_ok": false,
+  "invariant_violations": [
+    {
+      "code": "word_duration_limit",
+      "block_id": 22,
+      "detail": "word 1 exceeds 2.000s",
+      "word_index": 1
+    },
+    {
+      "code": "word_duration_limit",
+      "block_id": 56,
+      "detail": "word 6 exceeds 2.000s",
+      "word_index": 6
+    },
+    {
+      "code": "word_duration_limit",
+      "block_id": 62,
+      "detail": "word 0 exceeds 2.000s",
+      "word_index": 0
+    },
+    {
+      "code": "word_duration_limit",
+      "block_id": 68,
+      "detail": "word 0 exceeds 2.000s",
+      "word_index": 0
+    }
+  ],
+  "mean_word_confidence": 0.08022709315259724,
+  "low_conf_word_count": 325,
+  "low_confidence_threshold": 0.5,
+  "degradation_step": null,
+  "align_engine": "phoneme_ipa",
+  "dropped_anchor_ids": [],
+  "vocals_coherent": true,
+  "vocals_reject_reason": null,
+  "vocal_activity_coverage_s": 213.62,
+  "unmatched_activity_intervals": [
+    [
+      33.3,
+      34.1541
+    ],
+    [
+      35.8352,
+      36.5557
+    ],
+    [
+      46.16,
+      46.7625
+    ],
+    [
+      74.9226,
+      75.563
+    ],
+    [
+      99.0,
+      99.5604
+    ],
+    [
+      109.9673,
+      110.9079
+    ],
+    [
+      112.6291,
+      113.3709
+    ],
+    [
+      132.4636,
+      133.044
+    ],
+    [
+      139.008,
+      139.5484
+    ],
+    [
+      144.3529,
+      145.8939
+    ],
+    [
+      180.6584,
+      181.5991
+    ],
+    [
+      186.0821,
+      187.2829
+    ],
+    [
+      188.3436,
+      189.3843
+    ],
+    [
+      191.0254,
+      192.2662
+    ],
+    [
+      198.4116,
+      198.932
+    ],
+    [
+      213.982,
+      214.5824
+    ],
+    [
+      222.6878,
+      223.2282
+    ],
+    [
+      224.9293,
+      225.4317
+    ]
+  ],
+  "align_language": "ja",
+  "align_language_source": "user",
+  "anchor_span": [
+    10.574005446848272,
+    46.160000000000004
+  ],
+  "anchor_mode": "explicit",
+  "anchors_preserved": [
+    1,
+    2,
+    3,
+    8,
+    10,
+    15
+  ],
+  "quality_mode": "max",
+  "quality_word_refinement_passes": 2,
+  "quality_extra_scoring": true,
+  "refined_word_block_ids": [
+    18,
+    42,
+    44,
+    49,
+    53,
+    59,
+    60,
+    61,
+    68,
+    80
+  ],
+  "align_units_kind": "phoneme",
+  "align_model_id": "wav2vec2_lv60_espeak_cv_ft",
+  "wildcard_unit_rate": 0.0,
+  "stem_role_used": "vocals",
+  "mix_duration_s": 242.52,
+  "vocals_duration_s": 242.54,
+  "vocals_offset_estimated_s": 0.0,
+  "vocals_offset_confidence": 0.3373676940444534,
+  "vocals_offset_applied": true
+}
