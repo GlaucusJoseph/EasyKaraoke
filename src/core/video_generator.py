@@ -151,6 +151,7 @@ class VideoGenerator:
         is_preview: bool = False,
         project_dir: Optional[Path] = None,
         ass_file_path: Optional[str] = None,
+        audio_file_path: Optional[str] = None,
     ) -> None:
         """Generate karaoke video via one-pass FFmpeg (preview and export).
 
@@ -166,6 +167,8 @@ class VideoGenerator:
             is_preview: If True, use preview quality settings and ``preview.mp4``
             project_dir: Optional project directory (preview output location)
             ass_file_path: Optional ASS path burned in the same FFmpeg pass
+            audio_file_path: Optional audio track replacing the media's audio
+                (e.g. the music-only stem for an instrumental karaoke)
 
         Raises:
             VideoGenerationError: If video generation fails
@@ -199,6 +202,7 @@ class VideoGenerator:
                 ass_file_path=ass_file_path,
                 is_preview=is_preview,
                 progress_callback=progress_callback,
+                audio_file_path=audio_file_path,
             )
         except VideoGenerationError:
             raise
@@ -218,11 +222,14 @@ class VideoGenerator:
         ass_file_path: Optional[str],
         is_preview: bool,
         progress_callback: Optional[Callable[[float, str], None]],
+        audio_file_path: Optional[str] = None,
     ) -> None:
         """One-pass FFmpeg encode for export (and preview without ASS)."""
         media_file = Path(media_file_path)
         if not media_file.exists():
             raise VideoGenerationError(f"Media file not found: {media_file_path}")
+        if audio_file_path and not Path(audio_file_path).exists():
+            raise VideoGenerationError(f"Audio file not found: {audio_file_path}")
 
         burn_ass = False
         if ass_file_path:
@@ -328,6 +335,7 @@ class VideoGenerator:
             encoding_preset=preset,
             ass_file_path=ass_file_path if burn_ass else None,
             scale=do_scale if is_video else True,
+            audio_file_path=audio_file_path,
         )
         logger.info("One-pass FFmpeg video encode (no MoviePy)")
         logger.debug("Running FFmpeg command: %s", " ".join(cmd))
@@ -450,10 +458,16 @@ class VideoGenerator:
         encoding_preset: str,
         ass_file_path: Optional[str],
         scale: bool,
+        audio_file_path: Optional[str] = None,
     ) -> list[str]:
-        """Build one-pass FFmpeg argv for export/preview encode."""
+        """Build one-pass FFmpeg argv for export/preview encode.
+
+        ``audio_file_path`` replaces the media's own audio (video sources keep
+        their picture; audio-only sources are replaced entirely).
+        """
         width, height = size
         media_abs = str(Path(media_file_path).absolute())
+        audio_abs = str(Path(audio_file_path).absolute()) if audio_file_path else None
         output_abs = str(Path(output_path).absolute())
 
         vf_parts: list[str] = []
@@ -505,6 +519,8 @@ class VideoGenerator:
 
         if is_video:
             cmd = [*common_head, "-i", media_abs]
+            if audio_abs:
+                cmd.extend(["-i", audio_abs, "-map", "0:v:0", "-map", "1:a:0"])
             if vf_parts:
                 cmd.extend(["-vf", ",".join(vf_parts)])
             cmd.extend(encode_tail)
@@ -524,7 +540,7 @@ class VideoGenerator:
             "-i",
             color_src,
             "-i",
-            media_abs,
+            audio_abs or media_abs,
         ]
         if vf_parts:
             cmd.extend(["-vf", ",".join(vf_parts)])

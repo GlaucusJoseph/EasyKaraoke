@@ -369,6 +369,53 @@ class TestExportVideoIntegration(unittest.TestCase):
         # Dialog should be created
         self.assertIsNotNone(dialog)
 
+    def test_music_track_defaults_to_karaoke_when_available(self):
+        import tempfile
+
+        with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as music:
+            music_path = music.name
+        try:
+            dialog = ExportVideoDialog(
+                lyrics_model=LyricsModel(),
+                media_file_path="/test/media.mp4",
+                music_file_path=music_path,
+            )
+            self.assertEqual(dialog.current_audio_file(), music_path)
+            dialog.audio_combo.setCurrentIndex(0)
+            self.assertIsNone(dialog.current_audio_file())
+        finally:
+            Path(music_path).unlink()
+
+    def test_music_option_disabled_without_stem(self):
+        dialog = ExportVideoDialog(
+            lyrics_model=LyricsModel(),
+            media_file_path="/test/media.mp4",
+            music_file_path="/missing/music.wav",
+        )
+        self.assertIsNone(dialog.current_audio_file())
+        self.assertFalse(dialog.audio_combo.model().item(1).isEnabled())
+
+    def test_audio_choice_disabled_for_ass_export(self):
+        dialog = ExportVideoDialog(lyrics_model=LyricsModel())
+        dialog.mode_combo.setCurrentIndex(dialog.mode_combo.findData("ass"))
+        self.assertFalse(dialog.audio_combo.isEnabled())
+
+    def test_worker_extracts_music_for_audio_export(self):
+        generator = Mock()
+        worker = VideoExportWorker(
+            video_generator=generator,
+            media_file_path="song.mp4",
+            output_path="out.m4a",
+            video_size=None,
+            fps=None,
+            export_mode="audio",
+            audio_file_path="music.wav",
+        )
+        worker._export_audio()
+        self.assertEqual(
+            generator.extract_audio.call_args.kwargs["media_file_path"], "music.wav"
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -46,6 +46,7 @@ class VideoExportWorker(QThread):
         subtitle_timing_offset_seconds: float = 0.0,
         subtitle_uppercase: bool = False,
         export_mode: str = EXPORT_MODE_VIDEO,
+        audio_file_path: Optional[str] = None,
     ):
         """Initialize export worker.
 
@@ -63,6 +64,8 @@ class VideoExportWorker(QThread):
             subtitle_timing_offset_seconds: Offset applied when generating ASS
             subtitle_uppercase: Whether to uppercase subtitle text in ASS
             export_mode: ``video`` | ``ass`` | ``audio``
+            audio_file_path: Optional audio replacing the media's own audio
+                (music-only stem for an instrumental karaoke)
         """
         super().__init__()
         self.video_generator = video_generator
@@ -80,6 +83,7 @@ class VideoExportWorker(QThread):
         )
         self.subtitle_uppercase = bool(subtitle_uppercase)
         self.export_mode = export_mode or EXPORT_MODE_VIDEO
+        self.audio_file_path = audio_file_path or None
         self._cancelled = False
 
     def cancel(self):
@@ -177,7 +181,7 @@ class VideoExportWorker(QThread):
         """Extract audio track from media to the output path."""
         self.progress_updated.emit(0.02, ExportStatus.EXTRACTING_AUDIO)
         self.video_generator.extract_audio(
-            media_file_path=self.media_file_path,
+            media_file_path=self.audio_file_path or self.media_file_path,
             output_path=self.output_path,
             progress_callback=self._on_progress,
         )
@@ -201,6 +205,7 @@ class VideoExportWorker(QThread):
                 is_preview=False,
                 ass_file_path=ass_file_path,
                 progress_callback=self._on_progress_with_offset,
+                audio_file_path=self.audio_file_path,
             )
         else:
             logger.warning(
@@ -214,6 +219,7 @@ class VideoExportWorker(QThread):
                 video_bitrate=self.video_bitrate,
                 encoding_preset=self.encoding_preset,
                 progress_callback=self._on_progress,
+                audio_file_path=self.audio_file_path,
             )
 
     def _on_progress_with_offset(self, progress: float, status: str):

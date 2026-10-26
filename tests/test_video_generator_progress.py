@@ -36,6 +36,48 @@ class TestAssVfFilter(unittest.TestCase):
         self.assertIn("resources/fonts'", filt)
 
 
+class TestExportAudioTrack(unittest.TestCase):
+    """Instrumental karaoke: replace the media's audio with the music stem."""
+
+    def setUp(self):
+        self.gen = VideoGenerator(LyricsModel())
+
+    def _cmd(self, is_video, audio=None):
+        return self.gen._build_ffmpeg_video_command(
+            "ffmpeg",
+            "song.mp4",
+            "out.mp4",
+            is_video=is_video,
+            duration=10.0,
+            size=(1920, 1080),
+            fps=30,
+            video_bitrate="5000k",
+            audio_bitrate="192k",
+            encoding_preset="medium",
+            ass_file_path=None,
+            scale=False,
+            audio_file_path=audio,
+        )
+
+    def test_video_keeps_picture_and_maps_music_audio(self):
+        cmd = self._cmd(True, "music.wav")
+        inputs = [cmd[i + 1] for i, arg in enumerate(cmd) if arg == "-i"]
+        self.assertEqual([Path(p).name for p in inputs], ["song.mp4", "music.wav"])
+        joined = " ".join(cmd)
+        self.assertIn("-map 0:v:0 -map 1:a:0", joined)
+
+    def test_video_without_music_is_unchanged(self):
+        cmd = self._cmd(True)
+        self.assertNotIn("-map", cmd)
+        self.assertEqual(cmd.count("-i"), 1)
+
+    def test_audio_source_uses_music_instead_of_media(self):
+        cmd = self._cmd(False, "music.wav")
+        inputs = [cmd[i + 1] for i, arg in enumerate(cmd) if arg == "-i"]
+        self.assertTrue(inputs[0].startswith("color="))
+        self.assertEqual(Path(inputs[1]).name, "music.wav")
+
+
 class TestBuildFastPreviewCommand(unittest.TestCase):
     def setUp(self):
         self.gen = VideoGenerator(LyricsModel())

@@ -37,6 +37,10 @@ from src.workers.video_export_worker import (
 
 logger = logging.getLogger(__name__)
 
+# Audio track used for video / audio exports
+AUDIO_SOURCE_ORIGINAL = "original"  # the media's own audio (with vocals)
+AUDIO_SOURCE_MUSIC = "music"  # the project's music-only stem (karaoke)
+
 
 class ExportVideoDialog(QDialog):
     """Dialog for exporting karaoke video, ASS subtitles, or audio."""
@@ -113,6 +117,7 @@ class ExportVideoDialog(QDialog):
         lyrics_model=None,
         project_manager=None,
         media_file_path: Optional[str] = None,
+        music_file_path: Optional[str] = None,
     ):
         """Initialize export video dialog.
 
@@ -121,11 +126,15 @@ class ExportVideoDialog(QDialog):
             lyrics_model: LyricsModel instance with blocks and styles
             project_manager: ProjectManager instance
             media_file_path: Path to media file (audio/video)
+            music_file_path: Optional music-only stem (instrumental karaoke)
         """
         super().__init__(parent)
         self.lyrics_model = lyrics_model
         self.project_manager = project_manager
         self.media_file_path = media_file_path
+        self.music_file_path = (
+            music_file_path if music_file_path and Path(music_file_path).is_file() else None
+        )
         self.worker: Optional[VideoExportWorker] = None
         self.progress_manager: Optional[ProgressManager] = None
 
@@ -224,6 +233,19 @@ class ExportVideoDialog(QDialog):
         self.mode_combo.setCurrentIndex(0)
         self.mode_combo.currentIndexChanged.connect(self._on_export_mode_changed)
         form_layout.addRow(self.tr("Export type:"), self.mode_combo)
+
+        # Audio track (video / audio modes)
+        self.audio_combo = QComboBox()
+        self.audio_combo.addItem(self.tr("Original (with vocals)"), AUDIO_SOURCE_ORIGINAL)
+        self.audio_combo.addItem(self.tr("Music only (karaoke)"), AUDIO_SOURCE_MUSIC)
+        if self.music_file_path:
+            self.audio_combo.setCurrentIndex(1)
+        else:
+            self.audio_combo.model().item(1).setEnabled(False)
+            self.audio_combo.setToolTip(
+                self.tr("Load a music-only track in Project → Manage Files to use it here.")
+            )
+        form_layout.addRow(self.tr("Audio:"), self.audio_combo)
 
         # Quality profile (video mode only)
         self.profile_combo = QComboBox()
@@ -354,6 +376,12 @@ class ExportVideoDialog(QDialog):
         self._set_default_output_path()
         self._apply_mode_ui_state()
 
+    def current_audio_file(self) -> Optional[str]:
+        """Audio replacing the media's own track, or None for the original."""
+        if self.audio_combo.currentData() == AUDIO_SOURCE_MUSIC:
+            return self.music_file_path
+        return None
+
     def current_export_mode(self) -> str:
         """Return selected export mode key (``video`` / ``ass`` / ``audio``)."""
         data = self.mode_combo.currentData()
@@ -378,6 +406,7 @@ class ExportVideoDialog(QDialog):
         for widget in getattr(self, "_video_setting_widgets", []):
             widget.setEnabled(is_video)
         mode = self.current_export_mode()
+        self.audio_combo.setEnabled(mode != EXPORT_MODE_ASS)
         if mode == EXPORT_MODE_ASS:
             self.output_path_edit.setPlaceholderText(
                 self.tr("Select output location for ASS subtitles...")
@@ -630,6 +659,7 @@ class ExportVideoDialog(QDialog):
         self.progress_widget.setVisible(True)
         self.export_button.setEnabled(False)
         self.mode_combo.setEnabled(False)
+        self.audio_combo.setEnabled(False)
         for widget in self._video_setting_widgets:
             widget.setEnabled(False)
         self.output_path_edit.setEnabled(False)
@@ -639,6 +669,7 @@ class ExportVideoDialog(QDialog):
             logger.info("=" * 60)
             logger.info("STARTING EXPORT (%s)", export_mode)
             logger.info(f"Media file: {self.media_file_path}")
+            logger.info(f"Audio track: {self.current_audio_file() or 'original'}")
             logger.info(f"Output file: {output_path}")
             logger.info(f"Video size: {video_size}")
             logger.info(f"FPS: {fps}")
@@ -671,6 +702,7 @@ class ExportVideoDialog(QDialog):
                 subtitle_timing_offset_seconds=subtitle_timing_offset_seconds,
                 subtitle_uppercase=subtitle_uppercase,
                 export_mode=export_mode,
+                audio_file_path=self.current_audio_file(),
             )
 
             estimated_duration = None

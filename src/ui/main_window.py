@@ -1215,6 +1215,7 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
             lyrics_model=blocks_model,
             project_manager=self.project_manager,
             media_file_path=media_file,
+            music_file_path=self.control_panel.get_music_file_path(),
         )
         dialog.exec()
 
