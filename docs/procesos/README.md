@@ -6,7 +6,7 @@ Planes, revisiones y bitácoras de mejora del proyecto EasyKaraoke.
 
 | Documento | Descripción |
 |-----------|-------------|
-| — | No hay plan abierto. |
+| [PLAN_AUTO_SYNC_HIBRIDO.md](PLAN_AUTO_SYNC_HIBRIDO.md) | Auto-Sync de calidad final: anclas automáticas (Whisper + DP), doble alineador con confianza, modelado musical, separación integrada y banco de evaluación con UltraStar |
 
 ## Guías vivas (no son planes)
 
