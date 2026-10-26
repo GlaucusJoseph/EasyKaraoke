@@ -9,6 +9,8 @@ from __future__ import annotations
 
 from typing import Any, Iterable
 
+import numpy as np
+
 
 def unpack_rrggbb_opacity(color: int) -> tuple[int, int, int, int]:
     """Return (r, g, b, opacity) with opacity 0..255 (255 = fully opaque)."""
@@ -27,14 +29,15 @@ def compose_layers_rgba(
     *,
     background: tuple[int, int, int, int] = (0, 0, 0, 255),
 ) -> bytearray:
-    """Alpha-blend libass layers onto a packed RGBA buffer (row-major)."""
-    buf = bytearray(width * height * 4)
-    br, bg, bb, ba = background
-    for i in range(0, len(buf), 4):
-        buf[i] = br
-        buf[i + 1] = bg
-        buf[i + 2] = bb
-        buf[i + 3] = ba
+    """Alpha-blend libass layers onto a packed RGBA buffer (row-major).
+
+    Vectorized with numpy: this runs on the GUI thread for every preview
+    update, so a per-pixel Python loop made the karaoke fill stutter.
+    Integer math matches the original per-pixel formula exactly (pixels
+    with zero coverage are left unchanged by it).
+    """
+    frame = np.empty((height, width, 4), dtype=np.uint8)
+    frame[:] = background
 
     for layer in layers:
         lw = int(layer.width)
@@ -49,27 +52,23 @@ def compose_layers_rgba(
         cr, cg, cb, opacity = unpack_rrggbb_opacity(int(layer.color))
         if opacity == 0:
             continue
+        # Visible part of the layer inside the frame
+        x0, y0 = max(0, -ox), max(0, -oy)
+        x1, y1 = min(lw, width - ox), min(lh, height - oy)
+        if x0 >= x1 or y0 >= y1:
+            continue
         stride = int(getattr(layer, "stride", lw))
-        for row in range(lh):
-            dy = oy + row
-            if dy < 0 or dy >= height:
-                continue
-            src_row = row * stride
-            dst_row = dy * width * 4
-            for col in range(lw):
-                dx = ox + col
-                if dx < 0 or dx >= width:
-                    continue
-                cov = bitmap[src_row + col]
-                if cov == 0:
-                    continue
-                src_a = (cov * opacity) // 255
-                if src_a == 0:
-                    continue
-                di = dst_row + dx * 4
-                inv = 255 - src_a
-                buf[di] = (cr * src_a + buf[di] * inv) // 255
-                buf[di + 1] = (cg * src_a + buf[di + 1] * inv) // 255
-                buf[di + 2] = (cb * src_a + buf[di + 2] * inv) // 255
-                buf[di + 3] = min(255, src_a + (buf[di + 3] * inv) // 255)
-    return buf
+        src = np.frombuffer(bitmap, dtype=np.uint8)
+        if src.size < stride * lh:  # last row may be stored without padding
+            src = np.pad(src, (0, stride * lh - src.size))
+        cov = src[: stride * lh].reshape(lh, stride)[y0:y1, x0:x1].astype(np.uint32)
+
+        src_a = cov * opacity // 255
+        inv = 255 - src_a
+        region = frame[oy + y0 : oy + y1, ox + x0 : ox + x1]
+        dst = region.astype(np.uint32)
+        for channel, value in enumerate((cr, cg, cb)):
+            dst[..., channel] = (value * src_a + dst[..., channel] * inv) // 255
+        dst[..., 3] = np.minimum(255, src_a + dst[..., 3] * inv // 255)
+        region[:] = dst
+    return bytearray(frame.tobytes())
