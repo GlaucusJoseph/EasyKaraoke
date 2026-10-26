@@ -47,10 +47,10 @@ class TestPhase9EngineDecisionAndReversibility(unittest.TestCase):
         self.assertIsInstance(backend_grapheme, Wav2Vec2ForcedAlignBackend)
 
     def test_default_engine_decision_is_documented_and_retained(self):
-        """When flip gates are not universally satisfied on raw mixes, grapheme remains default."""
+        """Grapheme stays the factory's reserve backend; the product default is 'karaoke'."""
         self.assertEqual(DEFAULT_ALIGN_ENGINE, "grapheme")
         mock_empty_config = {}
-        self.assertEqual(get_auto_sync_align_engine(mock_empty_config), "grapheme")
+        self.assertEqual(get_auto_sync_align_engine(mock_empty_config), "karaoke")
 
 
 class TestPhase9DegradationAndMetrics(unittest.TestCase):

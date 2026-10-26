@@ -466,6 +466,9 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         whisper_lang = get_whisper_audio_language()
         if whisper_lang in (None, "auto", ""):
             whisper_lang = None
+        audio_meta = choice.to_report()
+        if align_engine == "karaoke":
+            audio_meta.update(self._karaoke_audio_meta(stems, choice))
         self._auto_sync_worker = AutoSyncWorker(
             lyrics_model=blocks_model,
             audio_path=choice.path,
@@ -473,7 +476,7 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
             model_name=get_whisper_model() or "base",
             quality_mode=get_auto_sync_quality_mode(),
             audio_source=choice.audio_source,
-            audio_meta=choice.to_report(),
+            audio_meta=audio_meta,
             align_engine=align_engine,
         )
         self._auto_sync_worker.progress_updated.connect(self._on_auto_sync_progress)
@@ -484,20 +487,36 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         self._auto_sync_worker.start()
         self._auto_sync_progress_dialog.show()
 
+    def _karaoke_audio_meta(self, stems, choice) -> dict:
+        """Mix + validated vocals for the hybrid engine; cache dir for separation."""
+        mix = stems.mix if stems.mix and os.path.isfile(stems.mix) else None
+        vocals = stems.vocals if choice.stem_role_used == "vocals" else None
+        project_dir = getattr(self.project_manager, "current_project_path", None)
+        if isinstance(project_dir, (str, Path)):
+            cache_dir = Path(project_dir) / "files-used" / "autosync_stems"
+        else:
+            cache_dir = Path.home() / ".easykaraoke" / "autosync_stems"
+        return {
+            "mix_path": mix,
+            "vocals_path": vocals,
+            "separation_cache_dir": str(cache_dir),
+        }
+
     def _on_auto_sync_progress(self, status_code: str):
         """Translate AutoSyncWorker status codes into progress dialog text."""
         dialog = self._auto_sync_progress_dialog
         if dialog is None:
             return
         labels = {
-            AutoSyncStatus.LOADING_MODEL: self.tr("Cargando modelo WhisperX..."),
+            AutoSyncStatus.LOADING_MODEL: self.tr("Cargando modelos de alineación..."),
+            AutoSyncStatus.SEPARATING: self.tr("Separando la voz de la mezcla..."),
             AutoSyncStatus.ESTIMATING_SPEECH: self.tr(
                 "Estimando línea temporal de voz..."
             ),
             AutoSyncStatus.ALIGNING: self.tr("Alineando letra al audio..."),
             AutoSyncStatus.MAPPING: self.tr("Aplicando tiempos a los bloques..."),
             # Legacy aliases (same tokens as LOADING_MODEL / ALIGNING)
-            AutoSyncStatus.LOADING_WHISPER: self.tr("Cargando modelo WhisperX..."),
+            AutoSyncStatus.LOADING_WHISPER: self.tr("Cargando modelos de alineación..."),
             AutoSyncStatus.TRANSCRIBING: self.tr("Alineando letra al audio..."),
         }
         dialog.setLabelText(labels.get(status_code, status_code))
@@ -538,10 +557,22 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
             "Fallidos: {failed}\n"
             "Palabras de baja confianza: {low_conf}\n"
             "Audio usado: {audio_source}\n\n"
-            "Consejo: una pista de vocales y marcar a mano la 1ª y última "
-            "frase suelen mejorar intro/outro.\n"
+            "{tip}\n"
             "Puedes refinar arrastrando las frases en el timeline."
         ).format(
+            tip=(
+                self.tr(
+                    "Consejo: revisa las palabras dudosas. Si fijas una frase "
+                    "como ancla y repites el Auto-sync, el resto se realinea "
+                    "respetándola."
+                )
+                if isinstance(quality_report, dict)
+                and quality_report.get("align_engine") == "karaoke"
+                else self.tr(
+                    "Consejo: una pista de vocales y marcar a mano la 1ª y última "
+                    "frase suelen mejorar intro/outro."
+                )
+            ),
             exact=counts.get("exact", 0),
             partial=counts.get("partial", 0),
             failed=counts.get("failed", 0),
@@ -559,6 +590,11 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
             or "main",
         )
 
+        if isinstance(quality_report, dict) and quality_report.get("vocals_separated"):
+            msg += "\n\n" + self.tr(
+                "La voz se separó automáticamente de la mezcla (se guarda en "
+                "files-used/autosync_stems para la próxima vez)."
+            )
         if isinstance(quality_report, dict) and quality_report.get("windows_fallback"):
             msg += "\n\n" + self.tr(
                 "Aviso: se usó equal-split de respaldo (sin intervalos de voz "

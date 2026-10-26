@@ -869,6 +869,7 @@ def build_quality_report(
 
 
 ENGINE_GLOBAL = "wav2vec2.forced_align.global_star"
+ENGINE_KARAOKE = "karaoke"
 ENGINE_WINDOWS = "windows_degraded"
 
 
@@ -1347,6 +1348,51 @@ def _usable_global_cuts(
     return kept, dropped, source
 
 
+def _sync_with_hybrid(
+    lyrics_model: LyricsModel,
+    audio_path: str,
+    *,
+    language: Optional[str],
+    audio_source: Optional[str],
+    audio_meta: Optional[dict],
+    progress_callback: Optional[Callable[[str], None]],
+) -> dict:
+    """Hybrid karaoke engine: mix + vocals (user stem or separated from mix)."""
+    from src.core.hybrid_sync import hybrid_sync
+
+    meta = audio_meta or {}
+    mix = meta.get("mix_path") or (audio_path if audio_source != "vocals" else None)
+    vocals = meta.get("vocals_path") or (audio_path if audio_source == "vocals" else None)
+    offset = 0.0
+    if vocals and meta.get("vocals_offset_applied"):
+        offset = float(meta.get("vocals_offset_estimated_s") or 0.0)
+    separated = False
+    if vocals is None and mix and meta.get("separation_cache_dir"):
+        from src.core.separation import prepare_vocals
+
+        vocals = prepare_vocals(
+            mix, meta["separation_cache_dir"], progress=progress_callback
+        )
+        separated = vocals is not None
+    lang = (language or "").strip().lower()
+    if lang in ("", "auto"):
+        lang = "ja"
+    report = hybrid_sync(
+        lyrics_model,
+        mix,
+        vocals,
+        vocals_offset_s=offset,
+        language=lang,
+        progress_callback=progress_callback,
+    )
+    report["align_language_source"] = "user" if language else "default"
+    report["vocals_offset_applied"] = bool(offset)
+    for key in ("vocals_coherent", "vocals_reject_reason", "mix_duration_s", "vocals_duration_s"):
+        report[key] = meta.get(key)
+    report["vocals_separated"] = separated
+    return report
+
+
 def sync_lyrics_to_audio(
     lyrics_model: LyricsModel,
     audio_path: str,
@@ -1400,6 +1446,16 @@ def sync_lyrics_to_audio(
     blocks = lyrics_model.get_blocks()
     if not blocks or not any((b.text or "").strip() for b in blocks):
         raise AutoSyncError("No hay bloques de letra para alinear.")
+
+    if align_engine == ENGINE_KARAOKE and alignment_backend is None:
+        return _sync_with_hybrid(
+            lyrics_model,
+            audio_path,
+            language=language,
+            audio_source=audio_source,
+            audio_meta=audio_meta,
+            progress_callback=progress_callback,
+        )
 
     all_lyrics_text = " ".join((b.text or "") for b in blocks)
     backend_engine = align_engine or getattr(alignment_backend, "model_id", None)

@@ -67,32 +67,28 @@ class TestAlignmentFactory(unittest.TestCase):
             model_registry.PRODUCT_REQUIRES_COMMERCIAL_LICENSE = original_policy
 
     def test_config_migrates_missing_engine_key(self):
-        """Missing or unrecognized auto_sync_align_engine defaults safely to 'grapheme'."""
+        """Missing or unrecognized auto_sync_align_engine defaults to the hybrid 'karaoke'."""
         empty_config: dict = {}
         # If config has no key, get_auto_sync_align_engine returns default
         engine = get_auto_sync_align_engine(config_override=empty_config)
-        self.assertEqual(engine, "grapheme")
+        self.assertEqual(engine, "karaoke")
 
         invalid_config = {"auto_sync_align_engine": "invalid_engine_name"}
         engine_invalid = get_auto_sync_align_engine(config_override=invalid_config)
-        self.assertEqual(engine_invalid, "grapheme")
+        self.assertEqual(engine_invalid, "karaoke")
 
-    def test_recommended_engine_constant_is_phoneme_ipa(self):
-        """Phoneme IPA engine is the designated recommended engine when vocals are present."""
-        self.assertEqual(RECOMMENDED_VOCALS_ALIGN_ENGINE, "phoneme_ipa")
+    def test_recommended_engine_constant_is_karaoke(self):
+        """The hybrid karaoke engine is recommended (PLAN_AUTO_SYNC_HIBRIDO Fase 8)."""
+        self.assertEqual(RECOMMENDED_VOCALS_ALIGN_ENGINE, "karaoke")
 
-    def test_get_auto_sync_align_engine_recommends_phoneme_ipa_when_vocals_present(self):
-        """When unconfigured in settings, having vocals recommends phoneme_ipa."""
+    def test_get_auto_sync_align_engine_recommends_karaoke_with_or_without_vocals(self):
+        """Unconfigured: karaoke either way (it separates vocals from the mix itself)."""
         empty_config: dict = {}
-        engine_with_vocals = get_auto_sync_align_engine(
-            config_override=empty_config, has_vocals=True
-        )
-        self.assertEqual(engine_with_vocals, "phoneme_ipa")
-
-        engine_without_vocals = get_auto_sync_align_engine(
-            config_override=empty_config, has_vocals=False
-        )
-        self.assertEqual(engine_without_vocals, "grapheme")
+        for has_vocals in (True, False):
+            self.assertEqual(
+                get_auto_sync_align_engine(config_override=empty_config, has_vocals=has_vocals),
+                "karaoke",
+            )
 
     def test_explicit_user_preference_overrides_stem_recommendation(self):
         """User preference always takes precedence over automatic stem recommendation."""
@@ -117,14 +113,11 @@ class TestAlignmentFactory(unittest.TestCase):
             "phoneme_ipa",
         )
 
-    def test_resolve_backend_with_has_vocals(self):
-        """Factory resolves recommended phoneme_ipa backend when has_vocals=True and unconfigured."""
+    def test_resolve_backend_for_karaoke_engine_is_grapheme_reserve(self):
+        """'karaoke' is dispatched before backend resolution; the factory keeps a reserve."""
         with patch("src.core.alignment.factory.load_config", return_value={}):
             backend = resolve_alignment_backend(has_vocals=True)
-            self.assertIsInstance(backend, PhonemeForcedAlignBackend)
-
-            backend_no_vocals = resolve_alignment_backend(has_vocals=False)
-            self.assertIsInstance(backend_no_vocals, Wav2Vec2ForcedAlignBackend)
+            self.assertIsInstance(backend, Wav2Vec2ForcedAlignBackend)
 
     def test_legacy_reserve_backends_remain_resolvable(self):
         """Grapheme and MMS engines remain 100% functional and resolvable as reserve engines."""

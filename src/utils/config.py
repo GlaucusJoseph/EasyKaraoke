@@ -177,9 +177,9 @@ def save_whisper_model(model_name: str) -> None:
     )
 
 
-AUTO_SYNC_ALIGN_ENGINES = ("grapheme", "mms_fa", "phoneme_ipa")
-_DEFAULT_ALIGN_ENGINE = "grapheme"
-RECOMMENDED_VOCALS_ALIGN_ENGINE = "phoneme_ipa"
+AUTO_SYNC_ALIGN_ENGINES = ("karaoke", "grapheme", "mms_fa", "phoneme_ipa")
+_DEFAULT_ALIGN_ENGINE = "karaoke"
+RECOMMENDED_VOCALS_ALIGN_ENGINE = "karaoke"
 
 
 def get_auto_sync_align_engine(
@@ -187,11 +187,10 @@ def get_auto_sync_align_engine(
     *,
     has_vocals: bool = False,
 ) -> str:
-    """Return grapheme|mms_fa|phoneme_ipa.
+    """Return karaoke|grapheme|mms_fa|phoneme_ipa.
 
-    When unconfigured in settings:
-    - Returns 'phoneme_ipa' if `has_vocals=True` (recommended over voice stems).
-    - Returns 'grapheme' if `has_vocals=False` (safe baseline for raw mixes).
+    ``karaoke`` (hybrid multi-model engine) is the default with or without a
+    vocals stem (it separates vocals itself). An explicit saved choice wins.
     """
     config = config_override if config_override is not None else load_config()
     engine = config.get("auto_sync_align_engine")

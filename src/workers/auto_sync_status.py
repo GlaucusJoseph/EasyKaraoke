@@ -10,6 +10,7 @@ class AutoSyncStatus:
     ESTIMATING_SPEECH = "estimating_speech"
     ALIGNING = "aligning"
     MAPPING = "mapping"
+    SEPARATING = "separating"
     CANCELLED = "cancelled"
     OK = "ok"
     FAILED = "failed"

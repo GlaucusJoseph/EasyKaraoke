@@ -13,10 +13,10 @@ from PyQt6.QtWidgets import (
 
 from src.core.project_manager import ProjectManager
 from src.utils.config import (
+    get_auto_sync_align_engine,
     get_auto_sync_quality_mode,
     get_language,
     get_whisper_audio_language,
-    load_config,
     save_auto_sync_align_engine,
     save_auto_sync_quality_mode,
     save_language,
@@ -133,7 +133,10 @@ class PreferencesDialog(QDialog):
 
         self.align_engine_combo = QComboBox()
         self.align_engine_combo.addItem(
-            self.tr("Fonemas IPA (wav2vec2-espeak, recomendado con voz)"), "phoneme_ipa"
+            self.tr("Karaoke híbrido (3 modelos, recomendado)"), "karaoke"
+        )
+        self.align_engine_combo.addItem(
+            self.tr("Fonemas IPA (wav2vec2-espeak, reserva)"), "phoneme_ipa"
         )
         self.align_engine_combo.addItem(
             self.tr("Grafémico (wav2vec2 clásico, reserva)"), "grapheme"
@@ -143,10 +146,11 @@ class PreferencesDialog(QDialog):
         )
         self.align_engine_combo.setToolTip(
             self.tr(
-                "Motor de alineación automática: Fonemas IPA es el motor recomendado "
-                "cuando se dispone de la pista de voz separada (vocals), ofreciendo la "
-                "mayor precisión y velocidad. Grafémico (wav2vec2 clásico) y Fonético "
-                "(MMS) se conservan como alternativas de reserva/reversión."
+                "Motor de alineación automática: Karaoke híbrido combina un modelo "
+                "entrenado con karaokes japoneses (sobre la mezcla y la voz) y un "
+                "modelo de kana; no necesita anclas y marca las palabras dudosas. "
+                "Si no hay pista de voz, la separa de la mezcla. Los demás motores "
+                "se conservan como reserva."
             )
         )
         form_layout.addRow(
@@ -200,20 +204,8 @@ class PreferencesDialog(QDialog):
                 self.quality_mode_combo.findData("balanced")
             )
 
-        config = load_config()
-        saved_engine = config.get("auto_sync_align_engine")
-        if saved_engine:
-            engine_idx = self.align_engine_combo.findData(saved_engine)
-            if engine_idx >= 0:
-                self.align_engine_combo.setCurrentIndex(engine_idx)
-            else:
-                self.align_engine_combo.setCurrentIndex(0)
-        else:
-            rec_idx = self.align_engine_combo.findData("phoneme_ipa")
-            if rec_idx >= 0:
-                self.align_engine_combo.setCurrentIndex(rec_idx)
-            else:
-                self.align_engine_combo.setCurrentIndex(0)
+        engine_idx = self.align_engine_combo.findData(get_auto_sync_align_engine())
+        self.align_engine_combo.setCurrentIndex(max(engine_idx, 0))
 
     def _save_and_accept(self):
         """Save settings and accept the dialog."""

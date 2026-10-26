@@ -13,8 +13,8 @@ from src.core.alignment.model_registry import assert_usable_in_product
 from src.utils.config import get_auto_sync_align_engine, load_config
 
 DEFAULT_ALIGN_ENGINE: str = "grapheme"
-RECOMMENDED_VOCALS_ALIGN_ENGINE: str = "phoneme_ipa"
-SUPPORTED_ALIGN_ENGINES: tuple[str, ...] = ("grapheme", "mms_fa", "phoneme_ipa")
+RECOMMENDED_VOCALS_ALIGN_ENGINE: str = "karaoke"
+SUPPORTED_ALIGN_ENGINES: tuple[str, ...] = ("karaoke", "grapheme", "mms_fa", "phoneme_ipa")
 
 
 def resolve_alignment_backend(
