@@ -16,9 +16,11 @@ import json
 import logging
 import re
 from pathlib import Path
-from typing import Dict, List
+from typing import Dict, List, Optional, Tuple
 
+from src.core.layout import compute_display_windows
 from src.models.lyrics import LyricBlock, LyricsModel
+from src.utils.preview_overlay import effective_block_window
 from src.utils.style_utils import (
     DEFAULT_GLOBAL_STYLES,
     deep_merge,
@@ -54,6 +56,8 @@ class SubtitleGenerator:
         self._cache_file = self.project_dir / ".ass_cache.json"
         self.timing_offset_seconds = float(timing_offset_seconds or 0.0)
         self.uppercase = bool(uppercase)
+        # Block id → on-screen (start, end); computed per generation
+        self._display_windows: Optional[Dict[int, Tuple[float, float]]] = None
 
     def generate_ass_file(self, force: bool = False) -> bool:
         """Generate ASS subtitle file from lyrics model.
@@ -81,6 +85,7 @@ class SubtitleGenerator:
                 return True
 
             # Build ASS file content
+            self._display_windows = None
             ass_content = []
             ass_content.append(self._generate_script_info())
             ass_content.append(self._generate_styles_section())
@@ -103,37 +108,29 @@ class SubtitleGenerator:
     def _get_effective_dialogue_times(
         self, block: LyricBlock
     ) -> tuple[float, float, float]:
-        """Compute effective dialogue start/end times and pre-roll.
+        """On-screen start/end of a block and its karaoke lead-in.
 
-        We support two behaviors:
         - Legacy shift (timing_offset_seconds > 0): shift both start and end.
-        - Pre-roll (timing_offset_seconds < 0): start earlier, keep end unchanged.
+        - Pre-roll (timing_offset_seconds < 0): appear earlier (keeping the
+          end), waiting for the previous phrase at the same height to leave
+          (see ``compute_display_windows``), so the lead varies per block.
 
         Returns:
-            (start_seconds, end_seconds, preroll_seconds)
+            (start_seconds, end_seconds, lead_seconds) where lead is how long
+            the block is visible before it starts being sung (0 for shifts).
         """
-        offset = float(self.timing_offset_seconds or 0.0)
-        preroll = 0.0
-
-        if offset < 0:
-            # Pre-roll: show earlier but keep the original end time
-            preroll = -offset
-            start = block.start_time - preroll
-            end = block.end_time
-        else:
-            # Legacy behavior: shift whole line
-            start = block.start_time + offset
-            end = block.end_time + offset
-
-        # Clamp start to 0 to avoid negative ASS times
-        if start < 0:
-            start = 0.0
-
-        # Ensure minimal duration
-        if end <= start:
-            end = start + 0.01
-
-        return (start, end, preroll)
+        if self._display_windows is None:
+            self._display_windows = compute_display_windows(
+                self.lyrics_model, self.timing_offset_seconds
+            )
+        window = self._display_windows.get(block.id)
+        if window is None:
+            window = effective_block_window(block, self.timing_offset_seconds)
+        start, end = window
+        lead = 0.0
+        if self.timing_offset_seconds < 0:
+            lead = max(0.0, block.start_time - start)
+        return (start, end, lead)
 
     def _compute_content_hash(self) -> str:
         """Compute hash of current lyrics model content for cache comparison.
@@ -512,8 +509,8 @@ class SubtitleGenerator:
             #
             # Note: \fad's fade-in is tied to dialogue start, so in pre-roll we
             # disable fade-in (otherwise it would also happen earlier).
-            _, _, preroll_seconds = self._get_effective_dialogue_times(block)
-            preroll_ms = int(max(0.0, preroll_seconds) * 1000)
+            _, _, lead_seconds = self._get_effective_dialogue_times(block)
+            preroll_ms = int(lead_seconds * 1000)
 
             # Fade in/out
             fade_in = effects.get("fade_in", {})
@@ -780,8 +777,8 @@ class SubtitleGenerator:
             # In pre-roll mode, the dialogue starts earlier, so relative times
             # must include that pre-roll to keep karaoke timing aligned to the
             # original absolute times.
-            _, _, preroll_seconds = self._get_effective_dialogue_times(block)
-            dialogue_start = block.start_time - preroll_seconds
+            _, _, lead_seconds = self._get_effective_dialogue_times(block)
+            dialogue_start = block.start_time - lead_seconds
             rel_start = timing.start_time - dialogue_start
             word_duration = timing.end_time - timing.start_time
 

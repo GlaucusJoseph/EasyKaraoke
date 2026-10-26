@@ -1292,8 +1292,8 @@ Nota: el alineador no permite cancelar a mitad del proceso; solo se descarta el 
     </message>
     <message>
         <location filename="..\..\src\ui\main_window.py" line="1168" />
-        <source>%1 phrases overlap with two other phrases at once; consider shortening the previous phrase.</source>
-        <translation>%1 frases coinciden con otras dos a la vez; considera acortar la frase anterior.</translation>
+        <source>%1 phrases come while both lines are busy: they will appear as soon as their line is free, with less anticipation.</source>
+        <translation>%1 frases llegan con ambas líneas ocupadas: aparecerán en cuanto su línea quede libre, con menos anticipación.</translation>
     </message>
     <message>
         <location filename="..\..\src\ui\main_window.py" line="1172" />

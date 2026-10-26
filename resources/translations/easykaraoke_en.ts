@@ -1292,8 +1292,8 @@ Note: the aligner cannot be cancelled mid-run; the result is only discarded when
     </message>
     <message>
         <location filename="..\..\src\ui\main_window.py" line="1168" />
-        <source>%1 phrases overlap with two other phrases at once; consider shortening the previous phrase.</source>
-        <translation>%1 phrases overlap with two other phrases at once; consider shortening the previous phrase.</translation>
+        <source>%1 phrases come while both lines are busy: they will appear as soon as their line is free, with less anticipation.</source>
+        <translation>%1 phrases come while both lines are busy: they will appear as soon as their line is free, with less anticipation.</translation>
     </message>
     <message>
         <location filename="..\..\src\ui\main_window.py" line="1172" />

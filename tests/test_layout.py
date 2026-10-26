@@ -2,7 +2,7 @@
 
 import unittest
 
-from src.core.layout import assign_slots
+from src.core.layout import assign_slots, compute_display_windows
 from src.core.lyrics_hydrate import lyrics_model_from_project_data
 from src.models import LyricsModel
 from src.models.lyrics import LyricBlock
@@ -69,6 +69,67 @@ class TestAssignSlots(unittest.TestCase):
         blocks = [_block(2, 3, 7), _block(1, 0, 4), _block(3, 0, 0)]
         slots = assign_slots(blocks).slots
         self.assertEqual(slots, {1: SLOT_UPPER, 2: SLOT_LOWER})
+
+
+class TestDisplayWindows(unittest.TestCase):
+    """A phrase waits for its line to be free instead of overlapping it."""
+
+    def _model(self, *specs):
+        model = LyricsModel()
+        for text, start, end, slot in specs:
+            model.add_block(text, start, end, slot=slot)
+        return model
+
+    def test_full_preroll_when_line_is_free(self):
+        model = self._model(("a", 0.5, 3.0, "upper"), ("b", 5.0, 8.0, "upper"))
+        windows = compute_display_windows(model, -1.5)
+        self.assertEqual(windows[1], (0.0, 3.0))  # clamped at 0
+        self.assertEqual(windows[2], (3.5, 8.0))
+
+    def test_waits_for_previous_phrase_in_same_line(self):
+        # The case from the screenshot: BAN (upper), ZUN (lower), NUN (upper)
+        model = self._model(
+            ("BAN", 10.0, 12.0, "upper"),
+            ("ZUN", 11.0, 12.5, "lower"),
+            ("NUN", 12.6, 13.5, "upper"),
+        )
+        windows = compute_display_windows(model, -1.5)
+        self.assertEqual(windows[1], (8.5, 12.0))
+        self.assertEqual(windows[2], (9.5, 12.5))
+        # NUN wanted 11.1 but BAN is on screen until 12.0
+        self.assertEqual(windows[3], (12.0, 13.5))
+
+    def test_previous_phrase_is_cut_when_next_must_be_sung(self):
+        model = self._model(("a", 10.0, 14.0, "upper"), ("b", 12.0, 15.0, "upper"))
+        windows = compute_display_windows(model, -1.5)
+        self.assertEqual(windows[1], (8.5, 12.0))
+        self.assertEqual(windows[2], (12.0, 15.0))
+
+    def test_other_line_does_not_delay(self):
+        model = self._model(("a", 10.0, 14.0, "upper"), ("b", 12.0, 15.0, "lower"))
+        self.assertEqual(compute_display_windows(model, -1.5)[2], (10.5, 15.0))
+
+    def test_legacy_shift_is_unchanged(self):
+        model = self._model(("a", 1.0, 2.0, "upper"), ("b", 1.5, 3.0, "upper"))
+        self.assertEqual(compute_display_windows(model, 0.5), {1: (1.5, 2.5), 2: (2.0, 3.5)})
+
+    def test_ass_karaoke_lead_matches_shortened_window(self):
+        import tempfile
+        from pathlib import Path
+
+        from src.core.subtitle_generator import SubtitleGenerator
+        from src.models import WordTiming
+
+        model = self._model(("BAN", 10.0, 12.0, "upper"), ("NUN", 12.6, 13.5, "upper"))
+        model.get_block(2).word_timings = [WordTiming("NUN", 12.6, 13.5)]
+        with tempfile.TemporaryDirectory() as tmp:
+            gen = SubtitleGenerator(model, Path(tmp), timing_offset_seconds=-1.5)
+            gen.generate_ass_file(force=True)
+            ass = gen.get_ass_file_path().read_text(encoding="utf-8")
+        nun = [line for line in ass.splitlines() if line.endswith("NUN")][0]
+        self.assertTrue(nun.startswith("Dialogue: 0,0:00:12.00,0:00:13.50,"))
+        # ~0.6 s lead instead of 1.5 s (centiseconds are truncated)
+        self.assertRegex(nun, r"\{\\k(59|60)\} \{\\kf90\}NUN")
 
 
 class TestModelLayout(unittest.TestCase):

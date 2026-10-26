@@ -1166,8 +1166,8 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         )
         if result.conflicts:
             message += "\n\n" + self.tr(
-                "%1 phrases overlap with two other phrases at once; "
-                "consider shortening the previous phrase."
+                "%1 phrases come while both lines are busy: they will appear "
+                "as soon as their line is free, with less anticipation."
             ).replace("%1", str(result.conflicts))
         QMessageBox.information(self, self.tr("Positions assigned"), message)
 
