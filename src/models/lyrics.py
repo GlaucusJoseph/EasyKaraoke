@@ -5,7 +5,13 @@ from copy import deepcopy
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Sequence
 
-from src.utils.style_utils import deep_merge
+from src.utils.layout import (
+    DEFAULT_LAYOUT,
+    normalize_layout,
+    normalize_slot,
+    slot_y_percent,
+)
+from src.utils.style_utils import deep_merge, normalize_position
 
 
 @dataclass
@@ -100,12 +106,13 @@ class LyricBlock:
     start_time: float = 0.0
     end_time: float = 0.0
     group: Optional[str] = None
+    # Sparse appearance overrides on top of global + group styles.
     styles: Dict = field(default_factory=dict)
-    # Style source for this block:
-    # - "global": use project global styles
-    # - "group": use global + group styles (if group exists)
-    # - "individual": use global + group (if any) + block overrides (styles)
+    # Legacy field, kept for project.json compatibility. Style resolution no
+    # longer depends on it (see LyricsModel.resolve_block_styles).
     style_mode: str = "global"
+    # Screen slot ("upper" / "lower"); None = layout default slot.
+    slot: Optional[str] = None
     # Word-level timings
     word_timings: List[WordTiming] = field(default_factory=list)
     # Timing provenance and explicit A+ anchor marker.
@@ -122,6 +129,7 @@ class LyricBlock:
             "group": self.group,
             "styles": self.styles,
             "style_mode": self.style_mode,
+            "slot": self.slot,
             "word_timings": [wt.to_dict() for wt in self.word_timings],
             "timing_source": self.timing_source,
             "anchor": self.anchor,
@@ -148,6 +156,7 @@ class LyricBlock:
             group=data.get("group"),
             styles=data.get("styles", {}),
             style_mode=data.get("style_mode", "global"),
+            slot=normalize_slot(data.get("slot")),
             word_timings=word_timings,
             timing_source=timing_source,
             anchor=bool(data.get("anchor", False)),
@@ -253,6 +262,8 @@ class LyricsModel:
         self._groups: Dict[str, Dict[str, Any]] = {}
         # Global color for blocks in global mode
         self._global_color: str = "#4682B4"  # Steel blue (default)
+        # Vertical slot positions (see src/utils/layout.py)
+        self.layout: Dict[str, int] = dict(DEFAULT_LAYOUT)
 
     def add_block(
         self,
@@ -265,6 +276,7 @@ class LyricsModel:
         word_timings: Optional[Sequence[WordTiming]] = None,
         timing_source: Optional[str] = None,
         anchor: Optional[bool] = None,
+        slot: Optional[str] = None,
     ) -> LyricBlock:
         """Add a new block to the model."""
         block = LyricBlock(
@@ -278,6 +290,7 @@ class LyricsModel:
             word_timings=list(word_timings) if word_timings is not None else [],
             timing_source=timing_source or "none",
             anchor=bool(anchor) if anchor is not None else False,
+            slot=normalize_slot(slot),
         )
         block.mark_timing_source(block.timing_source)
         self._blocks.append(block)
@@ -389,6 +402,7 @@ class LyricsModel:
         clone.global_styles = deepcopy(self.global_styles)
         clone.set_groups(self.get_groups_config())
         clone.set_global_color(self.get_global_color())
+        clone.layout = normalize_layout(self.layout)
         return clone
 
     def clone_for_sync(self) -> "LyricsModel":
@@ -467,62 +481,29 @@ class LyricsModel:
         return sorted(groups)
 
     def resolve_block_styles(self, block: LyricBlock) -> Dict[str, Any]:
-        """
-        Resolve the effective styles for a block using the hierarchy:
-        global -> group -> individual.
+        """Resolve the effective appearance of a block.
 
-        The style resolution follows these rules:
-        1. Start with DEFAULT_GLOBAL_STYLES (base defaults)
-        2. Apply global styles on top (global overrides defaults)
-        3. If block belongs to a group AND style_mode is "group" or "individual":
-           - Apply group styles on top (group overrides global)
-        4. If style_mode is "individual":
-           - Apply individual block styles on top (individual has highest priority)
-
-        Args:
-            block: The LyricBlock to resolve styles for
-
-        Returns:
-            Dictionary with resolved styles for the block (always includes defaults)
-
-        Examples:
-            - mode="global": defaults + global styles
-            - mode="group", group="Chorus": defaults + global + chorus group styles
-            - mode="individual", group="Verse": defaults + global + verse group + block individual styles
+        Always inherits: defaults → global → group (if the block has one) →
+        block overrides (``block.styles``). ``style_mode`` is ignored.
         """
         from src.utils.style_utils import DEFAULT_GLOBAL_STYLES
 
-        # Always start with defaults to ensure all required fields exist
-        resolved = deepcopy(DEFAULT_GLOBAL_STYLES)
+        return deep_merge(
+            DEFAULT_GLOBAL_STYLES,
+            self.global_styles,
+            self.get_group_styles(block.group) if block.group else {},
+            block.styles,
+        )
 
-        # Apply global styles (if any)
-        if self.global_styles:
-            resolved = deep_merge(resolved, self.global_styles)
+    def has_legacy_position(self, block: LyricBlock) -> bool:
+        """True for old projects that stored a per-block position in styles."""
+        return block.slot is None and "position" in (block.styles or {})
 
-        # Get group styles if applicable
-        group_styles = self.get_group_styles(block.group) if block.group else {}
-
-        mode = (block.style_mode or "global").lower()
-
-        # Mode: "group" - Apply global + group styles
-        if mode == "group":
-            if block.group and group_styles:
-                # Group exists: merge group styles on top
-                resolved = deep_merge(resolved, group_styles)
-            return resolved
-
-        # Mode: "individual" - Apply global + group + individual styles
-        if mode == "individual":
-            if block.group and group_styles:
-                # Has group: merge group styles first
-                resolved = deep_merge(resolved, group_styles)
-            # Apply individual block styles (highest priority)
-            if block.styles:
-                resolved = deep_merge(resolved, block.styles)
-            return resolved
-
-        # Default mode: "global" - Only defaults + global styles
-        return resolved
+    def resolve_block_position(self, block: LyricBlock) -> Dict[str, int]:
+        """Screen centre of a block as ``{"x", "y"}`` percentages."""
+        if self.has_legacy_position(block):
+            return normalize_position(block.styles["position"])
+        return {"x": 50, "y": slot_y_percent(self.layout, block.slot)}
 
     def get_group_color(self, group_name: str) -> Optional[str]:
         """Get the color assigned to a group. Generates one if it doesn't exist."""
@@ -574,24 +555,7 @@ class LyricsModel:
         return f"#{r:02X}{g:02X}{b:02X}"
 
     def get_block_color(self, block: LyricBlock) -> str:
-        """Get the color for a block based on its style mode and group."""
-        mode = (block.style_mode or "global").lower()
-
-        if mode == "global":
-            return self.get_global_color()
-        elif mode == "group":
-            if block.group:
-                return self.get_group_color(block.group)
-            else:
-                return self.get_global_color()
-        else:  # individual
-            # Generate random color for individual blocks
-            import random
-
-            # Use block ID as seed for consistency
-            random.seed(block.id)
-            r = random.randint(50, 255)
-            g = random.randint(50, 255)
-            b = random.randint(50, 255)
-            return f"#{r:02X}{g:02X}{b:02X}"
-
+        """Timeline color for a block: its group color, else the global color."""
+        if block.group:
+            return self.get_group_color(block.group)
+        return self.get_global_color()

@@ -22,7 +22,6 @@ from src.models.lyrics import LyricBlock, LyricsModel
 from src.utils.style_utils import (
     DEFAULT_GLOBAL_STYLES,
     deep_merge,
-    normalize_position,
     position_to_ass_alignment,
     position_to_pixel_coords,
 )
@@ -152,6 +151,7 @@ class SubtitleGenerator:
                     "end_time": block.end_time,
                     "group": block.group,
                     "style_mode": block.style_mode,
+                    "slot": block.slot,
                     "styles": block.styles,
                     "word_timings": [
                         {
@@ -166,6 +166,7 @@ class SubtitleGenerator:
             ],
             "global_styles": self.lyrics_model.global_styles,
             "groups": self.lyrics_model.get_groups_config(),
+            "layout": self.lyrics_model.layout,
             "timing_offset_seconds": self.timing_offset_seconds,
             "uppercase": self.uppercase,
         }
@@ -407,7 +408,7 @@ class SubtitleGenerator:
         base_styles = self._merge_styles(
             DEFAULT_GLOBAL_STYLES, self.lyrics_model.global_styles
         )
-        if block.group and block.style_mode in ("group", "individual"):
+        if block.group:
             style_name = self._group_style_name(block.group)
             # Get base styles for comparison (defaults + global + group)
             group_styles = self.lyrics_model.get_group_styles(block.group)
@@ -495,48 +496,16 @@ class SubtitleGenerator:
             if resolved_value != base_value:
                 tags.append(f"{tag}{resolved_value}")
 
-        # Position override (if different from base style)
-        resolved_position = styles.get("position", "bottom")
-        base_position = base_styles.get("position", "bottom")
-
-        # Normalize positions to dict format for comparison
-        resolved_pos_dict = normalize_position(resolved_position)
-        base_pos_dict = normalize_position(base_position)
-
-        # Posicionamiento:
-        # - Si la posición está expresada como dict de porcentajes {"x": .., "y": ..},
-        #   la interpretamos como una posición absoluta en la pantalla y SIEMPRE
-        #   generamos un \pos(...) para el bloque (aunque coincida con la base).
-        # - Si es un preset ("Arriba", "Centro", "Abajo") o un porcentaje vertical
-        #   legacy, solo generamos overrides cuando difiere de la posición base.
-        if isinstance(resolved_position, dict):
-            # Convert percentage coordinates to absolute pixels (based on 1920x1080)
-            x_percent = resolved_pos_dict.get("x", 50)
-            y_percent = resolved_pos_dict.get("y", 50)
-
-            x_abs = int(1920 * x_percent / 100)
-            y_abs = int(1080 * y_percent / 100)
-
+        # Position: every block is placed explicitly at its slot centre
+        # (or its legacy per-block position). \move replaces \pos for slides.
+        position = self.lyrics_model.resolve_block_position(block)
+        effects = styles.get("effects", {}) or {}
+        slide_enabled = bool((effects.get("slide") or {}).get("enabled"))
+        tags.append("\\an5")
+        if not slide_enabled:
+            x_abs, y_abs = position_to_pixel_coords(position)
             tags.append(f"\\pos({x_abs},{y_abs})")
-            # Para posiciones absolutas, centramos el texto respecto a ese punto
-            tags.append("\\an5")
-        else:
-            # Solo cuando la posición del bloque difiere de la base generamos override
-            if resolved_pos_dict != base_pos_dict:
-                x_percent = resolved_pos_dict.get("x", 50)
-                y_percent = resolved_pos_dict.get("y", 50)
 
-                x_abs = int(1920 * x_percent / 100)
-                y_abs = int(1080 * y_percent / 100)
-
-                tags.append(f"\\pos({x_abs},{y_abs})")
-
-                # Alignment acorde al preset (Arriba/Centro/Abajo, etc.)
-                alignment = position_to_ass_alignment(resolved_position)
-                tags.append(f"\\an{alignment}")
-
-        # Effects (always applied if present, regardless of style mode)
-        effects = styles.get("effects", {})
         if effects:
             # For pre-roll mode, we want subtitles visible earlier BUT keep
             # word karaoke timing and "end time" consistent.
@@ -568,7 +537,7 @@ class SubtitleGenerator:
             slide = effects.get("slide", {})
             if slide.get("enabled"):
                 slide_tags = self._build_slide_tags(
-                    block, slide, resolved_position, preroll_ms=preroll_ms
+                    block, slide, position, preroll_ms=preroll_ms
                 )
                 if slide_tags:
                     tags.extend(slide_tags)

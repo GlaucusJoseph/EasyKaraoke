@@ -107,6 +107,22 @@ class TestParseLyricsWithPreservedTimings(unittest.TestCase):
         self.assertEqual(block.text, "Goodbye")
         self.assertFalse(block.is_positioned())
 
+    def test_edited_block_keeps_group_slot_and_styles(self):
+        prev = self._timed_model(("Hello", 1.0, 2.0))
+        old = prev.get_blocks()[0]
+        old.group, old.slot, old.styles = "Coro", "upper", {"font_size": 80}
+        block = parse_lyrics_with_preserved_timings("Goodbye", prev).get_blocks()[0]
+        self.assertFalse(block.is_positioned())
+        self.assertEqual((block.group, block.slot), ("Coro", "upper"))
+        self.assertEqual(block.styles, {"font_size": 80})
+        self.assertIsNot(block.styles, old.styles)
+
+    def test_equal_block_keeps_slot(self):
+        prev = self._timed_model(("Hello", 1.0, 2.0))
+        prev.get_blocks()[0].slot = "lower"
+        block = parse_lyrics_with_preserved_timings("Hello", prev).get_blocks()[0]
+        self.assertEqual(block.slot, "lower")
+
     def test_insert_block_keeps_neighbors(self):
         prev = self._timed_model(("A", 1.0, 2.0), ("C", 5.0, 6.0))
         model = parse_lyrics_with_preserved_timings("A\n\nB\n\nC", prev)

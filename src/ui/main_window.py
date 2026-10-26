@@ -20,6 +20,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+from src.core.layout import assign_slots
 from src.core.project_manager import ProjectManager
 from src.core.timing_ops import clear_timing
 from src.services.subtitles import (
@@ -55,6 +56,7 @@ from src.utils.config import (
     get_whisper_audio_language,
     get_whisper_model,
 )
+from src.utils.layout import SLOT_LOWER, SLOT_UPPER
 from src.utils.translator import TranslationManager
 from src.workers import AutoSyncWorker, PreviewGenerationWorker
 from src.workers.auto_sync_status import AutoSyncStatus
@@ -875,6 +877,8 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         # Save global color if present
         if hasattr(blocks_model, "get_global_color"):
             update["global_color"] = blocks_model.get_global_color()
+        if hasattr(blocks_model, "layout"):
+            update["layout"] = dict(blocks_model.layout)
 
         self.project_manager.update_project_data(update)
 
@@ -1142,54 +1146,45 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         dialog.exec()
 
     def _on_calibrate_positions_requested(self):
-        """Calibrate subtitle positions for all blocks (Bottom/Center alternation)."""
+        """Auto-assign upper/lower slots by on-screen overlap (styles untouched)."""
         blocks_model = self.timeline_widget.get_blocks_model()
-        if not blocks_model:
+        positioned = blocks_model.get_positioned_blocks() if blocks_model else []
+        if not positioned:
             QMessageBox.warning(
                 self,
-                self.tr("Sin bloques"),
-                self.tr("No hay bloques disponibles para calibrar."),
+                self.tr("No synced blocks"),
+                self.tr("Sync the lyrics first: positions depend on block timings."),
             )
             return
 
-        blocks = blocks_model.get_blocks()
-        if not blocks:
-            QMessageBox.warning(
-                self,
-                self.tr("Sin bloques"),
-                self.tr("No hay bloques disponibles para calibrar."),
-            )
-            return
+        offset = self._get_subtitle_settings()["timing_offset_seconds"]
+        result = assign_slots(positioned, offset)
+        for block in positioned:
+            block.slot = result.slots.get(block.id, block.slot)
+            # Slots replace legacy per-block positions
+            block.styles.pop("position", None)
 
-        presets = ("bottom", "center")
-
-        for idx, block in enumerate(blocks):
-            block.style_mode = "individual"
-            if not isinstance(getattr(block, "styles", None), dict):
-                block.styles = {}
-            block.styles["position"] = presets[idx % 2]
-
-        # Persist changes (blocks + group/global styles)
         self._on_style_changed(-1)
+        self._refresh_selected_block_views(blocks_model)
 
-        # Refresh StylePanel if a block is selected
-        try:
-            selected_id = self.timeline_widget.get_selected_block_id()
-            if selected_id and hasattr(blocks_model, "get_block"):
-                self.style_panel.set_selected_block(blocks_model.get_block(selected_id))
-        except Exception:
-            pass
-
-        QMessageBox.information(
-            self,
-            self.tr("Calibración completada"),
-            self.tr(
-                "Se calibraron las posiciones de todos los bloques:\n"
-                "- Estilo: Individual\n"
-                "- Posición alternada: Bottom / Center\n\n"
-                "Solo se modificó la posición; los timings no cambiaron."
-            ),
+        message = (
+            self.tr("Upper: %1 blocks · Lower: %2 blocks")
+            .replace("%1", str(result.count(SLOT_UPPER)))
+            .replace("%2", str(result.count(SLOT_LOWER)))
         )
+        if result.conflicts:
+            message += "\n\n" + self.tr(
+                "%1 blocks overlap with two other blocks at once; "
+                "consider shortening the previous block."
+            ).replace("%1", str(result.conflicts))
+        QMessageBox.information(self, self.tr("Positions assigned"), message)
+
+    def _refresh_selected_block_views(self, blocks_model) -> None:
+        """Reload the style panel for the selected block after bulk edits."""
+        selected_id = self.timeline_widget.get_selected_block_id()
+        if selected_id is not None:
+            self.style_panel.set_selected_block(blocks_model.get_block(selected_id))
+        self.timeline_widget.update()
 
     def _on_export_video_requested(self):
         """Handle export video request from menu."""

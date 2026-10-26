@@ -9,6 +9,7 @@ Este módulo se encarga de:
 
 import difflib
 import re
+from copy import deepcopy
 from typing import List
 
 from src.models import LyricBlock, LyricsModel
@@ -102,6 +103,25 @@ def parse_lyrics_to_model(text: str) -> LyricsModel:
     return model
 
 
+def _add_preserved_block(
+    model: LyricsModel, text: str, prev_block: LyricBlock
+) -> LyricBlock:
+    """Add ``text`` keeping timings, word timings and appearance of ``prev_block``."""
+    new_block = model.add_block(
+        text=text,
+        start_time=prev_block.start_time,
+        end_time=prev_block.end_time,
+        group=prev_block.group,
+        styles=deepcopy(prev_block.styles),
+        style_mode=prev_block.style_mode,
+        timing_source=prev_block.timing_source,
+        anchor=prev_block.anchor,
+        slot=prev_block.slot,
+    )
+    new_block.word_timings = list(prev_block.word_timings)
+    return new_block
+
+
 def parse_lyrics_with_preserved_timings(
     text: str, previous_model: LyricsModel
 ) -> LyricsModel:
@@ -119,8 +139,10 @@ def parse_lyrics_with_preserved_timings(
         - Solo las regiones que realmente cambian pierden tiempos.
         - Bloques cuyo texto se mantiene igual preservan:
             - `start_time`, `end_time`
-            - `group`, `styles`, `style_mode`
+            - `group`, `styles`, `style_mode`, `slot`
             - `word_timings` (sincronización palabra por palabra)
+        - Un bloque editado en su lugar (misma cantidad de bloques en la región)
+          pierde tiempos pero conserva grupo, slot y estilos.
     """
     new_model = LyricsModel()
     new_block_texts = parse_lyrics_to_blocks(text)
@@ -146,18 +168,7 @@ def parse_lyrics_with_preserved_timings(
             # Bloques idénticos -> copiamos tiempos, estilos y word_timings
             for old_idx, new_idx in zip(range(i1, i2), range(j1, j2)):
                 prev_block: LyricBlock = previous_blocks[old_idx]
-                new_block = new_model.add_block(
-                    text=new_block_texts[new_idx],
-                    start_time=prev_block.start_time,
-                    end_time=prev_block.end_time,
-                    group=prev_block.group,
-                    styles=prev_block.styles.copy(),
-                    style_mode=getattr(prev_block, "style_mode", "global"),
-                    timing_source=getattr(prev_block, "timing_source", "none"),
-                    anchor=getattr(prev_block, "anchor", False),
-                )
-                # También preservamos la sincronización palabra por palabra
-                new_block.word_timings = [wt for wt in prev_block.word_timings]
+                _add_preserved_block(new_model, new_block_texts[new_idx], prev_block)
 
         elif tag == "replace":
             # Región donde el texto de bloques cambia.
@@ -177,20 +188,17 @@ def parse_lyrics_with_preserved_timings(
                         new_text
                     ) == _normalize_text_for_comparison(prev_block.text):
                         # Texto igual (quizá con espacios/saltos de línea distintos) -> preservamos todo
-                        new_block = new_model.add_block(
-                            text=new_text,
-                            start_time=prev_block.start_time,
-                            end_time=prev_block.end_time,
-                            group=prev_block.group,
-                            styles=prev_block.styles.copy(),
-                            style_mode=getattr(prev_block, "style_mode", "global"),
-                            timing_source=getattr(prev_block, "timing_source", "none"),
-                            anchor=getattr(prev_block, "anchor", False),
-                        )
-                        new_block.word_timings = [wt for wt in prev_block.word_timings]
+                        _add_preserved_block(new_model, new_text, prev_block)
                     else:
-                        # Texto realmente distinto -> este bloque debe resincronizarse
-                        new_model.add_block(text=new_text)
+                        # Texto realmente distinto -> resincronizar, pero el
+                        # bloque sigue siendo "el mismo": conserva su aspecto.
+                        new_model.add_block(
+                            text=new_text,
+                            group=prev_block.group,
+                            styles=deepcopy(prev_block.styles),
+                            style_mode=prev_block.style_mode,
+                            slot=prev_block.slot,
+                        )
             else:
                 # Distinto número de bloques (insertar/dividir/eliminar).
                 # Todos los nuevos bloques de esta región se consideran nuevos (sin tiempos),

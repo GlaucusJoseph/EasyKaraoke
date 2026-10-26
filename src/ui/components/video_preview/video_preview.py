@@ -425,6 +425,7 @@ class VideoPreview(QWidget):
             return
 
         styles = self._blocks_model.resolve_block_styles(block)
+        styles["position"] = self._blocks_model.resolve_block_position(block)
         words = build_overlay_words(
             block,
             current_time,

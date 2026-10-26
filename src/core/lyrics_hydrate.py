@@ -9,6 +9,7 @@ from __future__ import annotations
 from typing import Any, Dict, Optional
 
 from src.models import LyricsModel
+from src.utils.layout import normalize_layout
 from src.utils.style_utils import DEFAULT_GLOBAL_STYLES, deep_merge
 
 
@@ -16,7 +17,7 @@ def apply_project_styles_to_lyrics_model(
     lyrics_model: LyricsModel,
     project_data: Optional[Dict[str, Any]],
 ) -> LyricsModel:
-    """Apply ``global_styles``, ``groups``, and ``global_color`` onto ``lyrics_model``.
+    """Apply ``global_styles``, ``groups``, ``global_color`` and ``layout``.
 
     Styles are deep-merged onto ``DEFAULT_GLOBAL_STYLES`` so required keys exist.
     Returns the same model instance for chaining.
@@ -27,6 +28,7 @@ def apply_project_styles_to_lyrics_model(
     lyrics_model.set_groups(data.get("groups", {}) or {})
     if "global_color" in data:
         lyrics_model.set_global_color(data["global_color"])
+    lyrics_model.layout = normalize_layout(data.get("layout"))
     return lyrics_model
 
 

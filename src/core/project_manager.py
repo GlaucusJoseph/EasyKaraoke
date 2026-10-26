@@ -15,6 +15,7 @@ from src.core.stems import StemSet
 from src.utils.config import (
     save_last_project,
 )
+from src.utils.layout import DEFAULT_LAYOUT, normalize_layout
 from src.utils.style_utils import DEFAULT_GLOBAL_STYLES, canonicalize_position
 
 logger = logging.getLogger(__name__)
@@ -434,6 +435,7 @@ class ProjectManager:
             "blocks": [],  # List of lyric blocks with timings, groups, styles
             "global_styles": {},  # Default styles for the project
             "groups": {},  # Group configurations (includes group styles)
+            "layout": dict(DEFAULT_LAYOUT),  # Vertical slot positions
             "settings": {},  # Application settings
         }
 
@@ -612,6 +614,7 @@ class ProjectManager:
             else:
                 normalized_groups[name] = {"styles": {}}
         project_data["groups"] = normalized_groups
+        project_data["layout"] = normalize_layout(project_data.get("layout"))
 
         # blocks compatibility: infer style_mode if missing; canonicalize positions
         blocks = project_data.get("blocks", [])

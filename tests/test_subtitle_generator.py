@@ -75,7 +75,43 @@ class TestSubtitleGeneratorGoldenAss(unittest.TestCase):
         self.assertIn("Dialogue: 0,0:00:01.00,0:00:03.00,Default,", ass)
         self.assertIn(r"{\kf50}Hola", ass)
         self.assertIn(r"{\kf100}mundo", ass)
-        self.assertIn(r"{\q2}", ass)
+        # Unassigned blocks sit at the default (lower, 75%) slot
+        self.assertIn(r"{\q2\an5\pos(960,810)}", ass)
+
+    def test_slot_positions_follow_layout(self):
+        model = LyricsModel()
+        model.layout = {"upper_y": 40, "lower_y": 80}
+        model.add_block("Arriba", 0.0, 1.0, slot="upper")
+        model.add_block("Abajo", 1.0, 2.0, slot="lower")
+        ass = self._generate(model)
+        self.assertIn(r"\pos(960,432)}Arriba", ass)
+        self.assertIn(r"\pos(960,864)}Abajo", ass)
+
+    def test_slide_uses_move_from_slot_without_pos(self):
+        model = LyricsModel()
+        block = model.add_block("Hola", 0.0, 1.0, slot="upper")
+        block.styles = {
+            "effects": {"slide": {"enabled": True, "direction": "left", "duration": 0.5}}
+        }
+        dialogue = self._generate(model).split("Dialogue:")[-1]
+        self.assertIn(r"\move(480,486,960,486,0,500)", dialogue)
+        self.assertNotIn(r"\pos(", dialogue)
+
+    def test_legacy_block_position_is_kept_until_slot_assigned(self):
+        model = LyricsModel()
+        block = model.add_block("Legacy", 0.0, 1.0, style_mode="individual")
+        block.styles = {"position": "center"}
+        self.assertIn(r"\pos(960,540)}Legacy", self._generate(model))
+        block.slot = "lower"
+        self.assertIn(r"\pos(960,810)}Legacy", self._generate(model))
+
+    def test_group_style_applies_regardless_of_style_mode(self):
+        model = LyricsModel()
+        model.set_group_styles("Coro", {"text_color": "#FF0000"})
+        model.add_block("Hola", 0.0, 1.0, group="Coro", style_mode="global")
+        dialogue = self._generate(model).split("Dialogue:")[-1]
+        self.assertIn(",Group_Coro,", dialogue)
+        self.assertNotIn(r"\c&", dialogue)
 
     def test_plain_text_without_word_timings(self):
         model = LyricsModel()
