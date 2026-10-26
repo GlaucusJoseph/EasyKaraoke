@@ -99,3 +99,25 @@ class TestUndoCommands(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestWordTimingSnapshotsKeepSyllables(unittest.TestCase):
+    def test_undo_redo_keep_score_and_syllables(self) -> None:
+        from src.models import SyllableTiming
+
+        model = LyricsModel()
+        block = model.add_block("kami")
+        syllables = [SyllableTiming("ka", 1.0, 1.2), SyllableTiming("mi", 1.2, 1.5)]
+        before = (WordTiming("kami", 1.0, 1.5, score=0.3, syllables=syllables),)
+        after = (WordTiming("kami", 1.0, 1.5, score=1.0, syllables=syllables),)
+        command = SetWordTimingsCommand(
+            model=model, block_id=block.id, before=before, after=after,
+            on_applied=lambda: None, text="accept",
+        )
+        command.redo()
+        self.assertEqual(block.word_timings[0].score, 1.0)
+        command.undo()
+        restored = block.word_timings[0]
+        self.assertEqual(restored.score, 0.3)
+        self.assertEqual([s.text for s in restored.syllables], ["ka", "mi"])
+        self.assertIsNot(restored.syllables[0], syllables[0])

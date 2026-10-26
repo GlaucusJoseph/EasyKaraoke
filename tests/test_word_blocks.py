@@ -107,3 +107,27 @@ class TestWordBlocks(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestCarryOverOnWordEdit(unittest.TestCase):
+    def test_moved_word_keeps_rescaled_syllables_and_drops_score(self) -> None:
+        from src.models import SyllableTiming
+
+        block = LyricBlock(id=1, text="kami no", start_time=0.0, end_time=2.0)
+        previous = (
+            WordTiming(
+                "kami", 0.0, 1.0, score=0.3,
+                syllables=[SyllableTiming("ka", 0.0, 0.5), SyllableTiming("mi", 0.5, 1.0)],
+            ),
+            WordTiming("no", 1.0, 2.0, score=0.9),
+        )
+        model = build_word_blocks_model(block, previous)
+        first = model.get_blocks()[0]
+        model.update_block(first.id, start_time=0.2, end_time=1.0)
+        timings = word_timings_from_block_model(model, block.get_words(), previous)
+        self.assertIsNone(timings[0].score)
+        self.assertEqual(timings[1].score, 0.9)
+        syllables = timings[0].syllables
+        self.assertEqual([s.text for s in syllables], ["ka", "mi"])
+        self.assertAlmostEqual(syllables[0].start_time, 0.2)
+        self.assertAlmostEqual(syllables[-1].end_time, 1.0)

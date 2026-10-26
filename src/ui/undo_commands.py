@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import replace
 
 from PyQt6.QtGui import QUndoCommand
 
@@ -13,12 +14,22 @@ from src.models import LyricsModel, WordTiming
 def _copy_word_timings(
     word_timings: tuple[WordTiming, ...],
 ) -> tuple[WordTiming, ...]:
-    """Copy word timings so a command keeps an immutable snapshot."""
+    """Copy word timings so a command keeps an immutable snapshot.
+
+    Score (Auto-Sync confidence / review state) and syllables travel with
+    the word: dropping them would erase karaoke syllables on undo/redo.
+    """
     return tuple(
         WordTiming(
             word=word_timing.word,
             start_time=word_timing.start_time,
             end_time=word_timing.end_time,
+            score=word_timing.score,
+            syllables=(
+                [replace(s) for s in word_timing.syllables]
+                if word_timing.syllables
+                else None
+            ),
         )
         for word_timing in word_timings
     )

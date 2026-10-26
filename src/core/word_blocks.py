@@ -79,15 +79,18 @@ def upsert_word_timing(
 
 
 def word_timings_from_block_model(
-    word_blocks_model: LyricsModel, words: Sequence[str]
+    word_blocks_model: LyricsModel,
+    words: Sequence[str],
+    previous: Sequence[WordTiming] = (),
 ) -> tuple[WordTiming, ...]:
-    """Read temporary word blocks back into ordered, fitted timings."""
+    """Read temporary word blocks back into ordered, fitted timings.
+
+    With ``previous`` timings, syllables are carried over (and rescaled by the
+    fit) and untouched words keep their score; a moved word loses its
+    Auto-Sync score because its timing is now the user's.
+    """
     raw = tuple(
-        WordTiming(
-            word=words[index],
-            start_time=word_block.start_time,
-            end_time=word_block.end_time,
-        )
+        _carry(words[index], word_block, previous[index] if index < len(previous) else None)
         for index, word_block in enumerate(word_blocks_model.get_blocks())
         if index < len(words)
     )
@@ -106,6 +109,20 @@ def word_timings_from_block_model(
             start=float(parent_span[0]),
             end=float(parent_span[1]),
         )
+    )
+
+
+def _carry(word: str, word_block, previous: WordTiming | None) -> WordTiming:
+    start, end = word_block.start_time, word_block.end_time
+    if previous is None or previous.word != word:
+        return WordTiming(word=word, start_time=start, end_time=end)
+    moved = abs(previous.start_time - start) > 1e-6 or abs(previous.end_time - end) > 1e-6
+    return WordTiming(
+        word=word,
+        start_time=start,
+        end_time=end,
+        score=None if moved else previous.score,
+        syllables=previous.syllables,
     )
 
 
