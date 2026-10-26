@@ -30,6 +30,9 @@ Exact DLL/SO filenames and versions depend on the installed
 | Component | License | Notes |
 |-----------|---------|-------|
 | Montserrat ExtraBold | SIL OFL 1.1 | `resources/fonts/`, license text in `resources/licenses/Montserrat-OFL.txt` |
+| Nunito Black | SIL OFL 1.1 | Static wght=900 instance of the Google Fonts variable font; `resources/licenses/Nunito-OFL.txt` |
+| M PLUS Rounded 1c ExtraBold | SIL OFL 1.1 | `resources/licenses/MPLUSRounded1c-OFL.txt` |
+| Noto Sans JP Black | SIL OFL 1.1 | Static wght=900 instance of the Google Fonts variable font; `resources/licenses/NotoSansJP-OFL.txt` |
 
 ## Other bundled runtimes
 

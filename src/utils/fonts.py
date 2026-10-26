@@ -16,7 +16,13 @@ logger = logging.getLogger(__name__)
 DEFAULT_FONT_FAMILY = "Montserrat ExtraBold"
 
 # Family names exposed in the style panel (must exist in resources/fonts).
-CURATED_FONTS: List[str] = [DEFAULT_FONT_FAMILY]
+# The last two include kana/kanji for lyrics in Japanese script.
+CURATED_FONTS: List[str] = [
+    DEFAULT_FONT_FAMILY,
+    "Nunito Black",
+    "Rounded Mplus 1c ExtraBold",
+    "Noto Sans JP Black",
+]
 
 
 def fonts_dir() -> Path:
