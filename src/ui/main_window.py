@@ -12,11 +12,11 @@ from PyQt6.QtGui import QKeyEvent, QKeySequence, QShortcut, QUndoStack
 from PyQt6.QtWidgets import (
     QApplication,
     QCheckBox,
-    QDockWidget,
-    QGridLayout,
     QMainWindow,
     QMessageBox,
     QProgressDialog,
+    QSplitter,
+    QVBoxLayout,
     QWidget,
 )
 
@@ -44,6 +44,7 @@ from src.ui.components.progress_manager import ProgressManager
 from src.ui.dialogs.bulk_apply_styles_dialog import BulkApplyStylesDialog
 from src.ui.dialogs.export_video_dialog import ExportVideoDialog
 from src.ui.dialogs.subtitle_settings_dialog import SubtitleSettingsDialog
+from src.ui.main_window_layout import CollapsiblePanel, InspectorTabs, MainToolbar, panel
 from src.ui.main_window_preview import PreviewGenerationMixin
 from src.ui.playback_coordinator import PlaybackCoordinator
 from src.ui.project_error_messages import format_project_error
@@ -140,6 +141,7 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
             self.timeline_widget.set_playhead_position
         )
         self.playback.duration_changed.connect(self.timeline_widget.set_duration)
+        self.playback.position_changed.connect(self._sync_lyrics_highlight)
         self.timeline_widget.seek_requested.connect(self.playback.seek)
         self.timeline_widget.transport_play_requested.connect(self.playback.play)
         self.timeline_widget.transport_pause_requested.connect(self.playback.pause)
@@ -199,60 +201,85 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         self.menu_bar.project_saved.connect(self.on_project_saved)
         self.setMenuBar(self.menu_bar)
 
-        # Central widget
-        central_widget = QWidget()
-        self.setCentralWidget(central_widget)
-
-        # Grid layout
-        layout = QGridLayout()
-        central_widget.setLayout(layout)
-
-        # Configurar proporciones fijas de las columnas
-        # Columna 0: 50%, Columna 1: 20%, Columna 2: 30%
-        layout.setColumnStretch(0, 5)  # Columna 0 (Preview) - 50%
-        layout.setColumnStretch(1, 2)  # Columna 1 (ControlPanel) - 20%
-        layout.setColumnStretch(2, 3)  # Columna 2 (LyricsEditor) - 30%
-
-        # Configurar proporciones fijas de las filas
-        # Fila 0: 60% (Preview, ControlPanel, LyricsEditor)
-        # Fila 1: 40% (TimelineWidget, StylePanel)
-        layout.setRowStretch(0, 3)  # Fila 0 - 60%
-        layout.setRowStretch(1, 2)  # Fila 1 - 40%
-
-        # Create and add components
-        # Row 0: Preview (col 0), ControlPanel (col 1), LyricsEditor (col 2)
         self.preview = VideoPreview()
         self.control_panel = ControlPanel(project_manager=self.project_manager)
         self.lyrics_editor = LyricsEditor(project_manager=self.project_manager)
-
-        layout.addWidget(self.preview, 0, 0)
-        layout.addWidget(self.control_panel, 0, 1)
-        layout.addWidget(self.lyrics_editor, 0, 2)
-
-        # Row 1: TimelineWidget (col 0-1, span 2), StylePanel (col 2)
         self.timeline_widget = TimelineWidget(
             project_manager=self.project_manager,
         )
         self._hide_timeline_transport_controls()
         self.style_panel = StylePanel()
 
-        layout.addWidget(self.timeline_widget, 1, 0, 1, 2)  # span 2 columns
-        layout.addWidget(self.style_panel, 1, 2)
+        self.main_toolbar = MainToolbar(self)
+        self.addToolBar(Qt.ToolBarArea.TopToolBarArea, self.main_toolbar)
+        self.main_toolbar.auto_sync_clicked.connect(self.control_panel._on_auto_sync_clicked)
+        self.main_toolbar.preview_clicked.connect(
+            self.control_panel._on_generate_preview_clicked
+        )
+        self.main_toolbar.export_clicked.connect(self.control_panel._on_export_video_clicked)
+        self.main_toolbar.undo_clicked.connect(self.undo_stack.undo)
+        self.main_toolbar.redo_clicked.connect(self.undo_stack.redo)
+        self.undo_stack.canUndoChanged.connect(self._sync_undo_buttons)
+        self.undo_stack.canRedoChanged.connect(self._sync_undo_buttons)
+        self.control_panel.actions_available_changed.connect(
+            self.main_toolbar.set_actions_enabled
+        )
+        self._sync_undo_buttons()
+
+        # Video (left) | inspector tabs (right); timeline + word detail below.
+        self.inspector_tabs = InspectorTabs(
+            self.lyrics_editor, self.style_panel, self.control_panel
+        )
+        self.top_splitter = QSplitter(Qt.Orientation.Horizontal)
+        self.top_splitter.addWidget(panel(self.preview, margins=0))
+        self.top_splitter.addWidget(panel(self.inspector_tabs, margins=0))
+        self.top_splitter.setStretchFactor(0, 3)
+        self.top_splitter.setStretchFactor(1, 2)
+        self.top_splitter.setSizes([960, 560])
+
+        self.bottom_splitter = QSplitter(Qt.Orientation.Vertical)
+        self.bottom_splitter.addWidget(panel(self.timeline_widget, margins=4))
+
+        self.main_splitter = QSplitter(Qt.Orientation.Vertical)
+        self.main_splitter.addWidget(self.top_splitter)
+        self.main_splitter.addWidget(self.bottom_splitter)
+        self.main_splitter.setStretchFactor(0, 3)
+        self.main_splitter.setStretchFactor(1, 2)
+        self.main_splitter.setSizes([640, 260])
+
+        central_widget = QWidget()
+        central_layout = QVBoxLayout(central_widget)
+        central_layout.setContentsMargins(8, 8, 8, 8)
+        central_layout.addWidget(self.main_splitter)
+        self.setCentralWidget(central_widget)
+
+    def _sync_lyrics_highlight(self, position: float) -> None:
+        """Tint the lyric paragraph of the phrase under the playhead."""
+        model = self.timeline_widget.get_blocks_model()
+        index = None
+        if model is not None:
+            for i, block in enumerate(model.get_blocks()):
+                if block.is_positioned() and block.start_time <= position < block.end_time:
+                    index = i
+                    break
+        if index != self.__dict__.get("_lyrics_highlight_index", -1):
+            self._lyrics_highlight_index = index
+            self.lyrics_editor.highlight_paragraph(index)
+
+    def _sync_undo_buttons(self, *_args) -> None:
+        self.main_toolbar.set_undo_state(
+            self.undo_stack.canUndo(), self.undo_stack.canRedo()
+        )
 
     def _setup_word_timings_dock(self) -> None:
         """Create the hidden bottom dock for non-modal word editing."""
         self.word_timings_panel = WordTimingsPanel(playback=self.playback, parent=self)
-        self.word_timings_dock = QDockWidget(self.tr("Detalle de palabras"), self)
+        # In-place panel under the timeline (kept under the historical name).
+        self.word_timings_dock = CollapsiblePanel(
+            self.tr("Word detail"), self.word_timings_panel
+        )
         self.word_timings_dock.setObjectName("wordTimingsDock")
-        self.word_timings_dock.setFeatures(
-            QDockWidget.DockWidgetFeature.DockWidgetClosable
-            | QDockWidget.DockWidgetFeature.DockWidgetMovable
-        )
-        self.word_timings_dock.setWidget(self.word_timings_panel)
-        self.addDockWidget(
-            Qt.DockWidgetArea.BottomDockWidgetArea,
-            self.word_timings_dock,
-        )
+        self.bottom_splitter.addWidget(self.word_timings_dock)
         self.word_timings_dock.visibilityChanged.connect(
             self._on_word_timings_dock_visibility_changed
         )
@@ -330,8 +357,15 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
             self.menu_bar._update_menu_state()
 
     def _update_save_status(self, status: str):
-        """Update save status indicator in window title."""
+        """Update save status in the top bar and the window title."""
         has_project = self.project_manager.is_project_open
+        toolbar = self.__dict__.get("main_toolbar")
+        if toolbar is not None:
+            toolbar.set_project(
+                self.project_manager.get_project_name() if has_project else None,
+                status if has_project else "",
+                unsaved=has_project and status == self.tr("Cambios sin guardar"),
+            )
         if not has_project:
             return
 
@@ -1371,7 +1405,12 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         self.timeline_widget.update()
 
     def _on_word_timings_dock_visibility_changed(self, visible: bool) -> None:
-        """Discard the temporary word model when the dock is closed."""
+        """Give the word panel room when it opens; drop its model when closed."""
+        splitter = self.__dict__.get("main_splitter")
+        if splitter is not None:
+            total = sum(splitter.sizes())
+            bottom = int(total * 0.48) if visible else 260
+            splitter.setSizes([max(200, total - bottom), bottom])
         if not visible:
             self.word_timings_panel.clear()
 

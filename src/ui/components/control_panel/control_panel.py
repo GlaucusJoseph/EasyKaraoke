@@ -19,6 +19,13 @@ from src.utils.time_format import format_time
 from src.workers.file_loader import FileLoaderThread
 
 
+def _info_style(text_color: str) -> str:
+    return (
+        f"color: {get_color(text_color)}; padding: 10px;"
+        f"background: {get_color('surface_raised')}; border-radius: 8px;"
+    )
+
+
 class ControlPanel(QWidget):
     """Control panel for loading media files."""
 
@@ -45,6 +52,8 @@ class ControlPanel(QWidget):
 
     # Signal emitted when the selected unpositioned block should be placed.
     place_block_requested = pyqtSignal()
+    # Project + audio + blocks ready: the main toolbar enables its actions.
+    actions_available_changed = pyqtSignal(bool)
 
     def __init__(self, parent=None, project_manager=None):
         """Initialize the control panel widget."""
@@ -81,11 +90,9 @@ class ControlPanel(QWidget):
 
         # File information label
         self.info_label = QLabel(self.tr("No file loaded"))
-        self.info_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.info_label.setAlignment(Qt.AlignmentFlag.AlignLeft)
         self.info_label.setWordWrap(True)
-        self.info_label.setStyleSheet(
-            f"color: {get_color('text_tertiary')}; padding: 10px;"
-        )
+        self.info_label.setStyleSheet(_info_style("text_tertiary"))
         layout.addWidget(self.info_label)
 
         # Progress bar for file loading (initially hidden)
@@ -286,9 +293,7 @@ class ControlPanel(QWidget):
             lines.append(f"<b>{self.tr('Música:')}</b> {name}")
         if lines:
             self.info_label.setText("<br>".join(lines))
-            self.info_label.setStyleSheet(
-                f"color: {get_color('text_primary')}; padding: 10px;"
-            )
+            self.info_label.setStyleSheet(_info_style("text_primary"))
 
     def _validate_file(self, file_path: str) -> Optional[str]:
         """
@@ -491,7 +496,7 @@ class ControlPanel(QWidget):
         self.load_button.setEnabled(has_project)
         if not has_project:
             self.info_label.setText(self.tr("Open a project to begin"))
-            self.info_label.setStyleSheet("color: gray; padding: 10px;")
+            self.info_label.setStyleSheet(_info_style("text_tertiary"))
             self.progress_bar.setVisible(False)
             self.current_file_path = None
             self.vocals_file_path = None
@@ -591,12 +596,12 @@ class ControlPanel(QWidget):
         # 2. Audio is loaded
         # 3. Blocks have been parsed
         has_project = self.project_manager and self.project_manager.is_project_open
-        should_show = has_project and self._has_audio and self._has_blocks
+        should_show = bool(has_project and self._has_audio and self._has_blocks)
+        self.actions_available_changed.emit(should_show)
+        # Auto-sync, preview render and export live in the main toolbar.
         if hasattr(self, "auto_sync_button"):
-            self.auto_sync_button.setVisible(should_show)
-
-        # Generate preview / calibrate / export video buttons have same requirements
-        self.generate_preview_button.setVisible(should_show)
+            self.auto_sync_button.setVisible(False)
+        self.generate_preview_button.setVisible(False)
         if hasattr(self, "calibrate_positions_button"):
             self.calibrate_positions_button.setVisible(should_show)
         if hasattr(self, "subtitle_settings_button"):
@@ -609,7 +614,7 @@ class ControlPanel(QWidget):
                 and self._selected_block is not None
                 and not self._selected_block.is_positioned()
             )
-        self.export_video_button.setVisible(should_show)
+        self.export_video_button.setVisible(False)
 
     def changeEvent(self, event: QEvent):
         """Handle language change events."""

@@ -6,7 +6,7 @@ import logging
 from pathlib import Path
 from typing import TYPE_CHECKING, Callable, Optional
 
-from PyQt6.QtCore import QEvent, Qt, QTimer, QUrl, pyqtSignal
+from PyQt6.QtCore import QEvent, QSize, Qt, QTimer, QUrl, pyqtSignal
 from PyQt6.QtMultimedia import QAudioOutput, QMediaPlayer
 from PyQt6.QtMultimediaWidgets import QGraphicsVideoItem
 from PyQt6.QtWidgets import (
@@ -15,9 +15,9 @@ from PyQt6.QtWidgets import (
     QGraphicsView,
     QHBoxLayout,
     QLabel,
-    QPushButton,
     QSizePolicy,
     QSlider,
+    QToolButton,
     QVBoxLayout,
     QWidget,
 )
@@ -203,16 +203,16 @@ class VideoPreview(QWidget):
         self.time_label: Optional[QLabel] = None
 
         # Playback controls
-        self.play_button: Optional[QPushButton] = None
-        self.pause_button: Optional[QPushButton] = None
-        self.stop_button: Optional[QPushButton] = None
+        self.play_button: Optional[QToolButton] = None
+        self.pause_button: Optional[QToolButton] = None
+        self.stop_button: Optional[QToolButton] = None
         self.position_slider: Optional[QSlider] = None
         self._is_seeking = False  # Flag to prevent feedback loop during seek
 
         # Speed control buttons
-        self.speed_decrease_button: Optional[QPushButton] = None
+        self.speed_decrease_button: Optional[QToolButton] = None
         self.speed_label: Optional[QLabel] = None
-        self.speed_increase_button: Optional[QPushButton] = None
+        self.speed_increase_button: Optional[QToolButton] = None
 
         # Timer for updating time indicator
         self.time_timer = QTimer()
@@ -737,78 +737,77 @@ class VideoPreview(QWidget):
             self._waveform_loader = None
 
     def _create_playback_controls(self, parent_layout: QVBoxLayout):
-        """Create playback control widgets."""
-        # Don't create controls if they already exist
+        """Create the transport bar: seek slider over one compact row."""
         if self.play_button is not None:
             return
+        from src.ui.icons import icon
 
-        # Playback buttons
-        buttons_layout = QHBoxLayout()
-        buttons_layout.setContentsMargins(5, 5, 5, 5)
+        bar = QWidget()
+        bar.setObjectName("transportBar")
+        bar_layout = QVBoxLayout(bar)
+        bar_layout.setContentsMargins(10, 6, 10, 8)
+        bar_layout.setSpacing(4)
 
-        # Single play/pause toggle button
-        self.play_button = QPushButton("▶ " + self.tr("Play"))
-        self.play_button.setCheckable(False)  # Not checkable, we'll change text/icon
-        self.play_button.clicked.connect(self._on_play_pause_clicked)
-        self.play_button.setEnabled(False)
-        buttons_layout.addWidget(self.play_button)
-
-        # Keep pause_button reference for backward compatibility, but don't create it
-        self.pause_button = None
-
-        self.stop_button = QPushButton("⏹ " + self.tr("Stop"))
-        self.stop_button.clicked.connect(self.stop)
-        self.stop_button.setEnabled(False)
-        buttons_layout.addWidget(self.stop_button)
-
-        # Playback speed control (replaces subtitle toggle button)
-        self.speed_decrease_button = QPushButton("◀")
-        self.speed_decrease_button.setToolTip(self.tr("Decrease playback speed"))
-        self.speed_decrease_button.clicked.connect(self._decrease_speed)
-        self.speed_decrease_button.setEnabled(False)
-        buttons_layout.addWidget(self.speed_decrease_button)
-
-        self.speed_label = QLabel("1.0x")
-        self.speed_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.speed_label.setStyleSheet(
-            "background-color: rgba(0, 0, 0, 0.3); "
-            "color: white; padding: 5px; font-weight: bold; min-width: 50px;"
-        )
-        self.speed_label.setToolTip(self.tr("Current playback speed"))
-        buttons_layout.addWidget(self.speed_label)
-
-        self.speed_increase_button = QPushButton("▶")
-        self.speed_increase_button.setToolTip(self.tr("Increase playback speed"))
-        self.speed_increase_button.clicked.connect(self._increase_speed)
-        self.speed_increase_button.setEnabled(False)
-        buttons_layout.addWidget(self.speed_increase_button)
-
-        # Create a container widget for the buttons layout
-        buttons_widget = QWidget()
-        buttons_widget.setLayout(buttons_layout)
-        parent_layout.addWidget(buttons_widget)
-
-        # Position slider (seek)
         self.position_slider = QSlider(Qt.Orientation.Horizontal)
         self.position_slider.setMinimum(0)
-        self.position_slider.setMaximum(1000)  # Will be updated based on duration
+        self.position_slider.setMaximum(1000)
         self.position_slider.setValue(0)
         self.position_slider.setEnabled(False)
         self.position_slider.sliderPressed.connect(self._on_slider_pressed)
         self.position_slider.sliderReleased.connect(self._on_slider_released)
         self.position_slider.valueChanged.connect(self._on_slider_value_changed)
-        parent_layout.addWidget(self.position_slider)
+        bar_layout.addWidget(self.position_slider)
 
-        # Time label
-        self.time_label = QLabel("00:00 / 00:00")
-        self.time_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.time_label.setStyleSheet(
-            "background-color: rgba(0, 0, 0, 0.7); "
-            "color: white; padding: 5px; font-weight: bold;"
+        row = QHBoxLayout()
+        row.setSpacing(6)
+
+        def tool(icon_name: str, tooltip: str, slot) -> QToolButton:
+            button = QToolButton()
+            button.setProperty("iconButton", True)
+            button.setIcon(icon(icon_name))
+            button.setIconSize(QSize(18, 18))
+            button.setToolTip(tooltip)
+            button.clicked.connect(slot)
+            button.setEnabled(False)
+            return button
+
+        self.stop_button = tool("stop", self.tr("Stop"), self.stop)
+        self.play_button = QToolButton()
+        self.play_button.setProperty("playButton", True)
+        self.play_button.setIconSize(QSize(18, 18))
+        self.play_button.setFixedSize(36, 36)
+        self.play_button.clicked.connect(self._on_play_pause_clicked)
+        self.play_button.setEnabled(False)
+        self._set_play_button_state(True)
+        # Kept for backward compatibility; the toggle replaces it.
+        self.pause_button = None
+
+        self.speed_decrease_button = tool(
+            "rewind", self.tr("Decrease playback speed"), self._decrease_speed
         )
-        parent_layout.addWidget(self.time_label)
+        self.speed_label = QLabel("1x")
+        self.speed_label.setObjectName("speedLabel")
+        self.speed_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.speed_label.setMinimumWidth(44)
+        self.speed_label.setToolTip(self.tr("Current playback speed"))
+        self.speed_increase_button = tool(
+            "fast_forward", self.tr("Increase playback speed"), self._increase_speed
+        )
 
-        # Enable controls if we have a file
+        self.time_label = QLabel("00:00 / 00:00")
+        self.time_label.setObjectName("timeLabel")
+
+        row.addWidget(self.play_button)
+        row.addWidget(self.stop_button)
+        row.addSpacing(10)
+        row.addWidget(self.speed_decrease_button)
+        row.addWidget(self.speed_label)
+        row.addWidget(self.speed_increase_button)
+        row.addStretch()
+        row.addWidget(self.time_label)
+        bar_layout.addLayout(row)
+        parent_layout.addWidget(bar)
+
         if self.current_file_path:
             self._enable_playback_controls(True)
 
@@ -1072,11 +1071,12 @@ class VideoPreview(QWidget):
         """
         if not self.play_button:
             return
+        from src.ui.icons import icon
 
-        if show_play:
-            self.play_button.setText("▶ " + self.tr("Play"))
-        else:
-            self.play_button.setText("⏸ " + self.tr("Pause"))
+        self.play_button.setIcon(icon("play" if show_play else "pause", "#ffffff"))
+        self.play_button.setToolTip(
+            self.tr("Play") + " (Space)" if show_play else self.tr("Pause") + " (Space)"
+        )
 
     def changeEvent(self, event: QEvent):
         """Handle language change events."""
@@ -1094,7 +1094,7 @@ class VideoPreview(QWidget):
             )
             self._set_play_button_state(not is_playing)
         if self.stop_button:
-            self.stop_button.setText("⏹ " + self.tr("Stop"))
+            self.stop_button.setToolTip(self.tr("Stop"))
         if self.speed_decrease_button:
             self.speed_decrease_button.setToolTip(self.tr("Decrease playback speed"))
         if self.speed_increase_button:

@@ -5,11 +5,12 @@ from __future__ import annotations
 import re
 from typing import Optional
 
-from PyQt6.QtCore import QEvent, Qt, pyqtSignal
+from PyQt6.QtCore import QEvent, QSize, Qt, pyqtSignal
 from PyQt6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QPushButton,
+    QToolButton,
     QVBoxLayout,
     QWidget,
 )
@@ -22,6 +23,20 @@ from src.core.word_blocks import (
 )
 from src.models import LyricBlock, WordTiming
 from src.ui.components.timeline_widget.timeline_widget import TimelineWidget
+from src.utils.theme import get_color
+
+
+def _tool(icon_name: str, *, text_beside: bool = False) -> QToolButton:
+    from src.ui.icons import icon
+
+    button = QToolButton()
+    button.setIcon(icon(icon_name))
+    button.setIconSize(QSize(16, 16))
+    if text_beside:
+        button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+    else:
+        button.setProperty("iconButton", True)
+    return button
 
 
 def highlight_word_in_block_html(block_text: str, current_word_index: int) -> str:
@@ -78,13 +93,17 @@ class WordTimingsPanel(QWidget):
 
     def _build_ui(self) -> None:
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(8, 6, 8, 6)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(4)
 
+        top_row = QHBoxLayout()
         self.header_label = QLabel()
-        layout.addWidget(self.header_label)
+        self.header_label.setProperty("muted", True)
+        top_row.addWidget(self.header_label, 1)
+        layout.addLayout(top_row)
 
         self.warning_label = QLabel()
-        self.warning_label.setStyleSheet("color: #e5b567;")
+        self.warning_label.setStyleSheet(f"color: {get_color('alert_warning')};")
         self.warning_label.setWordWrap(True)
         self.warning_label.hide()
         layout.addWidget(self.warning_label)
@@ -94,25 +113,34 @@ class WordTimingsPanel(QWidget):
             show_word_blocks=True,
             word_blocks_selectable=True,
         )
+        # One transport only: the main player. The phrase button replays the block.
+        self.timeline_widget.controls_widget.hide()
         layout.addWidget(self.timeline_widget, 1)
 
-        button_layout = QHBoxLayout()
-        self.next_dubious_button = QPushButton(self.tr("Next dubious word (F8)"))
-        self.accept_button = QPushButton(self.tr("Accept word"))
-        self.distribute_button = QPushButton(self.tr("Distribute evenly"))
-        self.reset_button = QPushButton(self.tr("Restore (Auto-sync)"))
-        self.clear_button = QPushButton(self.tr("Clear word timings"))
+        self.play_phrase_button = _tool("play", text_beside=True)
+        self.next_dubious_button = _tool("next_alert", text_beside=True)
+        self.accept_button = _tool("check", text_beside=True)
+        self.distribute_button = _tool("distribute")
+        self.reset_button = _tool("reset")
+        self.clear_button = _tool("trash")
+        # The surrounding panel has its own close (X); kept for API compatibility.
         self.close_button = QPushButton(self.tr("Close"))
-        for button in (
-            self.next_dubious_button,
-            self.accept_button,
-            self.distribute_button,
-            self.reset_button,
-            self.clear_button,
-            self.close_button,
-        ):
-            button_layout.addWidget(button)
-        layout.addLayout(button_layout)
+        self.close_button.hide()
+        top_row.addWidget(self.play_phrase_button)
+        top_row.addWidget(self.next_dubious_button)
+        top_row.addWidget(self.accept_button)
+        top_row.addSpacing(8)
+        for button in (self.distribute_button, self.reset_button, self.clear_button):
+            top_row.addWidget(button)
+        self.play_phrase_button.setText(self.tr("Play phrase"))
+        self.next_dubious_button.setText(self.tr("Next dubious word (F8)"))
+        self.accept_button.setText(self.tr("Accept word"))
+        self.distribute_button.setText(self.tr("Distribute evenly"))
+        self.reset_button.setText(self.tr("Restore (Auto-sync)"))
+        self.clear_button.setText(self.tr("Clear word timings"))
+        for button in (self.distribute_button, self.reset_button, self.clear_button):
+            button.setToolTip(button.text())
+        self.play_phrase_button.clicked.connect(self._play_block)
 
         self.next_dubious_button.clicked.connect(self.next_dubious_requested.emit)
         self.accept_button.clicked.connect(self._accept_words)
@@ -138,6 +166,11 @@ class WordTimingsPanel(QWidget):
         self.reset_button.setText(self.tr("Restore (Auto-sync)"))
         self.clear_button.setText(self.tr("Clear word timings"))
         self.close_button.setText(self.tr("Close"))
+        for button in (self.distribute_button, self.reset_button, self.clear_button):
+            button.setToolTip(button.text())
+        play_phrase = self.__dict__.get("play_phrase_button")
+        if play_phrase is not None:
+            play_phrase.setText(self.tr("Play phrase"))
         self._update_block_labels()
 
     def _connect_playback(self) -> None:

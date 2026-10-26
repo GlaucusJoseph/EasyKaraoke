@@ -97,79 +97,95 @@ class ThemeColors:
     tooltip_text: str
     tooltip_border: str
 
+    # Redesign tokens (PLAN_UI_REDISENO U1)
+    app_background: str = "#121317"
+    surface: str = "#18191e"
+    surface_raised: str = "#202128"
+    surface_hover: str = "#2a2b33"
+    accent: str = "#7c6cff"
+    accent_hover: str = "#8f81ff"
+    accent_pressed: str = "#6a59f0"
+    accent_soft: str = "#2b2650"
+    on_accent: str = "#ffffff"
+    warning_soft: str = "#3a2f17"
+    timeline_track: str = "#1b1c22"
+    timeline_ruler: str = "#8b8e99"
+    waveform: str = "#34405c"
+    playhead: str = "#ff4f6d"
+
 
 # Dark theme colors
 DARK_THEME = ThemeColors(
     # Background colors
-    background="#1e1e1e",
-    background_secondary="#2b2b2b",
-    background_tertiary="#3d3d3d",
+    background="#16171c",
+    background_secondary="#1d1e24",
+    background_tertiary="#26272f",
     # Text colors
-    text_primary="#ffffff",
-    text_secondary="#cccccc",
-    text_tertiary="#999999",
+    text_primary="#e7e8ec",
+    text_secondary="#b4b6bf",
+    text_tertiary="#7d808b",
     text_on_dark="#ffffff",
     # Border colors
-    border="#555555",
-    border_secondary="#444444",
+    border="#2f313a",
+    border_secondary="#262830",
     # Button colors
-    button_background="#3d3d3d",
-    button_background_hover="#4d4d4d",
-    button_background_pressed="#2d2d2d",
-    button_background_disabled="#2b2b2b",
-    button_text="#ffffff",
-    button_text_disabled="#666666",
+    button_background="#26272f",
+    button_background_hover="#30323b",
+    button_background_pressed="#1f2026",
+    button_background_disabled="#1d1e24",
+    button_text="#e7e8ec",
+    button_text_disabled="#5c5f6a",
     # Primary action colors
-    primary="#4CAF50",
-    primary_hover="#45a049",
-    primary_pressed="#3d8b40",
+    primary="#7c6cff",
+    primary_hover="#8f81ff",
+    primary_pressed="#6a59f0",
     # Danger/error colors
-    danger="#f44336",
-    danger_hover="#da190b",
-    danger_pressed="#c1170a",
+    danger="#e5484d",
+    danger_hover="#ec5d62",
+    danger_pressed="#c93c41",
     # Input/control colors
-    input_background="#2b2b2b",
-    input_border="#555555",
-    input_border_focus="#4CAF50",
-    input_text="#ffffff",
+    input_background="#1d1e24",
+    input_border="#2f313a",
+    input_border_focus="#7c6cff",
+    input_text="#e7e8ec",
     # GroupBox colors
-    groupbox_background="#2b2b2b",
-    groupbox_border="#444444",
-    groupbox_title="#ffffff",
+    groupbox_background="#1d1e24",
+    groupbox_border="#2a2c34",
+    groupbox_title="#b4b6bf",
     # Menu bar colors
-    menubar_background="#252525",
-    menubar_text="#ffffff",
-    menubar_hover="#3d3d3d",
-    menubar_pressed="#2d2d2d",
-    menubar_border="#444444",
+    menubar_background="#121317",
+    menubar_text="#b4b6bf",
+    menubar_hover="#26272f",
+    menubar_pressed="#1f2026",
+    menubar_border="#22232a",
     # Menu colors
-    menu_background="#2b2b2b",
-    menu_border="#555555",
-    menu_item_hover="#4CAF50",
-    menu_item_text="#ffffff",
+    menu_background="#1d1e24",
+    menu_border="#2f313a",
+    menu_item_hover="#2b2650",
+    menu_item_text="#e7e8ec",
     # Dialog colors
-    dialog_background="#1e1e1e",
+    dialog_background="#16171c",
     # Status bar colors
-    statusbar_background="#252525",
-    statusbar_text="#ffffff",
-    statusbar_border="#444444",
+    statusbar_background="#121317",
+    statusbar_text="#b4b6bf",
+    statusbar_border="#22232a",
     # Alert/Info colors
-    alert_info="#2196F3",
-    alert_warning="#ff9800",
-    alert_success="#4CAF50",
-    alert_error="#f44336",
+    alert_info="#4aa8ff",
+    alert_warning="#f5b544",
+    alert_success="#3ecf8e",
+    alert_error="#e5484d",
     # Scrollbar colors
-    scrollbar_background="#2b2b2b",
-    scrollbar_handle="#555555",
-    scrollbar_handle_hover="#666666",
+    scrollbar_background="#16171c",
+    scrollbar_handle="#33353f",
+    scrollbar_handle_hover="#454856",
     # Progress bar colors
-    progress_background="#2b2b2b",
-    progress_chunk="#4CAF50",
-    progress_text="#ffffff",
+    progress_background="#1d1e24",
+    progress_chunk="#7c6cff",
+    progress_text="#e7e8ec",
     # Tooltip colors
-    tooltip_background="#2b2b2b",
-    tooltip_text="#ffffff",
-    tooltip_border="#555555",
+    tooltip_background="#26272f",
+    tooltip_text="#e7e8ec",
+    tooltip_border="#3a3c46",
 )
 
 
@@ -255,6 +271,13 @@ class ThemeManager:
 _theme_manager = ThemeManager(DARK_THEME)
 
 
+
+
+def theme_tokens() -> dict[str, str]:
+    """All theme colors by name (for ``@token`` substitution in QSS)."""
+    from dataclasses import asdict
+
+    return asdict(_theme_manager.theme)
 
 
 def get_color(color_name: str) -> str:

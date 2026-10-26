@@ -27,6 +27,7 @@ from src.core.timing_ops import (
 )
 from src.models import LyricBlock, LyricsModel
 from src.ui.components.timeline_widget.timeline_drawing import (
+    MIN_BLOCK_PX,
     TimelineDrawingWidget,
     TimelinePaintMixin,
 )
@@ -36,6 +37,7 @@ from src.ui.components.timeline_widget.timeline_rail import (
     chip_at,
     layout_rail_chips,
 )
+from src.utils.theme import get_color
 from src.utils.time_format import format_time_timeline
 from src.workers.waveform_loader import LIBROSA_AVAILABLE, WaveformLoaderThread
 
@@ -102,7 +104,7 @@ class TimelineWidget(TimelinePaintMixin, QWidget):
         self._is_word_sync_mode: bool = False  # Track if we're in word sync mode
 
         # Timeline drawing parameters
-        self._timeline_height = 60  # Height of the timeline area
+        self._timeline_height = 26  # Height of the time ruler
         self._time_marker_spacing = 30  # Minimum pixels between time markers
         self._left_margin = 50  # Left margin for time labels
         self._right_margin = 20  # Right margin
@@ -110,7 +112,7 @@ class TimelineWidget(TimelinePaintMixin, QWidget):
         self._bottom_margin = 10  # Bottom margin
 
         # Block drawing parameters
-        self._block_row_height = 40  # Height of each block row
+        self._block_row_height = 36  # Height of each block row
         self._block_spacing = 5  # Spacing between blocks
         self._selected_block_id: Optional[int] = None  # Currently selected block ID
         self._active_block_id: Optional[int] = None  # Currently playing block ID
@@ -190,7 +192,7 @@ class TimelineWidget(TimelinePaintMixin, QWidget):
         self._update_minimum_height()
 
         # Set background color
-        self.setStyleSheet("background-color: #2b2b2b;")
+        self.setStyleSheet(f"background-color: {get_color('timeline_track')};")
 
     def _update_timeline_display(self):
         """Update the timeline drawing widget display."""
@@ -1227,7 +1229,7 @@ class TimelineWidget(TimelinePaintMixin, QWidget):
                     block_end_x = self._time_to_x(
                         block.end_time, timeline_x, timeline_width
                     )
-                    block_width = max(20, block_end_x - block_start_x)
+                    block_width = max(MIN_BLOCK_PX, block_end_x - block_start_x)
 
                     # Check if X is within this block
                     if block_start_x <= x <= block_start_x + block_width:

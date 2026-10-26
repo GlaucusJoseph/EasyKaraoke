@@ -4,7 +4,7 @@ import logging
 from typing import Optional
 
 from PyQt6.QtCore import QEvent, pyqtSignal
-from PyQt6.QtGui import QColor, QSyntaxHighlighter, QTextCharFormat
+from PyQt6.QtGui import QColor, QKeySequence, QShortcut, QSyntaxHighlighter, QTextCharFormat
 from PyQt6.QtWidgets import (
     QHBoxLayout,
     QLabel,
@@ -75,7 +75,8 @@ class LyricsEditor(QWidget):
         title_layout = QHBoxLayout()
         self.title_label = QLabel(self.tr("Lyrics Editor"))
         self.title_label.setProperty("heading", True)
-        self.title_label.setStyleSheet("padding: 5px;")
+        # The inspector tab already names this panel.
+        self.title_label.hide()
         title_layout.addWidget(self.title_label)
 
         # Unsaved changes indicator (next to title, always takes space)
@@ -83,7 +84,7 @@ class LyricsEditor(QWidget):
         from src.utils.theme import get_color
 
         self.unsaved_label.setStyleSheet(
-            f"color: {get_color('alert_warning')}; font-style: italic; padding: 5px;"
+            f"color: {get_color('alert_warning')}; padding: 2px 0;"
         )
         # Set minimum width to prevent layout shifts when text appears/disappears
         # Calculate width based on expected text "Cambios sin guardar"
@@ -92,8 +93,7 @@ class LyricsEditor(QWidget):
         min_width = self.unsaved_label.width()
         self.unsaved_label.setText("")  # Clear for now
         self.unsaved_label.setMinimumWidth(min_width)
-        title_layout.addWidget(self.unsaved_label)
-        title_layout.addStretch()  # Push title to left, indicator to right
+        title_layout.addStretch()
         layout.addLayout(title_layout)
 
         # Text editor (plain text only, no formatting)
@@ -101,7 +101,7 @@ class LyricsEditor(QWidget):
         self.text_edit.setPlaceholderText(
             self.tr("Write the lyrics here...")
             + "\n\n"
-            + self.tr("Plain text only. Click 'Save Lyrics' to process.")
+            + self.tr("Separate phrases with a blank line. Ctrl+Enter applies the lyrics.")
         )
         self.text_edit.setReadOnly(True)  # Disabled until project is open
         self.text_edit.setToolTip(
@@ -123,10 +123,14 @@ class LyricsEditor(QWidget):
         # Save button and discard button
         button_layout = QHBoxLayout()
 
-        self.save_button = QPushButton(self.tr("Save Lyrics"))
+        self.save_button = QPushButton(self.tr("Apply lyrics"))
+        self.save_button.setProperty("primary", True)
+        self.save_button.setToolTip(self.tr("Rebuild the phrases from this text (Ctrl+Enter)"))
         self.save_button.setEnabled(False)  # Disabled until project is open
+        QShortcut(QKeySequence("Ctrl+Return"), self.text_edit, activated=self._on_save_clicked)
         self.save_button.clicked.connect(self._on_save_clicked)
         button_layout.addWidget(self.save_button)
+        button_layout.addWidget(self.unsaved_label)
 
         # Discard changes button
         self.discard_button = QPushButton(self.tr("Discard Changes"))
@@ -151,14 +155,17 @@ class LyricsEditor(QWidget):
         if hasattr(self, "title_label"):
             self.title_label.setText(self.tr("Lyrics Editor"))
         if hasattr(self, "save_button"):
-            self.save_button.setText(self.tr("Save Lyrics"))
+            self.save_button.setText(self.tr("Apply lyrics"))
+            self.save_button.setToolTip(
+                self.tr("Rebuild the phrases from this text (Ctrl+Enter)")
+            )
         if hasattr(self, "discard_button"):
             self.discard_button.setText(self.tr("Discard Changes"))
         if hasattr(self, "text_edit"):
             self.text_edit.setPlaceholderText(
                 self.tr("Write the lyrics here...")
                 + "\n\n"
-                + self.tr("Plain text only. Click 'Save Lyrics' to process.")
+                + self.tr("Separate phrases with a blank line. Ctrl+Enter applies the lyrics.")
             )
             self.text_edit.setToolTip(
                 self.tr(
@@ -258,35 +265,28 @@ class LyricsEditor(QWidget):
             # Bloques sincronizados que pierden sus tiempos de bloque
             updated_synced_blocks = max(total_synced_before - total_synced_after, 0)
 
-        # Build confirmation message: solo hablar de bloques sincronizados afectados / preservados
-        if self._previous_blocks_model and total_synced_before > 0:
-            preserved_blocks = max(total_synced_after, 0)
-            line1 = (
-                f"⚠️ {updated_synced_blocks} bloque(s) sincronizado(s) "
-                f"necesitarán ser resincronizados."
-            )
-            line2 = (
-                f"✅ {preserved_blocks} bloque(s) sincronizado(s) "
-                f"mantendrán sus tiempos actuales."
-            )
-            message = f"{line1}\n{line2}"
-        else:
-            # No había bloques sincronizados antes (primer guardado)
-            message = (
-                "Se generarán los bloques de la letra.\n"
-                "Aún no hay bloques sincronizados que puedan verse afectados."
-            )
-        message += "\n\n¿Deseas continuar?"
+        if updated_synced_blocks == 0:
+            self._save_lyrics(text)
+            return
 
-        # Show confirmation dialog
+        message = (
+            self.tr("%1 synced phrase(s) changed and will need to be re-synced.").replace(
+                "%1", str(updated_synced_blocks)
+            )
+            + "\n"
+            + self.tr("%1 synced phrase(s) keep their timings.").replace(
+                "%1", str(max(total_synced_after, 0))
+            )
+            + "\n\n"
+            + self.tr("Apply the lyrics?")
+        )
         reply = QMessageBox.question(
             self,
-            "Guardar letra",
+            self.tr("Apply lyrics"),
             message,
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             QMessageBox.StandardButton.Yes,
         )
-
         if reply == QMessageBox.StandardButton.Yes:
             self._save_lyrics(text)
 
@@ -301,9 +301,8 @@ class LyricsEditor(QWidget):
         # Ask for confirmation
         reply = QMessageBox.question(
             self,
-            "Descartar cambios",
-            "¿Estás seguro de que deseas descartar los cambios?\n\n"
-            "Se restaurará el texto guardado y se perderán todas las modificaciones.",
+            self.tr("Discard Changes"),
+            self.tr("Discard your edits and restore the applied lyrics?"),
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             QMessageBox.StandardButton.No,
         )
@@ -358,13 +357,55 @@ class LyricsEditor(QWidget):
         self._saved_text = text
         self._update_unsaved_indicator(text)
 
-        # Show success message
-        QMessageBox.information(
-            self,
-            "Letra guardada",
-            f"La letra se ha guardado correctamente.\n\n"
-            f"Se generaron {blocks_model.count()} bloque(s) de texto.",
+        self.unsaved_label.setText(
+            self.tr("%1 phrases").replace("%1", str(blocks_model.count()))
         )
+
+    def highlight_paragraph(self, index: Optional[int]) -> None:
+        """Tint the lyric paragraph of phrase ``index`` (None clears it).
+
+        Paragraphs are separated by blank lines, exactly like the parser's
+        phrases. Scrolls to it unless the user is typing in the editor.
+        """
+        from PyQt6.QtGui import QColor, QTextCharFormat, QTextFormat
+        from PyQt6.QtWidgets import QTextEdit
+
+        from src.utils.theme import get_color
+
+        selections = []
+        target_block = None
+        if index is not None and index >= 0:
+            paragraph = -1
+            previous_blank = True
+            block = self.text_edit.document().firstBlock()
+            while block.isValid():
+                blank = not block.text().strip()
+                if not blank and previous_blank:
+                    paragraph += 1
+                if not blank and paragraph == index:
+                    if target_block is None:
+                        target_block = block
+                    selection = QTextEdit.ExtraSelection()
+                    fmt = QTextCharFormat()
+                    fmt.setBackground(QColor(get_color("accent_soft")))
+                    fmt.setProperty(QTextFormat.Property.FullWidthSelection, True)
+                    selection.format = fmt
+                    selection.cursor = self.text_edit.textCursor()
+                    selection.cursor.setPosition(block.position())
+                    selection.cursor.clearSelection()
+                    selections.append(selection)
+                if paragraph > index:
+                    break
+                previous_blank = blank
+                block = block.next()
+        self.text_edit.setExtraSelections(selections)
+        if target_block is not None and not self.text_edit.hasFocus():
+            layout = self.text_edit.document().documentLayout()
+            top = layout.blockBoundingRect(target_block).top()
+            bar = self.text_edit.verticalScrollBar()
+            line_height = max(1.0, layout.blockBoundingRect(target_block).height())
+            visible_lines = self.text_edit.viewport().height() / line_height
+            bar.setValue(int(target_block.firstLineNumber() - visible_lines / 3) if top else 0)
 
     def set_project_state(self, has_project: bool):
         """Update widget state based on project status."""

@@ -214,6 +214,8 @@ class StylePanel(QWidget):
         self.title_label = QLabel(self.tr("Style Panel"))
         self.title_label.setProperty("heading", True)
         self.title_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        # The inspector tab already names this panel.
+        self.title_label.hide()
         self.title_label.setToolTip(
             self.tr(
                 "Configure visual styles for subtitles\n"
@@ -1323,12 +1325,12 @@ class StylePanel(QWidget):
 
         color_str = styles.get("text_color", "#FFFFFF")
         self.global_color_button.setStyleSheet(
-            f"background-color: {QColor(color_str).name()}; border: 1px solid gray;"
+            f"background-color: {QColor(color_str).name()}; border: 1px solid {get_color('border')};"
         )
 
         stroke_color_str = styles.get("stroke_color", "#000000")
         self.global_stroke_color_button.setStyleSheet(
-            f"background-color: {QColor(stroke_color_str).name()}; border: 1px solid gray;"
+            f"background-color: {QColor(stroke_color_str).name()}; border: 1px solid {get_color('border')};"
         )
         stroke_width = styles.get("stroke_width", 2)
         try:
@@ -1682,12 +1684,12 @@ class StylePanel(QWidget):
         # Color
         color_str = styles.get("text_color", "#FFFFFF")
         self.group_color_button.setStyleSheet(
-            f"background-color: {QColor(color_str).name()}; border: 1px solid gray;"
+            f"background-color: {QColor(color_str).name()}; border: 1px solid {get_color('border')};"
         )
 
         stroke_color_str = styles.get("stroke_color", "#000000")
         self.group_stroke_color_button.setStyleSheet(
-            f"background-color: {QColor(stroke_color_str).name()}; border: 1px solid gray;"
+            f"background-color: {QColor(stroke_color_str).name()}; border: 1px solid {get_color('border')};"
         )
         stroke_width = styles.get("stroke_width", 2)
         try:
@@ -1904,46 +1906,13 @@ class StylePanel(QWidget):
         self._update_visibility()
 
     def _update_mode_buttons_style(self):
-        """Update the style of mode buttons to show which one is selected."""
-        # Selected button style
-        selected_style = """
-            QPushButton {
-                background-color: #4CAF50;
-                color: white;
-                font-weight: bold;
-                border: 2px solid #45a049;
-                padding: 5px 15px;
-            }
-            QPushButton:hover {
-                background-color: #45a049;
-            }
-        """
-
-        # Unselected button style
-        unselected_style = f"""
-            QPushButton {{
-                background-color: {get_color("button_background")};
-                color: {get_color("button_text")};
-                border: 2px solid {get_color("border")};
-                padding: 5px 15px;
-            }}
-            QPushButton:hover {{
-                background-color: {get_color("button_background_hover")};
-            }}
-            QPushButton:disabled {{
-                background-color: {get_color("button_background_disabled")};
-                color: {get_color("button_text_disabled")};
-                border: 2px solid {get_color("border_secondary")};
-            }}
-        """
-
-        # Apply styles
-        self.global_mode_button.setStyleSheet(
-            selected_style if self._current_mode == "global" else unselected_style
-        )
-        self.group_mode_button.setStyleSheet(
-            selected_style if self._current_mode == "group" else unselected_style
-        )
-        self.individual_mode_button.setStyleSheet(
-            selected_style if self._current_mode == "individual" else unselected_style
-        )
+        """Segmented control: the current mode is the selected segment."""
+        for mode, button in (
+            ("global", self.global_mode_button),
+            ("group", self.group_mode_button),
+            ("individual", self.individual_mode_button),
+        ):
+            button.setProperty("segment", True)
+            button.setProperty("selected", self._current_mode == mode)
+            button.style().unpolish(button)
+            button.style().polish(button)

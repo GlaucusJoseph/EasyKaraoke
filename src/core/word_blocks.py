@@ -19,6 +19,11 @@ def build_word_blocks_model(
         words, start=block.start_time, end=block.end_time
     )
     word_blocks_model._word_parent_span = (block.start_time, block.end_time)
+    # Index-aligned Auto-Sync confidences so the word view can flag dubious words.
+    word_blocks_model._word_scores = [
+        existing[i].score if i < len(existing) and existing[i] is not None else None
+        for i in range(len(words))
+    ]
 
     for index, word in enumerate(words):
         timing = (
