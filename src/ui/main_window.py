@@ -425,7 +425,7 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
             )
             return
 
-        sync_label = self.tr("Preparando Auto-sync (WhisperX)...")
+        sync_label = self.tr("Preparando Auto-sync...")
         # Cancel = discard result when align finishes (lib has no mid-run abort).
         self._auto_sync_progress_dialog = QProgressDialog(
             sync_label,
@@ -572,7 +572,7 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         if dialog is not None:
             dialog.setLabelText(
                 self.tr(
-                    "Descartando resultado… WhisperX no se puede interrumpir; "
+                    "Descartando resultado… el alineador no se puede interrumpir; "
                     "cuando termine, no se aplicarán cambios."
                 )
             )
@@ -806,7 +806,7 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
                 self.tr("Auto-sync"),
                 self.tr(
                     "Sincronización cancelada. No se aplicaron cambios.\n\n"
-                    "Nota: WhisperX no permite cancelar a mitad del alineado; "
+                    "Nota: el alineador no permite cancelar a mitad del proceso; "
                     "solo se descarta el resultado al terminar."
                 ),
             )
@@ -1407,7 +1407,7 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
     def _on_word_timings_dock_visibility_changed(self, visible: bool) -> None:
         """Give the word panel room when it opens; drop its model when closed."""
         splitter = self.__dict__.get("main_splitter")
-        if splitter is not None:
+        if splitter is not None and self.isVisible():
             total = sum(splitter.sizes())
             bottom = int(total * 0.48) if visible else 260
             splitter.setSizes([max(200, total - bottom), bottom])

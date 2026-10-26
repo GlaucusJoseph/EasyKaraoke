@@ -30,3 +30,14 @@ class TestLyricsHighlight(unittest.TestCase):
         self.assertEqual(editor.text_edit.extraSelections(), [])
         editor.highlight_paragraph(5)
         self.assertEqual(editor.text_edit.extraSelections(), [])
+
+    def test_scrolls_to_the_phrase_unless_typing(self):
+        editor = self._editor("\n\n".join(f"line {i}" for i in range(80)))
+        editor.resize(300, 200)
+        editor.show()
+        editor.highlight_paragraph(60)
+        self.assertGreater(editor.text_edit.verticalScrollBar().value(), 50)
+        editor.text_edit.verticalScrollBar().setValue(0)
+        editor._last_typed_at = __import__("time").monotonic()
+        editor.highlight_paragraph(70)
+        self.assertEqual(editor.text_edit.verticalScrollBar().value(), 0)

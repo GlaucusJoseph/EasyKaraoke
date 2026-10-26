@@ -251,7 +251,7 @@ class VideoPreview(QWidget):
 
         # Placeholder label (shown when no file is loaded)
         self.placeholder_label = QLabel(
-            "Video Preview\n\nCarga un archivo para comenzar"
+            self.tr("Video Preview") + "\n\n" + self.tr("Load a file to begin")
         )
         self.placeholder_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.placeholder_label.setStyleSheet(
@@ -624,7 +624,7 @@ class VideoPreview(QWidget):
             waveform_proxy.setZValue(0)
         else:
             # Fallback: show placeholder if PyQtGraph is not available
-            placeholder = QLabel("Waveform no disponible\n(PyQtGraph no instalado)")
+            placeholder = QLabel(self.tr("Waveform unavailable (PyQtGraph not installed)"))
             placeholder.setAlignment(Qt.AlignmentFlag.AlignCenter)
             placeholder.setStyleSheet("color: gray; padding: 20px;")
             placeholder_proxy = self.graphics_view.scene.addWidget(placeholder)

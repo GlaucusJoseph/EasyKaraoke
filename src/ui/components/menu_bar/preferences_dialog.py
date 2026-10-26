@@ -90,8 +90,8 @@ class PreferencesDialog(QDialog):
         )
         form_layout.addRow(self.tr("Idioma:"), self.language_combo)
 
-        # Auto-sync (WhisperX) section
-        whisper_label = QLabel(self.tr("Auto-sync (WhisperX)"))
+        # Auto-sync section
+        whisper_label = QLabel(self.tr("Auto-sync"))
         whisper_label.setProperty("subheading", True)
         whisper_label.setAlignment(Qt.AlignmentFlag.AlignLeft)
         form_layout.addRow(whisper_label)
@@ -156,6 +156,8 @@ class PreferencesDialog(QDialog):
         form_layout.addRow(
             self.tr("Motor de alineación:"), self.align_engine_combo
         )
+        # Quality effort only applies to the single-model reserve engines.
+        self.align_engine_combo.currentIndexChanged.connect(self._sync_quality_enabled)
 
         # Add form to main layout
         layout.addWidget(form_widget)
@@ -206,6 +208,12 @@ class PreferencesDialog(QDialog):
 
         engine_idx = self.align_engine_combo.findData(get_auto_sync_align_engine())
         self.align_engine_combo.setCurrentIndex(max(engine_idx, 0))
+        self._sync_quality_enabled()
+
+    def _sync_quality_enabled(self, *_args) -> None:
+        self.quality_mode_combo.setEnabled(
+            self.align_engine_combo.currentData() != "karaoke"
+        )
 
     def _save_and_accept(self):
         """Save settings and accept the dialog."""

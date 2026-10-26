@@ -1,6 +1,7 @@
 """Lyrics editor component for the EasyKaraoke application."""
 
 import logging
+import time
 from typing import Optional
 
 from PyQt6.QtCore import QEvent, pyqtSignal
@@ -60,6 +61,8 @@ class LyricsEditor(QWidget):
             None  # For preserving timings
         )
         self._saved_text: str = ""  # Track saved text to detect unsaved changes
+        # Following the playing phrase pauses briefly while the user types.
+        self._last_typed_at = 0.0
         # Máxima longitud recomendada por línea antes de avisar
         self._max_line_length: int = 35
         self._setup_ui()
@@ -208,6 +211,8 @@ class LyricsEditor(QWidget):
         """Handle text changes to detect unsaved modifications."""
         if self._is_loading:
             return  # Don't check during loading
+        if self.text_edit.hasFocus():
+            self._last_typed_at = time.monotonic()
 
         # Only check if project is open
         if not self.project_manager or not self.project_manager.is_project_open:
@@ -399,13 +404,13 @@ class LyricsEditor(QWidget):
                 previous_blank = blank
                 block = block.next()
         self.text_edit.setExtraSelections(selections)
-        if target_block is not None and not self.text_edit.hasFocus():
-            layout = self.text_edit.document().documentLayout()
-            top = layout.blockBoundingRect(target_block).top()
+        typing = time.monotonic() - self._last_typed_at < 3.0
+        if target_block is not None and not typing:
+            # QPlainTextEdit scrolls in blocks (lines): keep the phrase in the top third.
+            line_height = max(1, self.text_edit.fontMetrics().lineSpacing())
+            visible = self.text_edit.viewport().height() // line_height
             bar = self.text_edit.verticalScrollBar()
-            line_height = max(1.0, layout.blockBoundingRect(target_block).height())
-            visible_lines = self.text_edit.viewport().height() / line_height
-            bar.setValue(int(target_block.firstLineNumber() - visible_lines / 3) if top else 0)
+            bar.setValue(max(0, target_block.blockNumber() - visible // 3))
 
     def set_project_state(self, has_project: bool):
         """Update widget state based on project status."""

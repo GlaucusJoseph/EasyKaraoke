@@ -40,7 +40,7 @@ class SpeedControl(QWidget):
 
         # Decrease speed button
         self.decrease_button = QPushButton("◀")
-        self.decrease_button.setToolTip("Disminuir velocidad de reproducción")
+        self.decrease_button.setToolTip(self.tr("Decrease playback speed"))
         self.decrease_button.clicked.connect(self._decrease_speed)
         self.decrease_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         layout.addWidget(self.decrease_button)
@@ -53,12 +53,12 @@ class SpeedControl(QWidget):
             f"color: {get_color('text_primary')}; "
             "padding: 5px; font-weight: bold; min-width: 50px;"
         )
-        self.speed_label.setToolTip("Velocidad de reproducción actual")
+        self.speed_label.setToolTip(self.tr("Current playback speed"))
         layout.addWidget(self.speed_label)
 
         # Increase speed button
         self.increase_button = QPushButton("▶")
-        self.increase_button.setToolTip("Aumentar velocidad de reproducción")
+        self.increase_button.setToolTip(self.tr("Increase playback speed"))
         self.increase_button.clicked.connect(self._increase_speed)
         self.increase_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         layout.addWidget(self.increase_button)

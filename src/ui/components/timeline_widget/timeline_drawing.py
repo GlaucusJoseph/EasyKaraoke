@@ -294,7 +294,7 @@ class TimelinePaintMixin:
         painter.setBrush(QBrush(QColor(45, 45, 45, 220)))
         painter.drawRoundedRect(x, y, width, RAIL_HEIGHT, 4, 4)
         painter.setPen(QPen(Qt.GlobalColor.lightGray, 1))
-        painter.drawText(x + 5, y + 17, f"Sin colocar ({unpositioned_count})")
+        painter.drawText(x + 5, y + 17, self.tr("Unplaced (%1)").replace("%1", str(unpositioned_count)))
 
         for chip in chips:
             painter.setPen(QPen(QColor(150, 180, 220), 1))
@@ -338,7 +338,7 @@ class TimelinePaintMixin:
         painter.drawText(
             min(drop_x + 5, x + width - 110),
             self._top_margin + 15,
-            f"Soltar en {self._format_time(drop_time)}",
+            self.tr("Drop at %1").replace("%1", self._format_time(drop_time)),
         )
         painter.restore()
 

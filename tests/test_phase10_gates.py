@@ -53,9 +53,11 @@ class TestPhase10Gates(unittest.TestCase):
         es_sources = get_source_strings(es_path)
         en_sources = get_source_strings(en_path)
 
+        # Current engine selector strings (PLAN_UI_REDISENO U6 dropped obsolete ones).
         critical_new_strings = [
-            "Grafémico (wav2vec2 clásico)",
-            "Fonético / Multilingüe (MMS)",
+            "Karaoke híbrido (3 modelos, recomendado)",
+            "Grafémico (wav2vec2 clásico, reserva)",
+            "Fonético / Multilingüe (MMS, reserva)",
             "Motor de alineación:",
         ]
 

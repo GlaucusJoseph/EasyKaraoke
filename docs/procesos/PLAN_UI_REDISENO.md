@@ -40,14 +40,14 @@ Todo redimensionable con `QSplitter`. Un solo reproductor.
 
 | Fase | Contenido | Estado |
 |------|-----------|--------|
-| U0 | Script de capturas `build_tools/ui_snapshot.py` (arranque real: QSS + traducciones + proyecto) | `[ ]` |
-| U1 | Sistema visual: tokens de tema, QSS nuevo, roles de botón, iconos SVG | `[ ]` |
-| U2 | Layout: barra superior con acciones primarias, splitters, inspector con pestañas | `[ ]` |
-| U3 | Timeline legible: regla adaptativa, texto en bloques, dudosas visibles, colores de estado | `[ ]` |
-| U4 | Panel de palabras integrado bajo la timeline, sin transporte duplicado, botones compactos | `[ ]` |
-| U5 | Letra: aplicar sin diálogos redundantes (Ctrl+Enter), frase actual resaltada | `[ ]` |
-| U6 | i18n completo es/en: todas las cadenas con `tr()`, `.ts` completos, `.qm` compilados | `[ ]` |
-| U7 | Restos y bugs visibles; verificación con capturas y suite completa | `[ ]` |
+| U0 | Script de capturas `build_tools/ui_snapshot.py` (arranque real: QSS + traducciones + proyecto) | `[x]` |
+| U1 | Sistema visual: tokens de tema, QSS nuevo, roles de botón, iconos SVG | `[x]` |
+| U2 | Layout: barra superior con acciones primarias, splitters, inspector con pestañas | `[x]` |
+| U3 | Timeline legible: regla adaptativa, texto en bloques, dudosas visibles, colores de estado | `[x]` |
+| U4 | Panel de palabras integrado bajo la timeline, sin transporte duplicado, botones compactos | `[x]` |
+| U5 | Letra: aplicar sin diálogos redundantes (Ctrl+Enter), frase actual resaltada | `[x]` |
+| U6 | i18n completo es/en: todas las cadenas con `tr()`, `.ts` completos, `.qm` compilados | `[x]` |
+| U7 | Restos y bugs visibles; verificación con capturas y suite completa | `[x]` |
 
 ## Reglas
 
@@ -65,3 +65,6 @@ Todo redimensionable con `QSplitter`. Un solo reproductor.
 | Fecha | Fase | Estado | Nota |
 |-------|------|--------|------|
 | 2026-10-25 | — | Plan creado | Diagnóstico con capturas del estado previo |
+| 2026-10-25 | U0–U5 | `[x]` | Layout de editor, tokens + QSS plantilla, iconos SVG, timeline legible, panel de palabras sin 2º reproductor, letra con Ctrl+Enter y frase actual seguida |
+| 2026-10-25 | U6 | `[x]` | ~400 cadenas en es/en; `build_tools/i18n_check.py` + `tests/test_i18n_coverage.py` evitan regresiones |
+| 2026-10-25 | U7 | `[x]` | Preferencias sin WhisperX y calidad deshabilitada con `karaoke`; sin modales de éxito al crear/abrir; tests aislados de `config.json` real |
