@@ -6,7 +6,7 @@ Planes, revisiones y bitácoras de mejora del proyecto EasyKaraoke.
 
 | Documento | Descripción |
 |-----------|-------------|
-| [PLAN_AUTO_SYNC_HIBRIDO.md](PLAN_AUTO_SYNC_HIBRIDO.md) | Auto-Sync de calidad final: anclas automáticas (Whisper + DP), doble alineador con confianza, modelado musical, separación integrada y banco de evaluación con UltraStar |
+| [PLAN_AUTO_SYNC_HIBRIDO.md](PLAN_AUTO_SYNC_HIBRIDO.md) | Motor `karaoke` híbrido (predeterminado): 3 modelos CTC sin anclas, dudosas + F8, separación integrada. Implementado; abierta solo la ampliación del set de evaluación (UltraStar) |
 
 ## Guías vivas (no son planes)
 

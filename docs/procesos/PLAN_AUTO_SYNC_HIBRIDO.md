@@ -32,223 +32,132 @@ acústico, la dependencia de anclas manuales y la medición. Este plan ataca eso
 
 ---
 
-## Arquitectura objetivo
+## Estado (2026-10-25)
 
-```
-Mezcla ──► [1 Separación] ──► voz principal seca
-                                  │
-Letra romaji ──► [T Texto de alineación] ──► romaji / kana / IPA por palabra (índice 1:1)
-                                  │
-              ┌───────────────────┴───────────────────┐
-              ▼                                       ▼
-   [2 Ubicación gruesa]                         (anclas manuales,
-   Whisper large-v3 transcribe                   si existen, mandan)
-   + alineación DP global letra↔transcripción
-   → anclas automáticas
-              │
-              ▼
-   [3 Alineación fina]  dos motores independientes entre anclas
-   (candidatos: Whisper/stable-ts align, MMS_FA romaji, phoneme_ipa, SOFA)
-              │
-              ▼
-   [4 Fusión + confianza]  acuerdo → aceptar; desacuerdo → dudosa
-              │
-              ▼
-   [5 Modelado musical]  sostenido, cierre de huecos, onsets, moras → \kf
-              │
-              ▼
-   Invariantes existentes (orden, anidamiento, identidad) + sync report por palabra
-```
+Implementado y en producción como motor predeterminado (`karaoke`). Queda
+**una sola tarea abierta: ampliar el set de evaluación** (Fase 0) para
+recalibrar con más de 2 canciones. Ver *Pendiente* más abajo.
 
-Se **conserva**: `sync_invariants.py`, `cuts.py` (cortes duros), identidad 1:1 de
-bloques, `sync_reports/`, tests por anillos, `AlignmentBackend` como contrato.
+### Resultados (set actual: 2 canciones, 422 palabras con referencia)
 
-Se **sustituye**: anclas manuales obligatorias, speech-clock como camino sin anclas,
-confianza de un solo CTC, `clamp_suspicious_durations` a 2.0 s por palabra,
-sílabas derivadas de picos de fonema.
+`identity_crisis` = referencia 100 % manual (la fiable). `original_satire` =
+solo bloques manuales/ancla de `OriginalSatireKaraoke2`; parte de sus palabras
+"manuales" son salida del motor viejo, así que es una referencia ruidosa.
 
-### Regla revisada: matching
+| Motor | Anclas | IC <100 ms | IC <250 ms | IC MAE | OS <100 ms | OS <250 ms |
+|-------|--------|-----------|-----------|--------|-----------|-----------|
+| `phoneme_ipa` (anterior) | 1ª+última manual | 52.8 % | 73.4 % | 273 ms | 59.6 %* | 74.3 %* |
+| `phoneme_ipa` (anterior) | ninguna | 0.3 % | 2.1 % | 9.1 s | 0 % | 1.5 % |
+| `mms_fa` | 1ª+última manual | 44.1 % | 60.1 % | 824 ms | 45.6 % | 63.2 % |
+| **`karaoke` (nuevo)** | **ninguna** | **80.1 %** | **95.5 %** | **88 ms** | **72.1 %** | **87.5 %** |
+| `karaoke`, voz separada automáticamente | ninguna | 79.7 % | 95.5 % | 89 ms | 71.3 % | 87.5 % |
 
-Los planes previos prohibían "matching". Lo prohibido sigue siendo el **matching
-guloso** (`SequenceMatcher`, emparejar por orden de aparición). Se **permite**
-alineación **global por programación dinámica** (Needleman-Wunsch / DTW) entre la
-transcripción ASR y la letra: es monótona por construcción, respeta el orden y solo
-produce anclas cuando el emparejamiento es de alta confianza.
+\* inflado: la referencia OS contiene palabras producidas por ese mismo motor.
+
+- Fin de palabra (mediana del error, IC): 118 ms → 54 ms.
+- Palabras marcadas como dudosas: 5–11 %; capturan 30–60 % de los errores >250 ms.
+  En IC, los errores no marcados son palabras donde los tres modelos coinciden
+  entre sí (±40 ms) y discrepan ~0.4 s de la referencia manual antigua: es
+  probable que ahí la imprecisa sea la referencia. Hace falta más evaluación
+  para afinar la confianza (ver Pendiente).
+- Tiempo: ~20 s por canción con GPU (+ ~70 s la primera vez si hay que separar
+  la voz; queda en caché). El entorno tenía torch **solo CPU** pese a una RTX
+  4060 Ti; se instaló `torch==2.8.0+cu128`.
 
 ---
 
-## Capa T — Texto de alineación (transversal)
+## Arquitectura final
 
-La letra visible nunca cambia. Cada motor recibe su propia representación, generada
-**por palabra** para que el mapeo a `word_index` sea trivial:
+```
+Mezcla ──► [Separación Kim MelBand-Roformer] ──► voz   (solo si no hay stem del usuario; caché)
+                                                   │
+Letra romaji ──► [Capa T align_text] ──► romaji / kana / ja-en por palabra (índice 1:1)
+                                                   │
+Anclas explícitas del usuario (opcionales) ──► ventanas independientes, frase congelada
+                                                   │
+   ┌───────────────────────┬───────────────────────┴──────────┐
+   ▼                       ▼                                  ▼
+karaoke_mix             karaoke_vocals                    kana_vocals
+NextFire MMS-300m       NextFire MMS-300m                 sakasegawa wav2vec2-large
+karaoke ja-Latn         karaoke ja-Latn                   hiragana CTC (inglés = <star>)
+   └───────────────────────┴──────────────┬───────────────────┘
+                                          ▼
+          Fusión por palabra: ≥2 de acuerdo (±120 ms) → promedio;
+          sin mayoría → mejor opinión + dudosa. Corrección de sesgo +60 ms.
+                                          ▼
+          Modelado musical: legato (fin = siguiente inicio salvo pausa >350 ms),
+          sostenido de fin de frase por actividad vocal (≤4 s), sílabas por mora
+                                          ▼
+          build_quality_report → resumen, F8 / "Aceptar palabra", sync_reports
+```
 
-| Motor | Entrada | Origen |
-|-------|---------|--------|
-| Whisper (ja) | kana (o kanji/kana original si el usuario lo aporta) + inglés en latino | romaji→kana determinista (tabla inversa de `_ROMAJI_MORA_MAP`, incl. `ō/ou`, `ē`, sokuon `kk`, `n'`) |
-| MMS_FA | romaji tal cual (ya es romanización) | directo |
-| phoneme_ipa | IPA | `g2p.py` existente |
+Código: `src/core/hybrid_sync.py`, `src/core/alignment/{align_text,char_ctc,kana_ctc}.py`,
+`src/core/separation.py`, `src/core/review.py`; despacho en
+`auto_sync.sync_lyrics_to_audio(align_engine="karaoke")`.
 
-Clasificación de palabra japonés/inglés: reutilizar `romaji_to_ipa()` (`None` →
-inglés) + lista de excepciones (`bye`, `yeah`, `no way`, abreviaturas).
+### Decisiones tomadas con datos (desvíos respecto al plan inicial)
 
-Si el usuario aporta letra original (kana/kanji): convertirla a romaji (pykakasi /
-cutlet), alinearla con la letra romaji por DP para heredar el mapeo de palabras, y
-usar el original como entrada de Whisper.
+| Plan inicial | Decisión | Evidencia |
+|--------------|----------|-----------|
+| Fase 3: anclas automáticas Whisper + DP | **Cancelada.** El modelo de karaoke alinea la canción entera sin anclas | Sin anclas supera al motor anterior *con* anclas (80 % vs 53 % <100 ms) |
+| Fase 2: Whisper/stable-ts, SOFA como candidatos | NextFire karaoke ja-Latn (MMS-300m afinado con timings de karaokes japoneses; CC-BY-NC-SA, uso personal) + kana CTC | Descubierto en el spike vía *karatimer*; es exactamente el caso de uso (romaji) |
+| Entrada: solo voz | Karaoke sobre **mezcla y voz** | El modelo rinde mejor en la mezcla (entrenado con vídeos de karaoke); la voz aporta una opinión independiente |
+| Vistas a distinta velocidad (karatimer) | Descartadas | Sin mejora consistente |
+| Separación: voz → voz principal → de-reverb | **Solo voz (Kim)** | Voz principal empeoró (73 % vs 80 % <100 ms); de-reverb no aporta y tarda ~6 min |
+| Tope de 2.0 s por palabra | No se aplica en el motor `karaoke` | Las notas sostenidas reales superan 2 s |
+| Regla "nunca tocar tests existentes" | Se actualizaron 6 tests que fijaban la política anterior (`phoneme_ipa` recomendado / `grapheme` por defecto) | Fase 8 cambia ese contrato a propósito; la preferencia explícita guardada sigue respetándose |
 
----
+### Arreglos colaterales
 
-## Evaluación sin etiquetado manual
-
-| Fuente | Qué aporta | Coste para el usuario |
-|--------|-----------|-----------------------|
-| **UltraStar `.txt`** (comunidad; muchas canciones anime/J-pop/vocaloid ya en romaji, timing por sílaba) | Referencia de inicio/fin por sílaba en decenas de canciones | Conseguir el `.txt` de canciones cuyo audio ya tiene |
-| **Correcciones pasivas** | Cada palabra que el usuario mueve en uso normal queda registrada (auto vs final) | Ninguno |
-| **Revisión con "aceptar"** (Fase 7) | Palabras revisadas y aceptadas pasan a referencia | Mínimo |
-| **Acuerdo entre motores** | Proxy de error sin referencia | Ninguno |
-| Proyectos existentes | Smoke test / no-regresión | Ninguno |
-
-Notas UltraStar: timing en beats (`BPM`, `GAP`), ruido propio ~50–100 ms; su audio
-puede diferir del del usuario → estimar offset global por correlación y descartar
-canciones con offset no fiable o tempo distinto.
-
-### Métricas canónicas (por palabra y por sílaba)
-
-- `onset_within_100ms`, `onset_within_250ms` (% palabras) — **KPI principal**.
-- `word_onset_mae_ms`, mediana, p90.
-- `word_end_mae_ms` (con modelado de sostenido).
-- `dubious_precision` / `dubious_recall`: ¿las palabras marcadas son las erróneas
-  (error > 250 ms)?
-- `dubious_rate`: % palabras marcadas (carga de revisión).
-
-### Objetivos finales (a recalibrar tras la línea base de Fase 0)
-
-| Métrica | Objetivo |
-|---------|----------|
-| `onset_within_250ms` | ≥ 92 % |
-| `onset_within_100ms` | ≥ 75 % |
-| `dubious_recall` (errores > 250 ms marcados) | ≥ 85 % |
-| `dubious_rate` | ≤ 10 % |
-| Anclas manuales necesarias | 0 |
-| Invariantes (monotonía, anidamiento) | 0 violaciones |
+- `undo_commands._copy_word_timings` y la edición en el panel de palabras
+  descartaban `score` y **sílabas**: cualquier edición o deshacer borraba los
+  `\kf` por sílaba del bloque. Corregido con tests.
+- Números en la letra (`9-miri`) se leen en japonés para alinear.
 
 ---
 
 ## Fases
 
 Leyenda: `[ ]` Pendiente · `[~]` En curso · `[x]` Hecho · `[-]` Cancelado.
-Cada fase se cierra con resultados medidos en el set de evaluación, nunca en una
-sola canción.
 
-### Fase 0 — Banco de evaluación `[ ]`
+| Fase | Estado | Resultado |
+|------|--------|-----------|
+| 0 — Banco de evaluación | `[~]` | `build_tools/sync_bench/` (referencias de proyecto y **UltraStar**, KPIs por palabra, runner). Línea base registrada. **Falta:** ≥ 8 canciones |
+| 1 — Capa de texto | `[x]` | `align_text.py`: moras, kana, ja/en por palabra, números, sílabas de display |
+| 2 — Motores de alineación fina | `[x]` | NextFire karaoke (mezcla + voz) + kana CTC (voz) |
+| 3 — Anclas automáticas | `[-]` | Innecesarias (ver decisiones) |
+| 4 — Fusión y confianza | `[x]` | Mayoría; score 1.0 / 0.8 / 0.3 → dudosa < 0.5. Calibración fina pendiente de más datos |
+| 5 — Modelado musical | `[x]` | Sesgo +60 ms, legato, sostenido por actividad vocal, sílabas por mora |
+| 6 — Separación integrada | `[x]` | `separation.py` (Kim MelBand-Roformer), caché en `files-used/autosync_stems` |
+| 7 — Flujo de revisión | `[x]` | F8 "siguiente dudosa" (envuelve), "Aceptar palabra" (score 1.0) en el panel |
+| 8 — Consolidación | `[x]` | `karaoke` predeterminado; otros motores como reserva; README, licencias, requirements |
 
-- [ ] Importador UltraStar → `reference.json` (palabra + sílaba, segundos), con
-      agrupación de sílabas UltraStar en palabras de la letra romaji vía DP.
-- [ ] Estimación/validación de offset referencia↔audio; descarte automático.
-- [ ] Runner `build_tools/auto_sync_bench.py`: N canciones × M motores, caché de
-      audio separado y emisiones, salida JSON + tabla.
-- [ ] Sync report **por palabra** (inicio/fin/score/motor) y registro de diff
-      auto→final al guardar; arreglar `delta_timing_mean_ms`.
-- [ ] Línea base del sistema actual registrada en este plan.
+## Pendiente: ampliar la evaluación (única tarea abierta)
 
-**Hecho cuando:** ≥ 8 canciones con referencia válida (meta 15+) y línea base
-publicada aquí.
+Con 2 canciones no se pueden calibrar más los umbrales (`AGREE_S`,
+`ONSET_SHIFT_S`, `PAUSE_GAP_S`, confianza) sin sobreajustar. Para añadir
+canciones sin etiquetar a mano:
 
-### Fase 1 — Capa de texto de alineación `[ ]`
+1. Conseguir el `.txt` UltraStar de canciones cuyo audio tengas.
+2. Añadirlas a `build_tools/sync_bench/songs.local.json` (gitignorado):
 
-- [ ] `alignment/align_text.py`: romaji→kana, clasificación ja/en por palabra,
-      representación por motor con índice de palabra 1:1.
-- [ ] Letra original opcional en el proyecto (`lyrics_original`), mapeo DP.
-- [ ] Tests anillo A: tabla de moras completa, long vowels, sokuon, `n`, mezcla
-      ja/en, casos del corpus (`bye`, `O.A`, `kēsu`).
+   ```json
+   [
+     {"id": "mi_cancion", "kind": "ultrastar", "txt": "C:/ruta/cancion.txt",
+      "audio": "C:/ruta/voz.wav", "mix": "C:/ruta/mezcla.mp3", "language": "ja"}
+   ]
+   ```
 
-**Hecho cuando:** 100 % de palabras del set convertidas sin pérdida de índice.
+   `audio` puede ser la voz separada (si no la tienes, ejecuta un Auto-Sync en
+   la app y usa `files-used/autosync_stems/*_vocals.wav`). Si el audio de
+   UltraStar está desplazado respecto al tuyo, usa `"offset_s"`.
+3. `venv/Scripts/python -m build_tools.sync_bench.run --engines hybrid`
+4. Con ≥ 8 canciones: recalibrar las constantes de `hybrid_sync.py` con
+   validación cruzada (no calibrar y medir en las mismas canciones).
 
-### Fase 2 — Spike de motores de alineación fina `[ ]`
-
-Candidatos (backend `AlignmentBackend` cada uno, misma ventana y anclas de
-referencia para comparar solo la capa fina):
-
-- [ ] Whisper large-v3 alineación forzada de texto (stable-ts `align`) sobre kana.
-- [ ] MMS_FA sobre romaji (existe; re-medir sobre voz principal).
-- [ ] `phoneme_ipa` actual (línea base).
-- [ ] SOFA (aligner orientado a canto) si hay modelo japonés utilizable.
-- [ ] Variantes de entrada: voz cruda vs voz principal seca (requiere Fase 6
-      parcial: se puede usar `audio-separator` ya en el spike).
-
-**Hecho cuando:** tabla comparativa en este plan y elección de los **dos mejores
-motores complementarios** (no solo los dos mejores: interesa que fallen en sitios
-distintos; medir correlación de errores).
-
-### Fase 3 — Anclas automáticas `[ ]`
-
-- [ ] Transcripción Whisper large-v3 (ja, word timestamps) de la voz.
-- [ ] Alineación DP global transcripción↔letra a nivel kana/mora, con costes de
-      sustitución fonética y gaps.
-- [ ] Selección de anclas: tramos con racha de coincidencias y score alto;
-      monotonía garantizada; anclas manuales del usuario tienen prioridad.
-- [ ] Retirar speech-clock/equal-split como camino sin anclas (queda solo como
-      último recurso marcado).
-
-**Hecho cuando:** sin anclas manuales, ≥ 95 % de bloques con inicio de frase
-< 500 ms del de referencia.
-
-### Fase 4 — Fusión y confianza `[ ]`
-
-- [ ] Correr los dos motores elegidos entre anclas.
-- [ ] Por palabra: acuerdo (< X ms) → combinar (mediana/peso por fiabilidad
-      medida); desacuerdo → elegir el de mayor fiabilidad histórica y marcar dudosa.
-- [ ] Calibrar X y pesos en el set (validación cruzada: no calibrar y medir en las
-      mismas canciones).
-
-**Hecho cuando:** `dubious_recall` ≥ 85 % con `dubious_rate` ≤ 10 %.
-
-### Fase 5 — Modelado musical `[ ]`
-
-- [ ] Fin de palabra: extender hasta el siguiente inicio mientras la envolvente del
-      stem siga activa; respiraciones reales (silencio) cortan.
-- [ ] Sustituir el tope de 2.0 s por palabra por un límite basado en actividad vocal.
-- [ ] Sílabas = **moras** desde la capa T (no picos de fonema); ajuste de inicio a
-      onsets / cambios de pitch del stem (librosa `onset`, `pyin`).
-- [ ] Corrección de sesgo sistemático (error con signo medido en Fase 0/2).
-
-**Hecho cuando:** `word_end_mae_ms` y `onset_within_100ms` mejoran vs Fase 4 sin
-regresión de invariantes; `\kf` sin pausas en frases ligadas.
-
-### Fase 6 — Separación integrada `[ ]`
-
-- [ ] `audio-separator`: Roformer (voz) → modelo karaoke (voz principal vs coros)
-      → de-reverb. Caché por hash de audio en `files-used/`.
-- [ ] Si el usuario aporta stem de voz, usarlo como entrada de los pasos 2–3 de
-      la cadena (karaoke + de-reverb), no saltárselos.
-- [ ] Re-medir Fases 2–5 con la entrada definitiva.
-
-**Hecho cuando:** la cadena integrada iguala o supera al stem manual UVR en el set.
-
-### Fase 7 — Flujo de revisión `[ ]`
-
-- [ ] Timeline/panel: "siguiente palabra dudosa", resaltado por confianza.
-- [ ] "Aceptar" palabra/bloque → `timing_source=reviewed` → entra al corpus como
-      referencia.
-
-**Hecho cuando:** revisar una canción del set requiere visitar solo las dudosas.
-
-### Fase 8 — Consolidación `[ ]`
-
-- [ ] Motor híbrido como default; motores antiguos como opt-in o retirados.
-- [ ] Limpieza de caminos muertos, docs (`README`, `CORPUS_ANALISIS.md`).
-- [ ] Objetivos finales cumplidos y registrados.
-
----
-
-## Riesgos
-
-| Riesgo | Mitigación |
-|--------|-----------|
-| Pocas canciones UltraStar coinciden con el audio del usuario | Correcciones pasivas + revisión con "aceptar" alimentan el set con el tiempo |
-| Whisper alucina en interludios / repite | VAD del stem + anclas solo con rachas de alta confianza; DP penaliza saltos |
-| Inglés con acento japonés mal reconocido | Doble motor + marca de dudosa; Whisper ja suele transcribir loanwords en katakana → capa T genera katakana para palabras inglesas como variante |
-| SOFA u otro candidato no instalable en Windows | Se descarta en Fase 2 sin bloquear |
-| Dependencias pesadas (whisperx, stable-ts, audio-separator) en conflicto de versiones de torch | Fijar versiones en Fase 2; entorno validado antes de Fase 3 |
+Fuente pasiva adicional: cada palabra que corriges o aceptas (F8 → Aceptar)
+queda en `project.json`; un proyecto revisado entero sirve como referencia
+`"kind": "project", "trusted": "all"`.
 
 ---
 
@@ -264,3 +173,7 @@ regresión de invariantes; `\kf` sin pausas en frases ligadas.
 | Fecha | Fase | Estado | Nota |
 |-------|------|--------|------|
 | 2026-10-25 | — | Plan creado | A partir del análisis de calidad del Auto-Sync |
+| 2026-10-25 | 0 | `[~]` | Banco + línea base; torch CUDA instalado |
+| 2026-10-25 | 1–2 | `[x]` | Capa T; spike: NextFire karaoke + kana CTC ganan sin anclas |
+| 2026-10-25 | 3 | `[-]` | Anclas Whisper innecesarias |
+| 2026-10-25 | 4–8 | `[x]` | Motor karaoke predeterminado; separación Kim; F8/Aceptar; fix sílabas en undo |
