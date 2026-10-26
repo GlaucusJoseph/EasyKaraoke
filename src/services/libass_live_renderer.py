@@ -20,6 +20,7 @@ from src.services.ass_live_renderer import (
 )
 from src.utils.ass_compose import compose_layers_rgba
 from src.utils.ass_playres import ASS_PLAYRES_SIZE
+from src.utils.fonts import fonts_dir
 
 logger = logging.getLogger(__name__)
 
@@ -82,6 +83,14 @@ class LibassAssLiveRenderer:
             raise AssLiveShutdownError("renderer already shut down")
 
     def _build_native(self, ass_bytes: bytes) -> Any:
+        directory = fonts_dir()
+        if directory.is_dir():
+            try:
+                return self._libasslite.AssRenderer(
+                    ass_bytes, fonts_dir=str(directory)
+                )
+            except TypeError:
+                logger.debug("AssRenderer has no fonts_dir; using system fonts")
         try:
             return self._libasslite.AssRenderer(ass_bytes)
         except TypeError:

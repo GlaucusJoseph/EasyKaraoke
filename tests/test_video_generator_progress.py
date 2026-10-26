@@ -30,6 +30,11 @@ class TestAssVfFilter(unittest.TestCase):
         self.assertTrue(filt.startswith("ass='"))
         self.assertIn("original_size=1920x1080", filt)
 
+    def test_points_libass_at_bundled_fonts(self):
+        filt = self.gen._ass_vf_filter("subs.ass")
+        self.assertIn(":fontsdir='", filt)
+        self.assertIn("resources/fonts'", filt)
+
 
 class TestBuildFastPreviewCommand(unittest.TestCase):
     def setUp(self):

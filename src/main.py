@@ -13,6 +13,7 @@ from src.core.project_manager import ProjectManager
 from src.ui.main_window import MainWindow
 from src.ui.project_error_messages import format_project_error
 from src.utils.config import get_last_project
+from src.utils.fonts import register_app_fonts
 from src.utils.translator import TranslationManager
 
 
@@ -24,6 +25,7 @@ def main():
         return
 
     app = QApplication(sys.argv)
+    register_app_fonts()
 
     # Load translations
     translation_manager = TranslationManager(app)

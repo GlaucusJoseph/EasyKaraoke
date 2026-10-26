@@ -13,6 +13,7 @@ from src.utils.style_utils import (
     position_to_ass_alignment,
     position_to_pixel_coords,
 )
+from src.utils.fonts import CURATED_FONTS, font_files
 
 
 class TestDeepMerge(unittest.TestCase):
@@ -85,6 +86,13 @@ class TestDefaultGlobalStyles(unittest.TestCase):
 
     def test_default_position_is_stable_key(self):
         self.assertEqual(DEFAULT_GLOBAL_STYLES["position"], "bottom")
+
+    def test_default_font_is_bundled(self):
+        family = DEFAULT_GLOBAL_STYLES["font_family"]
+        self.assertIn(family, CURATED_FONTS)
+        self.assertTrue(
+            any(p.name == "Montserrat-ExtraBold.ttf" for p in font_files())
+        )
 
 
 class TestCanonicalizePosition(unittest.TestCase):

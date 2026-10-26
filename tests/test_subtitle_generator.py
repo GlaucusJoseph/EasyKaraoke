@@ -34,9 +34,32 @@ class TestSubtitleGeneratorGoldenAss(unittest.TestCase):
         self.assertIn("PlayResX: 1920", ass)
         self.assertIn("PlayResY: 1080", ass)
         self.assertIn("[V4+ Styles]", ass)
-        # Default position bottom → ASS alignment 2; Arial 48 from defaults
-        self.assertIn("Style: Default,Arial,48,", ass)
-        self.assertRegex(ass, r"Style: Default,Arial,48,.*,2,10,10,10,1")
+        # Bundled Montserrat 72, outline 5 / shadow 2, bottom → alignment 2
+        self.assertIn("Style: Default,Montserrat ExtraBold,72,", ass)
+        self.assertRegex(
+            ass, r"Style: Default,Montserrat ExtraBold,72,.*,1,5,2,2,10,10,10,1"
+        )
+
+    def test_individual_overrides_emit_font_secondary_and_shadow(self):
+        model = LyricsModel()
+        block = model.add_block("Hola", 0.0, 1.0, style_mode="individual")
+        block.styles = {
+            "font_family": "Other Font",
+            "karaoke_secondary_color": "#FF0000",
+            "shadow": 0,
+        }
+        ass = self._generate(model)
+        dialogue = ass.split("Dialogue:")[-1]
+        self.assertIn(r"\fnOther Font", dialogue)
+        self.assertIn(r"\2c&H0000FF&", dialogue)
+        self.assertIn(r"\shad0", dialogue)
+
+    def test_group_style_name_escapes_commas(self):
+        model = LyricsModel()
+        model.add_block("Hola", 0.0, 1.0, group="A,B", style_mode="group")
+        ass = self._generate(model)
+        self.assertIn("Style: Group_A;B,", ass)
+        self.assertIn(",Group_A;B,", ass)
 
     def test_dialogue_with_karaoke_kf_tags(self):
         model = LyricsModel()

@@ -29,6 +29,8 @@ project_root = Path.cwd()
 datas = [
     (str(project_root / 'resources' / 'translations' / '*.qm'), 'resources/translations'),
     (str(project_root / 'resources' / 'styles' / '*.qss'), 'resources/styles'),
+    (str(project_root / 'resources' / 'fonts' / '*.ttf'), 'resources/fonts'),
+    (str(project_root / 'resources' / 'licenses' / '*.txt'), 'resources/licenses'),
     (str(project_root / 'resources' / '__init__.py'), 'resources'),
     (str(project_root / 'resources' / 'styles' / '__init__.py'), 'resources/styles'),
     (str(project_root / 'resources' / 'translations' / '__init__.py'), 'resources/translations'),

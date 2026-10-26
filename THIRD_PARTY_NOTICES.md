@@ -25,6 +25,12 @@ Exact DLL/SO filenames and versions depend on the installed
 `libasslite-bundle` wheel (see its `native-manifest.json` and any
 `THIRD_PARTY_LICENSES` / `notice_ports` shipped in the package).
 
+## Fonts
+
+| Component | License | Notes |
+|-----------|---------|-------|
+| Montserrat ExtraBold | SIL OFL 1.1 | `resources/fonts/`, license text in `resources/licenses/Montserrat-OFL.txt` |
+
 ## Other bundled runtimes
 
 | Component | Notes |

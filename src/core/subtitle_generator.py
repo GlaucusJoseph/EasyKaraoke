@@ -20,6 +20,8 @@ from typing import Dict, List
 
 from src.models.lyrics import LyricBlock, LyricsModel
 from src.utils.style_utils import (
+    DEFAULT_GLOBAL_STYLES,
+    deep_merge,
     normalize_position,
     position_to_ass_alignment,
     position_to_pixel_coords,
@@ -253,34 +255,32 @@ class SubtitleGenerator:
             "Alignment, MarginL, MarginR, MarginV, Encoding",
         ]
 
-        # Default style (global styles)
-        # Ensure global_styles has defaults merged in
-        from src.utils.style_utils import DEFAULT_GLOBAL_STYLES
-
-        merged_global_styles = {
-            **DEFAULT_GLOBAL_STYLES,
-            **self.lyrics_model.global_styles,
-        }
+        # Default style (defaults + global styles)
+        merged_global_styles = self._merge_styles(
+            DEFAULT_GLOBAL_STYLES, self.lyrics_model.global_styles
+        )
         default_style = self._create_style_from_dict("Default", merged_global_styles)
         lines.append(default_style)
 
-        # Group styles
+        # Group styles (defaults + global + group)
         groups = self.lyrics_model.get_groups()
         for group_name in groups:
             group_styles = self.lyrics_model.get_group_styles(group_name)
-            # Merge defaults + global + group styles for the group style
-            from src.utils.style_utils import DEFAULT_GLOBAL_STYLES
-
             merged_styles = self._merge_styles(
                 DEFAULT_GLOBAL_STYLES, self.lyrics_model.global_styles, group_styles
             )
             group_style = self._create_style_from_dict(
-                f"Group_{group_name}", merged_styles
+                self._group_style_name(group_name), merged_styles
             )
             lines.append(group_style)
 
         lines.append("")  # Empty line at end
         return "\n".join(lines)
+
+    @staticmethod
+    def _group_style_name(group_name: str) -> str:
+        """ASS style name for a group (commas would break the Style line)."""
+        return f"Group_{str(group_name).replace(',', ';')}"
 
     def _create_style_from_dict(self, style_name: str, styles: Dict) -> str:
         """Create an ASS Style line from a style dictionary.
@@ -292,24 +292,19 @@ class SubtitleGenerator:
         Returns:
             ASS Style line string
         """
-        from src.utils.style_utils import DEFAULT_GLOBAL_STYLES
-
         # Merge with defaults to ensure all required fields exist
         # This is a safety measure in case styles dict is incomplete
         merged_styles = {**DEFAULT_GLOBAL_STYLES, **styles}
 
         # Extract style properties (now guaranteed to have defaults)
-        font_family = merged_styles.get("font_family", "Arial")
-        font_size = merged_styles.get("font_size", 48)
-        text_color = merged_styles.get("text_color", "#FFFFFF")
-        stroke_color = merged_styles.get("stroke_color", "#000000")
-        stroke_width = merged_styles.get("stroke_width", 2)
+        font_family = merged_styles["font_family"]
+        font_size = merged_styles["font_size"]
+        text_color = merged_styles["text_color"]
+        stroke_color = merged_styles["stroke_color"]
+        stroke_width = merged_styles["stroke_width"]
 
-        # Get karaoke secondary color (for unsung words)
-        # This is the color that words have before they are "sung" in karaoke
-        karaoke_secondary_color = merged_styles.get(
-            "karaoke_secondary_color", "#808080"
-        )  # Default: gray
+        # Color words have before they are "sung" in karaoke
+        karaoke_secondary_color = merged_styles["karaoke_secondary_color"]
 
         # Convert color to ASS format (BGR as &HBBGGRR&)
         primary_color = self._hex_to_ass_color(text_color)
@@ -326,12 +321,9 @@ class SubtitleGenerator:
         scale_y = 100
         spacing = 0
         angle = 0
-        border_style = 1  # Opaque box
-        try:
-            outline = max(0, int(stroke_width))
-        except (ValueError, TypeError):
-            outline = 2  # Outline width
-        shadow = 0  # Shadow depth
+        border_style = 1  # Outline + drop shadow
+        outline = self._non_negative_int(stroke_width, 2)
+        shadow = self._non_negative_int(merged_styles.get("shadow"), 0)
 
         # Determine base alignment from the configured position.
         #
@@ -410,15 +402,13 @@ class SubtitleGenerator:
         end_time = self._seconds_to_ass_time(shifted_end)
 
         # Determine style name
-        from src.utils.style_utils import DEFAULT_GLOBAL_STYLES
-
         style_name = "Default"
         # Base styles should always include defaults
         base_styles = self._merge_styles(
             DEFAULT_GLOBAL_STYLES, self.lyrics_model.global_styles
         )
         if block.group and block.style_mode in ("group", "individual"):
-            style_name = f"Group_{block.group}"
+            style_name = self._group_style_name(block.group)
             # Get base styles for comparison (defaults + global + group)
             group_styles = self.lyrics_model.get_group_styles(block.group)
             base_styles = self._merge_styles(
@@ -473,41 +463,37 @@ class SubtitleGenerator:
         # \q2 = No wrapping (text displayed as-is, no automatic line breaks)
         tags.append("\\q2")
 
-        # Color override (if different from base style)
-        resolved_color = styles.get("text_color", "#FFFFFF")
-        base_color = base_styles.get("text_color", "#FFFFFF")
-        if resolved_color != base_color:
-            # For override tags, don't include alpha
-            color = self._hex_to_ass_color(resolved_color, include_alpha=False)
-            tags.append(f"\\c{color}")
+        def differs(key: str) -> bool:
+            return styles.get(key) != base_styles.get(key)
+
+        # Font family override (if different from base style)
+        if differs("font_family") and styles.get("font_family"):
+            tags.append(f"\\fn{styles['font_family']}")
 
         # Font size override (if different from base style)
-        resolved_font_size = styles.get("font_size", 48)
-        base_font_size = base_styles.get("font_size", 48)
-        if resolved_font_size != base_font_size:
-            tags.append(f"\\fs{int(resolved_font_size)}")
+        if differs("font_size"):
+            tags.append(f"\\fs{self._non_negative_int(styles.get('font_size'), 48)}")
 
-        # Outline (border) override (if different from base style)
-        resolved_stroke_color = styles.get("stroke_color", "#000000")
-        base_stroke_color = base_styles.get("stroke_color", "#000000")
-        if resolved_stroke_color != base_stroke_color:
-            outline_ass = self._hex_to_ass_color(
-                resolved_stroke_color, include_alpha=False
-            )
-            tags.append(f"\\3c{outline_ass}")
+        # Color overrides; override tags don't include alpha
+        # \c = sung (primary), \2c = unsung (secondary), \3c = outline
+        for key, tag in (
+            ("text_color", "\\c"),
+            ("karaoke_secondary_color", "\\2c"),
+            ("stroke_color", "\\3c"),
+        ):
+            if differs(key) and styles.get(key):
+                color = self._hex_to_ass_color(styles[key], include_alpha=False)
+                tags.append(f"{tag}{color}")
 
-        resolved_stroke_width = styles.get("stroke_width", 2)
-        base_stroke_width = base_styles.get("stroke_width", 2)
-        try:
-            resolved_bord = max(0, int(resolved_stroke_width))
-        except (ValueError, TypeError):
-            resolved_bord = 2
-        try:
-            base_bord = max(0, int(base_stroke_width))
-        except (ValueError, TypeError):
-            base_bord = 2
-        if resolved_bord != base_bord:
-            tags.append(f"\\bord{resolved_bord}")
+        # Outline width and shadow depth overrides
+        for key, tag, fallback in (
+            ("stroke_width", "\\bord", 2),
+            ("shadow", "\\shad", 0),
+        ):
+            resolved_value = self._non_negative_int(styles.get(key), fallback)
+            base_value = self._non_negative_int(base_styles.get(key), fallback)
+            if resolved_value != base_value:
+                tags.append(f"{tag}{resolved_value}")
 
         # Position override (if different from base style)
         resolved_position = styles.get("position", "bottom")
@@ -709,9 +695,15 @@ class SubtitleGenerator:
         Returns:
             Merged style dictionary
         """
-        from src.utils.style_utils import deep_merge
-
         return deep_merge(*style_dicts)
+
+    @staticmethod
+    def _non_negative_int(value, fallback: int) -> int:
+        """Coerce a numeric style value to a non-negative int."""
+        try:
+            return max(0, int(value))
+        except (ValueError, TypeError):
+            return fallback
 
     def _apply_karaoke_effect(self, block: LyricBlock) -> str:
         """Apply karaoke effect (word-by-word progressive color fill) to block text.

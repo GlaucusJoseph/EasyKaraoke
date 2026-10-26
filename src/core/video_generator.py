@@ -13,10 +13,13 @@ import subprocess
 import sys
 import threading
 import time
+from copy import deepcopy
 from pathlib import Path
 from typing import TYPE_CHECKING, Callable, Optional
 
 from src.core.encode_status import EncodeStatus
+from src.utils.fonts import fonts_dir
+from src.utils.style_utils import DEFAULT_GLOBAL_STYLES
 
 if TYPE_CHECKING:
     from src.models import LyricsModel
@@ -91,13 +94,7 @@ class VideoGenerator:
         # Ensure model has default global styles if none are set
         if not self.lyrics_model.global_styles:
             logger.warning("No global styles found, using defaults")
-            self.lyrics_model.global_styles = {
-                "text_color": "#FFFFFF",
-                "font_family": "Arial",
-                "font_size": 48,
-                "position": "bottom",
-                "effects": {},
-            }
+            self.lyrics_model.global_styles = deepcopy(DEFAULT_GLOBAL_STYLES)
 
         logger.info(
             f"VideoGenerator initialized with {self.lyrics_model.count()} blocks"
@@ -603,7 +600,12 @@ class VideoGenerator:
         """
         ass_abs = str(Path(ass_file_path).absolute()).replace("\\", "/")
         ass_escaped = ass_abs.replace(":", "\\:")
-        return f"ass='{ass_escaped}':original_size={self.ASS_PLAYRES}"
+        vf = f"ass='{ass_escaped}':original_size={self.ASS_PLAYRES}"
+        fonts = fonts_dir()
+        if fonts.is_dir():
+            fonts_escaped = str(fonts.absolute()).replace("\\", "/").replace(":", "\\:")
+            vf += f":fontsdir='{fonts_escaped}'"
+        return vf
 
     def _build_fast_preview_command(
         self,

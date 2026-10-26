@@ -3,6 +3,7 @@
 import json
 import logging
 import os
+from copy import deepcopy
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, Optional
@@ -587,7 +588,7 @@ class ProjectManager:
         # global_styles defaults + canonicalize position keys
         gs = project_data.get("global_styles")
         if not isinstance(gs, dict) or not gs:
-            project_data["global_styles"] = DEFAULT_GLOBAL_STYLES.copy()
+            project_data["global_styles"] = deepcopy(DEFAULT_GLOBAL_STYLES)
         else:
             self._canonicalize_styles_position(gs)
 

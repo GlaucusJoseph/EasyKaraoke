@@ -9,6 +9,8 @@ from __future__ import annotations
 from copy import deepcopy
 from typing import Any, Dict, Optional, Tuple, Union
 
+from src.utils.fonts import DEFAULT_FONT_FAMILY
+
 # Stable English keys persisted in project.json (UI translates for display).
 POSITION_PRESET_KEYS = ("top", "center", "bottom")
 POSITION_CUSTOM_KEY = "custom"
@@ -33,18 +35,17 @@ POSITION_TR_SOURCES = {
 }
 
 DEFAULT_GLOBAL_STYLES: Dict[str, Any] = {
-    "text_color": "#FFFFFF",  # White for sung words (primary color)
-    "font_family": "Arial",
-    "font_size": 48,
+    # Karaoke colors: primary (sung) and secondary (not sung yet)
+    "text_color": "#3DA5FF",  # Sung words (ASS PrimaryColour)
+    "karaoke_secondary_color": "#FFFFFF",  # Unsung words (ASS SecondaryColour)
+    "font_family": DEFAULT_FONT_FAMILY,  # bundled in resources/fonts
+    "font_size": 72,
     "position": "bottom",  # stable key (not localized)
-    # Text outline / border (stroke)
-    # Used by ASS generation (OutlineColour + Outline)
-    "stroke_color": "#000000",  # Black outline
-    "stroke_width": 2,  # Outline width (pixels)
-    # Karaoke colors: primary (sung) and secondary (not sung)
-    # Primary color (text_color): White with black outline for sung words
-    # Secondary color: Gray for unsung words (before they are sung)
-    "karaoke_secondary_color": "#808080",  # Gray for unsung words
+    # Text outline / border (stroke): ASS OutlineColour + Outline
+    "stroke_color": "#000000",
+    "stroke_width": 5,
+    # Drop shadow depth in pixels (ASS Shadow)
+    "shadow": 2,
     # Effects are optional; keep empty by default
     "effects": {},
 }

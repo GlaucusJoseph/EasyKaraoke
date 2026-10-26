@@ -76,7 +76,6 @@ class SubtitleOverlayItem(QGraphicsItem):
         point_size = max(8.0, base_size * self._scale())
         font = QFont(family)
         font.setPointSizeF(point_size)
-        font.setBold(True)
         return font
 
     def _colors(self) -> Tuple[QColor, QColor, QColor]:

@@ -247,7 +247,7 @@ class LyricsModel:
         self._blocks: List[LyricBlock] = blocks if blocks else []
         self._next_id = 1
         # Initialize global_styles with defaults to ensure all required fields exist
-        self.global_styles: Dict[str, Any] = DEFAULT_GLOBAL_STYLES.copy()
+        self.global_styles: Dict[str, Any] = deepcopy(DEFAULT_GLOBAL_STYLES)
         # Project group configuration, stored as:
         # { "GroupName": { "styles": {..}, "color": "..." } }
         self._groups: Dict[str, Dict[str, Any]] = {}
@@ -493,7 +493,7 @@ class LyricsModel:
         from src.utils.style_utils import DEFAULT_GLOBAL_STYLES
 
         # Always start with defaults to ensure all required fields exist
-        resolved = DEFAULT_GLOBAL_STYLES.copy()
+        resolved = deepcopy(DEFAULT_GLOBAL_STYLES)
 
         # Apply global styles (if any)
         if self.global_styles:
