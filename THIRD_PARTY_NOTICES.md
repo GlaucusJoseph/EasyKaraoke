@@ -45,6 +45,9 @@ The packaging limit is relaxed on 2026-09-05 for this personal build.
 |----|------|---------|---------------|------------------|--------|
 | `mms_fa` | romanized | **CC-BY-NC-4.0** | no | ~1180 MB | [torchaudio MMS_FA](https://docs.pytorch.org/audio/stable/generated/torchaudio.pipelines.MMS_FA.html) — Facebook MMS, 1130 languages, native `<star>`, no word-boundary `\|` |
 | `wav2vec2_lv60_espeak_cv_ft` | phoneme (IPA) | **Apache-2.0** | yes | ~1260 MB | [facebook/wav2vec2-lv-60-espeak-cv-ft](https://huggingface.co/facebook/wav2vec2-lv-60-espeak-cv-ft) |
+| `nextfire_mms300m_karaoke_ja` | romanized | **CC-BY-NC-SA-4.0** | no | ~1270 MB | [NextFire/mms-300m-ForcedAligner-karaoke-ja-Latn](https://huggingface.co/NextFire/mms-300m-ForcedAligner-karaoke-ja-Latn) — MMS-300m fine-tuned on Japanese karaoke timings; hybrid engine (default) |
+| `sakasegawa_kana_ctc` | kana | **Apache-2.0** | yes | ~1270 MB | [sakasegawa/japanese-wav2vec2-large-hiragana-ctc](https://huggingface.co/sakasegawa/japanese-wav2vec2-large-hiragana-ctc) — model definition adapted from [nyosegawa/hiragana-asr](https://github.com/nyosegawa/hiragana-asr) (Apache-2.0) in `src/core/alignment/kana_ctc.py` |
+| Vocal separation (`audio-separator`) | — | **MIT** (library); model weights per their UVR authors | — | ~0.9–1.7 GB per model | Roformer vocals / karaoke / de-reverb models, downloaded on first use to `~/.easykaraoke/separation_models` |
 | `whisperx_wav2vec2` | grapheme | **Apache-2.0** (language packs via torchaudio / WhisperX; WhisperX itself is BSD-family) | yes | ~360 MB (ES) | current product fallback until a phonetic default is flipped with evidence |
 
 ## External G2P dependencies (personal build, not distributed)

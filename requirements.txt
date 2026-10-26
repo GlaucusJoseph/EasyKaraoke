@@ -40,6 +40,8 @@ whisperx==3.8.6
 torch
 # Phonetic IPA forced alignment (G2P via phonemizer / espeak-ng; build personal)
 phonemizer
+# Motor karaoke híbrido: separación de voz (ver requirements-autosync.txt)
+audio-separator==0.47.1
 
 # Visualización
 PyQtGraph

@@ -54,6 +54,11 @@ _ALIGNER_CACHE: dict[str, CharCTCAligner] = {}
 
 def _aligner(kind: str) -> CharCTCAligner:
     if kind not in _ALIGNER_CACHE:
+        from src.core.alignment.model_registry import assert_usable_in_product
+
+        assert_usable_in_product(
+            "sakasegawa_kana_ctc" if kind == "kana" else "nextfire_mms300m_karaoke_ja"
+        )
         if kind == "kana":
             from src.core.alignment.kana_ctc import KanaCTCAligner
 

@@ -16,3 +16,8 @@ whisperx==3.8.6
 torch
 # Phonetic IPA forced alignment (G2P via phonemizer / espeak-ng; build personal)
 phonemizer
+# Motor karaoke híbrido: separación de voz cuando no hay stem (Roformer, UVR).
+# Los modelos de alineación (NextFire karaoke ja, kana CTC) se descargan de
+# HuggingFace en el primer uso (~2.5 GB). Torch con CUDA recomendado:
+#   pip install torch==2.8.0 torchaudio==2.8.0 torchvision==0.23.0 #     --index-url https://download.pytorch.org/whl/cu128
+audio-separator==0.47.1
