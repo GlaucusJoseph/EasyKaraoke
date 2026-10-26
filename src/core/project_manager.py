@@ -20,6 +20,9 @@ from src.utils.style_utils import DEFAULT_GLOBAL_STYLES, canonicalize_position
 
 logger = logging.getLogger(__name__)
 
+# Placeholder labels that an old style-panel bug saved as real group names.
+GHOST_GROUP_NAMES = frozenset({"(No groups)", "(Sin grupos)"})
+
 
 def parse_project_version(version: str) -> Version:
     """Parse a project.json version string (PEP 440 / packaging semantics).
@@ -600,6 +603,9 @@ class ProjectManager:
             groups = {}
         normalized_groups: Dict[str, Any] = {}
         for name, cfg in groups.items():
+            if name in GHOST_GROUP_NAMES:
+                # Created by an old style-panel bug from a placeholder label
+                continue
             if isinstance(cfg, dict):
                 if "styles" in cfg:
                     styles = cfg.get("styles", {})

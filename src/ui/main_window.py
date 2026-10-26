@@ -172,7 +172,7 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         )
         # Blocks mode (lyrics tab): bulk group / position edits
         blocks_view = self.lyrics_editor.blocks_view
-        blocks_view.blocks_changed.connect(lambda: self._on_style_changed(-1))
+        blocks_view.blocks_changed.connect(self._on_blocks_view_changed)
         blocks_view.auto_assign_requested.connect(self._on_calibrate_positions_requested)
         blocks_view.block_activated.connect(
             lambda block_id: self.timeline_widget.select_block(block_id)
@@ -903,7 +903,14 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
 
         self._refresh_ass_live(force=True)
         self._sync_preview_overlay()
+        # Group renames / colors show up in the timeline and the blocks table
+        self.timeline_widget.update()
+        self.lyrics_editor.blocks_view.refresh()
 
+    def _on_blocks_view_changed(self) -> None:
+        """Group / slot assignments from Lyrics → Blocks."""
+        self._on_style_changed(-1)
+        self.style_panel.refresh()
 
     def _on_media_loaded_for_preview(self, file_path: str) -> None:
         """Load original media into preview for live ASS soft-subs."""
@@ -1137,8 +1144,8 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         if not positioned:
             QMessageBox.warning(
                 self,
-                self.tr("No synced blocks"),
-                self.tr("Sync the lyrics first: positions depend on block timings."),
+                self.tr("No synced phrases"),
+                self.tr("Sync the lyrics first: positions depend on phrase timings."),
             )
             return
 
@@ -1153,14 +1160,14 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         self._refresh_selected_block_views(blocks_model)
 
         message = (
-            self.tr("Upper: %1 blocks · Lower: %2 blocks")
+            self.tr("Upper: %1 phrases · Lower: %2 phrases")
             .replace("%1", str(result.count(SLOT_UPPER)))
             .replace("%2", str(result.count(SLOT_LOWER)))
         )
         if result.conflicts:
             message += "\n\n" + self.tr(
-                "%1 blocks overlap with two other blocks at once; "
-                "consider shortening the previous block."
+                "%1 phrases overlap with two other phrases at once; "
+                "consider shortening the previous phrase."
             ).replace("%1", str(result.conflicts))
         QMessageBox.information(self, self.tr("Positions assigned"), message)
 

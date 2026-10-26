@@ -464,6 +464,28 @@ class LyricsModel:
         self.ensure_group(group_name)
         self._groups[group_name]["styles"] = styles if isinstance(styles, dict) else {}
 
+    def rename_group(self, old_name: str, new_name: str) -> bool:
+        """Rename a group, keeping its config and block assignments."""
+        new_name = (new_name or "").strip()
+        if not old_name or not new_name or new_name in self.get_groups():
+            return False
+        self.ensure_group(old_name)
+        self._groups[new_name] = self._groups.pop(old_name)
+        for block in self._blocks:
+            if block.group == old_name:
+                block.group = new_name
+        return True
+
+    def delete_group(self, group_name: str) -> int:
+        """Remove a group; its blocks become ungrouped. Returns blocks affected."""
+        self._groups.pop(group_name, None)
+        affected = 0
+        for block in self._blocks:
+            if block.group == group_name:
+                block.group = None
+                affected += 1
+        return affected
+
     def get_positioned_blocks(self) -> List[LyricBlock]:
         """Get all blocks that have been positioned in time."""
         return [block for block in self._blocks if block.is_positioned()]

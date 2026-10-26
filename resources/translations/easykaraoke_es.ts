@@ -1,242 +1,256 @@
 <?xml version='1.0' encoding='utf-8'?>
 <TS version="2.1" language="es">
 <context>
-    <name>BulkApplyStylesDialog</name>
+    <name>BlockSection</name>
     <message>
-        <location filename="..\..\src\ui\dialogs\bulk_apply_styles_dialog.py" line="50" />
-        <source>Apply Styles (Individual)</source>
-        <translation>Aplicar estilos (Individual)</translation>
+        <location filename="..\..\src\ui\components\style_panel\section_block.py" line="164" />
+        <source>Select a phrase in the timeline or in Lyrics → Blocks.</source>
+        <translation>Selecciona una frase en la línea de tiempo o en Letra → Bloques.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\dialogs\bulk_apply_styles_dialog.py" line="59" />
-        <source>These changes apply to all blocks in Individual mode. Each option has its Apply button.</source>
-        <translation>Estos cambios se aplican a todos los bloques en modo Individual. Cada opción tiene su botón Aplicar.</translation>
+        <location filename="..\..\src\ui\components\style_panel\section_block.py" line="166" />
+        <source>Phrase</source>
+        <translation>Frase</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\dialogs\bulk_apply_styles_dialog.py" line="75" />
-        <source>Text color</source>
-        <translation>Color de texto</translation>
+        <location filename="..\..\src\ui\components\style_panel\section_block.py" line="169" />
+        <source>Text:</source>
+        <translation>Texto:</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\dialogs\bulk_apply_styles_dialog.py" line="233" />
-        <location filename="..\..\src\ui\dialogs\bulk_apply_styles_dialog.py" line="215" />
-        <location filename="..\..\src\ui\dialogs\bulk_apply_styles_dialog.py" line="194" />
-        <location filename="..\..\src\ui\dialogs\bulk_apply_styles_dialog.py" line="177" />
-        <location filename="..\..\src\ui\dialogs\bulk_apply_styles_dialog.py" line="165" />
-        <location filename="..\..\src\ui\dialogs\bulk_apply_styles_dialog.py" line="128" />
-        <location filename="..\..\src\ui\dialogs\bulk_apply_styles_dialog.py" line="119" />
-        <location filename="..\..\src\ui\dialogs\bulk_apply_styles_dialog.py" line="102" />
-        <location filename="..\..\src\ui\dialogs\bulk_apply_styles_dialog.py" line="90" />
-        <location filename="..\..\src\ui\dialogs\bulk_apply_styles_dialog.py" line="77" />
-        <source>Apply</source>
-        <translation>Aplicar</translation>
+        <location filename="..\..\src\ui\components\style_panel\section_block.py" line="169" />
+        <source>Time:</source>
+        <translation>Tiempo:</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\dialogs\bulk_apply_styles_dialog.py" line="80" />
-        <source>Text color:</source>
-        <translation>Color de texto:</translation>
+        <location filename="..\..\src\ui\components\style_panel\section_block.py" line="169" />
+        <source>Group:</source>
+        <translation>Grupo:</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\dialogs\bulk_apply_styles_dialog.py" line="93" />
-        <location filename="..\..\src\ui\dialogs\bulk_apply_styles_dialog.py" line="88" />
-        <source>Border color:</source>
-        <translation>Color de borde:</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\dialogs\bulk_apply_styles_dialog.py" line="105" />
-        <source>Border size:</source>
-        <translation>Tamaño de borde:</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\dialogs\bulk_apply_styles_dialog.py" line="112" />
-        <source>Select</source>
-        <translation>Seleccionar</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\dialogs\bulk_apply_styles_dialog.py" line="121" />
-        <source>Font:</source>
-        <translation>Fuente:</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\dialogs\bulk_apply_styles_dialog.py" line="131" />
-        <source>Font size:</source>
-        <translation>Tamaño de fuente:</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\dialogs\bulk_apply_styles_dialog.py" line="150" />
-        <source>X:</source>
-        <translation>X:</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\dialogs\bulk_apply_styles_dialog.py" line="152" />
-        <source>Y:</source>
-        <translation>Y:</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\dialogs\bulk_apply_styles_dialog.py" line="167" />
+        <location filename="..\..\src\ui\components\style_panel\section_block.py" line="169" />
         <source>Position:</source>
         <translation>Posición:</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\dialogs\bulk_apply_styles_dialog.py" line="224" />
-        <location filename="..\..\src\ui\dialogs\bulk_apply_styles_dialog.py" line="205" />
-        <location filename="..\..\src\ui\dialogs\bulk_apply_styles_dialog.py" line="188" />
-        <location filename="..\..\src\ui\dialogs\bulk_apply_styles_dialog.py" line="171" />
-        <source>Disabled</source>
-        <translation>Desactivado</translation>
+        <location filename="..\..\src\ui\components\style_panel\section_block.py" line="172" />
+        <source>Appearance of this phrase</source>
+        <translation>Apariencia de esta frase</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\dialogs\bulk_apply_styles_dialog.py" line="224" />
-        <location filename="..\..\src\ui\dialogs\bulk_apply_styles_dialog.py" line="205" />
-        <location filename="..\..\src\ui\dialogs\bulk_apply_styles_dialog.py" line="188" />
-        <location filename="..\..\src\ui\dialogs\bulk_apply_styles_dialog.py" line="171" />
-        <source>Enabled</source>
-        <translation>Activado</translation>
+        <location filename="..\..\src\ui\components\style_panel\section_block.py" line="174" />
+        <source>Changing a value overrides it for this phrase only; ↺ inherits it again.</source>
+        <translation>Cambiar un valor lo sobrescribe solo en esta frase; ↺ vuelve a heredarlo.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\dialogs\bulk_apply_styles_dialog.py" line="180" />
+        <location filename="..\..\src\ui\components\style_panel\section_block.py" line="176" />
+        <source>Effects</source>
+        <translation>Efectos</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\components\style_panel\section_block.py" line="178" />
         <source>Fade in:</source>
-        <translation>Aparición gradual:</translation>
+        <translation>Aparecer:</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\dialogs\bulk_apply_styles_dialog.py" line="197" />
+        <location filename="..\..\src\ui\components\style_panel\section_block.py" line="178" />
         <source>Fade out:</source>
-        <translation>Desvanecimiento:</translation>
+        <translation>Desvanecer:</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\dialogs\bulk_apply_styles_dialog.py" line="208" />
-        <source>Left</source>
-        <translation>Izquierda</translation>
+        <location filename="..\..\src\ui\components\style_panel\section_block.py" line="178" />
+        <source>Slide in:</source>
+        <translation>Deslizar:</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\dialogs\bulk_apply_styles_dialog.py" line="208" />
-        <source>Right</source>
-        <translation>Derecha</translation>
+        <location filename="..\..\src\ui\components\style_panel\section_block.py" line="186" />
+        <source>From left</source>
+        <translation>Desde la izquierda</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\dialogs\bulk_apply_styles_dialog.py" line="208" />
-        <source>Top</source>
+        <location filename="..\..\src\ui\components\style_panel\section_block.py" line="186" />
+        <source>From right</source>
+        <translation>Desde la derecha</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\components\style_panel\section_block.py" line="186" />
+        <source>From top</source>
+        <translation>Desde arriba</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\components\style_panel\section_block.py" line="186" />
+        <source>From bottom</source>
+        <translation>Desde abajo</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\components\style_panel\section_block.py" line="207" />
+        <source>Group</source>
+        <translation>Grupo</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\components\style_panel\section_block.py" line="207" />
+        <source>Global</source>
+        <translation>Global</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\components\style_panel\section_block.py" line="229" />
+        <source>Not synced</source>
+        <translation>Sin sincronizar</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\components\style_panel\section_block.py" line="230" />
+        <source>(No group)</source>
+        <translation>(Sin grupo)</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\components\style_panel\section_block.py" line="231" />
+        <source>Upper</source>
         <translation>Arriba</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\dialogs\bulk_apply_styles_dialog.py" line="208" />
-        <source>Bottom</source>
+        <location filename="..\..\src\ui\components\style_panel\section_block.py" line="231" />
+        <source>Lower</source>
         <translation>Abajo</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\dialogs\bulk_apply_styles_dialog.py" line="220" />
-        <source>Slide:</source>
-        <translation>Deslizamiento:</translation>
+        <location filename="..\..\src\ui\components\style_panel\section_block.py" line="232" />
+        <source>Default</source>
+        <translation>Por defecto</translation>
+    </message>
+</context><context>
+    <name>BlocksView</name>
+    <message>
+        <location filename="..\..\src\ui\components\lyrics_editor\blocks_view.py" line="126" />
+        <source>Phrase</source>
+        <translation>Frase</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\dialogs\bulk_apply_styles_dialog.py" line="230" />
-        <source>Highlight color</source>
-        <translation>Color de resaltado</translation>
+        <location filename="..\..\src\ui\components\lyrics_editor\blocks_view.py" line="126" />
+        <source>Start</source>
+        <translation>Inicio</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\dialogs\bulk_apply_styles_dialog.py" line="236" />
-        <source>Highlight:</source>
-        <translation>Resaltado:</translation>
+        <location filename="..\..\src\ui\components\lyrics_editor\blocks_view.py" line="126" />
+        <source>Group</source>
+        <translation>Grupo</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\dialogs\bulk_apply_styles_dialog.py" line="244" />
-        <source>Close</source>
-        <translation>Cerrar</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\dialogs\bulk_apply_styles_dialog.py" line="278" />
-        <source>Font</source>
-        <translation>Fuente</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\dialogs\bulk_apply_styles_dialog.py" line="296" />
-        <source>Error</source>
-        <translation>Error</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\dialogs\bulk_apply_styles_dialog.py" line="296" />
-        <source>No hay modelo de letras.</source>
-        <translation>No hay modelo de letras.</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\dialogs\bulk_apply_styles_dialog.py" line="311" />
-        <source>Aplicado</source>
-        <translation>Aplicado</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\dialogs\bulk_apply_styles_dialog.py" line="312" />
-        <source>%1: aplicado a %2 bloques individuales.</source>
-        <translation>%1: aplicado a %2 bloques individuales.</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\dialogs\bulk_apply_styles_dialog.py" line="325" />
-        <source>Color texto</source>
-        <translation>Color texto</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\dialogs\bulk_apply_styles_dialog.py" line="333" />
-        <source>Color borde</source>
-        <translation>Color borde</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\dialogs\bulk_apply_styles_dialog.py" line="341" />
-        <source>Tamaño borde</source>
-        <translation>Tamaño borde</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\dialogs\bulk_apply_styles_dialog.py" line="349" />
-        <source>Fuente</source>
-        <translation>Fuente</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\dialogs\bulk_apply_styles_dialog.py" line="357" />
-        <source>Tamaño fuente</source>
-        <translation>Tamaño fuente</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\dialogs\bulk_apply_styles_dialog.py" line="371" />
-        <source>Posición</source>
+        <location filename="..\..\src\ui\components\lyrics_editor\blocks_view.py" line="126" />
+        <source>Position</source>
         <translation>Posición</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\dialogs\bulk_apply_styles_dialog.py" line="412" />
-        <location filename="..\..\src\ui\dialogs\bulk_apply_styles_dialog.py" line="398" />
-        <location filename="..\..\src\ui\dialogs\bulk_apply_styles_dialog.py" line="386" />
-        <location filename="..\..\src\ui\dialogs\bulk_apply_styles_dialog.py" line="374" />
-        <source>Activado</source>
-        <translation>Activado</translation>
+        <location filename="..\..\src\ui\components\lyrics_editor\blocks_view.py" line="128" />
+        <source>Group:</source>
+        <translation>Grupo:</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\dialogs\bulk_apply_styles_dialog.py" line="383" />
-        <source>Fade in</source>
-        <translation>Aparición gradual</translation>
+        <location filename="..\..\src\ui\components\lyrics_editor\blocks_view.py" line="129" />
+        <source>Assign</source>
+        <translation>Asignar</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\dialogs\bulk_apply_styles_dialog.py" line="395" />
-        <source>Fade out</source>
-        <translation>Desvanecimiento</translation>
+        <location filename="..\..\src\ui\components\lyrics_editor\blocks_view.py" line="131" />
+        <source>Assign the chosen group to the selected phrases</source>
+        <translation>Asignar el grupo elegido a las frases seleccionadas</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\dialogs\bulk_apply_styles_dialog.py" line="409" />
-        <source>Slide</source>
-        <translation>Deslizamiento</translation>
+        <location filename="..\..\src\ui\components\lyrics_editor\blocks_view.py" line="133" />
+        <source>Position:</source>
+        <translation>Posición:</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\dialogs\bulk_apply_styles_dialog.py" line="421" />
-        <source>Highlight</source>
-        <translation>Resaltado</translation>
+        <location filename="..\..\src\ui\components\lyrics_editor\blocks_view.py" line="134" />
+        <source>Upper (1)</source>
+        <translation>Arriba (1)</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\components\lyrics_editor\blocks_view.py" line="135" />
+        <source>Lower (2)</source>
+        <translation>Abajo (2)</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\components\lyrics_editor\blocks_view.py" line="136" />
+        <source>Default (0)</source>
+        <translation>Por defecto (0)</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\components\lyrics_editor\blocks_view.py" line="138" />
+        <source>Use the default position (lower slot)</source>
+        <translation>Usar la posición por defecto (línea de abajo)</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\components\lyrics_editor\blocks_view.py" line="331" />
+        <location filename="..\..\src\ui\components\lyrics_editor\blocks_view.py" line="140" />
+        <source>Auto-assign positions</source>
+        <translation>Asignar posiciones automáticamente</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\components\lyrics_editor\blocks_view.py" line="142" />
+        <source>Alternate upper/lower for phrases that are on screen at the same time. Only positions change.</source>
+        <translation>Alterna arriba/abajo en las frases que están en pantalla al mismo tiempo. Solo cambian las posiciones.</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\components\lyrics_editor\blocks_view.py" line="202" />
+        <source>Upper</source>
+        <translation>Arriba</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\components\lyrics_editor\blocks_view.py" line="204" />
+        <source>Lower</source>
+        <translation>Abajo</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\components\lyrics_editor\blocks_view.py" line="205" />
+        <source>Default</source>
+        <translation>Por defecto</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\components\lyrics_editor\blocks_view.py" line="211" />
+        <source>(No group)</source>
+        <translation>(Sin grupo)</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\components\lyrics_editor\blocks_view.py" line="219" />
+        <source>New group…</source>
+        <translation>Nuevo grupo…</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\components\lyrics_editor\blocks_view.py" line="265" />
+        <source>%1 selected · Shift/Ctrl+click to select several</source>
+        <translation>%1 seleccionadas · Shift/Ctrl+clic para elegir varias</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\components\lyrics_editor\blocks_view.py" line="269" />
+        <source>Select phrases (Shift/Ctrl+click for several)</source>
+        <translation>Selecciona frases (Shift/Ctrl+clic para varias)</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\components\lyrics_editor\blocks_view.py" line="296" />
+        <source>New group</source>
+        <translation>Nuevo grupo</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\components\lyrics_editor\blocks_view.py" line="296" />
+        <source>Group name:</source>
+        <translation>Nombre del grupo:</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\components\lyrics_editor\blocks_view.py" line="332" />
+        <source>This replaces the positions of all synced phrases. Continue?</source>
+        <translation>Esto reemplaza las posiciones de todas las frases sincronizadas. ¿Continuar?</translation>
     </message>
 </context><context>
     <name>ControlPanel</name>
     <message>
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="628" />
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="79" />
+        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="590" />
+        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="73" />
         <source>Manage Files</source>
         <translation>Gestionar archivos</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="630" />
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="82" />
+        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="592" />
+        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="76" />
         <source>Manage project media files:
 • Main file (video/audio) — preview, export; Auto-sync fallback
 • Vocals only — optional; preferred by Auto-sync when present
@@ -247,20 +261,20 @@
 • Solo música — reservado para uso futuro</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="704" />
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="92" />
+        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="650" />
+        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="86" />
         <source>No file loaded</source>
         <translation>Ningún archivo cargado</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="638" />
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="105" />
+        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="600" />
+        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="99" />
         <source>Auto-sync</source>
         <translation>Auto-sync</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="640" />
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="109" />
+        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="602" />
+        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="103" />
         <source>Align your lyrics with WhisperX (speech-timeline + align).
 Uses vocals if loaded, otherwise the main audio/video.
 Optional: mark the first and last phrases as anchors in the timeline to tighten intro/outro.
@@ -273,26 +287,26 @@ El texto de tu letra no cambia; solo se asignan los timings.
 Cancelar descarta el resultado cuando termina la alineación (no se puede interrumpir a mitad).</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="651" />
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="121" />
+        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="613" />
+        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="115" />
         <source>Place Here (M)</source>
         <translation>Colocar aquí (M)</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="653" />
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="125" />
+        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="615" />
+        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="119" />
         <source>Place the selected unpositioned lyric block at the playhead (M).</source>
         <translation>Coloca el bloque de letra seleccionado sin posicionar en el cabezal (M).</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="675" />
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="130" />
+        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="629" />
+        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="124" />
         <source>Settings</source>
         <translation>Ajustes</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="677" />
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="136" />
+        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="631" />
+        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="130" />
         <source>Configuración de subtítulos (afecta preview y exportación)
 - Adelantar aparición
 - Convertir a MAYÚSCULAS</source>
@@ -301,43 +315,14 @@ Cancelar descarta el resultado cuando termina la alineación (no se puede interr
 - Convertir a MAYÚSCULAS</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="684" />
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="145" />
-        <source>Apply Styles</source>
-        <translation>Aplicar estilos</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="686" />
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="151" />
-        <source>Aplicar cambios de estilo de forma masiva a todos los bloques en modo Individual.
-Cada opción tiene su propio botón 'Aplicar'.</source>
-        <translation>Aplicar cambios de estilo de forma masiva a todos los bloques en modo Individual.
-Cada opción tiene su propio botón 'Aplicar'.</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="751" />
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="667" />
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="159" />
-        <source>Calibrate Positions</source>
-        <translation>Calibrar posiciones</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="669" />
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="165" />
-        <source>Asignar posiciones alternadas a todos los bloques (Bottom/Center)
-sin cambiar el texto ni los timings.</source>
-        <translation>Asignar posiciones alternadas a todos los bloques (Bottom/Center)
-sin cambiar el texto ni los timings.</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="658" />
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="173" />
+        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="620" />
+        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="139" />
         <source>Generate Preview</source>
         <translation>Generar vista previa</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="660" />
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="177" />
+        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="622" />
+        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="143" />
         <source>Optional: encode a low-res preview.mp4 (FFmpeg burn).
 Daily editing uses live ASS soft-subs in the preview panel;
 this does not replace the live preview.</source>
@@ -346,14 +331,14 @@ La edición diaria usa subtítulos ASS en vivo en el panel de vista previa;
 esto no reemplaza la vista previa en vivo.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="692" />
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="186" />
+        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="638" />
+        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="152" />
         <source>Export Video</source>
         <translation>Exportar video</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="694" />
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="191" />
+        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="640" />
+        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="157" />
         <source>Generate the final karaoke video with styled subtitles
 You can choose resolution, quality and output format
 The process may take several minutes depending on the video</source>
@@ -362,152 +347,117 @@ Puedes elegir resolución, calidad y formato de salida
 El proceso puede tardar varios minutos según el video</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="236" />
+        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="202" />
         <source>Validation Error</source>
         <translation>Error de validación</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="237" />
+        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="203" />
         <source>Cannot load file:</source>
         <translation>No se puede cargar el archivo:</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="711" />
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="250" />
+        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="657" />
+        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="216" />
         <source>Loading file...</source>
         <translation>Cargando archivo...</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="290" />
+        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="256" />
         <source>Vocales:</source>
         <translation>Vocales:</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="293" />
+        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="259" />
         <source>Música:</source>
         <translation>Música:</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="312" />
+        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="278" />
         <source>File not found:</source>
         <translation>Archivo no encontrado:</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="316" />
+        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="282" />
         <source>The path is not a file:</source>
         <translation>La ruta no es un archivo:</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="324" />
+        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="290" />
         <source>File too large (%1 MB). Maximum size is 2 GB.</source>
         <translation>El archivo es demasiado grande (%1 MB). El tamaño máximo es 2 GB.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="328" />
+        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="294" />
         <source>File is empty (0 bytes).</source>
         <translation>El archivo está vacío (0 bytes).</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="330" />
+        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="296" />
         <source>Cannot access file:</source>
         <translation>No se puede acceder al archivo:</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="351" />
+        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="317" />
         <source>Unsupported format: %1</source>
         <translation>Formato no compatible: %1</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="353" />
+        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="319" />
         <source>Supported: Audio: MP3, WAV, M4A, AAC, OGG, FLAC. Video: MP4, AVI, MKV, MOV, WMV, FLV, WEBM</source>
         <translation>Compatibles: Audio: MP3, WAV, M4A, AAC, OGG, FLAC. Video: MP4, AVI, MKV, MOV, WMV, FLV, WEBM</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="363" />
+        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="329" />
         <source>No permission to read file:</source>
         <translation>No tienes permiso para leer el archivo:</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="365" />
+        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="331" />
         <source>Error reading file:</source>
         <translation>Error al leer el archivo:</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="380" />
+        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="346" />
         <source>File:</source>
         <translation>Archivo:</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="381" />
+        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="347" />
         <source>Duration:</source>
         <translation>Duración:</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="382" />
+        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="348" />
         <source>Size:</source>
         <translation>Tamaño:</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="454" />
+        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="420" />
         <source>Cargando archivo...</source>
         <translation>Cargando archivo...</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="468" />
+        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="434" />
         <source>Error</source>
         <translation>Error</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="475" />
+        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="441" />
         <source>Error al Cargar Archivo</source>
         <translation>Error al Cargar Archivo</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="709" />
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="498" />
+        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="655" />
+        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="464" />
         <source>Open a project to begin</source>
         <translation>Abre un proyecto para comenzar</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="716" />
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="550" />
+        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="662" />
+        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="516" />
         <source>Loading project file...</source>
         <translation>Cargando archivo del proyecto...</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="730" />
-        <source>This will recalibrate the position of ALL blocks.</source>
-        <translation>Esto recalibrará la posición de TODOS los bloques.</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="732" />
-        <source>What it will do:</source>
-        <translation>Qué hará:</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="735" />
-        <source>Change all blocks to Individual style</source>
-        <translation>Cambiar todos los bloques a estilo Individual</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="738" />
-        <source>Assign alternating position: Bottom / Center / Bottom / Center ...</source>
-        <translation>Asignar posición alternada: Abajo / Centro / Abajo / Centro ...</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="743" />
-        <source>Only position is modified (text and timings unchanged)</source>
-        <translation>Solo se modifica la posición (texto y timings sin cambios)</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="745" />
-        <source>Note: Custom per-block positions will be replaced.</source>
-        <translation>Nota: Se reemplazarán las posiciones personalizadas por bloque.</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="747" />
-        <source>Do you want to continue?</source>
-        <translation>¿Deseas continuar?</translation>
     </message>
     <message>
         <location filename="..\..\src\workers\file_loader.py" line="47" />
@@ -816,6 +766,78 @@ Asegúrate de que el archivo no esté corrupto y que sea un formato de audio o v
         <translation>La exportación está en curso. ¿Quieres cancelarla?</translation>
     </message>
 </context><context>
+    <name>GroupsSection</name>
+    <message>
+        <location filename="..\..\src\ui\components\style_panel\section_groups.py" line="88" />
+        <source>Give a set of phrases its own colors (e.g. each singer). Assign phrases to groups in Lyrics → Blocks.</source>
+        <translation>Da colores propios a un conjunto de frases (p. ej. cada cantante). Asigna frases a grupos en Letra → Bloques.</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\components\style_panel\section_groups.py" line="93" />
+        <source>New</source>
+        <translation>Nuevo</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\components\style_panel\section_groups.py" line="94" />
+        <source>Rename</source>
+        <translation>Renombrar</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\components\style_panel\section_groups.py" line="95" />
+        <source>Delete</source>
+        <translation>Eliminar</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\components\style_panel\section_groups.py" line="96" />
+        <source>Group colors</source>
+        <translation>Colores del grupo</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\components\style_panel\section_groups.py" line="116" />
+        <source>%1 phrases</source>
+        <translation>%1 frases</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\components\style_panel\section_groups.py" line="146" />
+        <source>%1: %2 phrases</source>
+        <translation>%1: %2 frases</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\components\style_panel\section_groups.py" line="151" />
+        <source>Global</source>
+        <translation>Global</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\components\style_panel\section_groups.py" line="157" />
+        <source>Group name:</source>
+        <translation>Nombre del grupo:</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\components\style_panel\section_groups.py" line="163" />
+        <source>A group with that name already exists.</source>
+        <translation>Ya existe un grupo con ese nombre.</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\components\style_panel\section_groups.py" line="171" />
+        <source>New group</source>
+        <translation>Nuevo grupo</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\components\style_panel\section_groups.py" line="181" />
+        <source>Rename group</source>
+        <translation>Renombrar grupo</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\components\style_panel\section_groups.py" line="193" />
+        <source>Delete group</source>
+        <translation>Eliminar grupo</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\components\style_panel\section_groups.py" line="194" />
+        <source>Delete “%1”? Its %2 phrases will use the global style.</source>
+        <translation>¿Eliminar «%1»? Sus %2 frases usarán el estilo global.</translation>
+    </message>
+</context><context>
     <name>InspectorTabs</name>
     <message>
         <location filename="..\..\src\ui\main_window_layout.py" line="187" />
@@ -835,98 +857,116 @@ Asegúrate de que el archivo no esté corrupto y que sea un formato de audio o v
 </context><context>
     <name>LyricsEditor</name>
     <message>
-        <location filename="..\..\src\ui\components\lyrics_editor\lyrics_editor.py" line="156" />
-        <location filename="..\..\src\ui\components\lyrics_editor\lyrics_editor.py" line="76" />
+        <location filename="..\..\src\ui\components\lyrics_editor\lyrics_editor.py" line="202" />
+        <location filename="..\..\src\ui\components\lyrics_editor\lyrics_editor.py" line="85" />
+        <source>Text</source>
+        <translation>Texto</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\components\lyrics_editor\lyrics_editor.py" line="203" />
+        <location filename="..\..\src\ui\components\lyrics_editor\lyrics_editor.py" line="85" />
+        <source>Blocks</source>
+        <translation>Bloques</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\components\lyrics_editor\lyrics_editor.py" line="182" />
+        <location filename="..\..\src\ui\components\lyrics_editor\lyrics_editor.py" line="102" />
         <source>Lyrics Editor</source>
         <translation>Editor de letra</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\lyrics_editor\lyrics_editor.py" line="224" />
-        <location filename="..\..\src\ui\components\lyrics_editor\lyrics_editor.py" line="177" />
-        <location filename="..\..\src\ui\components\lyrics_editor\lyrics_editor.py" line="91" />
+        <location filename="..\..\src\ui\components\lyrics_editor\lyrics_editor.py" line="282" />
+        <location filename="..\..\src\ui\components\lyrics_editor\lyrics_editor.py" line="242" />
+        <location filename="..\..\src\ui\components\lyrics_editor\lyrics_editor.py" line="206" />
+        <location filename="..\..\src\ui\components\lyrics_editor\lyrics_editor.py" line="117" />
         <source>Unsaved Changes</source>
         <translation>Cambios sin guardar</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\lyrics_editor\lyrics_editor.py" line="166" />
-        <location filename="..\..\src\ui\components\lyrics_editor\lyrics_editor.py" line="102" />
+        <location filename="..\..\src\ui\components\lyrics_editor\lyrics_editor.py" line="192" />
+        <location filename="..\..\src\ui\components\lyrics_editor\lyrics_editor.py" line="128" />
         <source>Write the lyrics here...</source>
         <translation>Escribe la letra aquí...</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\lyrics_editor\lyrics_editor.py" line="168" />
-        <location filename="..\..\src\ui\components\lyrics_editor\lyrics_editor.py" line="104" />
+        <location filename="..\..\src\ui\components\lyrics_editor\lyrics_editor.py" line="194" />
+        <location filename="..\..\src\ui\components\lyrics_editor\lyrics_editor.py" line="130" />
         <source>Separate phrases with a blank line. Ctrl+Enter applies the lyrics.</source>
         <translation>Separa las frases con una línea en blanco. Ctrl+Enter aplica la letra.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\lyrics_editor\lyrics_editor.py" line="171" />
-        <location filename="..\..\src\ui\components\lyrics_editor\lyrics_editor.py" line="108" />
-        <source>Lyrics editor (plain text). Separate blocks with blank lines. Use [Group] before a block. Lines over %1 characters may not fit on screen.</source>
-        <translation>Editor de letra (texto plano). Separa los bloques con líneas en blanco. Usa [Grupo] antes de un bloque. Las líneas de más de %1 caracteres pueden no caber en pantalla.</translation>
+        <location filename="..\..\src\ui\components\lyrics_editor\lyrics_editor.py" line="197" />
+        <location filename="..\..\src\ui\components\lyrics_editor\lyrics_editor.py" line="134" />
+        <source>Lyrics editor (plain text). Separate phrases with blank lines. Lines over %1 characters may not fit on screen.</source>
+        <translation>Editor de letra (texto plano). Separa las frases con líneas en blanco. Las líneas de más de %1 caracteres pueden no caber en pantalla.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\lyrics_editor\lyrics_editor.py" line="285" />
-        <location filename="..\..\src\ui\components\lyrics_editor\lyrics_editor.py" line="158" />
-        <location filename="..\..\src\ui\components\lyrics_editor\lyrics_editor.py" line="126" />
+        <location filename="..\..\src\ui\components\lyrics_editor\lyrics_editor.py" line="343" />
+        <location filename="..\..\src\ui\components\lyrics_editor\lyrics_editor.py" line="184" />
+        <location filename="..\..\src\ui\components\lyrics_editor\lyrics_editor.py" line="152" />
         <source>Apply lyrics</source>
         <translation>Aplicar letra</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\lyrics_editor\lyrics_editor.py" line="160" />
-        <location filename="..\..\src\ui\components\lyrics_editor\lyrics_editor.py" line="128" />
+        <location filename="..\..\src\ui\components\lyrics_editor\lyrics_editor.py" line="186" />
+        <location filename="..\..\src\ui\components\lyrics_editor\lyrics_editor.py" line="154" />
         <source>Rebuild the phrases from this text (Ctrl+Enter)</source>
         <translation>Reconstruir las frases a partir de este texto (Ctrl+Enter)</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\lyrics_editor\lyrics_editor.py" line="304" />
-        <location filename="..\..\src\ui\components\lyrics_editor\lyrics_editor.py" line="163" />
-        <location filename="..\..\src\ui\components\lyrics_editor\lyrics_editor.py" line="136" />
+        <location filename="..\..\src\ui\components\lyrics_editor\lyrics_editor.py" line="362" />
+        <location filename="..\..\src\ui\components\lyrics_editor\lyrics_editor.py" line="189" />
+        <location filename="..\..\src\ui\components\lyrics_editor\lyrics_editor.py" line="162" />
         <source>Discard Changes</source>
         <translation>Descartar cambios</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\lyrics_editor\lyrics_editor.py" line="191" />
+        <location filename="..\..\src\ui\components\lyrics_editor\lyrics_editor.py" line="220" />
         <source>This line has more than %1 characters. Text may not fit on video.</source>
         <translation>Esta línea tiene más de %1 caracteres. El texto puede no caber en el video.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\lyrics_editor\lyrics_editor.py" line="236" />
+        <location filename="..\..\src\ui\components\lyrics_editor\lyrics_editor.py" line="243" />
+        <source>Apply the edited lyrics before working with phrases?</source>
+        <translation>¿Aplicar la letra editada antes de trabajar con las frases?</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\components\lyrics_editor\lyrics_editor.py" line="294" />
         <source>No content</source>
         <translation>Sin contenido</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\lyrics_editor\lyrics_editor.py" line="237" />
+        <location filename="..\..\src\ui\components\lyrics_editor\lyrics_editor.py" line="295" />
         <source>No text to save. Please write the lyrics first.</source>
         <translation>No hay texto para guardar. Escribe la letra primero.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\lyrics_editor\lyrics_editor.py" line="273" />
+        <location filename="..\..\src\ui\components\lyrics_editor\lyrics_editor.py" line="331" />
         <source>%1 synced phrase(s) changed and will need to be re-synced.</source>
         <translation>%1 frase(s) sincronizada(s) cambiaron y habrá que volver a sincronizarlas.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\lyrics_editor\lyrics_editor.py" line="277" />
+        <location filename="..\..\src\ui\components\lyrics_editor\lyrics_editor.py" line="335" />
         <source>%1 synced phrase(s) keep their timings.</source>
         <translation>%1 frase(s) sincronizada(s) conservan sus tiempos.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\lyrics_editor\lyrics_editor.py" line="281" />
+        <location filename="..\..\src\ui\components\lyrics_editor\lyrics_editor.py" line="339" />
         <source>Apply the lyrics?</source>
         <translation>¿Aplicar la letra?</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\lyrics_editor\lyrics_editor.py" line="305" />
+        <location filename="..\..\src\ui\components\lyrics_editor\lyrics_editor.py" line="363" />
         <source>Discard your edits and restore the applied lyrics?</source>
         <translation>¿Descartar tus cambios y restaurar la letra aplicada?</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\lyrics_editor\lyrics_editor.py" line="361" />
+        <location filename="..\..\src\ui\components\lyrics_editor\lyrics_editor.py" line="420" />
         <source>%1 phrases</source>
         <translation>%1 frases</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\lyrics_editor\lyrics_editor.py" line="423" />
+        <location filename="..\..\src\ui\components\lyrics_editor\lyrics_editor.py" line="486" />
         <source>Open a project to begin</source>
         <translation>Abre un proyecto para comenzar</translation>
     </message>
@@ -980,95 +1020,95 @@ Asegúrate de que el archivo no esté corrupto y que sea un formato de audio o v
 </context><context>
     <name>MainWindow</name>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="1627" />
-        <location filename="..\..\src\ui\main_window.py" line="1625" />
-        <location filename="..\..\src\ui\main_window.py" line="1623" />
-        <location filename="..\..\src\ui\main_window.py" line="384" />
-        <location filename="..\..\src\ui\main_window.py" line="382" />
-        <location filename="..\..\src\ui\main_window.py" line="379" />
-        <location filename="..\..\src\ui\main_window.py" line="376" />
-        <location filename="..\..\src\ui\main_window.py" line="307" />
-        <location filename="..\..\src\ui\main_window.py" line="305" />
-        <location filename="..\..\src\ui\main_window.py" line="303" />
-        <location filename="..\..\src\ui\main_window.py" line="190" />
+        <location filename="..\..\src\ui\main_window.py" line="1615" />
+        <location filename="..\..\src\ui\main_window.py" line="1613" />
+        <location filename="..\..\src\ui\main_window.py" line="1611" />
+        <location filename="..\..\src\ui\main_window.py" line="385" />
+        <location filename="..\..\src\ui\main_window.py" line="383" />
+        <location filename="..\..\src\ui\main_window.py" line="380" />
+        <location filename="..\..\src\ui\main_window.py" line="377" />
+        <location filename="..\..\src\ui\main_window.py" line="308" />
+        <location filename="..\..\src\ui\main_window.py" line="306" />
+        <location filename="..\..\src\ui\main_window.py" line="304" />
+        <location filename="..\..\src\ui\main_window.py" line="191" />
         <source>EasyKaraoke</source>
         <translation>EasyKaraoke</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="279" />
+        <location filename="..\..\src\ui\main_window.py" line="280" />
         <source>Word detail</source>
         <translation>Detalle de palabras</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="1631" />
-        <location filename="..\..\src\ui\main_window.py" line="1482" />
-        <location filename="..\..\src\ui\main_window.py" line="1404" />
-        <location filename="..\..\src\ui\main_window.py" line="991" />
-        <location filename="..\..\src\ui\main_window.py" line="367" />
-        <location filename="..\..\src\ui\main_window.py" line="349" />
-        <location filename="..\..\src\ui\main_window.py" line="312" />
+        <location filename="..\..\src\ui\main_window.py" line="1619" />
+        <location filename="..\..\src\ui\main_window.py" line="1470" />
+        <location filename="..\..\src\ui\main_window.py" line="1392" />
+        <location filename="..\..\src\ui\main_window.py" line="1002" />
+        <location filename="..\..\src\ui\main_window.py" line="368" />
+        <location filename="..\..\src\ui\main_window.py" line="350" />
+        <location filename="..\..\src\ui\main_window.py" line="313" />
         <source>Cambios sin guardar</source>
         <translation>Cambios sin guardar</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="1633" />
-        <location filename="..\..\src\ui\main_window.py" line="351" />
-        <location filename="..\..\src\ui\main_window.py" line="314" />
+        <location filename="..\..\src\ui\main_window.py" line="1621" />
+        <location filename="..\..\src\ui\main_window.py" line="352" />
+        <location filename="..\..\src\ui\main_window.py" line="315" />
         <source>Guardado</source>
         <translation>Guardado</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="818" />
-        <location filename="..\..\src\ui\main_window.py" line="806" />
-        <location filename="..\..\src\ui\main_window.py" line="711" />
-        <location filename="..\..\src\ui\main_window.py" line="689" />
-        <location filename="..\..\src\ui\main_window.py" line="495" />
-        <location filename="..\..\src\ui\main_window.py" line="423" />
-        <location filename="..\..\src\ui\main_window.py" line="415" />
-        <location filename="..\..\src\ui\main_window.py" line="407" />
-        <location filename="..\..\src\ui\main_window.py" line="400" />
-        <location filename="..\..\src\ui\main_window.py" line="392" />
+        <location filename="..\..\src\ui\main_window.py" line="820" />
+        <location filename="..\..\src\ui\main_window.py" line="808" />
+        <location filename="..\..\src\ui\main_window.py" line="712" />
+        <location filename="..\..\src\ui\main_window.py" line="690" />
+        <location filename="..\..\src\ui\main_window.py" line="496" />
+        <location filename="..\..\src\ui\main_window.py" line="424" />
+        <location filename="..\..\src\ui\main_window.py" line="416" />
+        <location filename="..\..\src\ui\main_window.py" line="408" />
+        <location filename="..\..\src\ui\main_window.py" line="401" />
+        <location filename="..\..\src\ui\main_window.py" line="393" />
         <source>Auto-sync</source>
         <translation>Auto-sync</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="401" />
-        <location filename="..\..\src\ui\main_window.py" line="393" />
+        <location filename="..\..\src\ui\main_window.py" line="402" />
+        <location filename="..\..\src\ui\main_window.py" line="394" />
         <source>No hay bloques de letra. Parsea la letra primero.</source>
         <translation>No hay bloques de letra. Parsea la letra primero.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="408" />
+        <location filename="..\..\src\ui\main_window.py" line="409" />
         <source>Los bloques no tienen texto. Añade la letra a los bloques.</source>
         <translation>Los bloques no tienen texto. Añade la letra a los bloques.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="416" />
+        <location filename="..\..\src\ui\main_window.py" line="417" />
         <source>No hay archivo de audio o video cargado.</source>
         <translation>No hay archivo de audio o video cargado.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="424" />
+        <location filename="..\..\src\ui\main_window.py" line="425" />
         <source>Ya hay una sincronización en curso.</source>
         <translation>Ya hay una sincronización en curso.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="428" />
+        <location filename="..\..\src\ui\main_window.py" line="429" />
         <source>Preparando Auto-sync...</source>
         <translation>Preparando Auto-sync...</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="432" />
+        <location filename="..\..\src\ui\main_window.py" line="433" />
         <source>Descartar al terminar</source>
         <translation>Descartar al terminar</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="479" />
+        <location filename="..\..\src\ui\main_window.py" line="480" />
         <source>Stem de voz no encontrado</source>
         <translation>Stem de voz no encontrado</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="480" />
+        <location filename="..\..\src\ui\main_window.py" line="481" />
         <source>El motor fonético IPA requiere una pista de voz separada (vocals).
 
 ¿Deseas continuar la sincronización usando la mezcla con el motor grafémico de reserva?</source>
@@ -1077,44 +1117,44 @@ Asegúrate de que el archivo no esté corrupto y que sea un formato de audio o v
 ¿Deseas continuar la sincronización usando la mezcla con el motor grafémico de reserva?</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="496" />
+        <location filename="..\..\src\ui\main_window.py" line="497" />
         <source>No se pudo resolver el audio de sync: {err}</source>
         <translation>No se pudo resolver el audio de sync: {err}</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="555" />
-        <location filename="..\..\src\ui\main_window.py" line="547" />
+        <location filename="..\..\src\ui\main_window.py" line="556" />
+        <location filename="..\..\src\ui\main_window.py" line="548" />
         <source>Cargando modelos de alineación...</source>
         <translation>Cargando modelos de alineación...</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="548" />
+        <location filename="..\..\src\ui\main_window.py" line="549" />
         <source>Separando la voz de la mezcla...</source>
         <translation>Separando la voz de la mezcla...</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="549" />
+        <location filename="..\..\src\ui\main_window.py" line="550" />
         <source>Estimando línea temporal de voz...</source>
         <translation>Estimando línea temporal de voz...</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="556" />
-        <location filename="..\..\src\ui\main_window.py" line="552" />
+        <location filename="..\..\src\ui\main_window.py" line="557" />
+        <location filename="..\..\src\ui\main_window.py" line="553" />
         <source>Alineando letra al audio...</source>
         <translation>Alineando letra al audio...</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="553" />
+        <location filename="..\..\src\ui\main_window.py" line="554" />
         <source>Aplicando tiempos a los bloques...</source>
         <translation>Aplicando tiempos a los bloques...</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="574" />
+        <location filename="..\..\src\ui\main_window.py" line="575" />
         <source>Descartando resultado… el alineador no se puede interrumpir; cuando termine, no se aplicarán cambios.</source>
         <translation>Descartando resultado… el alineador no se puede interrumpir; cuando termine, no se aplicarán cambios.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="589" />
+        <location filename="..\..\src\ui\main_window.py" line="590" />
         <source>Alineación completada.
 
 Exactos: {exact}
@@ -1137,72 +1177,72 @@ Audio usado: {audio_source}
 Puedes refinar arrastrando las frases en el timeline.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="600" />
+        <location filename="..\..\src\ui\main_window.py" line="601" />
         <source>Consejo: revisa las palabras dudosas. Si fijas una frase como ancla y repites el Auto-sync, el resto se realinea respetándola.</source>
         <translation>Consejo: revisa las palabras dudosas. Si fijas una frase como ancla y repites el Auto-sync, el resto se realinea respetándola.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="607" />
+        <location filename="..\..\src\ui\main_window.py" line="608" />
         <source>Consejo: una pista de vocales y marcar a mano la 1ª y última frase suelen mejorar intro/outro.</source>
         <translation>Consejo: una pista de vocales y marcar a mano la 1ª y última frase suelen mejorar intro/outro.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="630" />
+        <location filename="..\..\src\ui\main_window.py" line="631" />
         <source>La voz se separó automáticamente de la mezcla (se guarda en files-used/autosync_stems para la próxima vez).</source>
         <translation>La voz se separó automáticamente de la mezcla (se guarda en files-used/autosync_stems para la próxima vez).</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="635" />
+        <location filename="..\..\src\ui\main_window.py" line="636" />
         <source>Aviso: se usó equal-split de respaldo (sin intervalos de voz claros). Revisa los bloques dudosos.</source>
         <translation>Aviso: se usó equal-split de respaldo (sin intervalos de voz claros). Revisa los bloques dudosos.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="642" />
+        <location filename="..\..\src\ui\main_window.py" line="643" />
         <source>Aviso: no había anclas de 1ª/última frase; se usó el respaldo de ventanas y el resultado queda dudoso. Marca esas frases para un orden garantizado.</source>
         <translation>Aviso: no había anclas de 1ª/última frase; se usó el respaldo de ventanas y el resultado queda dudoso. Marca esas frases para un orden garantizado.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="648" />
+        <location filename="..\..\src\ui\main_window.py" line="649" />
         <source>Aviso: un tramo de alineación global falló y se degradó a ventanas. Revisa los bloques dudosos.</source>
         <translation>Aviso: un tramo de alineación global falló y se degradó a ventanas. Revisa los bloques dudosos.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="653" />
+        <location filename="..\..\src\ui\main_window.py" line="654" />
         <source>Aviso: el alineador fonético falló o no estuvo disponible; se degradó al alineador grafémico habitual.</source>
         <translation>Aviso: el alineador fonético falló o no estuvo disponible; se degradó al alineador grafémico habitual.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="661" />
+        <location filename="..\..\src\ui\main_window.py" line="662" />
         <source>Aviso: el stem de vocales se descartó porque su duración no coincide con la mezcla. Se alineó contra la mezcla.</source>
         <translation>Aviso: el stem de vocales se descartó porque su duración no coincide con la mezcla. Se alineó contra la mezcla.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="670" />
+        <location filename="..\..\src\ui\main_window.py" line="671" />
         <source>Aviso: se corrigió automáticamente el desfase del stem de vocales ({offset:.3f} s) y los tiempos quedaron en el reloj de la mezcla.</source>
         <translation>Aviso: se corrigió automáticamente el desfase del stem de vocales ({offset:.3f} s) y los tiempos quedaron en el reloj de la mezcla.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="682" />
+        <location filename="..\..\src\ui\main_window.py" line="683" />
         <source>Aviso: el stem de vocales se descartó porque su desfase no pudo validarse con seguridad. Se alineó contra la mezcla.</source>
         <translation>Aviso: el stem de vocales se descartó porque su desfase no pudo validarse con seguridad. Se alineó contra la mezcla.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="698" />
+        <location filename="..\..\src\ui\main_window.py" line="699" />
         <source>Ir a la primera palabra dudosa</source>
         <translation>Ir a la primera palabra dudosa</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="700" />
+        <location filename="..\..\src\ui\main_window.py" line="701" />
         <source>Ir al primer bloque dudoso</source>
         <translation>Ir al primer bloque dudoso</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="737" />
+        <location filename="..\..\src\ui\main_window.py" line="738" />
         <source>No quedan palabras dudosas</source>
         <translation>No quedan palabras dudosas</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="807" />
+        <location filename="..\..\src\ui\main_window.py" line="809" />
         <source>Sincronización cancelada. No se aplicaron cambios.
 
 Nota: el alineador no permite cancelar a mitad del proceso; solo se descarta el resultado al terminar.</source>
@@ -1211,88 +1251,72 @@ Nota: el alineador no permite cancelar a mitad del proceso; solo se descarta el 
 Nota: el alineador no permite cancelar a mitad del proceso; solo se descarta el resultado al terminar.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="819" />
+        <location filename="..\..\src\ui\main_window.py" line="821" />
         <source>Error al sincronizar: </source>
         <translation>Error al sincronizar: </translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="928" />
+        <location filename="..\..\src\ui\main_window.py" line="939" />
         <source>Flujo de sincronización</source>
         <translation>Flujo de sincronización</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="931" />
+        <location filename="..\..\src\ui\main_window.py" line="942" />
         <source>Coloca la primera y la última frase como anclas → ejecuta Auto-sync → refina arrastrando en el timeline → edita las palabras con click derecho.</source>
         <translation>Coloca la primera y la última frase como anclas → ejecuta Auto-sync → refina arrastrando en el timeline → edita las palabras con click derecho.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="937" />
+        <location filename="..\..\src\ui\main_window.py" line="948" />
         <source>No mostrar de nuevo</source>
         <translation>No mostrar de nuevo</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="1027" />
+        <location filename="..\..\src\ui\main_window.py" line="1038" />
         <source>Mover frase</source>
         <translation>Mover frase</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="1601" />
-        <location filename="..\..\src\ui\main_window.py" line="1135" />
+        <location filename="..\..\src\ui\main_window.py" line="1147" />
+        <source>No synced phrases</source>
+        <translation>No hay frases sincronizadas</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\main_window.py" line="1148" />
+        <source>Sync the lyrics first: positions depend on phrase timings.</source>
+        <translation>Sincroniza la letra primero: las posiciones dependen de los tiempos de las frases.</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\main_window.py" line="1163" />
+        <source>Upper: %1 phrases · Lower: %2 phrases</source>
+        <translation>Arriba: %1 frases · Abajo: %2 frases</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\main_window.py" line="1168" />
+        <source>%1 phrases overlap with two other phrases at once; consider shortening the previous phrase.</source>
+        <translation>%1 frases coinciden con otras dos a la vez; considera acortar la frase anterior.</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\main_window.py" line="1172" />
+        <source>Positions assigned</source>
+        <translation>Posiciones asignadas</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\main_window.py" line="1189" />
         <source>Error</source>
         <translation>Error</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="1136" />
-        <source>No hay bloques disponibles.</source>
-        <translation>No hay bloques disponibles.</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\main_window.py" line="1159" />
-        <location filename="..\..\src\ui\main_window.py" line="1150" />
-        <source>Sin bloques</source>
-        <translation>Sin bloques</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\main_window.py" line="1160" />
-        <location filename="..\..\src\ui\main_window.py" line="1151" />
-        <source>No hay bloques disponibles para calibrar.</source>
-        <translation>No hay bloques disponibles para calibrar.</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\main_window.py" line="1185" />
-        <source>Calibración completada</source>
-        <translation>Calibración completada</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\main_window.py" line="1186" />
-        <source>Se calibraron las posiciones de todos los bloques:
-- Estilo: Individual
-- Posición alternada: Bottom / Center
-
-Solo se modificó la posición; los timings no cambiaron.</source>
-        <translation>Se calibraron las posiciones de todos los bloques:
-- Estilo: Individual
-- Posición alternada: Bottom / Center
-
-Solo se modificó la posición; los timings no cambiaron.</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\main_window.py" line="1201" />
-        <source>Error</source>
-        <translation>Error</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\main_window.py" line="1202" />
+        <location filename="..\..\src\ui\main_window.py" line="1190" />
         <source>No hay datos de proyecto disponibles.</source>
         <translation>No hay datos de proyecto disponibles.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="1211" />
+        <location filename="..\..\src\ui\main_window.py" line="1199" />
         <source>No hay archivo de media</source>
         <translation>No hay archivo de media</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="1212" />
+        <location filename="..\..\src\ui\main_window.py" line="1200" />
         <source>No hay archivo de audio o video cargado.
 
 Por favor carga un archivo de media antes de exportar.</source>
@@ -1301,83 +1325,88 @@ Por favor carga un archivo de media antes de exportar.</source>
 Por favor carga un archivo de media antes de exportar.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="1273" />
+        <location filename="..\..\src\ui\main_window.py" line="1261" />
         <source>Error al Guardar</source>
         <translation>Error al Guardar</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="1274" />
+        <location filename="..\..\src\ui\main_window.py" line="1262" />
         <source>No se pudo guardar el proyecto.</source>
         <translation>No se pudo guardar el proyecto.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="1390" />
-        <location filename="..\..\src\ui\main_window.py" line="1366" />
+        <location filename="..\..\src\ui\main_window.py" line="1378" />
+        <location filename="..\..\src\ui\main_window.py" line="1354" />
         <source>Clear timings</source>
         <translation>Borrar tiempos</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="1367" />
+        <location filename="..\..\src\ui\main_window.py" line="1355" />
         <source>This block has karaoke word timings. Do you want to clear them?</source>
         <translation>Este bloque tiene tiempos de karaoke por palabra. ¿Quieres borrarlos?</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="1426" />
+        <location filename="..\..\src\ui\main_window.py" line="1414" />
         <source>Detalle de palabras</source>
         <translation>Detalle de palabras</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="1427" />
+        <location filename="..\..\src\ui\main_window.py" line="1415" />
         <source>El bloque debe tener tiempos antes de editar sus palabras.</source>
         <translation>El bloque debe tener tiempos antes de editar sus palabras.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="1453" />
+        <location filename="..\..\src\ui\main_window.py" line="1441" />
         <source>Borrar timings de palabras</source>
         <translation>Borrar timings de palabras</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="1454" />
+        <location filename="..\..\src\ui\main_window.py" line="1442" />
         <source>¿Borrar los timings de palabras? El karaoke volverá al resaltado por frase.</source>
         <translation>¿Borrar los timings de palabras? El karaoke volverá al resaltado por frase.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="1470" />
+        <location filename="..\..\src\ui\main_window.py" line="1458" />
         <source>Editar timings de palabras</source>
         <translation>Editar timings de palabras</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="1548" />
+        <location filename="..\..\src\ui\main_window.py" line="1536" />
         <source>Auto-sync en curso</source>
         <translation>Auto-sync en curso</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="1549" />
+        <location filename="..\..\src\ui\main_window.py" line="1537" />
         <source>La sincronización automática sigue en curso. Por favor espere a que termine antes de cerrar.</source>
         <translation>La sincronización automática sigue en curso. Por favor espere a que termine antes de cerrar.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="1568" />
+        <location filename="..\..\src\ui\main_window.py" line="1556" />
         <source>Preview en curso</source>
         <translation>Preview en curso</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="1569" />
+        <location filename="..\..\src\ui\main_window.py" line="1557" />
         <source>La generación de preview no terminó a tiempo. Espere un momento e intente cerrar de nuevo.</source>
         <translation>La generación de preview no terminó a tiempo. Espere un momento e intente cerrar de nuevo.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="1581" />
+        <location filename="..\..\src\ui\main_window.py" line="1569" />
         <source>Unsaved Changes</source>
         <translation>Cambios sin guardar</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="1582" />
+        <location filename="..\..\src\ui\main_window.py" line="1570" />
         <source>You have unsaved changes. Do you want to save before exiting?</source>
         <translation>Tienes cambios sin guardar. ¿Quieres guardar antes de salir?</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="1602" />
+        <location filename="..\..\src\ui\main_window.py" line="1589" />
+        <source>Error</source>
+        <translation>Error</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\main_window.py" line="1590" />
         <source>Failed to save project. Cannot exit.</source>
         <translation>No se pudo guardar el proyecto. No se puede salir.</translation>
     </message>
@@ -1861,6 +1890,38 @@ Crea un proyecto nuevo o abre uno existente.</translation>
         <translation>No hay bloques de letra disponibles para generar preview.</translation>
     </message>
 </context><context>
+    <name>ProjectSection</name>
+    <message>
+        <location filename="..\..\src\ui\components\style_panel\section_project.py" line="70" />
+        <source>Applies to every phrase. Groups and phrases can override it.</source>
+        <translation>Se aplica a todas las frases. Los grupos y las frases pueden sobrescribirlo.</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\components\style_panel\section_project.py" line="72" />
+        <source>Appearance</source>
+        <translation>Apariencia</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\components\style_panel\section_project.py" line="73" />
+        <source>Positions</source>
+        <translation>Posiciones</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\components\style_panel\section_project.py" line="74" />
+        <source>Upper line:</source>
+        <translation>Línea de arriba:</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\components\style_panel\section_project.py" line="75" />
+        <source>Lower line:</source>
+        <translation>Línea de abajo:</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\components\style_panel\section_project.py" line="77" />
+        <source>Height of each line, from the top of the video. Assign them in Lyrics → Blocks.</source>
+        <translation>Altura de cada línea, desde el borde superior del video. Asígnalas en Letra → Bloques.</translation>
+    </message>
+</context><context>
     <name>SpeedControl</name>
     <message>
         <location filename="..\..\src\ui\components\speed_control\speed_control.py" line="43" />
@@ -1878,377 +1939,63 @@ Crea un proyecto nuevo o abre uno existente.</translation>
         <translation>Aumentar velocidad de reproducción</translation>
     </message>
 </context><context>
-    <name>StylePanel</name>
+    <name>StyleForm</name>
     <message>
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="214" />
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="62" />
-        <source>Style Panel</source>
-        <translation>Panel de estilos</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="220" />
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="64" />
-        <source>Configure visual styles for subtitles
-- Global Styles: apply to entire project
-- Group Styles: apply to grouped blocks
-- Individual Styles: apply to specific block</source>
-        <translation>Configura los estilos visuales de los subtítulos
-- Estilos globales: se aplican a todo el proyecto
-- Estilos de grupo: se aplican a los bloques agrupados
-- Estilos individuales: se aplican a un bloque concreto</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="853" />
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="827" />
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="234" />
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="194" />
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="73" />
-        <source>Global</source>
-        <translation>Global</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="243" />
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="74" />
-        <source>Group mode</source>
-        <translation>Modo grupo</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="846" />
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="831" />
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="251" />
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="194" />
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="75" />
-        <source>Individual</source>
-        <translation>Individual</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="78" />
-        <source>Global Styles (Project)</source>
-        <translation>Estilos globales (proyecto)</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="80" />
-        <source>Styles that apply to all blocks by default</source>
-        <translation>Estilos que se aplican a todos los bloques por defecto</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="143" />
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="125" />
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="99" />
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="82" />
-        <source>Color:</source>
-        <translation>Color:</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="126" />
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="100" />
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="83" />
+        <location filename="..\..\src\ui\components\style_panel\style_form.py" line="49" />
         <source>Font:</source>
         <translation>Fuente:</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="127" />
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="101" />
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="84" />
+        <location filename="..\..\src\ui\components\style_panel\style_form.py" line="51" />
         <source>Size:</source>
         <translation>Tamaño:</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="128" />
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="102" />
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="85" />
-        <source>Position:</source>
-        <translation>Posición:</translation>
+        <location filename="..\..\src\ui\components\style_panel\style_form.py" line="54" />
+        <source>Sung color:</source>
+        <translation>Color cantado:</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="129" />
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="103" />
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="86" />
-        <source>Border color:</source>
-        <translation>Color de borde:</translation>
+        <location filename="..\..\src\ui\components\style_panel\style_form.py" line="57" />
+        <source>Unsung color:</source>
+        <translation>Color sin cantar:</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="130" />
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="104" />
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="87" />
-        <source>Border size:</source>
-        <translation>Tamaño de borde:</translation>
+        <location filename="..\..\src\ui\components\style_panel\style_form.py" line="60" />
+        <source>Outline color:</source>
+        <translation>Color del borde:</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="961" />
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="131" />
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="105" />
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="88" />
-        <source>Select Font</source>
-        <translation>Seleccionar fuente</translation>
+        <location filename="..\..\src\ui\components\style_panel\style_form.py" line="63" />
+        <source>Outline:</source>
+        <translation>Borde:</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="91" />
-        <source>Group Styles</source>
-        <translation>Estilos de grupo</translation>
+        <location filename="..\..\src\ui\components\style_panel\style_form.py" line="66" />
+        <source>Shadow:</source>
+        <translation>Sombra:</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="93" />
-        <source>Styles that apply to all blocks in a specific group
-Group styles override global styles</source>
-        <translation>Estilos que se aplican a todos los bloques de un grupo concreto
-Los estilos de grupo sobrescriben los estilos globales</translation>
+        <location filename="..\..\src\ui\components\style_panel\style_form.py" line="201" />
+        <source>Use the inherited value</source>
+        <translation>Usar el valor heredado</translation>
+    </message>
+</context><context>
+    <name>StylePanel</name>
+    <message>
+        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="83" />
+        <source>Project</source>
+        <translation>Proyecto</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="147" />
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="114" />
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="98" />
-        <source>Group:</source>
-        <translation>Grupo:</translation>
+        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="83" />
+        <source>Groups</source>
+        <translation>Grupos</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="108" />
-        <source>Block Information</source>
-        <translation>Información del bloque</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="109" />
-        <source>ID:</source>
-        <translation>ID:</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="110" />
-        <source>Text:</source>
-        <translation>Texto:</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="111" />
-        <source>Start:</source>
-        <translation>Inicio:</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="112" />
-        <source>End:</source>
-        <translation>Fin:</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="141" />
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="138" />
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="136" />
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="113" />
-        <source>Duration:</source>
-        <translation>Duración:</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="115" />
-        <source>Style source:</source>
-        <translation>Origen del estilo:</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="118" />
-        <source>Style Preview</source>
-        <translation>Vista previa del estilo</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="120" />
-        <source>Styles are applied in real-time to the selected block</source>
-        <translation>Los estilos se aplican en tiempo real al bloque seleccionado</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="124" />
-        <source>Styles</source>
-        <translation>Estilos</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="134" />
-        <source>Effects</source>
-        <translation>Efectos</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="135" />
-        <source>Fade In:</source>
-        <translation>Fundido de entrada:</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="137" />
-        <source>Fade Out:</source>
-        <translation>Fundido de salida:</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="139" />
-        <source>Slide:</source>
-        <translation>Deslizamiento:</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="140" />
-        <source>Direction:</source>
-        <translation>Dirección:</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="142" />
-        <source>Highlight:</source>
-        <translation>Resaltado:</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="146" />
-        <source>Group Assignment</source>
-        <translation>Asignación de grupo</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="148" />
-        <source>New group name</source>
-        <translation>Nombre del nuevo grupo</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="149" />
-        <source>Create Group</source>
-        <translation>Crear grupo</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="150" />
-        <source>Apply Group</source>
-        <translation>Aplicar grupo</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="151" />
-        <source>Remove Group</source>
-        <translation>Quitar grupo</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="152" />
-        <source>Apply group style</source>
-        <translation>Aplicar estilo de grupo</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="153" />
-        <source>Sync with group</source>
-        <translation>Sincronizar con el grupo</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="185" />
-        <source>Left</source>
-        <translation>Izquierda</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="185" />
-        <source>Right</source>
-        <translation>Derecha</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="185" />
-        <source>Top</source>
-        <translation>Arriba</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="185" />
-        <source>Bottom</source>
-        <translation>Abajo</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="844" />
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="829" />
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="194" />
-        <source>Group</source>
-        <translation>Grupo</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="205" />
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="204" />
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="203" />
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="202" />
-        <source>Enable</source>
-        <translation>Activar</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="540" />
-        <source>Open a project to begin</source>
-        <translation>Abre un proyecto para comenzar</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="551" />
-        <source>0 blocks</source>
-        <translation>0 bloques</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="591" />
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="590" />
-        <source>Not positioned</source>
-        <translation>Sin colocar</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="1613" />
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="1595" />
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="598" />
-        <source>No group</source>
-        <translation>Sin grupo</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="772" />
-        <source>Sample text</source>
-        <translation>Texto de ejemplo</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="903" />
-        <source>Select Text Color</source>
-        <translation>Seleccionar color de texto</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="929" />
-        <source>Select Border Color</source>
-        <translation>Seleccionar color de borde</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="1238" />
-        <source>Select Highlight Color</source>
-        <translation>Seleccionar color de resaltado</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="1593" />
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="1271" />
-        <source>(No group)</source>
-        <translation>(Sin grupo)</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="1589" />
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="1549" />
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="1279" />
-        <source>+ New group</source>
-        <translation>+ Nuevo grupo</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="1301" />
-        <source>(No groups)</source>
-        <translation>(Sin grupos)</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="1397" />
-        <source>Select Global Border Color</source>
-        <translation>Seleccionar color de borde global</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="1435" />
-        <source>Select Global Color</source>
-        <translation>Seleccionar color global</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="1454" />
-        <source>Select Global Font</source>
-        <translation>Seleccionar fuente global</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="1681" />
-        <source>%1 blocks</source>
-        <translation>%1 bloques</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="1754" />
-        <source>Select Group Border Color</source>
-        <translation>Seleccionar color de borde del grupo</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="1789" />
-        <source>Select Group Color</source>
-        <translation>Seleccionar color del grupo</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="1810" />
-        <source>Select Group Font</source>
-        <translation>Seleccionar fuente del grupo</translation>
+        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="83" />
+        <source>Phrase</source>
+        <translation>Frase</translation>
     </message>
 </context><context>
     <name>SubtitleSettingsDialog</name>
@@ -2420,7 +2167,7 @@ Solapa con la frase anterior/siguiente</translation>
 </context><context>
     <name>VideoPreview</name>
     <message>
-        <location filename="..\..\src\ui\components\video_preview\video_preview.py" line="1017" />
+        <location filename="..\..\src\ui\components\video_preview\video_preview.py" line="1018" />
         <location filename="..\..\src\ui\components\video_preview\video_preview.py" line="254" />
         <source>Video Preview</source>
         <translation>Vista previa de video</translation>
@@ -2431,46 +2178,46 @@ Solapa con la frase anterior/siguiente</translation>
         <translation>Carga un archivo para empezar</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\video_preview\video_preview.py" line="627" />
+        <location filename="..\..\src\ui\components\video_preview\video_preview.py" line="628" />
         <source>Waveform unavailable (PyQtGraph not installed)</source>
         <translation>Forma de onda no disponible (PyQtGraph no está instalado)</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\video_preview\video_preview.py" line="1097" />
-        <location filename="..\..\src\ui\components\video_preview\video_preview.py" line="774" />
+        <location filename="..\..\src\ui\components\video_preview\video_preview.py" line="1098" />
+        <location filename="..\..\src\ui\components\video_preview\video_preview.py" line="775" />
         <source>Stop</source>
         <translation>Detener</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\video_preview\video_preview.py" line="1099" />
-        <location filename="..\..\src\ui\components\video_preview\video_preview.py" line="786" />
+        <location filename="..\..\src\ui\components\video_preview\video_preview.py" line="1100" />
+        <location filename="..\..\src\ui\components\video_preview\video_preview.py" line="787" />
         <source>Decrease playback speed</source>
         <translation>Reducir velocidad de reproducción</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\video_preview\video_preview.py" line="1103" />
-        <location filename="..\..\src\ui\components\video_preview\video_preview.py" line="792" />
+        <location filename="..\..\src\ui\components\video_preview\video_preview.py" line="1104" />
+        <location filename="..\..\src\ui\components\video_preview\video_preview.py" line="793" />
         <source>Current playback speed</source>
         <translation>Velocidad de reproducción actual</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\video_preview\video_preview.py" line="1101" />
-        <location filename="..\..\src\ui\components\video_preview\video_preview.py" line="794" />
+        <location filename="..\..\src\ui\components\video_preview\video_preview.py" line="1102" />
+        <location filename="..\..\src\ui\components\video_preview\video_preview.py" line="795" />
         <source>Increase playback speed</source>
         <translation>Aumentar velocidad de reproducción</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\video_preview\video_preview.py" line="901" />
+        <location filename="..\..\src\ui\components\video_preview\video_preview.py" line="902" />
         <source>Error loading file:</source>
         <translation>Error al cargar el archivo:</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\video_preview\video_preview.py" line="1078" />
+        <location filename="..\..\src\ui\components\video_preview\video_preview.py" line="1079" />
         <source>Play</source>
         <translation>Reproducir</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\video_preview\video_preview.py" line="1078" />
+        <location filename="..\..\src\ui\components\video_preview\video_preview.py" line="1079" />
         <source>Pause</source>
         <translation>Pausar</translation>
     </message>

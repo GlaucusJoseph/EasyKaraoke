@@ -109,6 +109,15 @@ class TestPositionKeyMigration(unittest.TestCase):
     def setUp(self):
         self.pm = ProjectManager()
 
+    def test_ghost_placeholder_groups_are_dropped(self):
+        data = {
+            "groups": {"(No groups)": {"styles": {}}, "(Sin grupos)": {}, "Coro": {}},
+            "blocks": [],
+        }
+        result = self.pm._ensure_style_fields(data)
+        self.assertEqual(list(result["groups"]), ["Coro"])
+        self.assertEqual(result["layout"], {"upper_y": 45, "lower_y": 75})
+
     def test_ensure_style_fields_migrates_abajo(self):
         data = {
             "version": ProjectManager.CURRENT_VERSION,
