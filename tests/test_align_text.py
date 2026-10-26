@@ -3,10 +3,12 @@
 import pytest
 
 from src.core.alignment.align_text import (
+    acronym_letters,
     classify_block_words,
     mora_display_syllables,
     moras_to_kana,
     romaji_moras,
+    spoken_text,
 )
 
 
@@ -69,5 +71,14 @@ def test_ambiguous_particle_stays_japanese():
     assert _langs("Ake no myōjō bakerō") == ["ja", "ja", "ja", "ja"]
 
 
-def test_abbreviation_is_english():
-    assert _langs("Bareru futei ni wa O.A")[-1] == "en"
+def test_acronyms_are_spelled_with_japanese_letter_names():
+    words = classify_block_words("OPP kojinsa O.A".split())
+    assert [w.kana for w in words] == ["おおぴいぴい", "こじんさ", "おおええ"]
+    assert spoken_text("OVA") == "oo bui ee"
+    assert mora_display_syllables("OPP") == ["O", "P", "P"]
+    assert mora_display_syllables('"O.A!') == ['"O.', "A!"]
+
+
+@pytest.mark.parametrize("word", ["BY", "NO", "TOKYO", "Bye", "ok"])
+def test_words_that_are_not_acronyms(word):
+    assert acronym_letters(word) is None

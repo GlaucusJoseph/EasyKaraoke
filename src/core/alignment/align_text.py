@@ -240,8 +240,11 @@ def mora_display_syllables(display: str) -> list[str]:
 
     Sokuon, ``N`` and long-vowel marks attach to the previous mora (``ik|ken``,
     ``kon|ya``, ``kē|su``). Punctuation stays with its neighbour. Returns
-    ``[display]`` when the word is not romaji.
+    ``[display]`` when the word is not romaji. Acronyms split per letter.
     """
+    letters = acronym_letters(display)
+    if letters:
+        return _split_acronym(display)
     parsed = _parse_moras(normalize_romaji(display))
     if not parsed:
         return [display]
@@ -305,13 +308,60 @@ def japanese_number_reading(value: int) -> str:
     return "".join(parts)
 
 
-def spoken_text(word: str) -> str:
-    """Display word → text as sung: digit runs become Japanese readings.
+# Japanese names of Latin letters, as acronyms are sung (OPP → ō pī pī).
+_LETTER_NAMES = {
+    "a": "ee", "b": "bii", "c": "shii", "d": "dii", "e": "ii", "f": "efu",
+    "g": "jii", "h": "eichi", "i": "ai", "j": "jee", "k": "kee", "l": "eru",
+    "m": "emu", "n": "enu", "o": "oo", "p": "pii", "q": "kyuu", "r": "aaru",
+    "s": "esu", "t": "tii", "u": "yuu", "v": "bui", "w": "daburyuu",
+    "x": "ekkusu", "y": "wai", "z": "zetto",
+}
 
-    ``9-miri`` → ``kyuu miri``. Words without digits are returned unchanged.
+
+def acronym_letters(word: str) -> Optional[list[str]]:
+    """Letters of a spelled-out acronym (``OPP``, ``OVA``, ``O.A``), else None.
+
+    All-caps words of 2–4 letters (or dotted letters) that are not common
+    English words; ``BY``/``NO`` and real words like ``TOKYO`` stay words.
     """
+    core = re.sub(r"^[^\w]+|[^\w]+$", "", word or "")
+    if re.fullmatch(r"[A-Z](\.[A-Z])+\.?", core):
+        return [c.lower() for c in core if c.isalpha()]
+    if re.fullmatch(r"[A-Z]{2,4}", core) and core.lower() not in ENGLISH_HINTS:
+        return list(core.lower())
+    return None
+
+
+def spoken_text(word: str) -> str:
+    """Display word → text as sung.
+
+    Digit runs become Japanese readings (``9-miri`` → ``kyuu miri``) and
+    acronyms are spelled with Japanese letter names (``OPP`` → ``oo pii pii``).
+    Other words are returned unchanged.
+    """
+    letters = acronym_letters(word)
+    if letters:
+        return " ".join(_LETTER_NAMES[c] for c in letters)
     if not re.search(r"\d", word or ""):
         return word
     text = re.sub(r"\d+", lambda m: " " + japanese_number_reading(int(m.group())) + " ", word)
     text = re.sub(r"(?<=\s)-|-(?=\s)", " ", text)
     return re.sub(r"\s+", " ", text).strip()
+
+
+def _split_acronym(display: str) -> list[str]:
+    """``OPP`` → ``O|P|P``; ``O.A`` → ``O.|A``; edge punctuation stays attached."""
+    parts: list[str] = []
+    for char in display:
+        if char.isalpha() and parts and any(c.isalpha() for c in parts[-1]):
+            parts.append(char)
+        elif parts:
+            parts[-1] += char
+        else:
+            parts.append(char)
+    # Leading punctuation joins the first letter.
+    if parts and not any(c.isalpha() for c in parts[0]) and len(parts) > 1:
+        parts[1] = parts[0] + parts[1]
+        parts.pop(0)
+    return parts
+

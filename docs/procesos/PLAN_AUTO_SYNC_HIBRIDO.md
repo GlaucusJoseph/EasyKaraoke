@@ -51,6 +51,12 @@ solo bloques manuales/ancla de `OriginalSatireKaraoke2`; parte de sus palabras
 | `mms_fa` | 1ª+última manual | 44.1 % | 60.1 % | 824 ms | 45.6 % | 63.2 % |
 | **`karaoke` (nuevo)** | **ninguna** | **80.1 %** | **95.5 %** | **88 ms** | **72.1 %** | **87.5 %** |
 | `karaoke`, voz separada automáticamente | ninguna | 79.7 % | 95.5 % | 89 ms | 71.3 % | 87.5 % |
+| `karaoke` + siglas deletreadas (actual) | ninguna | 80.1 % | 95.5 % | 88 ms | 74.3 % | 89.0 % |
+
+`original_satire_v4` (OriginalSatireKaraoke4, primera canción corregida a mano
+**sobre el motor nuevo**; referencia = sus 19 bloques manuales, es decir, los
+difíciles): 70.5 % <100 ms, 76.8 % <250 ms; las dudosas cubren el 73 % de los
+errores. De 350 palabras el usuario editó 41 (12 %), 18 de ellas marcadas.
 
 \* inflado: la referencia OS contiene palabras producidas por ese mismo motor.
 
@@ -104,6 +110,8 @@ Código: `src/core/hybrid_sync.py`, `src/core/alignment/{align_text,char_ctc,kan
 | Entrada: solo voz | Karaoke sobre **mezcla y voz** | El modelo rinde mejor en la mezcla (entrenado con vídeos de karaoke); la voz aporta una opinión independiente |
 | Vistas a distinta velocidad (karatimer) | Descartadas | Sin mejora consistente |
 | Separación: voz → voz principal → de-reverb | **Solo voz (Kim)** | Voz principal empeoró (73 % vs 80 % <100 ms); de-reverb no aporta y tarda ~6 min |
+| Inglés con lectura katakana ("wenzudee") para los modelos | **Descartado** (2026-10-25) | Romaji fonético: OS4 70.5 → 63.2 % <100 ms, MAE ~1 s; kana: mixto. El modelo karaoke se entrenó con inglés en ortografía normal |
+| Extensión de fin de frase más corta | Sin cambio | IC pide finales más largos (−103 ms), OS4 más cortos (+206 ms); muestra OS4 sesgada (solo bloques corregidos) |
 | Tope de 2.0 s por palabra | No se aplica en el motor `karaoke` | Las notas sostenidas reales superan 2 s |
 | Regla "nunca tocar tests existentes" | Se actualizaron 6 tests que fijaban la política anterior (`phoneme_ipa` recomendado / `grapheme` por defecto) | Fase 8 cambia ese contrato a propósito; la preferencia explícita guardada sigue respetándose |
 
@@ -113,6 +121,9 @@ Código: `src/core/hybrid_sync.py`, `src/core/alignment/{align_text,char_ctc,kan
   descartaban `score` y **sílabas**: cualquier edición o deshacer borraba los
   `\kf` por sílaba del bloque. Corregido con tests.
 - Números en la letra (`9-miri`) se leen en japonés para alinear.
+- Siglas en mayúsculas (`OPP`, `OVA`, `O.A`) se cantan deletreadas: se leen
+  con nombres de letra japoneses ("ō pī pī") y su `\kf` va letra a letra.
+  Arregló `OPP` (+0.94 s → −0.03 s) y `OVA` (+0.93 s → −0.01 s).
 
 ---
 
@@ -177,3 +188,4 @@ queda en `project.json`; un proyecto revisado entero sirve como referencia
 | 2026-10-25 | 1–2 | `[x]` | Capa T; spike: NextFire karaoke + kana CTC ganan sin anclas |
 | 2026-10-25 | 3 | `[-]` | Anclas Whisper innecesarias |
 | 2026-10-25 | 4–8 | `[x]` | Motor karaoke predeterminado; separación Kim; F8/Aceptar; fix sílabas en undo |
+| 2026-10-25 | 0/T | `[x]` | OS4 como referencia; siglas deletreadas; lectura katakana del inglés descartada |

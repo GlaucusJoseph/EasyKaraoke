@@ -15,5 +15,13 @@
     "trusted": "manual",
     "language": "ja",
     "mix": "cache/original_satire_mix.wav"
+  },
+  {
+    "id": "original_satire_v4",
+    "kind": "project",
+    "project": "../../projects/OriginalSatireKaraoke4",
+    "trusted": "manual",
+    "language": "ja",
+    "mix": "cache/original_satire_mix.wav"
   }
 ]
