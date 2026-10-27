@@ -9,8 +9,16 @@ from PyQt6.QtWidgets import (
     QCheckBox,
     QDialog,
     QDialogButtonBox,
+    QDoubleSpinBox,
+    QFormLayout,
     QLabel,
     QVBoxLayout,
+)
+
+from src.services.subtitles import (
+    DEFAULT_FILL_LEAD_SECONDS,
+    MAX_FILL_LEAD_SECONDS,
+    normalize_fill_lead,
 )
 
 
@@ -22,6 +30,7 @@ class SubtitleSettingsDialog(QDialog):
         parent=None,
         advance_subtitles: bool = False,
         uppercase_subtitles: bool = False,
+        fill_lead_seconds: float = DEFAULT_FILL_LEAD_SECONDS,
     ):
         super().__init__(parent)
         self.setWindowTitle(self.tr("Subtitle Settings"))
@@ -30,6 +39,7 @@ class SubtitleSettingsDialog(QDialog):
 
         self._advance_default = bool(advance_subtitles)
         self._uppercase_default = bool(uppercase_subtitles)
+        self._fill_lead_default = normalize_fill_lead(fill_lead_seconds)
 
         self._setup_ui()
 
@@ -62,6 +72,23 @@ class SubtitleSettingsDialog(QDialog):
         )
         layout.addWidget(self.uppercase_checkbox)
 
+        fill_form = QFormLayout()
+        self.fill_lead_spin = QDoubleSpinBox()
+        self.fill_lead_spin.setRange(0.0, MAX_FILL_LEAD_SECONDS)
+        self.fill_lead_spin.setSingleStep(0.05)
+        self.fill_lead_spin.setDecimals(2)
+        self.fill_lead_spin.setSuffix(" s")
+        self.fill_lead_spin.setValue(self._fill_lead_default)
+        self.fill_lead_spin.setToolTip(
+            self.tr(
+                "Paints each syllable slightly before it is heard, so the color "
+                "cues the singer instead of following the voice. It does not "
+                "change when phrases appear. 0 = exactly on the voice."
+            )
+        )
+        fill_form.addRow(self.tr("Fill lead:"), self.fill_lead_spin)
+        layout.addLayout(fill_form)
+
         buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
         )
@@ -80,5 +107,6 @@ class SubtitleSettingsDialog(QDialog):
         return {
             "advance_subtitles": bool(self.advance_checkbox.isChecked()),
             "uppercase_subtitles": bool(self.uppercase_checkbox.isChecked()),
+            "fill_lead_seconds": normalize_fill_lead(self.fill_lead_spin.value()),
         }
 

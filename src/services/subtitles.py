@@ -14,6 +14,10 @@ logger = logging.getLogger(__name__)
 
 ProjectDir = Union[str, Path]
 
+# Karaoke fill painted ahead of the detected syllable time (seconds).
+DEFAULT_FILL_LEAD_SECONDS = 0.15
+MAX_FILL_LEAD_SECONDS = 0.5
+
 
 def subtitle_settings_from_project(project_data: Optional[dict]) -> dict[str, Any]:
     """Resolve subtitle settings from project data with safe defaults."""
@@ -26,7 +30,19 @@ def subtitle_settings_from_project(project_data: Optional[dict]) -> dict[str, An
         "advance_subtitles": advance,
         "uppercase_subtitles": uppercase,
         "timing_offset_seconds": offset,
+        "fill_lead_seconds": normalize_fill_lead(
+            cfg.get("fill_lead_seconds", DEFAULT_FILL_LEAD_SECONDS)
+        ),
     }
+
+
+def normalize_fill_lead(value: Any) -> float:
+    """Clamp the karaoke fill lead to ``0..MAX_FILL_LEAD_SECONDS`` (2 decimals)."""
+    try:
+        lead = float(value)
+    except (TypeError, ValueError):
+        return DEFAULT_FILL_LEAD_SECONDS
+    return round(max(0.0, min(MAX_FILL_LEAD_SECONDS, lead)), 2)
 
 
 def generate_ass_file(
@@ -36,6 +52,7 @@ def generate_ass_file(
     timing_offset_seconds: float = 0.0,
     uppercase: bool = False,
     force: bool = False,
+    fill_lead_seconds: float = 0.0,
 ) -> Optional[Path]:
     """Generate (or refresh) the project ASS file.
 
@@ -47,6 +64,7 @@ def generate_ass_file(
         project_dir,
         timing_offset_seconds=timing_offset_seconds,
         uppercase=uppercase,
+        fill_lead_seconds=fill_lead_seconds,
     )
     ok = (
         subtitle_generator.generate_ass_file(force=True)
@@ -73,6 +91,7 @@ def generate_ass_from_project_settings(
         timing_offset_seconds=settings["timing_offset_seconds"],
         uppercase=settings["uppercase_subtitles"],
         force=force,
+        fill_lead_seconds=settings["fill_lead_seconds"],
     )
 
 

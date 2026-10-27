@@ -45,6 +45,7 @@ class VideoExportWorker(QThread):
         ass_file_path: Optional[str] = None,
         subtitle_timing_offset_seconds: float = 0.0,
         subtitle_uppercase: bool = False,
+        subtitle_fill_lead_seconds: float = 0.0,
         export_mode: str = EXPORT_MODE_VIDEO,
         audio_file_path: Optional[str] = None,
     ):
@@ -63,6 +64,7 @@ class VideoExportWorker(QThread):
             ass_file_path: Path to ASS subtitle file (generated if not provided)
             subtitle_timing_offset_seconds: Offset applied when generating ASS
             subtitle_uppercase: Whether to uppercase subtitle text in ASS
+            subtitle_fill_lead_seconds: Karaoke fill lead applied in the ASS
             export_mode: ``video`` | ``ass`` | ``audio``
             audio_file_path: Optional audio replacing the media's own audio
                 (music-only stem for an instrumental karaoke)
@@ -82,6 +84,7 @@ class VideoExportWorker(QThread):
             subtitle_timing_offset_seconds or 0.0
         )
         self.subtitle_uppercase = bool(subtitle_uppercase)
+        self.subtitle_fill_lead_seconds = float(subtitle_fill_lead_seconds or 0.0)
         self.export_mode = export_mode or EXPORT_MODE_VIDEO
         self.audio_file_path = audio_file_path or None
         self._cancelled = False
@@ -159,6 +162,7 @@ class VideoExportWorker(QThread):
             timing_offset_seconds=self.subtitle_timing_offset_seconds,
             uppercase=self.subtitle_uppercase,
             force=True,
+            fill_lead_seconds=self.subtitle_fill_lead_seconds,
         )
         if not ass_path:
             raise VideoGenerationError("Failed to generate ASS subtitle file.")

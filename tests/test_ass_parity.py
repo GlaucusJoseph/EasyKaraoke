@@ -74,6 +74,7 @@ class TestAssParityLiveExport(unittest.TestCase):
             timing_offset_seconds=settings["timing_offset_seconds"],
             uppercase=settings["uppercase_subtitles"],
             force=True,
+            fill_lead_seconds=settings["fill_lead_seconds"],
         )
         self.assertIsNotNone(export_path)
         assert export_path is not None
@@ -112,6 +113,7 @@ class TestAssParityLiveExport(unittest.TestCase):
             timing_offset_seconds=settings["timing_offset_seconds"],
             uppercase=settings["uppercase_subtitles"],
             force=True,
+            fill_lead_seconds=settings["fill_lead_seconds"],
         )
         assert export_path is not None
         self.assertEqual(_sha256(live), _sha256(export_path))

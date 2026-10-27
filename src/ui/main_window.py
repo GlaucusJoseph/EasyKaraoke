@@ -958,6 +958,7 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         self.preview.set_overlay_settings(
             timing_offset_seconds=settings.get("timing_offset_seconds", 0.0),
             uppercase_subtitles=settings.get("uppercase_subtitles", False),
+            fill_lead_seconds=settings.get("fill_lead_seconds", 0.0),
         )
 
     def _sync_preview_overlay(self) -> None:
@@ -1106,6 +1107,7 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
             parent=self,
             advance_subtitles=current["advance_subtitles"],
             uppercase_subtitles=current["uppercase_subtitles"],
+            fill_lead_seconds=current["fill_lead_seconds"],
         )
         if dialog.exec() != dialog.DialogCode.Accepted:
             return
@@ -1115,6 +1117,7 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
             "subtitle_settings": {
                 "advance_subtitles": bool(new_cfg.get("advance_subtitles", False)),
                 "uppercase_subtitles": bool(new_cfg.get("uppercase_subtitles", False)),
+                "fill_lead_seconds": new_cfg["fill_lead_seconds"],
             }
         }
         self.project_manager.update_project_data(update)

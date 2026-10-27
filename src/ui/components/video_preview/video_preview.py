@@ -238,6 +238,7 @@ class VideoPreview(QWidget):
         self._overlay_enabled = True
         self._live_media_path: Optional[str] = None
         self._timing_offset_seconds = 0.0
+        self._fill_lead_seconds = 0.0
         self._uppercase_subtitles = False
         self._ass_path: Optional[Path] = None
 
@@ -363,9 +364,11 @@ class VideoPreview(QWidget):
         *,
         timing_offset_seconds: float = 0.0,
         uppercase_subtitles: bool = False,
+        fill_lead_seconds: float = 0.0,
     ) -> None:
         """Apply subtitle settings that affect live overlay timing/text."""
         self._timing_offset_seconds = float(timing_offset_seconds or 0.0)
+        self._fill_lead_seconds = float(fill_lead_seconds or 0.0)
         self._uppercase_subtitles = bool(uppercase_subtitles)
         self._refresh_subtitle_overlay()
 
@@ -428,7 +431,7 @@ class VideoPreview(QWidget):
         styles["position"] = self._blocks_model.resolve_block_position(block)
         words = build_overlay_words(
             block,
-            current_time,
+            current_time + self._fill_lead_seconds,  # fill paints ahead of voice
             styles,
             uppercase=self._uppercase_subtitles,
             timing_offset_seconds=self._timing_offset_seconds,

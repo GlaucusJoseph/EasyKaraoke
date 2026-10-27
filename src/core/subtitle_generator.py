@@ -40,6 +40,7 @@ class SubtitleGenerator:
         project_dir: Path,
         timing_offset_seconds: float = 0.0,
         uppercase: bool = False,
+        fill_lead_seconds: float = 0.0,
     ):
         """Initialize the subtitle generator.
 
@@ -49,6 +50,8 @@ class SubtitleGenerator:
             timing_offset_seconds: Global timing offset applied ONLY to the generated ASS.
                 Negative values make subtitles appear earlier (e.g., -0.5).
             uppercase: If True, convert subtitle text to uppercase in the generated ASS.
+            fill_lead_seconds: Paint each syllable this much before its detected
+                time (karaoke cue ahead of the voice). Appearance is unchanged.
         """
         self.lyrics_model = lyrics_model
         self.project_dir = Path(project_dir)
@@ -56,6 +59,7 @@ class SubtitleGenerator:
         self._cache_file = self.project_dir / ".ass_cache.json"
         self.timing_offset_seconds = float(timing_offset_seconds or 0.0)
         self.uppercase = bool(uppercase)
+        self.fill_lead_seconds = max(0.0, float(fill_lead_seconds or 0.0))
         # Block id → on-screen (start, end); computed per generation
         self._display_windows: Optional[Dict[int, Tuple[float, float]]] = None
 
@@ -166,6 +170,7 @@ class SubtitleGenerator:
             "layout": self.lyrics_model.layout,
             "timing_offset_seconds": self.timing_offset_seconds,
             "uppercase": self.uppercase,
+            "fill_lead_seconds": self.fill_lead_seconds,
         }
 
         # Convert to JSON string and hash
@@ -779,7 +784,9 @@ class SubtitleGenerator:
             # original absolute times.
             _, _, lead_seconds = self._get_effective_dialogue_times(block)
             dialogue_start = block.start_time - lead_seconds
-            rel_start = timing.start_time - dialogue_start
+            # Fill lead paints ahead of the voice; if it would start before the
+            # phrase is visible, the wait clamps to 0 and later words catch up.
+            rel_start = timing.start_time - self.fill_lead_seconds - dialogue_start
             word_duration = timing.end_time - timing.start_time
 
             # Convertir a centisegundos

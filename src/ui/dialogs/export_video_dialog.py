@@ -22,6 +22,7 @@ from PyQt6.QtWidgets import (
 )
 
 from src.core.video_generator import VideoGenerationError, VideoGenerator
+from src.services.subtitles import subtitle_settings_from_project
 from src.ui.components.progress_manager import ProgressManager
 from src.ui.job_status_messages import (
     translate_encode_status,
@@ -642,18 +643,10 @@ class ExportVideoDialog(QDialog):
 
         preset_name = self.preset_combo.currentText()
         encoding_preset = self.ENCODING_PRESETS.get(preset_name, "medium")
-        subtitle_timing_offset_seconds = 0.0
-        subtitle_uppercase = False
-        try:
-            if self.project_manager and self.project_manager.is_project_open:
-                data = self.project_manager.get_project_data() or {}
-                cfg = data.get("subtitle_settings", {}) or {}
-                if bool(cfg.get("advance_subtitles", False)):
-                    subtitle_timing_offset_seconds = -1.5
-                subtitle_uppercase = bool(cfg.get("uppercase_subtitles", False))
-        except Exception:
-            subtitle_timing_offset_seconds = 0.0
-            subtitle_uppercase = False
+        project_data = None
+        if self.project_manager and self.project_manager.is_project_open:
+            project_data = self.project_manager.get_project_data()
+        subtitle_settings = subtitle_settings_from_project(project_data)
 
         # Show progress UI
         self.progress_widget.setVisible(True)
@@ -699,8 +692,9 @@ class ExportVideoDialog(QDialog):
                 lyrics_model=export_model,
                 project_dir=project_dir,
                 ass_file_path=ass_file_path,
-                subtitle_timing_offset_seconds=subtitle_timing_offset_seconds,
-                subtitle_uppercase=subtitle_uppercase,
+                subtitle_timing_offset_seconds=subtitle_settings["timing_offset_seconds"],
+                subtitle_uppercase=subtitle_settings["uppercase_subtitles"],
+                subtitle_fill_lead_seconds=subtitle_settings["fill_lead_seconds"],
                 export_mode=export_mode,
                 audio_file_path=self.current_audio_file(),
             )

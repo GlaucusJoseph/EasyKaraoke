@@ -30,6 +30,14 @@ class TestSubtitleSettingsFromProject(unittest.TestCase):
         self.assertTrue(s["uppercase_subtitles"])
         self.assertEqual(s["timing_offset_seconds"], -1.5)
 
+    def test_fill_lead_default_and_clamp(self):
+        self.assertEqual(subtitle_settings_from_project(None)["fill_lead_seconds"], 0.15)
+        for raw, expected in ((0.3, 0.3), (2.0, 0.5), (-1, 0.0), ("x", 0.15)):
+            s = subtitle_settings_from_project(
+                {"subtitle_settings": {"fill_lead_seconds": raw}}
+            )
+            self.assertEqual(s["fill_lead_seconds"], expected)
+
 
 class TestGenerateAssFromProjectSettings(unittest.TestCase):
     @patch("src.services.subtitles.SubtitleGenerator")

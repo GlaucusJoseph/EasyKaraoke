@@ -78,6 +78,29 @@ class TestSubtitleGeneratorGoldenAss(unittest.TestCase):
         # Unassigned blocks sit at the default (lower, 75%) slot
         self.assertIn(r"{\q2\an5\pos(960,810)}", ass)
 
+    def test_fill_lead_paints_words_earlier_without_moving_dialogue(self):
+        model = LyricsModel()
+        block = model.add_block("Hola mundo", 2.0, 4.0)
+        block.word_timings = [
+            WordTiming("Hola", 2.0, 2.5),
+            WordTiming("mundo", 2.5, 3.5),
+        ]
+        dialogue = self._generate(
+            model, timing_offset_seconds=-1.5, fill_lead_seconds=0.2
+        ).split("Dialogue:")[-1]
+        # Appears 1.5 s early as before; first fill starts at 1.3 s instead of 1.5 s
+        self.assertTrue(dialogue.startswith(" 0,0:00:00.50,0:00:04.00,"))
+        self.assertIn(r"{\k130} {\kf50}Hola", dialogue)
+        self.assertIn(r"{\kf100}mundo", dialogue)
+
+    def test_fill_lead_clamps_when_phrase_appears_with_its_voice(self):
+        model = LyricsModel()
+        block = model.add_block("Hola", 2.0, 3.0)
+        block.word_timings = [WordTiming("Hola", 2.0, 2.5)]
+        dialogue = self._generate(model, fill_lead_seconds=0.2).split("Dialogue:")[-1]
+        self.assertTrue(dialogue.startswith(" 0,0:00:02.00,"))
+        self.assertNotIn(r"{\k", dialogue.split("Hola")[0].replace(r"{\kf", ""))
+
     def test_slot_positions_follow_layout(self):
         model = LyricsModel()
         model.layout = {"upper_y": 40, "lower_y": 80}
