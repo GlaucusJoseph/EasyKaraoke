@@ -2,7 +2,7 @@
   "version": "1.0",
   "name": "OriginalSatireKaraoke",
   "created": "2026-08-25T19:36:13.663861",
-  "modified": "2026-10-25T23:53:55.712605",
+  "modified": "2026-10-26T21:26:14.966981",
   "media_file": "C:\\Users\\glauc\\Downloads\\Original Satire\\Original Satire (1080p_25fps_H264-128kbit_AAC).mp4",
   "lyrics_text": "Yeah\n\nUtakata hojicha \nmattari shite doushita?\n\nSarumane no hidoi yougisha \nwaai\n\nModeru kēsu mitsume choroi\n\none two yayayai mohoutoujisha\n\nHyakubun wa ikken ni \nshikazu nanoni ronpa\n\nChanto mite mono ie honma\n\nBaka ne tonda \nhyonna onpa\n\nKanzen hanzai \n\nkonya So High\n\nDonna mondai \n\nhatena darake\n\nMachigai kazu aru \nhaikai WiFi\n\nBachigai gyoukai \nnya Yai yai yai\n\nSugu utsu nomu No way!\n\nBareru futei ni wa O.A\n\nAkuma no shoumei\n\nHate no karuma ka itami o shire\n\nTamaranai ne! tamaranaide!\n\nKoko wa sanzu wataranaide!\n\nHamaranai ne? hamaranaide!\n\nOVA kamoranaide!\n\nYawarakai ne? atatakai ne?\n\nOPP kojinsa desho?\n\nKaramawari ne? takawarai ne?\nazawarai ne?\n\nChijimi yuku utsuwa ne?\n\nSabitsuita\n\nJibun no buki ga \nnani ka mo wasuresari\n\nKamitsuita jidai \n\nBy Bye Bye Bye BY bye bye bye\n\nTonchin kan mazatte yo kougeki\n\nChun chun chun \nte no naru hou e\n\nBan ban ban \n9-miri koukei\n\nZun zun zun \n\nnun nun nun\n\nIkiri mikiri hassha\ndazo mitsuketa esa\n\nSaa doushiyou fudan no usa\n\nHarasu tame dareka \no kizutsukeru no sa\n\nYou say you don’t know\n\none two paanchi\n\n\"Yuuutsu shinu\" Always\n\nDatsuraku matsu shou reesu\n\nKitai hazure no kokkei\n\nKyousei dekinu sei no bourei\n\nKamawanaide! (uso) kamawanaine!\n\nBoku wa hitori etsu ni hitare!\n\nNakatagai ne? hara kawari ne! \n\njunban ni Ijimenai de!\n\nYawarakai ne? atatakai ne?\n\nOPP sawaritai ne?\n\nBaka warai ne? heso magari ne? \nHanasakari ne? \n\nchijimi yuku utsuwa ne?\n\nSabitsuita\n\nJibun no kimochi nani \nka mo wasuresari\n\nKamitsuita itai \n\nBy Bye Bye Bye BY bye bye bye\n\nMonday, Tuesday, Wednesday\nThursday, Friday\n\nSaturday, Sunday, holiday\nShuun, Bun shun\n\nIchikiji ikura?\n\nKuruwasu tasha no jinsei wa?\n\nKami nomizo shiru Hate \n\nBreak!\n\nSugu utsu nomu No way! \n\nBareru futei wa O.A\n\nAkuma no shoumei \n\nhate no karuma no shougeki\n\n\"Yuuutsu shinu\" Always\n\nDatsuraku matsu shou reesu\n\nKitai hazure no kokkei\n\nKyousei dekinu sei no bourei\n\nTamaranai ne! tamaranaide!\n\nKoko kakuriyo ma no kakushigo!\n\nHamaranai ne? hamaranaide!\n\nMayaku wa kore\n\nOngaku desho!\n\nYawarakai ne? atatakai ne?\n\nOppapi kojima yoshio\n\nKaramawari ne? takawarai ne? \nazawarai ne?\n\nChijimi yuku utsuwa ne?\n\nSabitsuita\n\nJibun miushinai ware o wasuresari\n\nKamitsuita mirai \n\nBy Bye Bye Bye BY bye bye bye",
   "blocks": [
@@ -12,10 +12,9 @@
       "start_time": 10.584210350862573,
       "end_time": 11.210933411117592,
       "group": null,
-      "styles": {
-        "position": "bottom"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "upper",
       "word_timings": [
         {
           "word": "Yeah",
@@ -33,10 +32,9 @@
       "start_time": 11.260933411117593,
       "end_time": 13.855,
       "group": null,
-      "styles": {
-        "position": "center"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "lower",
       "word_timings": [
         {
           "word": "Utakata",
@@ -168,10 +166,9 @@
       "start_time": 14.27785148762397,
       "end_time": 16.528043170264187,
       "group": null,
-      "styles": {
-        "position": "bottom"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "upper",
       "word_timings": [
         {
           "word": "Sarumane",
@@ -291,10 +288,9 @@
       "start_time": 16.578043170264188,
       "end_time": 19.181597633136093,
       "group": null,
-      "styles": {
-        "position": "center"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "lower",
       "word_timings": [
         {
           "word": "Moderu",
@@ -393,10 +389,9 @@
       "start_time": 19.231597633136094,
       "end_time": 21.961829319109928,
       "group": null,
-      "styles": {
-        "position": "bottom"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "upper",
       "word_timings": [
         {
           "word": "one",
@@ -500,10 +495,9 @@
       "start_time": 22.01182931910993,
       "end_time": 24.682056004667054,
       "group": null,
-      "styles": {
-        "position": "center"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "lower",
       "word_timings": [
         {
           "word": "Hyakubun",
@@ -632,10 +626,9 @@
       "start_time": 24.732056004667054,
       "end_time": 26.902241020085004,
       "group": null,
-      "styles": {
-        "position": "bottom"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "upper",
       "word_timings": [
         {
           "word": "Chanto",
@@ -737,10 +730,9 @@
       "start_time": 26.952241020085005,
       "end_time": 29.85248687390616,
       "group": null,
-      "styles": {
-        "position": "center"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "lower",
       "word_timings": [
         {
           "word": "Baka",
@@ -828,10 +820,9 @@
       "start_time": 29.90248687390616,
       "end_time": 31.532626885573798,
       "group": null,
-      "styles": {
-        "position": "bottom"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "upper",
       "word_timings": [
         {
           "word": "Kanzen",
@@ -884,10 +875,9 @@
       "start_time": 31.5826268855738,
       "end_time": 33.91615884657055,
       "group": null,
-      "styles": {
-        "position": "center"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "lower",
       "word_timings": [
         {
           "word": "konya",
@@ -929,10 +919,9 @@
       "start_time": 33.96615884657055,
       "end_time": 36.7030577548129,
       "group": null,
-      "styles": {
-        "position": "bottom"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "upper",
       "word_timings": [
         {
           "word": "Donna",
@@ -985,10 +974,9 @@
       "start_time": 36.7530577548129,
       "end_time": 37.929826652221024,
       "group": null,
-      "styles": {
-        "position": "center"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "lower",
       "word_timings": [
         {
           "word": "hatena",
@@ -1046,10 +1034,9 @@
       "start_time": 37.97982665222102,
       "end_time": 40.543377781481794,
       "group": null,
-      "styles": {
-        "position": "bottom"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "upper",
       "word_timings": [
         {
           "word": "Machigai",
@@ -1171,10 +1158,9 @@
       "start_time": 40.59337778148179,
       "end_time": 43.275,
       "group": null,
-      "styles": {
-        "position": "center"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "lower",
       "word_timings": [
         {
           "word": "Bachigai",
@@ -1302,10 +1288,9 @@
       "start_time": 44.26701725143763,
       "end_time": 46.750561713476124,
       "group": null,
-      "styles": {
-        "position": "bottom"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "upper",
       "word_timings": [
         {
           "word": "Sugu",
@@ -1383,10 +1368,9 @@
       "start_time": 46.80056171347612,
       "end_time": 49.92415951329278,
       "group": null,
-      "styles": {
-        "position": "center"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "lower",
       "word_timings": [
         {
           "word": "Bareru",
@@ -1474,10 +1458,9 @@
       "start_time": 49.974159513292776,
       "end_time": 51.390948412367706,
       "group": null,
-      "styles": {
-        "position": "bottom"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "upper",
       "word_timings": [
         {
           "word": "Akuma",
@@ -1546,10 +1529,9 @@
       "start_time": 51.4409484123677,
       "end_time": 53.86,
       "group": null,
-      "styles": {
-        "position": "center"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "lower",
       "word_timings": [
         {
           "word": "Hate",
@@ -1657,10 +1639,9 @@
       "start_time": 53.1244220351696,
       "end_time": 55.71464205350446,
       "group": null,
-      "styles": {
-        "position": "bottom"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "upper",
       "word_timings": [
         {
           "word": "Tamaranai",
@@ -1749,10 +1730,9 @@
       "start_time": 55.76464205350446,
       "end_time": 58.37153012751063,
       "group": null,
-      "styles": {
-        "position": "center"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "lower",
       "word_timings": [
         {
           "word": "Koko",
@@ -1844,10 +1824,9 @@
       "start_time": 58.42153012751063,
       "end_time": 61.24,
       "group": null,
-      "styles": {
-        "position": "bottom"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "upper",
       "word_timings": [
         {
           "word": "Hamaranai",
@@ -1936,10 +1915,9 @@
       "start_time": 61.32,
       "end_time": 63.731976831402626,
       "group": null,
-      "styles": {
-        "position": "center"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "lower",
       "word_timings": [
         {
           "word": "OVA",
@@ -2006,10 +1984,9 @@
       "start_time": 63.78197683140262,
       "end_time": 66.6,
       "group": null,
-      "styles": {
-        "position": "bottom"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "upper",
       "word_timings": [
         {
           "word": "Yawarakai",
@@ -2099,10 +2076,9 @@
       "start_time": 66.62,
       "end_time": 69.05242020168347,
       "group": null,
-      "styles": {
-        "position": "center"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "lower",
       "word_timings": [
         {
           "word": "OPP",
@@ -2160,10 +2136,9 @@
       "start_time": 69.10242020168347,
       "end_time": 73.079422451871,
       "group": null,
-      "styles": {
-        "position": "bottom"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "upper",
       "word_timings": [
         {
           "word": "Karamawari",
@@ -2290,12 +2265,11 @@
       "id": 26,
       "text": "Chijimi yuku utsuwa ne?",
       "start_time": 73.129422451871,
-      "end_time": 76.20634969580799,
+      "end_time": 75.66,
       "group": null,
-      "styles": {
-        "position": "center"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "lower",
       "word_timings": [
         {
           "word": "Chijimi",
@@ -2341,82 +2315,79 @@
         {
           "word": "utsuwa",
           "start_time": 74.25618301525127,
-          "end_time": 74.47620135011252,
-          "score": 0.8,
+          "end_time": 74.95,
           "syllables": [
             {
               "text": "u",
               "start_time": 74.25618301525127,
-              "end_time": 74.27618468205684
+              "end_time": 74.31925728659206
             },
             {
               "text": "tsu",
-              "start_time": 74.27618468205684,
-              "end_time": 74.39619468289024
+              "start_time": 74.31925728659206,
+              "end_time": 74.6977029146368
             },
             {
               "text": "wa",
-              "start_time": 74.39619468289024,
-              "end_time": 74.47620135011252
+              "start_time": 74.6977029146368,
+              "end_time": 74.95
             }
           ]
         },
         {
           "word": "ne?",
           "start_time": 74.95624135344613,
-          "end_time": 76.20634969580799,
+          "end_time": 75.66,
           "score": 0.8
         }
       ],
-      "timing_source": "auto",
+      "timing_source": "manual",
       "anchor": false
     },
     {
       "id": 27,
       "text": "Sabitsuita",
-      "start_time": 76.25634969580798,
+      "start_time": 75.74,
       "end_time": 77.47645137094759,
       "group": null,
-      "styles": {
-        "position": "bottom"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "upper",
       "word_timings": [
         {
           "word": "Sabitsuita",
-          "start_time": 76.25634969580798,
+          "start_time": 75.74,
           "end_time": 77.47645137094759,
-          "score": 0.8,
           "syllables": [
             {
               "text": "Sa",
-              "start_time": 76.25634969580798,
-              "end_time": 76.29635302941912
+              "start_time": 75.74,
+              "end_time": 75.79693283183435
             },
             {
               "text": "bi",
-              "start_time": 76.29635302941912,
-              "end_time": 76.6163796983082
+              "start_time": 75.79693283183435,
+              "end_time": 76.25239548650912
             },
             {
               "text": "tsu",
-              "start_time": 76.6163796983082,
-              "end_time": 76.83639803316943
+              "start_time": 76.25239548650912,
+              "end_time": 76.56552606159802
             },
             {
               "text": "i",
-              "start_time": 76.83639803316943,
-              "end_time": 77.13642303525295
+              "start_time": 76.56552606159802,
+              "end_time": 76.99252230035565
             },
             {
               "text": "ta",
-              "start_time": 77.13642303525295,
+              "start_time": 76.99252230035565,
               "end_time": 77.47645137094759
             }
           ]
         }
       ],
-      "timing_source": "auto",
+      "timing_source": "manual",
       "anchor": false
     },
     {
@@ -2425,10 +2396,9 @@
       "start_time": 77.49645303775314,
       "end_time": 80.96674639553297,
       "group": null,
-      "styles": {
-        "position": "center"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "lower",
       "word_timings": [
         {
           "word": "Jibun",
@@ -2551,10 +2521,9 @@
       "start_time": 81.01674639553296,
       "end_time": 83.2035952996083,
       "group": null,
-      "styles": {
-        "position": "bottom"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "upper",
       "word_timings": [
         {
           "word": "Kamitsuita",
@@ -2622,10 +2591,9 @@
       "start_time": 83.23693141095092,
       "end_time": 85.9538286523877,
       "group": null,
-      "styles": {
-        "position": "center"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "lower",
       "word_timings": [
         {
           "word": "By",
@@ -2685,10 +2653,9 @@
       "start_time": 86.0038286523877,
       "end_time": 88.66,
       "group": null,
-      "styles": {
-        "position": "bottom"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "upper",
       "word_timings": [
         {
           "word": "Tonchin",
@@ -2781,10 +2748,9 @@
       "start_time": 88.66,
       "end_time": 91.29760730060839,
       "group": null,
-      "styles": {
-        "position": "center"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "lower",
       "word_timings": [
         {
           "word": "Chun",
@@ -2865,10 +2831,9 @@
       "start_time": 91.34760730060839,
       "end_time": 93.96000000000001,
       "group": null,
-      "styles": {
-        "position": "bottom"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "upper",
       "word_timings": [
         {
           "word": "Ban",
@@ -2932,10 +2897,9 @@
       "start_time": 93.96000000000001,
       "end_time": 94.855,
       "group": null,
-      "styles": {
-        "position": "center"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "lower",
       "word_timings": [
         {
           "word": "Zun",
@@ -2962,10 +2926,9 @@
       "start_time": 95.19234308741963,
       "end_time": 96.13509217658866,
       "group": null,
-      "styles": {
-        "position": "bottom"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "upper",
       "word_timings": [
         {
           "word": "nun",
@@ -2992,10 +2955,9 @@
       "start_time": 96.18801066755563,
       "end_time": 99.49829069089091,
       "group": null,
-      "styles": {
-        "position": "center"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "lower",
       "word_timings": [
         {
           "word": "Ikiri",
@@ -3135,10 +3097,9 @@
       "start_time": 99.54829069089091,
       "end_time": 101.388448204017,
       "group": null,
-      "styles": {
-        "position": "bottom"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "upper",
       "word_timings": [
         {
           "word": "Saa",
@@ -3243,10 +3204,9 @@
       "start_time": 101.43844820401699,
       "end_time": 104.56871322610218,
       "group": null,
-      "styles": {
-        "position": "center"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "lower",
       "word_timings": [
         {
           "word": "Harasu",
@@ -3373,10 +3333,9 @@
       "start_time": 104.61871322610217,
       "end_time": 105.8288182348529,
       "group": null,
-      "styles": {
-        "position": "bottom"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "upper",
       "word_timings": [
         {
           "word": "You",
@@ -3442,10 +3401,9 @@
       "start_time": 105.8788182348529,
       "end_time": 107.75,
       "group": null,
-      "styles": {
-        "position": "center"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "lower",
       "word_timings": [
         {
           "word": "one",
@@ -3504,10 +3462,9 @@
       "start_time": 108.27235102925243,
       "end_time": 110.88257271439286,
       "group": null,
-      "styles": {
-        "position": "bottom"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "upper",
       "word_timings": [
         {
           "word": "\"Yuuutsu",
@@ -3571,10 +3528,9 @@
       "start_time": 110.93257271439286,
       "end_time": 113.41611717643136,
       "group": null,
-      "styles": {
-        "position": "center"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "lower",
       "word_timings": [
         {
           "word": "Datsuraku",
@@ -3673,10 +3629,9 @@
       "start_time": 113.46611717643135,
       "end_time": 115.54296108009001,
       "group": null,
-      "styles": {
-        "position": "bottom"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "upper",
       "word_timings": [
         {
           "word": "Kitai",
@@ -3761,12 +3716,11 @@
       "id": 44,
       "text": "Kyousei dekinu sei no bourei",
       "start_time": 115.59296108009,
-      "end_time": 117.08975247937329,
+      "end_time": 118.06,
       "group": null,
-      "styles": {
-        "position": "center"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "lower",
       "word_timings": [
         {
           "word": "Kyousei",
@@ -3846,33 +3800,32 @@
         {
           "word": "bourei",
           "start_time": 116.96974247853989,
-          "end_time": 117.08975247937329,
-          "score": 0.8,
+          "end_time": 118.06,
           "syllables": [
             {
               "text": "bo",
               "start_time": 116.96974247853989,
-              "end_time": 117.00974581215101
+              "end_time": 117.33316165235983
             },
             {
               "text": "u",
-              "start_time": 117.00974581215101,
-              "end_time": 117.02974747895658
+              "start_time": 117.33316165235983,
+              "end_time": 117.51487123926988
             },
             {
               "text": "re",
-              "start_time": 117.02974747895658,
-              "end_time": 117.06975081256772
+              "start_time": 117.51487123926988,
+              "end_time": 117.87829041308996
             },
             {
               "text": "i",
-              "start_time": 117.06975081256772,
-              "end_time": 117.08975247937329
+              "start_time": 117.87829041308996,
+              "end_time": 118.06
             }
           ]
         }
       ],
-      "timing_source": "auto",
+      "timing_source": "manual",
       "anchor": false
     },
     {
@@ -3881,10 +3834,9 @@
       "start_time": 117.11975497958164,
       "end_time": 119.76997999833321,
       "group": null,
-      "styles": {
-        "position": "bottom"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "upper",
       "word_timings": [
         {
           "word": "Kamawanaide!",
@@ -3990,10 +3942,9 @@
       "start_time": 119.81997999833321,
       "end_time": 122.4502033502792,
       "group": null,
-      "styles": {
-        "position": "center"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "lower",
       "word_timings": [
         {
           "word": "Boku",
@@ -4099,10 +4050,9 @@
       "start_time": 122.5002033502792,
       "end_time": 125.21043336944746,
       "group": null,
-      "styles": {
-        "position": "bottom"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "upper",
       "word_timings": [
         {
           "word": "Nakatagai",
@@ -4200,10 +4150,9 @@
       "start_time": 125.26043336944745,
       "end_time": 127.74397783148596,
       "group": null,
-      "styles": {
-        "position": "center"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "lower",
       "word_timings": [
         {
           "word": "junban",
@@ -4278,10 +4227,9 @@
       "start_time": 127.79397783148596,
       "end_time": 130.6,
       "group": null,
-      "styles": {
-        "position": "bottom"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "upper",
       "word_timings": [
         {
           "word": "Yawarakai",
@@ -4371,10 +4319,9 @@
       "start_time": 130.64000000000001,
       "end_time": 133.08442286857237,
       "group": null,
-      "styles": {
-        "position": "center"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "lower",
       "word_timings": [
         {
           "word": "OPP",
@@ -4430,10 +4377,9 @@
       "start_time": 133.1344228685724,
       "end_time": 137.07142178514877,
       "group": null,
-      "styles": {
-        "position": "bottom"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "upper",
       "word_timings": [
         {
           "word": "Baka",
@@ -4578,10 +4524,9 @@
       "start_time": 137.12142178514878,
       "end_time": 139.58163096924744,
       "group": null,
-      "styles": {
-        "position": "center"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "lower",
       "word_timings": [
         {
           "word": "chijimi",
@@ -4663,10 +4608,9 @@
       "start_time": 139.63163096924745,
       "end_time": 141.46512126010498,
       "group": null,
-      "styles": {
-        "position": "bottom"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "upper",
       "word_timings": [
         {
           "word": "Sabitsuita",
@@ -4711,10 +4655,9 @@
       "start_time": 141.515121260105,
       "end_time": 144.97208017334776,
       "group": null,
-      "styles": {
-        "position": "center"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "lower",
       "word_timings": [
         {
           "word": "Jibun",
@@ -4836,10 +4779,9 @@
       "start_time": 145.02208017334777,
       "end_time": 147.2122668555713,
       "group": null,
-      "styles": {
-        "position": "bottom"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "upper",
       "word_timings": [
         {
           "word": "Kamitsuita",
@@ -4907,10 +4849,9 @@
       "start_time": 147.2622668555713,
       "end_time": 150.07,
       "group": null,
-      "styles": {
-        "position": "center"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "lower",
       "word_timings": [
         {
           "word": "By",
@@ -4966,10 +4907,9 @@
       "start_time": 160.2362410601927,
       "end_time": 165.55,
       "group": null,
-      "styles": {
-        "position": "bottom"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "upper",
       "word_timings": [
         {
           "word": "Monday,",
@@ -5006,10 +4946,9 @@
       "start_time": 165.60856188765297,
       "end_time": 171.07902192598948,
       "group": null,
-      "styles": {
-        "position": "center"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "lower",
       "word_timings": [
         {
           "word": "Saturday,",
@@ -5051,10 +4990,9 @@
       "start_time": 171.34,
       "end_time": 173.42778481540128,
       "group": null,
-      "styles": {
-        "position": "bottom"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "upper",
       "word_timings": [
         {
           "word": "Ichikiji",
@@ -5116,10 +5054,9 @@
       "start_time": 173.4777848154013,
       "end_time": 176.22135094591215,
       "group": null,
-      "styles": {
-        "position": "center"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "lower",
       "word_timings": [
         {
           "word": "Kuruwasu",
@@ -5212,10 +5149,9 @@
       "start_time": 176.27135094591216,
       "end_time": 180.59504875406282,
       "group": null,
-      "styles": {
-        "position": "bottom"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "upper",
       "word_timings": [
         {
           "word": "Kami",
@@ -5304,10 +5240,9 @@
       "start_time": 180.64504875406283,
       "end_time": 181.61513376114675,
       "group": null,
-      "styles": {
-        "position": "center"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "lower",
       "word_timings": [
         {
           "word": "Break!",
@@ -5325,10 +5260,9 @@
       "start_time": 181.66513376114676,
       "end_time": 184.07533877823153,
       "group": null,
-      "styles": {
-        "position": "bottom"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "upper",
       "word_timings": [
         {
           "word": "Sugu",
@@ -5406,10 +5340,9 @@
       "start_time": 184.12533877823154,
       "end_time": 187.27560546712226,
       "group": null,
-      "styles": {
-        "position": "center"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "lower",
       "word_timings": [
         {
           "word": "Bareru",
@@ -5491,10 +5424,9 @@
       "start_time": 187.32560546712227,
       "end_time": 189.38911492624388,
       "group": null,
-      "styles": {
-        "position": "bottom"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "upper",
       "word_timings": [
         {
           "word": "Akuma",
@@ -5563,10 +5495,9 @@
       "start_time": 189.4391149262439,
       "end_time": 191.32594049504124,
       "group": null,
-      "styles": {
-        "position": "center"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "lower",
       "word_timings": [
         {
           "word": "hate",
@@ -5659,10 +5590,9 @@
       "start_time": 192.19,
       "end_time": 194.38,
       "group": null,
-      "styles": {
-        "position": "bottom"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "upper",
       "word_timings": [
         {
           "word": "\"Yuuutsu",
@@ -5723,10 +5653,9 @@
       "start_time": 194.9595749645804,
       "end_time": 197.4231177598133,
       "group": null,
-      "styles": {
-        "position": "center"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "lower",
       "word_timings": [
         {
           "word": "Datsuraku",
@@ -5825,10 +5754,9 @@
       "start_time": 197.4731177598133,
       "end_time": 199.56329610800898,
       "group": null,
-      "styles": {
-        "position": "bottom"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "upper",
       "word_timings": [
         {
           "word": "Kitai",
@@ -5915,10 +5843,9 @@
       "start_time": 199.613296108009,
       "end_time": 202.1,
       "group": null,
-      "styles": {
-        "position": "center"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "lower",
       "word_timings": [
         {
           "word": "Kyousei",
@@ -6031,10 +5958,9 @@
       "start_time": 201.13675639636637,
       "end_time": 203.9269930827569,
       "group": null,
-      "styles": {
-        "position": "bottom"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "upper",
       "word_timings": [
         {
           "word": "Tamaranai",
@@ -6123,10 +6049,9 @@
       "start_time": 203.9769930827569,
       "end_time": 206.38386448870736,
       "group": null,
-      "styles": {
-        "position": "center"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "lower",
       "word_timings": [
         {
           "word": "Koko",
@@ -6224,10 +6149,9 @@
       "start_time": 206.43386448870737,
       "end_time": 209.05742061838487,
       "group": null,
-      "styles": {
-        "position": "bottom"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "upper",
       "word_timings": [
         {
           "word": "Hamaranai",
@@ -6316,10 +6240,9 @@
       "start_time": 209.10742061838488,
       "end_time": 210.34752812734394,
       "group": null,
-      "styles": {
-        "position": "center"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "lower",
       "word_timings": [
         {
           "word": "Mayaku",
@@ -6378,10 +6301,9 @@
       "start_time": 210.39752812734395,
       "end_time": 211.75764563713642,
       "group": null,
-      "styles": {
-        "position": "bottom"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "upper",
       "word_timings": [
         {
           "word": "Ongaku",
@@ -6434,10 +6356,9 @@
       "start_time": 211.80764563713643,
       "end_time": 214.5778806567214,
       "group": null,
-      "styles": {
-        "position": "center"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "lower",
       "word_timings": [
         {
           "word": "Yawarakai",
@@ -6527,10 +6448,9 @@
       "start_time": 214.6278806567214,
       "end_time": 217.0680881740145,
       "group": null,
-      "styles": {
-        "position": "bottom"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "upper",
       "word_timings": [
         {
           "word": "Oppapi",
@@ -6611,10 +6531,9 @@
       "start_time": 217.1180881740145,
       "end_time": 221.06508792399367,
       "group": null,
-      "styles": {
-        "position": "center"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "lower",
       "word_timings": [
         {
           "word": "Karamawari",
@@ -6743,10 +6662,9 @@
       "start_time": 221.11508792399368,
       "end_time": 223.64000000000001,
       "group": null,
-      "styles": {
-        "position": "bottom"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "upper",
       "word_timings": [
         {
           "word": "Chijimi",
@@ -6828,10 +6746,9 @@
       "start_time": 223.68,
       "end_time": 225.43878573214434,
       "group": null,
-      "styles": {
-        "position": "center"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "lower",
       "word_timings": [
         {
           "word": "Sabitsuita",
@@ -6875,10 +6792,9 @@
       "start_time": 225.48878573214435,
       "end_time": 228.63905242103507,
       "group": null,
-      "styles": {
-        "position": "bottom"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "upper",
       "word_timings": [
         {
           "word": "Jibun",
@@ -6996,12 +6912,11 @@
       "id": 82,
       "text": "Kamitsuita mirai",
       "start_time": 228.87,
-      "end_time": 231.85932077673138,
+      "end_time": 231.42000000000002,
       "group": null,
-      "styles": {
-        "position": "center"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "lower",
       "word_timings": [
         {
           "word": "Kamitsuita",
@@ -7038,23 +6953,23 @@
         {
           "word": "mirai",
           "start_time": 230.82923076923078,
-          "end_time": 231.85932077673138,
+          "end_time": 231.42000000000002,
           "score": 0.8,
           "syllables": [
             {
               "text": "mi",
               "start_time": 230.82923076923078,
-              "end_time": 231.00924577048087
+              "end_time": 230.9324715763846
             },
             {
               "text": "ra",
-              "start_time": 231.00924577048087,
-              "end_time": 231.24926577214768
+              "start_time": 230.9324715763846,
+              "end_time": 231.07012598592303
             },
             {
               "text": "i",
-              "start_time": 231.24926577214768,
-              "end_time": 231.85932077673138
+              "start_time": 231.07012598592303,
+              "end_time": 231.42000000000002
             }
           ]
         }
@@ -7065,37 +6980,32 @@
     {
       "id": 83,
       "text": "By Bye Bye Bye BY bye bye bye",
-      "start_time": 231.9093207767314,
+      "start_time": 231.42000000000002,
       "end_time": 234.225,
       "group": null,
-      "styles": {
-        "position": "bottom"
-      },
+      "styles": {},
       "style_mode": "individual",
+      "slot": "upper",
       "word_timings": [
         {
           "word": "By",
-          "start_time": 231.9093207767314,
-          "end_time": 232.01932994416202,
-          "score": 0.8
+          "start_time": 231.42000000000002,
+          "end_time": 231.72
         },
         {
           "word": "Bye",
-          "start_time": 232.01932994416202,
-          "end_time": 232.25934994582883,
-          "score": 0.8
+          "start_time": 231.72343437316067,
+          "end_time": 232.00343437316067
         },
         {
           "word": "Bye",
-          "start_time": 232.25934994582883,
-          "end_time": 232.3193549462455,
-          "score": 0.8
+          "start_time": 232.00557680988817,
+          "end_time": 232.2952522908643
         },
         {
           "word": "Bye",
-          "start_time": 232.3193549462455,
-          "end_time": 232.58937744812067,
-          "score": 0.8
+          "start_time": 232.2952522908643,
+          "end_time": 232.58492777184048
         },
         {
           "word": "BY",
@@ -7122,31 +7032,28 @@
           "score": 0.8
         }
       ],
-      "timing_source": "auto",
+      "timing_source": "manual",
       "anchor": false
     }
   ],
   "global_styles": {
-    "text_color": "#1e6f1c",
-    "font_family": "Arial",
-    "font_size": 76,
+    "text_color": "#00A800",
+    "karaoke_secondary_color": "#9F9F9F",
+    "font_family": "Nunito Black",
+    "font_size": 100,
     "position": "bottom",
     "stroke_color": "#000000",
     "stroke_width": 16,
-    "karaoke_secondary_color": "#808080",
+    "shadow": 2,
     "effects": {}
   },
-  "groups": {
-    "(No groups)": {
-      "styles": {},
-      "color": null
-    }
-  },
+  "groups": {},
   "settings": {},
   "global_color": "#4682B4",
   "subtitle_settings": {
     "advance_subtitles": true,
-    "uppercase_subtitles": true
+    "uppercase_subtitles": true,
+    "fill_lead_seconds": 0.15
   },
   "vocals_file": "files-used\\1_Original Satire (128kbit_AAC)_(Vocals).wav",
   "music_file": "files-used\\1_Original Satire (128kbit_AAC)_(Instrumental).wav",
@@ -7154,5 +7061,9 @@
     "mix": "C:\\Users\\glauc\\Downloads\\Original Satire\\Original Satire (1080p_25fps_H264-128kbit_AAC).mp4",
     "vocals": "files-used\\1_Original Satire (128kbit_AAC)_(Vocals).wav",
     "music": "files-used\\1_Original Satire (128kbit_AAC)_(Instrumental).wav"
+  },
+  "layout": {
+    "upper_y": 45,
+    "lower_y": 75
   }
 }
