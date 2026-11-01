@@ -140,6 +140,70 @@ class TestParseLyricsWithPreservedTimings(unittest.TestCase):
         self.assertEqual(blocks[0].start_time, 1.0)
         self.assertEqual(blocks[1].start_time, 5.0)
 
+    def _word_timed_model(self, *entries):
+        """Blocks from (text, start, end, [(word_start, word_end), ...])."""
+        model = LyricsModel()
+        for text, start, end, words in entries:
+            block = model.add_block(text, start, end, timing_source="manual")
+            block.word_timings = [
+                WordTiming(word, ws, we) for word, (ws, we) in zip(text.split(), words)
+            ]
+        return model
+
+    def test_splitting_a_phrase_keeps_word_timings(self):
+        prev = self._word_timed_model(
+            ("baka ne tonda\nhyonna onpa", 26.8, 30.0,
+             [(26.95, 27.1), (27.14, 27.3), (27.32, 28.2), (28.63, 29.2), (29.28, 29.85)]),
+        )
+        prev.get_blocks()[0].slot = "upper"
+        prev.get_blocks()[0].anchor = True
+        model = parse_lyrics_with_preserved_timings("baka ne tonda\n\nhyonna onpa", prev)
+        first, second = model.get_blocks()
+        # Outer edges keep the original block edges (lead-in / tail).
+        self.assertEqual((first.start_time, first.end_time), (26.8, 28.2))
+        self.assertEqual((second.start_time, second.end_time), (28.63, 30.0))
+        self.assertEqual([w.start_time for w in second.word_timings], [28.63, 29.28])
+        self.assertEqual((first.slot, second.slot), ("upper", "upper"))
+        self.assertEqual(first.timing_source, "manual")
+        # The anchor stays on the piece that still starts the old phrase.
+        self.assertTrue(first.anchor)
+        self.assertFalse(second.anchor)
+
+    def test_merging_phrases_keeps_word_timings(self):
+        prev = self._word_timed_model(
+            ("Kanzen hanzai", 29.9, 31.5, [(29.9, 30.5), (30.59, 31.4)]),
+            ("konya So High", 31.58, 33.9, [(31.58, 32.2), (32.26, 32.5), (32.59, 33.8)]),
+        )
+        model = parse_lyrics_with_preserved_timings("Kanzen hanzai\nkonya So High", prev)
+        (block,) = model.get_blocks()
+        self.assertEqual((block.start_time, block.end_time), (29.9, 33.9))
+        self.assertEqual(len(block.word_timings), 5)
+
+    def test_split_with_a_changed_word_only_drops_that_piece(self):
+        prev = self._word_timed_model(
+            ("one two three four", 1.0, 5.0, [(1, 2), (2, 3), (3, 4), (4, 5)]),
+        )
+        prev.get_blocks()[0].group = "Verse"
+        model = parse_lyrics_with_preserved_timings("one two\n\nthree FIVE", prev)
+        first, second = model.get_blocks()
+        self.assertEqual((first.start_time, first.end_time), (1.0, 3.0))
+        self.assertFalse(second.is_positioned())
+        self.assertEqual(second.group, "Verse")  # keeps its look, needs re-sync
+
+    def test_split_without_word_timings_cannot_be_timed(self):
+        prev = self._timed_model(("one two three four", 1.0, 5.0))
+        model = parse_lyrics_with_preserved_timings("one two\n\nthree four", prev)
+        self.assertFalse(any(b.is_positioned() for b in model.get_blocks()))
+
+    def test_punctuation_change_while_splitting_keeps_timings(self):
+        prev = self._word_timed_model(
+            ("sawage! kakikesu you ni!", 53.9, 55.6, [(53.95, 54.4), (54.47, 54.5), (54.59, 54.6), (54.62, 55.5)]),
+        )
+        model = parse_lyrics_with_preserved_timings("sawage!\n\nkakikesu you ni", prev)
+        first, second = model.get_blocks()
+        self.assertTrue(first.is_positioned() and second.is_positioned())
+        self.assertEqual(second.word_timings[-1].word, "ni")
+
 
 if __name__ == "__main__":
     unittest.main()

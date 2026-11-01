@@ -18,6 +18,7 @@ from src.ui.components.style_panel.karaoke_swatch import KaraokeSwatch
 from src.ui.components.style_panel.section_block import BlockSection
 from src.ui.components.style_panel.section_groups import GroupsSection
 from src.ui.components.style_panel.section_project import ProjectSection
+from src.ui.components.style_panel.style_form import SCRIPT_JAPANESE
 
 SECTION_PROJECT = "project"
 SECTION_GROUPS = "groups"
@@ -63,6 +64,7 @@ class StylePanel(QWidget):
         self.pages = QStackedWidget()
         for section in (self.project_section, self.groups_section, self.block_section):
             section.changed.connect(self._on_section_edited)
+            section.form.script_changed.connect(self._on_script_changed)
             scroll = QScrollArea()
             scroll.setWidgetResizable(True)
             scroll.setFrameShape(QFrame.Shape.NoFrame)
@@ -128,12 +130,21 @@ class StylePanel(QWidget):
         self._update_swatch()
         self._save_timer.start()
 
+    def _on_script_changed(self, script: str) -> None:
+        """Romaji / Japanese is one choice for the whole panel."""
+        for section in (self.project_section, self.groups_section, self.block_section):
+            section.form.set_script(script)
+        self._update_swatch()
+
     def _update_swatch(self) -> None:
         section = self.current_section()
         if section == SECTION_GROUPS:
             styles = self.groups_section.resolved_styles()
+            form = self.groups_section.form
         elif section == SECTION_BLOCK and self._block is not None:
             styles = self.block_section.resolved_styles()
+            form = self.block_section.form
         else:
             styles = self.project_section.resolved_styles()
-        self.swatch.set_styles(styles)
+            form = self.project_section.form
+        self.swatch.set_styles(styles, japanese=form.current_script() == SCRIPT_JAPANESE)

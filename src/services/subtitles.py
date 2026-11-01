@@ -7,7 +7,11 @@ import time
 from pathlib import Path
 from typing import Any, Optional, Union
 
-from src.core.subtitle_generator import SubtitleGenerator
+from src.core.subtitle_generator import (
+    LYRICS_DISPLAY_PRIMARY,
+    SubtitleGenerator,
+    normalize_lyrics_display,
+)
 from src.models import LyricsModel
 
 logger = logging.getLogger(__name__)
@@ -33,6 +37,11 @@ def subtitle_settings_from_project(project_data: Optional[dict]) -> dict[str, An
         "fill_lead_seconds": normalize_fill_lead(
             cfg.get("fill_lead_seconds", DEFAULT_FILL_LEAD_SECONDS)
         ),
+        # Bilingual lyrics: "primary" (romaji), "alt" (Japanese) or "both".
+        "lyrics_display": normalize_lyrics_display(
+            cfg.get("lyrics_display", LYRICS_DISPLAY_PRIMARY)
+        ),
+        "alt_on_top": bool(cfg.get("alt_on_top", True)),
     }
 
 
@@ -53,6 +62,8 @@ def generate_ass_file(
     uppercase: bool = False,
     force: bool = False,
     fill_lead_seconds: float = 0.0,
+    lyrics_display: str = LYRICS_DISPLAY_PRIMARY,
+    alt_on_top: bool = True,
 ) -> Optional[Path]:
     """Generate (or refresh) the project ASS file.
 
@@ -65,6 +76,8 @@ def generate_ass_file(
         timing_offset_seconds=timing_offset_seconds,
         uppercase=uppercase,
         fill_lead_seconds=fill_lead_seconds,
+        lyrics_display=lyrics_display,
+        alt_on_top=alt_on_top,
     )
     ok = (
         subtitle_generator.generate_ass_file(force=True)
@@ -92,6 +105,8 @@ def generate_ass_from_project_settings(
         uppercase=settings["uppercase_subtitles"],
         force=force,
         fill_lead_seconds=settings["fill_lead_seconds"],
+        lyrics_display=settings["lyrics_display"],
+        alt_on_top=settings["alt_on_top"],
     )
 
 

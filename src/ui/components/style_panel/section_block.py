@@ -125,10 +125,6 @@ class BlockSection(QWidget):
 
         self.style_box = QGroupBox()
         style_layout = QVBoxLayout(self.style_box)
-        self.override_hint = QLabel()
-        self.override_hint.setProperty("muted", True)
-        self.override_hint.setWordWrap(True)
-        style_layout.addWidget(self.override_hint)
         self.form = StyleForm(inheritable=True)
         self.form.field_changed.connect(self._on_field_changed)
         self.form.field_reset.connect(self._on_field_reset)
@@ -170,7 +166,7 @@ class BlockSection(QWidget):
         ):
             label.setText(text)
         self.style_box.setTitle(self.tr("Appearance of this phrase"))
-        self.override_hint.setText(
+        self.style_box.setToolTip(
             self.tr("Changing a value overrides it for this phrase only; ↺ inherits it again.")
         )
         self.effects_box.setTitle(self.tr("Effects"))
@@ -195,6 +191,7 @@ class BlockSection(QWidget):
     def load(self, model: Optional[LyricsModel], block: Optional[LyricBlock]) -> None:
         self._model = model
         self._block = block if model is not None else None
+        self.form.set_japanese_available(bool(model and model.has_alt_text()))
         has_block = self._block is not None
         self.placeholder.setVisible(not has_block)
         self.content.setVisible(has_block)

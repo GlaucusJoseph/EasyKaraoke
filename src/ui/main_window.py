@@ -1179,11 +1179,15 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
     def _on_subtitle_settings_requested(self):
         """Open subtitle settings dialog and persist changes."""
         current = self._get_subtitle_settings()
+        blocks_model = self.timeline_widget.get_blocks_model()
         dialog = SubtitleSettingsDialog(
             parent=self,
             advance_subtitles=current["advance_subtitles"],
             uppercase_subtitles=current["uppercase_subtitles"],
             fill_lead_seconds=current["fill_lead_seconds"],
+            lyrics_display=current["lyrics_display"],
+            alt_on_top=current["alt_on_top"],
+            has_japanese=bool(blocks_model and blocks_model.has_alt_text()),
         )
         if dialog.exec() != dialog.DialogCode.Accepted:
             return
@@ -1194,6 +1198,8 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
                 "advance_subtitles": bool(new_cfg.get("advance_subtitles", False)),
                 "uppercase_subtitles": bool(new_cfg.get("uppercase_subtitles", False)),
                 "fill_lead_seconds": new_cfg["fill_lead_seconds"],
+                "lyrics_display": new_cfg["lyrics_display"],
+                "alt_on_top": new_cfg["alt_on_top"],
             }
         }
         self.project_manager.update_project_data(update)
@@ -1296,6 +1302,9 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
             music_file_path=self.control_panel.get_music_file_path(),
         )
         dialog.exec()
+        # The export rewrote subtitles.ass with its own lyrics choice (romaji /
+        # Japanese / both); restore the project's version for the preview.
+        self._refresh_ass_live(force=True)
 
     def keyPressEvent(self, event: QKeyEvent):
         """

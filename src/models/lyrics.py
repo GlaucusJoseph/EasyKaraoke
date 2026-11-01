@@ -118,10 +118,13 @@ class LyricBlock:
     # Timing provenance and explicit A+ anchor marker.
     timing_source: str = "none"
     anchor: bool = False
+    # Alternate display text (Japanese script paired with the romaji in
+    # ``text``). Display only: timings always follow ``text``.
+    alt_text: Optional[str] = None
 
     def to_dict(self) -> Dict:
         """Convert block to dictionary for serialization."""
-        return {
+        data = {
             "id": self.id,
             "text": self.text,
             "start_time": self.start_time,
@@ -134,6 +137,9 @@ class LyricBlock:
             "timing_source": self.timing_source,
             "anchor": self.anchor,
         }
+        if self.alt_text:
+            data["alt_text"] = self.alt_text
+        return data
 
     @classmethod
     def from_dict(cls, data: Dict) -> "LyricBlock":
@@ -160,6 +166,7 @@ class LyricBlock:
             word_timings=word_timings,
             timing_source=timing_source,
             anchor=bool(data.get("anchor", False)),
+            alt_text=data.get("alt_text") or None,
         )
         block.mark_timing_source(timing_source)
         return block
@@ -277,6 +284,7 @@ class LyricsModel:
         timing_source: Optional[str] = None,
         anchor: Optional[bool] = None,
         slot: Optional[str] = None,
+        alt_text: Optional[str] = None,
     ) -> LyricBlock:
         """Add a new block to the model."""
         block = LyricBlock(
@@ -291,6 +299,7 @@ class LyricsModel:
             timing_source=timing_source or "none",
             anchor=bool(anchor) if anchor is not None else False,
             slot=normalize_slot(slot),
+            alt_text=alt_text or None,
         )
         block.mark_timing_source(block.timing_source)
         self._blocks.append(block)
@@ -485,6 +494,10 @@ class LyricsModel:
                 block.group = None
                 affected += 1
         return affected
+
+    def has_alt_text(self) -> bool:
+        """True when any block carries an alternate (Japanese) display text."""
+        return any(block.alt_text for block in self._blocks)
 
     def get_positioned_blocks(self) -> List[LyricBlock]:
         """Get all blocks that have been positioned in time."""

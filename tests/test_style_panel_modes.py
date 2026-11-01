@@ -98,6 +98,30 @@ class TestStylePanel(unittest.TestCase):
         self.assertEqual(block.styles["effects"]["slide"]["direction"], "top")
         self.assertTrue(block.styles["effects"]["slide"]["enabled"])
 
+    def test_japanese_switch_only_for_bilingual_lyrics(self):
+        form = self.panel.project_section.form
+        self.assertFalse(form.script_switch.isVisibleTo(self.panel))
+        self.model.add_block("seijaku", 3.0, 4.0, alt_text="静寂")
+        self.panel.set_blocks_model(self.model)
+        self.assertTrue(form.script_switch.isVisibleTo(self.panel))
+
+    def test_japanese_styles_edit_reset_and_sync(self):
+        self.model.add_block("seijaku", 3.0, 4.0, alt_text="静寂")
+        self.panel.set_blocks_model(self.model)
+        project = self.panel.project_section.form
+        # Unset Japanese values follow the romaji ones.
+        self.assertIn("romaji", project.rows["ja_text_color"].origin.text().lower())
+        project.script_switch.button("japanese").click()
+        self.assertEqual(self.panel.groups_section.form.current_script(), "japanese")
+        self.assertEqual(self.panel.swatch._text, "カラオケ")
+        project.rows["ja_stroke_width"].editor.setValue(9)
+        self.assertEqual(self.model.global_styles["ja_stroke_width"], 9)
+        self.assertTrue(project.rows["ja_stroke_width"].reset.isVisibleTo(self.panel))
+        project.rows["ja_stroke_width"].reset.click()
+        self.assertNotIn("ja_stroke_width", self.model.global_styles)
+        # Romaji rows of the project form still have no reset (nothing to inherit).
+        self.assertFalse(project.rows["stroke_width"].reset.isVisibleTo(self.panel))
+
     def test_no_project_disables_sections(self):
         self.panel.set_project_state(False)
         self.assertFalse(self.panel.section_switch.isEnabled())

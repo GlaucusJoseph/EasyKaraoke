@@ -106,6 +106,7 @@ class GroupsSection(QWidget):
     def load(self, model: Optional[LyricsModel], select: Optional[str] = None) -> None:
         self._model = model
         self.setEnabled(model is not None)
+        self.form.set_japanese_available(bool(model and model.has_alt_text()))
         select = select or self.current_group()
         self.group_list.blockSignals(True)
         self.group_list.clear()

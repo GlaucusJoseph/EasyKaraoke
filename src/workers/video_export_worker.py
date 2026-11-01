@@ -49,6 +49,8 @@ class VideoExportWorker(QThread):
         subtitle_fill_lead_seconds: float = 0.0,
         export_mode: str = EXPORT_MODE_VIDEO,
         audio_file_path: Optional[str] = None,
+        subtitle_lyrics_display: str = "primary",
+        subtitle_alt_on_top: bool = True,
     ):
         """Initialize export worker.
 
@@ -69,6 +71,9 @@ class VideoExportWorker(QThread):
             export_mode: ``video`` | ``ass`` | ``audio``
             audio_file_path: Optional audio replacing the media's own audio
                 (music-only stem for an instrumental karaoke)
+            subtitle_lyrics_display: Bilingual lyrics shown in this export
+                (``primary`` romaji, ``alt`` Japanese or ``both``)
+            subtitle_alt_on_top: In ``both`` mode, Japanese row above romaji
         """
         super().__init__()
         self.video_generator = video_generator
@@ -86,6 +91,8 @@ class VideoExportWorker(QThread):
         )
         self.subtitle_uppercase = bool(subtitle_uppercase)
         self.subtitle_fill_lead_seconds = float(subtitle_fill_lead_seconds or 0.0)
+        self.subtitle_lyrics_display = subtitle_lyrics_display or "primary"
+        self.subtitle_alt_on_top = bool(subtitle_alt_on_top)
         self.export_mode = export_mode or EXPORT_MODE_VIDEO
         self.audio_file_path = audio_file_path or None
         self._cancelled = False
@@ -170,6 +177,8 @@ class VideoExportWorker(QThread):
             uppercase=self.subtitle_uppercase,
             force=True,
             fill_lead_seconds=self.subtitle_fill_lead_seconds,
+            lyrics_display=self.subtitle_lyrics_display,
+            alt_on_top=self.subtitle_alt_on_top,
         )
         if not ass_path:
             raise VideoGenerationError(

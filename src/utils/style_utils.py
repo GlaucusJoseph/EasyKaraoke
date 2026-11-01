@@ -9,7 +9,7 @@ from __future__ import annotations
 from copy import deepcopy
 from typing import Any, Dict, Optional, Tuple, Union
 
-from src.utils.fonts import DEFAULT_FONT_FAMILY
+from src.utils.fonts import DEFAULT_FONT_FAMILY, DEFAULT_JAPANESE_FONT
 
 # Stable English keys persisted in project.json (UI translates for display).
 POSITION_PRESET_KEYS = ("top", "center", "bottom")
@@ -48,7 +48,37 @@ DEFAULT_GLOBAL_STYLES: Dict[str, Any] = {
     "shadow": 2,
     # Effects are optional; keep empty by default
     "effects": {},
+    # Japanese text of bilingual lyrics. ``None`` = same as the romaji value.
+    "ja_font_family": DEFAULT_JAPANESE_FONT,
+    "ja_text_color": None,
+    "ja_karaoke_secondary_color": None,
+    "ja_stroke_color": None,
+    "ja_stroke_width": None,
+    "ja_shadow": None,
 }
+
+# Japanese style key → the romaji key it replaces on Japanese rows.
+JAPANESE_STYLE_KEYS: Dict[str, str] = {
+    "ja_font_family": "font_family",
+    "ja_text_color": "text_color",
+    "ja_karaoke_secondary_color": "karaoke_secondary_color",
+    "ja_stroke_color": "stroke_color",
+    "ja_stroke_width": "stroke_width",
+    "ja_shadow": "shadow",
+}
+
+
+def japanese_row_styles(styles: Dict[str, Any]) -> Dict[str, Any]:
+    """Styles of a Japanese row: the ``ja_*`` values replace their romaji
+    counterparts; unset ones (``None``) keep the romaji value. The font
+    never falls back to the romaji font (it may have no kanji)."""
+    out = dict(styles)
+    for ja_key, key in JAPANESE_STYLE_KEYS.items():
+        value = styles.get(ja_key)
+        if value is not None and value != "":
+            out[key] = value
+    out["font_family"] = styles.get("ja_font_family") or DEFAULT_JAPANESE_FONT
+    return out
 
 # Preset vertical percentages (horizontal always centered at 50)
 POSITION_PRESET_Y = {

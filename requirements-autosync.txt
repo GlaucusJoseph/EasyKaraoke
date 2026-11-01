@@ -14,6 +14,9 @@
 #
 whisperx==3.8.6
 torch
+# Lectura japonesa (kanji → furigana) para letras en escritura japonesa.
+fugashi
+unidic-lite
 # Phonetic IPA forced alignment (G2P via phonemizer / espeak-ng; build personal)
 phonemizer
 # Motor karaoke híbrido: separación de voz cuando no hay stem (Roformer, UVR).

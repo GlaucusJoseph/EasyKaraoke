@@ -1268,6 +1268,36 @@ Download from: https://ffmpeg.org/download.html</translation>
         <source>Export is in progress. Do you want to cancel?</source>
         <translation>Export is in progress. Do you want to cancel?</translation>
     </message>
+    <message>
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="281" />
+        <source>Romaji</source>
+        <translation>Romaji</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="282" />
+        <source>Japanese</source>
+        <translation>Japanese</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="284" />
+        <source>Both (Japanese on top)</source>
+        <translation>Both (Japanese on top)</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="287" />
+        <source>Both (romaji on top)</source>
+        <translation>Both (romaji on top)</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="299" />
+        <source>Only for lyrics written as Japanese/romaji line pairs.</source>
+        <translation>Only for lyrics written as Japanese/romaji line pairs.</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="301" />
+        <source>Lyrics:</source>
+        <translation>Lyrics:</translation>
+    </message>
 </context><context>
     <name>FileFilters</name>
     <message>
@@ -2995,6 +3025,56 @@ The project needs to be migrated or updated.</translation>
         <source>Use the inherited value</source>
         <translation>Use the inherited value</translation>
     </message>
+    <message>
+        <location filename="..\..\..\..\..\..\..\..\..\ProgramacionPersonal\EasyKaraoke\src\ui\components\style_panel\style_form.py" line="139" />
+        <source>Colors:</source>
+        <translation>Colors:</translation>
+    </message>
+    <message>
+        <location filename="..\..\..\..\..\..\..\..\..\ProgramacionPersonal\EasyKaraoke\src\ui\components\style_panel\style_form.py" line="319" />
+        <source>Romaji</source>
+        <translation>Romaji</translation>
+    </message>
+    <message>
+        <location filename="..\..\..\..\..\..\..\..\..\ProgramacionPersonal\EasyKaraoke\src\ui\components\style_panel\style_form.py" line="320" />
+        <source>Japanese</source>
+        <translation>Japanese</translation>
+    </message>
+    <message>
+        <location filename="..\..\..\..\..\..\..\..\..\ProgramacionPersonal\EasyKaraoke\src\ui\components\style_panel\style_form.py" line="328" />
+        <source>Neutral heavy gothic with the widest kanji coverage.</source>
+        <translation>Neutral heavy gothic with the widest kanji coverage.</translation>
+    </message>
+    <message>
+        <location filename="..\..\..\..\..\..\..\..\..\ProgramacionPersonal\EasyKaraoke\src\ui\components\style_panel\style_form.py" line="329" />
+        <source>Rounded and friendly.</source>
+        <translation>Rounded and friendly.</translation>
+    </message>
+    <message>
+        <location filename="..\..\..\..\..\..\..\..\..\ProgramacionPersonal\EasyKaraoke\src\ui\components\style_panel\style_form.py" line="330" />
+        <source>Rounded, softer and wider.</source>
+        <translation>Rounded, softer and wider.</translation>
+    </message>
+    <message>
+        <location filename="..\..\..\..\..\..\..\..\..\ProgramacionPersonal\EasyKaraoke\src\ui\components\style_panel\style_form.py" line="331" />
+        <source>Geometric gothic; pairs well with Montserrat.</source>
+        <translation>Geometric gothic; pairs well with Montserrat.</translation>
+    </message>
+    <message>
+        <location filename="..\..\..\..\..\..\..\..\..\ProgramacionPersonal\EasyKaraoke\src\ui\components\style_panel\style_form.py" line="332" />
+        <source>Universal design: the easiest to read at a glance; thinner strokes.</source>
+        <translation>Universal design: the easiest to read at a glance; thinner strokes.</translation>
+    </message>
+    <message>
+        <location filename="..\..\..\..\..\..\..\..\..\ProgramacionPersonal\EasyKaraoke\src\ui\components\style_panel\style_form.py" line="335" />
+        <source>Very heavy display face for maximum impact.</source>
+        <translation>Very heavy display face for maximum impact.</translation>
+    </message>
+    <message>
+        <location filename="..\..\..\..\..\..\..\..\..\ProgramacionPersonal\EasyKaraoke\src\ui\components\style_panel\style_form.py" line="392" />
+        <source>Same as romaji</source>
+        <translation>Same as romaji</translation>
+    </message>
 </context><context>
     <name>StylePanel</name>
     <message>
@@ -3068,6 +3148,46 @@ The project needs to be migrated or updated.</translation>
         <location filename="..\..\src\ui\dialogs\subtitle_settings_dialog.py" line="100" />
         <source>Cancel</source>
         <translation>Cancel</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\dialogs\subtitle_settings_dialog.py" line="106" />
+        <source>Romaji</source>
+        <translation>Romaji</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\dialogs\subtitle_settings_dialog.py" line="107" />
+        <source>Japanese</source>
+        <translation>Japanese</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\dialogs\subtitle_settings_dialog.py" line="108" />
+        <source>Both</source>
+        <translation>Both</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\dialogs\subtitle_settings_dialog.py" line="113" />
+        <source>For lyrics written as Japanese/romaji line pairs: which version to show. Timing always follows the romaji.</source>
+        <translation>For lyrics written as Japanese/romaji line pairs: which version to show. Timing always follows the romaji.</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\dialogs\subtitle_settings_dialog.py" line="118" />
+        <source>Lyrics to show:</source>
+        <translation>Lyrics to show:</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\dialogs\subtitle_settings_dialog.py" line="120" />
+        <source>Japanese above romaji</source>
+        <translation>Japanese above romaji</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\dialogs\subtitle_settings_dialog.py" line="123" />
+        <source>When both are shown, the top row is drawn smaller.</source>
+        <translation>When both are shown, the top row is drawn smaller.</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\dialogs\subtitle_settings_dialog.py" line="131" />
+        <source>No Japanese lines in these lyrics: write each Japanese line with its romaji line below it.</source>
+        <translation>No Japanese lines in these lyrics: write each Japanese line with its romaji line below it.</translation>
     </message>
 </context><context>
     <name>TimelineDrawingWidget</name>

@@ -33,6 +33,10 @@ Exact DLL/SO filenames and versions depend on the installed
 | Nunito Black | SIL OFL 1.1 | Static wght=900 instance of the Google Fonts variable font; `resources/licenses/Nunito-OFL.txt` |
 | M PLUS Rounded 1c ExtraBold | SIL OFL 1.1 | `resources/licenses/MPLUSRounded1c-OFL.txt` |
 | Noto Sans JP Black | SIL OFL 1.1 | Static wght=900 instance of the Google Fonts variable font; `resources/licenses/NotoSansJP-OFL.txt` |
+| Zen Maru Gothic Black | SIL OFL 1.1 | Google Fonts static file; `resources/licenses/ZenMaruGothic-OFL.txt` |
+| M PLUS 1p Black | SIL OFL 1.1 | Google Fonts static file; `resources/licenses/MPLUS1p-OFL.txt` |
+| BIZ UDPGothic Bold | SIL OFL 1.1 | Google Fonts static file; `resources/licenses/BIZUDPGothic-OFL.txt` |
+| Dela Gothic One | SIL OFL 1.1 | Google Fonts static file; `resources/licenses/DelaGothicOne-OFL.txt` |
 
 ## Other bundled runtimes
 

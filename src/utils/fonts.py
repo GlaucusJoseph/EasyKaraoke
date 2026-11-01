@@ -15,13 +15,23 @@ logger = logging.getLogger(__name__)
 
 DEFAULT_FONT_FAMILY = "Montserrat ExtraBold"
 
+# Fonts with kana/kanji, for lyrics in Japanese script (all SIL OFL, chosen
+# for karaoke: heavy strokes that stay legible with a thick outline).
+DEFAULT_JAPANESE_FONT = "Noto Sans JP Black"
+JAPANESE_FONTS: List[str] = [
+    DEFAULT_JAPANESE_FONT,  # neutral heavy gothic, widest kanji coverage
+    "Rounded Mplus 1c ExtraBold",  # rounded, friendly
+    "Zen Maru Gothic Black",  # rounded, softer and wider
+    "M PLUS 1p Black",  # geometric gothic, pairs well with Montserrat
+    "BIZ UDPGothic Bold",  # universal-design gothic, most legible at a glance
+    "Dela Gothic One",  # very heavy display face, high impact
+]
+
 # Family names exposed in the style panel (must exist in resources/fonts).
-# The last two include kana/kanji for lyrics in Japanese script.
 CURATED_FONTS: List[str] = [
     DEFAULT_FONT_FAMILY,
     "Nunito Black",
-    "Rounded Mplus 1c ExtraBold",
-    "Noto Sans JP Black",
+    *JAPANESE_FONTS,
 ]
 
 

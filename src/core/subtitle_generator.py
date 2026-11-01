@@ -20,15 +20,42 @@ from typing import Dict, List, Optional, Tuple
 
 from src.core.layout import compute_display_windows
 from src.models.lyrics import LyricBlock, LyricsModel
+from src.utils.fonts import DEFAULT_JAPANESE_FONT
 from src.utils.preview_overlay import effective_block_window
 from src.utils.style_utils import (
     DEFAULT_GLOBAL_STYLES,
     deep_merge,
+    japanese_row_styles,
     position_to_ass_alignment,
     position_to_pixel_coords,
 )
 
 logger = logging.getLogger(__name__)
+
+# Which text of bilingual blocks to show (blocks without alt_text always show
+# their main text).
+LYRICS_DISPLAY_PRIMARY = "primary"  # romaji / main text
+LYRICS_DISPLAY_ALT = "alt"  # Japanese script
+LYRICS_DISPLAY_BOTH = "both"
+LYRICS_DISPLAY_MODES = (LYRICS_DISPLAY_PRIMARY, LYRICS_DISPLAY_ALT, LYRICS_DISPLAY_BOTH)
+
+# In "both" mode the row that is not the main text is drawn smaller.
+DUAL_SECOND_ROW_SCALE = 0.8
+# Approximate rendered line height as a multiple of the font size.
+LINE_HEIGHT_FACTOR = 1.25
+# Gap between the two rows, as a multiple of the font size.
+DUAL_ROW_GAP_FACTOR = 0.15
+# Column ("ruby") layout of "both" mode: gap between the glyph ink of the two
+# rows of a line and between lines, as a multiple of the font size (plus the
+# outline width of both rows).
+RUBY_ROW_GAP_FACTOR = 0.06
+RUBY_LINE_GAP_FACTOR = 0.3
+# Bundled fonts without kana/kanji; Japanese text uses the Japanese font.
+LATIN_ONLY_FONTS = {"Montserrat ExtraBold", "Nunito Black"}
+
+
+def normalize_lyrics_display(value) -> str:
+    return value if value in LYRICS_DISPLAY_MODES else LYRICS_DISPLAY_PRIMARY
 
 
 class SubtitleGenerator:
@@ -41,6 +68,8 @@ class SubtitleGenerator:
         timing_offset_seconds: float = 0.0,
         uppercase: bool = False,
         fill_lead_seconds: float = 0.0,
+        lyrics_display: str = LYRICS_DISPLAY_PRIMARY,
+        alt_on_top: bool = True,
     ):
         """Initialize the subtitle generator.
 
@@ -52,7 +81,15 @@ class SubtitleGenerator:
             uppercase: If True, convert subtitle text to uppercase in the generated ASS.
             fill_lead_seconds: Paint each syllable this much before its detected
                 time (karaoke cue ahead of the voice). Appearance is unchanged.
+            lyrics_display: For bilingual blocks, show the main text
+                (``primary``), the Japanese alt text (``alt``) or ``both``.
+            alt_on_top: In ``both`` mode, draw the Japanese row above the main one.
+
+        The Japanese rows use the ``ja_*`` style keys (font, colors, outline,
+        shadow), inherited like any other style.
         """
+        self.lyrics_display = normalize_lyrics_display(lyrics_display)
+        self.alt_on_top = bool(alt_on_top)
         self.lyrics_model = lyrics_model
         self.project_dir = Path(project_dir)
         self.ass_file_path = self.project_dir / "subtitles.ass"
@@ -148,6 +185,7 @@ class SubtitleGenerator:
                 {
                     "id": block.id,
                     "text": block.text,
+                    "alt_text": block.alt_text,
                     "start_time": block.start_time,
                     "end_time": block.end_time,
                     "group": block.group,
@@ -171,6 +209,8 @@ class SubtitleGenerator:
             "timing_offset_seconds": self.timing_offset_seconds,
             "uppercase": self.uppercase,
             "fill_lead_seconds": self.fill_lead_seconds,
+            "lyrics_display": self.lyrics_display,
+            "alt_on_top": self.alt_on_top,
         }
 
         # Convert to JSON string and hash
@@ -377,34 +417,94 @@ class SubtitleGenerator:
         blocks = sorted(blocks, key=lambda b: b.start_time)
 
         for block in blocks:
-            dialogue_line = self._create_dialogue_line(block)
-            if dialogue_line:
-                lines.append(dialogue_line)
+            lines.extend(self._create_dialogue_lines(block))
 
         lines.append("")  # Empty line at end
         return "\n".join(lines)
 
-    def _create_dialogue_line(self, block: LyricBlock) -> str:
+    def _create_dialogue_lines(self, block: LyricBlock) -> List[str]:
+        """All Dialogue lines of a block (two rows in bilingual ``both`` mode)."""
+        if block.alt_text and self.lyrics_display == LYRICS_DISPLAY_BOTH:
+            ruby = self._ruby_dialogue_lines(block)
+            if ruby is not None:
+                return ruby
+        out = []
+        for kind, y_offset, scale in self._display_rows(block):
+            line = self._create_dialogue_line(
+                block, kind=kind, y_offset=y_offset, scale=scale
+            )
+            if line:
+                out.append(line)
+        return out
+
+    def _display_rows(self, block: LyricBlock) -> List[Tuple[str, float, float]]:
+        """``(kind, y_offset_px, font_scale)`` rows for a block.
+
+        ``kind`` is ``primary`` (main/romaji text) or ``alt`` (Japanese). In
+        ``both`` mode the two rows are stacked around the block position and
+        the top row is drawn smaller, like a reading aid over the main line.
+        """
+        if not block.alt_text or self.lyrics_display == LYRICS_DISPLAY_PRIMARY:
+            return [("primary", 0.0, 1.0)]
+        if self.lyrics_display == LYRICS_DISPLAY_ALT:
+            return [("alt", 0.0, 1.0)]
+
+        styles = self.lyrics_model.resolve_block_styles(block)
+        font_size = self._non_negative_int(styles.get("font_size"), 72) or 72
+        top_kind, bottom_kind = ("alt", "primary") if self.alt_on_top else ("primary", "alt")
+        texts = {"primary": block.text, "alt": block.alt_text}
+        top_lines = texts[top_kind].count("\n") + 1
+        bottom_lines = texts[bottom_kind].count("\n") + 1
+
+        top_height = top_lines * font_size * DUAL_SECOND_ROW_SCALE * LINE_HEIGHT_FACTOR
+        bottom_height = bottom_lines * font_size * LINE_HEIGHT_FACTOR
+        total = top_height + font_size * DUAL_ROW_GAP_FACTOR + bottom_height
+        return [
+            (top_kind, -total / 2 + top_height / 2, DUAL_SECOND_ROW_SCALE),
+            (bottom_kind, total / 2 - bottom_height / 2, 1.0),
+        ]
+
+    def _create_dialogue_line(
+        self,
+        block: LyricBlock,
+        kind: str = "primary",
+        y_offset: float = 0.0,
+        scale: float = 1.0,
+    ) -> str:
         """Create a Dialogue line for a subtitle block.
 
         Args:
             block: The lyric block to convert
+            kind: ``primary`` (block text) or ``alt`` (Japanese alt text)
+            y_offset: Vertical shift in PlayRes pixels (stacked rows)
+            scale: Font size factor for this row
 
         Returns:
             ASS Dialogue line string
         """
-        # Convert timings (apply either legacy shift or pre-roll)
-        shifted_start, shifted_end, _ = self._get_effective_dialogue_times(block)
+        # Build text with inline styles and effects
+        if kind == "alt":
+            text = self._alt_karaoke_text(block)
+            shown = block.alt_text or ""
+        elif block.has_word_timings() and len(block.word_timings) > 0:
+            # Word-by-word karaoke effect
+            text = self._apply_karaoke_effect(block)
+            shown = block.text
+        else:
+            # Original text handling
+            raw_text = block.text.upper() if self.uppercase else block.text
+            text = raw_text.replace("\n", "\\N")
+            shown = block.text
 
-        # Clamp to avoid negative times in ASS
-        if shifted_end <= 0:
-            # Entire subtitle would end before 0:00; skip it.
-            return ""
+        if kind == "alt":
+            _, _, styles = self._style_context(block)
+            scale *= self._japanese_scale(styles)
+        return self._dialogue(
+            block, text, shown, y_offset=y_offset, scale=scale, alt=kind == "alt"
+        )
 
-        start_time = self._seconds_to_ass_time(shifted_start)
-        end_time = self._seconds_to_ass_time(shifted_end)
-
-        # Determine style name
+    def _style_context(self, block: LyricBlock) -> Tuple[str, Dict, Dict]:
+        """``(style_name, base_styles, resolved_styles)`` of a block."""
         style_name = "Default"
         # Base styles should always include defaults
         base_styles = self._merge_styles(
@@ -417,33 +517,283 @@ class SubtitleGenerator:
             base_styles = self._merge_styles(
                 DEFAULT_GLOBAL_STYLES, self.lyrics_model.global_styles, group_styles
             )
-
         # Resolve block styles (global -> group -> individual)
-        resolved_styles = self.lyrics_model.resolve_block_styles(block)
+        return style_name, base_styles, self.lyrics_model.resolve_block_styles(block)
 
-        # Build text with inline styles and effects
-        # NEW: Apply word-by-word karaoke effect if word timings exist
-        if block.has_word_timings() and len(block.word_timings) > 0:
-            text = self._apply_karaoke_effect(block)
-        else:
-            # Original text handling
-            raw_text = block.text.upper() if self.uppercase else block.text
-            text = raw_text.replace("\n", "\\N")
+    def _row_font_family(self, styles: Dict, shown: str, alt: bool = False) -> str:
+        """Font of a row: the Japanese font for the Japanese (alt) rows, else
+        the style font (or the Japanese font if it has no kanji to show)."""
+        japanese_font = japanese_row_styles(styles)["font_family"]
+        if alt:
+            return japanese_font
+        family = styles.get("font_family") or DEFAULT_GLOBAL_STYLES["font_family"]
+        if family in LATIN_ONLY_FONTS and self._has_japanese(shown):
+            return japanese_font
+        return family
 
-        ass_tags = self._build_ass_tags(block, resolved_styles, base_styles)
+    @staticmethod
+    def _japanese_scale(styles: Dict) -> float:
+        """Size factor giving every Japanese font the same visual kanji size."""
+        from src.core.text_measure import kanji_size_factor
+
+        return kanji_size_factor(
+            japanese_row_styles(styles)["font_family"], DEFAULT_JAPANESE_FONT
+        )
+
+    def _dialogue(
+        self,
+        block: LyricBlock,
+        text: str,
+        shown: str,
+        *,
+        x_offset: float = 0.0,
+        y_offset: float = 0.0,
+        scale: float = 1.0,
+        alt: bool = False,
+    ) -> str:
+        """One Dialogue event of a block: its window, style, position and text.
+
+        ``text`` is the ASS text (karaoke tags included), ``shown`` the plain
+        text (to pick a CJK font when needed), ``alt`` marks a Japanese row.
+        """
+        # Convert timings (apply either legacy shift or pre-roll)
+        shifted_start, shifted_end, _ = self._get_effective_dialogue_times(block)
+
+        # Clamp to avoid negative times in ASS
+        if shifted_end <= 0:
+            # Entire subtitle would end before 0:00; skip it.
+            return ""
+
+        start_time = self._seconds_to_ass_time(shifted_start)
+        end_time = self._seconds_to_ass_time(shifted_end)
+        style_name, base_styles, resolved_styles = self._style_context(block)
+        # Japanese rows: their own font/colors/outline/shadow become overrides.
+        row_styles = japanese_row_styles(resolved_styles) if alt else resolved_styles
+
+        ass_tags = self._build_ass_tags(
+            block, row_styles, base_styles, y_offset=y_offset, x_offset=x_offset
+        )
+
+        row_tags = []
+        if scale != 1.0:
+            font_size = self._non_negative_int(resolved_styles.get("font_size"), 72)
+            row_tags.append(f"\\fs{max(1, round(font_size * scale))}")
+        family = self._row_font_family(resolved_styles, shown, alt=alt)
+        if family != row_styles.get("font_family"):
+            row_tags.append(f"\\fn{family}")
+        if row_tags:
+            text = "{" + "".join(row_tags) + "}" + text
 
         if ass_tags:
             text = f"{ass_tags}{text}"
 
         # Build dialogue line
-        dialogue_line = (
-            f"Dialogue: 0,{start_time},{end_time},{style_name},,0,0,0,,{text}"
-        )
+        return f"Dialogue: 0,{start_time},{end_time},{style_name},,0,0,0,,{text}"
 
-        return dialogue_line
+    def _ruby_dialogue_lines(self, block: LyricBlock) -> Optional[List[str]]:
+        """Both versions in columns: each Japanese chunk over its romaji words.
+
+        Every column is its own pair of events, centred on the same x, so
+        ``静寂`` sits exactly over ``seijaku``. Columns are as wide as the
+        wider of the two texts (romaji words spread out under long Japanese,
+        like furigana). ``None`` when the block cannot be split into columns
+        (no word timings, different line counts); the caller then stacks the
+        two full rows instead.
+        """
+        words = block.get_words()
+        if not block.word_timings or len(words) != len(block.word_timings):
+            return None
+        from src.core.dual_lyrics import alt_groups
+        from src.core.text_measure import text_ink, text_width
+
+        lines = alt_groups(
+            block.text,
+            [(wt.start_time, wt.end_time) for wt in block.word_timings],
+            block.alt_text or "",
+        )
+        if not lines:
+            return None
+
+        _, _, styles = self._style_context(block)
+        font_size = self._non_negative_int(styles.get("font_size"), 72) or 72
+        alt_scale = (DUAL_SECOND_ROW_SCALE if self.alt_on_top else 1.0) * self._japanese_scale(
+            styles
+        )
+        primary_scale = 1.0 if self.alt_on_top else DUAL_SECOND_ROW_SCALE
+        alt_size = max(1, round(font_size * alt_scale))
+        primary_size = max(1, round(font_size * primary_scale))
+        primary_family = self._row_font_family(styles, block.text)
+        alt_family = self._row_font_family(styles, block.alt_text or "", alt=True)
+
+        # Vertical: the two rows of a line sit right on top of each other.
+        # Spacing comes from the real glyph ink (not the font's line box,
+        # which is mostly empty space), plus room for both outlines.
+        border = self._non_negative_int(styles.get("stroke_width"), 2)
+        alt_border = self._non_negative_int(
+            japanese_row_styles(styles).get("stroke_width"), border
+        )
+        row_gap = border + alt_border + font_size * RUBY_ROW_GAP_FACTOR
+        line_gap = border + alt_border + font_size * RUBY_LINE_GAP_FACTOR
+
+        def row_text(groups, alt: bool) -> str:
+            if alt:
+                text = "".join(g.alt_text for g in groups)
+            else:
+                text = " ".join(" ".join(words[g.first_word : g.last_word + 1]) for g in groups)
+            return text.upper() if self.uppercase else text
+
+        pairs = []  # per line: (top-row ink top, distance between centres, pair height)
+        for groups in lines:
+            alt_ink = text_ink(row_text(groups, True), alt_family, alt_size)
+            primary_ink = text_ink(row_text(groups, False), primary_family, primary_size)
+            top_ink, bottom_ink = (
+                (alt_ink, primary_ink) if self.alt_on_top else (primary_ink, alt_ink)
+            )
+            if not any(g.alt_pieces for g in groups):
+                # Nothing to draw in the Japanese row of this line.
+                lone = primary_ink
+                pairs.append((lone[0], 0.0, lone[1] - lone[0], True))
+                continue
+            distance = top_ink[1] - bottom_ink[0] + row_gap
+            height = distance + bottom_ink[1] - top_ink[0]
+            pairs.append((top_ink[0], distance, height, False))
+        total_height = sum(p[2] for p in pairs) + line_gap * (len(pairs) - 1)
+
+        space = text_width(" ", primary_family, primary_size)
+        events: List[str] = []
+        pair_ink_top = -total_height / 2
+        for groups, (ink_top, distance, height, lone) in zip(lines, pairs):
+            top_y = pair_ink_top - ink_top
+            bottom_y = top_y + distance
+            pair_ink_top += height + line_gap
+            if lone:
+                primary_y = alt_y = top_y
+            elif self.alt_on_top:
+                alt_y, primary_y = top_y, bottom_y
+            else:
+                primary_y, alt_y = top_y, bottom_y
+
+            columns = []
+            for group in groups:
+                primary_words = words[group.first_word : group.last_word + 1]
+                primary_shown = " ".join(primary_words)
+                alt_shown = group.alt_text
+                if self.uppercase:
+                    primary_shown, alt_shown = primary_shown.upper(), alt_shown.upper()
+                width = max(
+                    text_width(primary_shown, primary_family, primary_size),
+                    text_width(alt_shown, alt_family, alt_size),
+                )
+                columns.append((group, primary_shown, width))
+
+            line_width = sum(w for _, _, w in columns) + space * (len(columns) - 1)
+            x = -line_width / 2
+            for group, primary_shown, width in columns:
+                center = x + width / 2
+                x += width + space
+                pieces = self._word_pieces(block, group.first_word, group.last_word)
+                events.append(
+                    self._dialogue(
+                        block,
+                        self._kf_text(block, [pieces]),
+                        primary_shown,
+                        x_offset=center,
+                        y_offset=primary_y,
+                        scale=primary_scale,
+                    )
+                )
+                if group.alt_pieces:
+                    events.append(
+                        self._dialogue(
+                            block,
+                            self._kf_text(block, [group.alt_pieces]),
+                            group.alt_text,
+                            x_offset=center,
+                            y_offset=alt_y,
+                            scale=alt_scale,
+                            alt=True,
+                        )
+                    )
+        return [event for event in events if event]
+
+    def _word_pieces(
+        self, block: LyricBlock, first: int, last: int
+    ) -> List[Tuple[str, float, float]]:
+        """Timed pieces (syllables when known) of words ``first..last``."""
+        words = block.get_words()
+        pieces = []
+        for index in range(first, last + 1):
+            timing = block.word_timings[index]
+            separator = " " if index < last else ""
+            if timing.syllables:
+                syllables = [(s.text, s.start_time, s.end_time) for s in timing.syllables]
+                text, start, end = syllables[-1]
+                syllables[-1] = (text + separator, start, end)
+                pieces.extend(syllables)
+            else:
+                pieces.append(
+                    (words[index] + separator, timing.start_time, timing.end_time)
+                )
+        return pieces
+
+    def _kf_text(self, block: LyricBlock, lines: List[List[Tuple[str, float, float]]]) -> str:
+        """Karaoke text for timed pieces (one list per line), relative to the
+        block's dialogue start; same waits and fill lead as the main text."""
+        _, _, lead_seconds = self._get_effective_dialogue_times(block)
+        dialogue_start = block.start_time - lead_seconds
+        accumulated_cs = 0
+        rendered_lines = []
+        for pieces in lines:
+            parts = []
+            for piece_text, start, end in pieces:
+                rel_start_cs = int((start - self.fill_lead_seconds - dialogue_start) * 100)
+                wait_cs = max(0, rel_start_cs - accumulated_cs)
+                if wait_cs > 0:
+                    parts.append(f"{{\\k{wait_cs}}}")
+                    accumulated_cs += wait_cs
+                duration_cs = max(0, int(round((end - start) * 100)))
+                shown = piece_text.upper() if self.uppercase else piece_text
+                parts.append(f"{{\\kf{duration_cs}}}{shown}")
+                accumulated_cs += duration_cs
+            rendered_lines.append("".join(parts))
+        return "\\N".join(rendered_lines)
+
+    @staticmethod
+    def _has_japanese(text: str) -> bool:
+        from src.core.alignment.ja_reading import is_japanese_script
+
+        return is_japanese_script(text or "")
+
+    def _alt_karaoke_text(self, block: LyricBlock) -> str:
+        """Japanese alt text with karaoke tags borrowed from the romaji timings.
+
+        Each Japanese token is filled while the romaji morae it matches are
+        sung (see ``dual_lyrics.alt_timed_lines``). Without usable timings the
+        alt text is shown plain.
+        """
+        alt = block.alt_text or ""
+        timed = None
+        words = block.get_words()
+        if block.word_timings and len(words) == len(block.word_timings):
+            from src.core.dual_lyrics import alt_timed_lines
+
+            timed = alt_timed_lines(
+                words,
+                [(wt.start_time, wt.end_time) for wt in block.word_timings],
+                alt,
+            )
+        if not timed:
+            plain = alt.upper() if self.uppercase else alt
+            return plain.replace("\n", "\\N")
+        return self._kf_text(block, timed)
 
     def _build_ass_tags(
-        self, block: LyricBlock, styles: Dict, base_styles: Dict
+        self,
+        block: LyricBlock,
+        styles: Dict,
+        base_styles: Dict,
+        y_offset: float = 0.0,
+        x_offset: float = 0.0,
     ) -> str:
         """Build ASS override tags for a block.
 
@@ -506,7 +856,7 @@ class SubtitleGenerator:
         tags.append("\\an5")
         if not slide_enabled:
             x_abs, y_abs = position_to_pixel_coords(position)
-            tags.append(f"\\pos({x_abs},{y_abs})")
+            tags.append(f"\\pos({round(x_abs + x_offset)},{round(y_abs + y_offset)})")
 
         if effects:
             # For pre-roll mode, we want subtitles visible earlier BUT keep
@@ -539,7 +889,12 @@ class SubtitleGenerator:
             slide = effects.get("slide", {})
             if slide.get("enabled"):
                 slide_tags = self._build_slide_tags(
-                    block, slide, position, preroll_ms=preroll_ms
+                    block,
+                    slide,
+                    position,
+                    preroll_ms=preroll_ms,
+                    y_offset=y_offset,
+                    x_offset=x_offset,
                 )
                 if slide_tags:
                     tags.extend(slide_tags)
@@ -550,7 +905,13 @@ class SubtitleGenerator:
         return ""
 
     def _build_slide_tags(
-        self, block: LyricBlock, slide_config: Dict, position, preroll_ms: int = 0
+        self,
+        block: LyricBlock,
+        slide_config: Dict,
+        position,
+        preroll_ms: int = 0,
+        y_offset: float = 0.0,
+        x_offset: float = 0.0,
     ) -> List[str]:
         """Build ASS tags for slide effect.
 
@@ -574,6 +935,8 @@ class SubtitleGenerator:
 
         # Get base position from resolved styles
         base_x, base_y = position_to_pixel_coords(position)
+        base_x = round(base_x + x_offset)
+        base_y = round(base_y + y_offset)
 
         # Calculate start and end positions based on direction
         start_x, start_y = base_x, base_y

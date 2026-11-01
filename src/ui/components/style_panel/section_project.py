@@ -10,7 +10,7 @@ from PyQt6.QtWidgets import QFormLayout, QGroupBox, QLabel, QSpinBox, QVBoxLayou
 from src.models import LyricsModel
 from src.ui.components.style_panel.style_form import StyleForm
 from src.utils.layout import normalize_layout
-from src.utils.style_utils import DEFAULT_GLOBAL_STYLES, deep_merge
+from src.utils.style_utils import DEFAULT_GLOBAL_STYLES, JAPANESE_STYLE_KEYS, deep_merge
 
 
 class ProjectSection(QWidget):
@@ -33,6 +33,7 @@ class ProjectSection(QWidget):
         box_layout = QVBoxLayout(self.appearance_box)
         self.form = StyleForm(inheritable=False)
         self.form.field_changed.connect(self._on_field_changed)
+        self.form.field_reset.connect(self._on_field_reset)
         box_layout.addWidget(self.form)
         layout.addWidget(self.appearance_box)
 
@@ -89,17 +90,40 @@ class ProjectSection(QWidget):
     def load(self, model: Optional[LyricsModel]) -> None:
         self._model = model
         self.setEnabled(model is not None)
-        self.form.set_values(self.resolved_styles())
+        self.form.set_japanese_available(bool(model and model.has_alt_text()))
+        self._show_values()
         layout = normalize_layout(model.layout if model else None)
         for spin, key in ((self.upper_spin, "upper_y"), (self.lower_spin, "lower_y")):
             spin.blockSignals(True)
             spin.setValue(layout[key])
             spin.blockSignals(False)
 
+    def _show_values(self) -> None:
+        # global_styles starts as a copy of the defaults: only a value that
+        # differs from the default counts as set by the user.
+        own = {
+            key
+            for key, value in (self._model.global_styles if self._model else {}).items()
+            if key in JAPANESE_STYLE_KEYS
+            and value not in (None, "")
+            and value != DEFAULT_GLOBAL_STYLES.get(key)
+        }
+        self.form.set_values(self.resolved_styles(), own)
+
     def _on_field_changed(self, key: str, value: Any) -> None:
         if not self._model:
             return
         self._model.global_styles[key] = value
+        if key in JAPANESE_STYLE_KEYS:
+            self._show_values()
+        self.changed.emit()
+
+    def _on_field_reset(self, key: str) -> None:
+        """Only Japanese keys reset here: back to "same as romaji"."""
+        if not self._model:
+            return
+        self._model.global_styles.pop(key, None)
+        self._show_values()
         self.changed.emit()
 
     def _on_layout_changed(self, key: str, value: int) -> None:

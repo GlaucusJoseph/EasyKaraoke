@@ -192,10 +192,30 @@ def _is_abbreviation(word: str) -> bool:
     return bool(re.search(r"[A-Za-z][^A-Za-z\s'\-][A-Za-z]", base))
 
 
+def _japanese_script_word(word: str) -> Optional[tuple[str, tuple[str, ...]]]:
+    """``(hiragana_reading, morae)`` for kanji/kana words, else None."""
+    from src.core.alignment.ja_reading import reading_for_word, is_japanese_script
+
+    if not is_japanese_script(word):
+        return None
+    found = reading_for_word(word)
+    if found is None:
+        return None
+    reading, morae = found
+    return reading, tuple(morae)
+
+
 def classify_block_words(words: Sequence[str]) -> list[AlignWord]:
     """Classify one line's words; ambiguous words follow their neighbours."""
     raw: list[tuple[str, Optional[list[str]], str]] = []
-    for word in words:
+    japanese: dict[int, tuple[str, tuple[str, ...]]] = {}
+    for index, word in enumerate(words):
+        script = _japanese_script_word(word)
+        if script is not None:
+            # Kanji/kana word: reading via UniDic, never romaji. Always "ja".
+            japanese[index] = script
+            raw.append((word, list(script[1]), "ja"))
+            continue
         spoken = spoken_text(word)
         moras = romaji_moras(spoken)
         key = _latin(spoken)
@@ -224,8 +244,11 @@ def classify_block_words(words: Sequence[str]) -> list[AlignWord]:
         langs[index] = decided or "en"
 
     result = []
-    for (word, moras, _), lang in zip(raw, langs):
-        if lang == "ja" and moras:
+    for index, ((word, moras, _), lang) in enumerate(zip(raw, langs)):
+        if lang == "ja" and index in japanese:
+            reading, jp_moras = japanese[index]
+            result.append(AlignWord(word, "ja", jp_moras, reading, ""))
+        elif lang == "ja" and moras:
             result.append(
                 AlignWord(word, "ja", tuple(moras), moras_to_kana(moras), _latin(spoken_text(word)))
             )

@@ -22,7 +22,16 @@ from PyQt6.QtWidgets import (
 )
 
 from src.core.video_generator import VideoGenerationError, VideoGenerator
+from src.core.subtitle_generator import (
+    LYRICS_DISPLAY_ALT,
+    LYRICS_DISPLAY_BOTH,
+    LYRICS_DISPLAY_PRIMARY,
+)
 from src.services.subtitles import subtitle_settings_from_project
+
+# Export lyrics choices that also fix the row order.
+_BOTH_ALT_TOP = "both_alt_top"
+_BOTH_PRIMARY_TOP = "both_primary_top"
 from src.ui.components.progress_manager import ProgressManager
 from src.ui.job_status_messages import (
     translate_encode_status,
@@ -260,6 +269,36 @@ class ExportVideoDialog(QDialog):
                 self.tr("Load a music-only track in Project → Manage Files to use it here.")
             )
         form_layout.addRow(self.tr("Audio:"), self.audio_combo)
+
+        # Bilingual lyrics: which version goes into this export (defaults to
+        # the project's subtitle setting used by the preview).
+        project_settings = subtitle_settings_from_project(
+            self.project_manager.get_project_data()
+            if self.project_manager and self.project_manager.is_project_open
+            else None
+        )
+        self.lyrics_display_combo = QComboBox()
+        self.lyrics_display_combo.addItem(self.tr("Romaji"), LYRICS_DISPLAY_PRIMARY)
+        self.lyrics_display_combo.addItem(self.tr("Japanese"), LYRICS_DISPLAY_ALT)
+        self.lyrics_display_combo.addItem(
+            self.tr("Both (Japanese on top)"), _BOTH_ALT_TOP
+        )
+        self.lyrics_display_combo.addItem(
+            self.tr("Both (romaji on top)"), _BOTH_PRIMARY_TOP
+        )
+        current = project_settings["lyrics_display"]
+        if current == LYRICS_DISPLAY_BOTH:
+            current = _BOTH_ALT_TOP if project_settings["alt_on_top"] else _BOTH_PRIMARY_TOP
+        self.lyrics_display_combo.setCurrentIndex(
+            max(0, self.lyrics_display_combo.findData(current))
+        )
+        has_japanese = bool(self.lyrics_model and self.lyrics_model.has_alt_text())
+        self.lyrics_display_combo.setEnabled(has_japanese)
+        if not has_japanese:
+            self.lyrics_display_combo.setToolTip(
+                self.tr("Only for lyrics written as Japanese/romaji line pairs.")
+            )
+        form_layout.addRow(self.tr("Lyrics:"), self.lyrics_display_combo)
 
         # Quality profile (video mode only)
         self.profile_combo = QComboBox()
@@ -712,6 +751,11 @@ class ExportVideoDialog(QDialog):
         if self.project_manager and self.project_manager.is_project_open:
             project_data = self.project_manager.get_project_data()
         subtitle_settings = subtitle_settings_from_project(project_data)
+        lyrics_choice = self.lyrics_display_combo.currentData()
+        if lyrics_choice in (_BOTH_ALT_TOP, _BOTH_PRIMARY_TOP):
+            lyrics_display, alt_on_top = LYRICS_DISPLAY_BOTH, lyrics_choice == _BOTH_ALT_TOP
+        else:
+            lyrics_display, alt_on_top = lyrics_choice, subtitle_settings["alt_on_top"]
 
         # Valid export: these options become the defaults for the next one.
         self._save_current_defaults()
@@ -763,7 +807,8 @@ class ExportVideoDialog(QDialog):
                 subtitle_timing_offset_seconds=subtitle_settings["timing_offset_seconds"],
                 subtitle_uppercase=subtitle_settings["uppercase_subtitles"],
                 subtitle_fill_lead_seconds=subtitle_settings["fill_lead_seconds"],
-                export_mode=export_mode,
+                subtitle_lyrics_display=lyrics_display,
+                subtitle_alt_on_top=alt_on_top,                export_mode=export_mode,
                 audio_file_path=self.current_audio_file(),
             )
 

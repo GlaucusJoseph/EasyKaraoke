@@ -1,0 +1,856 @@
+{
+  "counts": {
+    "exact": 3,
+    "partial": 7,
+    "failed": 0
+  },
+  "blocks": [
+    {
+      "block_id": 1,
+      "status": "exact",
+      "text": "It's time to unleash what's inside.\nLet's Go!!",
+      "start_time": 0.8300701686930827,
+      "end_time": 18.115,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        0.8,
+        1.0,
+        0.8,
+        0.8,
+        0.8
+      ],
+      "mean_word_confidence": 0.9,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 2,
+      "status": "exact",
+      "text": "seijaku no naka mimi fusaide ita\nkienai rifurein meguru\nchinmoku wo yosoou hodo, tsuyoku\nkodou wa kasokudo mashiteku",
+      "start_time": 27.882535185768262,
+      "end_time": 41.015,
+      "word_confidences": [
+        0.8,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 0.9888888888888889,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 3,
+      "status": "partial",
+      "text": "kougan muchi jiko seitou dokuzenteki doguma giman\ngouman waikyokuron kibun nite hendou\nfurikazasu gizen hirakinaoru iken\ndamare onore no tame",
+      "start_time": 41.3737645048198,
+      "end_time": 52.414775116256536,
+      "word_confidences": [
+        0.3,
+        0.3,
+        0.3,
+        0.3,
+        0.8,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        0.3,
+        1.0,
+        0.8,
+        1.0,
+        1.0,
+        1.0,
+        0.8,
+        1.0,
+        0.8
+      ],
+      "mean_word_confidence": 0.7849999999999999,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        11
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        11
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 4,
+      "status": "partial",
+      "text": "sawage! kakikesu you ni! rifujin wa nakunannai shi\ntada oto ni tadayoeba ii\nhey spread resonance\nLet's going crazy tonight!\nFell so Good Good Good\nTurn up up up\nHands Up High, touch the sky!\nWe're alive ecstatic, forget the rest! yeah!\nWe won't stop!stop!stop!\nGo Dumb dumb dumb\nte wo nobase sora e",
+      "start_time": 52.46477511625653,
+      "end_time": 77.96672981556385,
+      "word_confidences": [
+        0.8,
+        1.0,
+        1.0,
+        0.8,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        0.3,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.3,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        1.0,
+        1.0,
+        0.8,
+        0.8,
+        0.8,
+        1.0,
+        0.8,
+        0.8,
+        0.8,
+        1.0,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.3,
+        0.3,
+        0.3,
+        0.3,
+        0.3,
+        0.3,
+        0.3,
+        0.8,
+        0.8,
+        0.8
+      ],
+      "mean_word_confidence": 0.7722222222222223,
+      "low_conf_word_indices": [
+        13,
+        20,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "dubious_word_indices": [
+        13,
+        20,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 5,
+      "status": "partial",
+      "text": "make some noise! Let's party tonight!\nsumashita mama ja tsumannai darling\nhonnou mishite hone made hibikasete aha- aha\nsilly,crazy,clever,sleepy, honne de butsukariaou yo baby\nshinu tokya issho ga ii yo ne ♡",
+      "start_time": 78.92718636770974,
+      "end_time": 90.26821338221758,
+      "word_confidences": [
+        0.8,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        0.8,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        0.8,
+        0.8,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        0.8,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        0.8,
+        0.8,
+        0.3
+      ],
+      "mean_word_confidence": 0.934375,
+      "low_conf_word_indices": [
+        31
+      ],
+      "dubious_word_indices": [
+        31
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 6,
+      "status": "partial",
+      "text": "Let's together begin now\nkaiko kijou kuuron doya kataru konkyo nee jiman\nmou imi nashi kachi nashi kiku mimi nashi\nsharakusee dasee dasei\nkanchigai kansei",
+      "start_time": 90.26821338221758,
+      "end_time": 103.60943996742394,
+      "word_confidences": [
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        0.8,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        0.8,
+        0.3
+      ],
+      "mean_word_confidence": 0.9159999999999999,
+      "low_conf_word_indices": [
+        24
+      ],
+      "dubious_word_indices": [
+        24
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 7,
+      "status": "partial",
+      "text": "sawage! wasureru hodo ni! are wa mada nakunannai shi\ntada oto ni mi wo yudanerya ii\nEngine's starting up now\nFly and Screaming Yeah!!\nFell so Good Good Good\nTurn up up up\nHands Up High, touch the sky!\nWe're alive ecstatic, forget the rest! yeah!\nWe won't stop!stop!stop!\nGo Dumb dumb dumb\nte wo nobase sora e\nWe don't stop!",
+      "start_time": 103.65943996742394,
+      "end_time": 129.26140833595719,
+      "word_confidences": [
+        0.8,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        0.8,
+        1.0,
+        1.0,
+        1.0,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.3,
+        0.3,
+        0.3,
+        0.3,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        1.0,
+        0.3,
+        0.3,
+        0.3,
+        0.3,
+        0.3,
+        0.3,
+        0.3,
+        0.3,
+        0.3,
+        0.3,
+        0.3,
+        0.3,
+        0.3,
+        0.3,
+        0.3,
+        0.3,
+        0.3,
+        0.3,
+        0.3,
+        0.3,
+        0.3
+      ],
+      "mean_word_confidence": 0.6409836065573771,
+      "low_conf_word_indices": [
+        22,
+        23,
+        24,
+        25,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57,
+        58,
+        59,
+        60
+      ],
+      "dubious_word_indices": [
+        22,
+        23,
+        24,
+        25,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57,
+        58,
+        59,
+        60
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 8,
+      "status": "exact",
+      "text": "itsuka owari ga kita toki\nkui no nai jibun de aru you ni\nshinjiru mono wo tsuranuke!\nteki nante dare mo inai",
+      "start_time": 130.2085257833188,
+      "end_time": 145.17322725428696,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 9,
+      "status": "partial",
+      "text": "Uh Suht the fuck up!!\nPseudo-intellect disgusts\nai baramaki teikei\njunsui muku itsuwari\nsekinin nogare",
+      "start_time": 145.22322725428697,
+      "end_time": 161.3146980629965,
+      "word_confidences": [
+        0.3,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.3,
+        0.8,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 0.8133333333333334,
+      "low_conf_word_indices": [
+        0,
+        7
+      ],
+      "dubious_word_indices": [
+        0,
+        7
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 10,
+      "status": "partial",
+      "text": "sawage! keseru you ni! are wa mada nakunannai shi\ntada oto wo tanoshinjaeba ii\nDon't ignore the fire inside,\nCry with me and let it go!\nFell so Good Good Good\nTurn up up up\nHands Up High, touch the sky!\nWe're alive ecstatic, forget the rest! yeah!\nWe won't stop!stop!stop!\nGo Dumb dumb dumb\nte wo nobase sora e\ndoko made mo hibike",
+      "start_time": 161.36469806299652,
+      "end_time": 194.235,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        0.8,
+        0.3,
+        0.3,
+        0.3,
+        0.3,
+        0.3,
+        0.3,
+        0.3,
+        0.3,
+        0.3,
+        0.3,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        1.0,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.3,
+        0.3,
+        1.0,
+        1.0,
+        1.0,
+        0.8,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 0.771875,
+      "low_conf_word_indices": [
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        54,
+        55
+      ],
+      "dubious_word_indices": [
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        54,
+        55
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    }
+  ],
+  "dubious_block_ids": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    9,
+    10
+  ],
+  "dubious_word_targets": [
+    {
+      "block_id": 3,
+      "word_index": 0
+    },
+    {
+      "block_id": 3,
+      "word_index": 1
+    },
+    {
+      "block_id": 3,
+      "word_index": 2
+    },
+    {
+      "block_id": 3,
+      "word_index": 3
+    },
+    {
+      "block_id": 3,
+      "word_index": 11
+    },
+    {
+      "block_id": 4,
+      "word_index": 13
+    },
+    {
+      "block_id": 4,
+      "word_index": 20
+    },
+    {
+      "block_id": 4,
+      "word_index": 44
+    },
+    {
+      "block_id": 4,
+      "word_index": 45
+    },
+    {
+      "block_id": 4,
+      "word_index": 46
+    },
+    {
+      "block_id": 4,
+      "word_index": 47
+    },
+    {
+      "block_id": 4,
+      "word_index": 48
+    },
+    {
+      "block_id": 4,
+      "word_index": 49
+    },
+    {
+      "block_id": 4,
+      "word_index": 50
+    },
+    {
+      "block_id": 5,
+      "word_index": 31
+    },
+    {
+      "block_id": 6,
+      "word_index": 24
+    },
+    {
+      "block_id": 7,
+      "word_index": 22
+    },
+    {
+      "block_id": 7,
+      "word_index": 23
+    },
+    {
+      "block_id": 7,
+      "word_index": 24
+    },
+    {
+      "block_id": 7,
+      "word_index": 25
+    },
+    {
+      "block_id": 7,
+      "word_index": 40
+    },
+    {
+      "block_id": 7,
+      "word_index": 41
+    },
+    {
+      "block_id": 7,
+      "word_index": 42
+    },
+    {
+      "block_id": 7,
+      "word_index": 43
+    },
+    {
+      "block_id": 7,
+      "word_index": 44
+    },
+    {
+      "block_id": 7,
+      "word_index": 45
+    },
+    {
+      "block_id": 7,
+      "word_index": 46
+    },
+    {
+      "block_id": 7,
+      "word_index": 47
+    },
+    {
+      "block_id": 7,
+      "word_index": 48
+    },
+    {
+      "block_id": 7,
+      "word_index": 49
+    },
+    {
+      "block_id": 7,
+      "word_index": 50
+    },
+    {
+      "block_id": 7,
+      "word_index": 51
+    },
+    {
+      "block_id": 7,
+      "word_index": 52
+    },
+    {
+      "block_id": 7,
+      "word_index": 53
+    },
+    {
+      "block_id": 7,
+      "word_index": 54
+    },
+    {
+      "block_id": 7,
+      "word_index": 55
+    },
+    {
+      "block_id": 7,
+      "word_index": 56
+    },
+    {
+      "block_id": 7,
+      "word_index": 57
+    },
+    {
+      "block_id": 7,
+      "word_index": 58
+    },
+    {
+      "block_id": 7,
+      "word_index": 59
+    },
+    {
+      "block_id": 7,
+      "word_index": 60
+    },
+    {
+      "block_id": 9,
+      "word_index": 0
+    },
+    {
+      "block_id": 9,
+      "word_index": 7
+    },
+    {
+      "block_id": 10,
+      "word_index": 14
+    },
+    {
+      "block_id": 10,
+      "word_index": 15
+    },
+    {
+      "block_id": 10,
+      "word_index": 16
+    },
+    {
+      "block_id": 10,
+      "word_index": 17
+    },
+    {
+      "block_id": 10,
+      "word_index": 18
+    },
+    {
+      "block_id": 10,
+      "word_index": 19
+    },
+    {
+      "block_id": 10,
+      "word_index": 20
+    },
+    {
+      "block_id": 10,
+      "word_index": 21
+    },
+    {
+      "block_id": 10,
+      "word_index": 22
+    },
+    {
+      "block_id": 10,
+      "word_index": 23
+    },
+    {
+      "block_id": 10,
+      "word_index": 54
+    },
+    {
+      "block_id": 10,
+      "word_index": 55
+    }
+  ],
+  "positioned": 10,
+  "total_text_blocks": 10,
+  "windows_fallback": false,
+  "audio_source": "vocals",
+  "invariants_ok": true,
+  "invariant_violations": [],
+  "mean_word_confidence": 0.8084639498432601,
+  "low_conf_word_count": 55,
+  "low_confidence_threshold": 0.5,
+  "degradation_step": null,
+  "align_engine": "karaoke",
+  "dropped_anchor_ids": [],
+  "vocals_coherent": true,
+  "vocals_reject_reason": null,
+  "vocal_activity_coverage_s": null,
+  "unmatched_activity_intervals": [],
+  "align_language": "ja",
+  "align_language_source": "user",
+  "align_model_id": "nextfire_mms300m_karaoke_ja+kana_ctc",
+  "opinions_used": [
+    "kana_vocals",
+    "karaoke_mix",
+    "karaoke_vocals"
+  ],
+  "onset_shift_s": 0.06,
+  "anchor_mode": "none",
+  "stem_role_used": "mix+vocals",
+  "vocals_offset_estimated_s": 0.0,
+  "vocals_offset_applied": false,
+  "mix_duration_s": 206.44,
+  "vocals_duration_s": 206.46,
+  "vocals_separated": false
+}

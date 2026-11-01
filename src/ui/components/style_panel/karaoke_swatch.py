@@ -8,10 +8,11 @@ from PyQt6.QtCore import QPointF, QRectF, Qt
 from PyQt6.QtGui import QColor, QFont, QFontMetricsF, QPainter, QPainterPath, QPen
 from PyQt6.QtWidgets import QSizePolicy, QWidget
 
-from src.utils.style_utils import DEFAULT_GLOBAL_STYLES
+from src.utils.style_utils import DEFAULT_GLOBAL_STYLES, japanese_row_styles
 from src.utils.theme import get_color
 
 SAMPLE_TEXT = "KARAOKE"
+JAPANESE_SAMPLE_TEXT = "カラオケ"
 # Swatch text is drawn at this fraction of the configured (1080p) size.
 SCALE = 0.45
 
@@ -22,11 +23,15 @@ class KaraokeSwatch(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         self._styles: Dict[str, Any] = dict(DEFAULT_GLOBAL_STYLES)
+        self._text = SAMPLE_TEXT
         self.setMinimumHeight(64)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
 
-    def set_styles(self, styles: Dict[str, Any]) -> None:
-        self._styles = {**DEFAULT_GLOBAL_STYLES, **(styles or {})}
+    def set_styles(self, styles: Dict[str, Any], japanese: bool = False) -> None:
+        """Show ``styles``; ``japanese`` previews the Japanese row instead."""
+        merged = {**DEFAULT_GLOBAL_STYLES, **(styles or {})}
+        self._styles = japanese_row_styles(merged) if japanese else merged
+        self._text = JAPANESE_SAMPLE_TEXT if japanese else SAMPLE_TEXT
         self.update()
 
     def _number(self, key: str, fallback: float) -> float:
@@ -43,13 +48,13 @@ class KaraokeSwatch(QWidget):
         font = QFont(str(self._styles.get("font_family")))
         font.setPixelSize(max(10, int(self._number("font_size", 72) * SCALE)))
         metrics = QFontMetricsF(font)
-        width = metrics.horizontalAdvance(SAMPLE_TEXT)
+        width = metrics.horizontalAdvance(self._text)
         origin = QPointF(
             (self.width() - width) / 2,
             (self.height() + metrics.ascent() - metrics.descent()) / 2,
         )
         path = QPainterPath()
-        path.addText(origin, font, SAMPLE_TEXT)
+        path.addText(origin, font, self._text)
 
         shadow = self._number("shadow", 0) * SCALE
         if shadow:
