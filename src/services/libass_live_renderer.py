@@ -96,6 +96,34 @@ class LibassAssLiveRenderer:
         except TypeError:
             return self._libasslite.AssRenderer(ass_bytes=ass_bytes)
 
+    def _apply_document(self, ass_bytes: bytes) -> None:
+        """Swap the document in place, or build the native renderer once.
+
+        Rebuilding ``AssRenderer`` re-inits libass, rescans the font directory,
+        re-creates the DirectWrite provider and drops the glyph cache — on every
+        edit/drag refresh. ``set_document`` keeps all of that.
+        """
+        native = self._native
+        if native is not None and hasattr(native, "set_document"):
+            try:
+                native.set_document(ass_bytes)
+                return
+            except Exception as exc:  # noqa: BLE001 — fall back to a rebuild
+                logger.debug("set_document failed, rebuilding renderer: %s", exc)
+        self._close_native()
+        self._native = self._build_native(ass_bytes)
+
+    def _close_native(self) -> None:
+        native, self._native = self._native, None
+        if native is None:
+            return
+        close = getattr(native, "close", None)
+        if callable(close):
+            try:
+                close()
+            except Exception as exc:  # noqa: BLE001
+                logger.debug("AssRenderer.close: %s", exc)
+
     def load_media(self, path: str | Path) -> None:
         self._ensure_alive()
         p = Path(path)
@@ -109,9 +137,9 @@ class LibassAssLiveRenderer:
         if not p.is_file():
             raise AssLiveAssError(f"ASS not found: {p}")
         try:
-            self._native = self._build_native(p.read_bytes())
+            self._apply_document(p.read_bytes())
         except Exception as exc:  # noqa: BLE001
-            self._native = None
+            self._close_native()
             raise AssLiveAssError(f"failed to load ASS: {p}: {exc}") from exc
         self.ass_path = p
         self.load_ass_count += 1
@@ -136,12 +164,12 @@ class LibassAssLiveRenderer:
         if self.ass_path is None:
             raise AssLiveAssError("reload_ass without loaded ASS path")
         if not self.ass_path.is_file():
-            self._native = None
+            self._close_native()
             raise AssLiveAssError(f"ASS not found: {self.ass_path}")
         try:
-            self._native = self._build_native(self.ass_path.read_bytes())
+            self._apply_document(self.ass_path.read_bytes())
         except Exception as exc:  # noqa: BLE001
-            self._native = None
+            self._close_native()
             raise AssLiveAssError(
                 f"failed to reload ASS: {self.ass_path}: {exc}"
             ) from exc
@@ -183,4 +211,4 @@ class LibassAssLiveRenderer:
     def shutdown(self) -> None:
         self._shutdown = True
         self.playing = False
-        self._native = None
+        self._close_native()

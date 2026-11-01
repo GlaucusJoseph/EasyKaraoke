@@ -71,16 +71,27 @@ class TestLibassAssLiveRendererMock(unittest.TestCase):
     def tearDown(self) -> None:
         self.tmp.cleanup()
 
-    def test_t2_1_b_reload_ass_rebuilds_native(self) -> None:
+    def test_t2_1_b_reload_ass_swaps_document_in_place(self) -> None:
+        """Reload keeps the libass library/fonts: set_document, no rebuild."""
         self.r.load_ass(self.ass)
         self.assertEqual(self.mock_lib.AssRenderer.call_count, 1)
         self.r.reload_ass()
+        self.r.load_ass(self.ass)
         self.assertEqual(self.r.reload_count, 1)
-        self.assertEqual(self.mock_lib.AssRenderer.call_count, 2)
+        self.assertEqual(self.mock_lib.AssRenderer.call_count, 1)
+        self.assertEqual(self.native.set_document.call_count, 2)
         self.assertIs(self.r._native, self.native)
+
+    def test_t2_1_b_reload_rebuilds_when_set_document_fails(self) -> None:
+        self.r.load_ass(self.ass)
+        self.native.set_document.side_effect = RuntimeError("bad doc")
+        self.r.reload_ass()
+        self.assertEqual(self.mock_lib.AssRenderer.call_count, 2)
+        self.native.close.assert_called_once()
 
     def test_t2_1_b_reload_failure_clears_native(self) -> None:
         self.r.load_ass(self.ass)
+        self.native.set_document.side_effect = RuntimeError("bad doc")
         self.mock_lib.AssRenderer.side_effect = RuntimeError("boom")
         with self.assertRaises(AssLiveAssError):
             self.r.reload_ass()
