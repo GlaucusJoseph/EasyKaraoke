@@ -12,14 +12,14 @@ class ExportStatus:
     OK = "ok"
     OK_VIDEO = "ok_video"
     OK_ASS = "ok_ass"
-    OK_AUDIO = "ok_audio"
+    OK_VIDEO_ASS = "ok_video_ass"
     FAILED = "failed"
 
     GENERATING_ASS = "generating_ass"
     COPYING_ASS = "copying_ass"
     ASS_READY = "ass_ready"
-    EXTRACTING_AUDIO = "extracting_audio"
     GENERATING_VIDEO = "generating_video"
+    GENERATING_CLEAN_VIDEO = "generating_clean_video"
 
     @staticmethod
     def failed_message(exc: BaseException) -> str:

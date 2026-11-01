@@ -50,6 +50,7 @@ DEFAULT_GLOBAL_STYLES: Dict[str, Any] = {
     "effects": {},
     # Japanese text of bilingual lyrics. ``None`` = same as the romaji value.
     "ja_font_family": DEFAULT_JAPANESE_FONT,
+    "ja_font_size": None,
     "ja_text_color": None,
     "ja_karaoke_secondary_color": None,
     "ja_stroke_color": None,
@@ -60,6 +61,7 @@ DEFAULT_GLOBAL_STYLES: Dict[str, Any] = {
 # Japanese style key → the romaji key it replaces on Japanese rows.
 JAPANESE_STYLE_KEYS: Dict[str, str] = {
     "ja_font_family": "font_family",
+    "ja_font_size": "font_size",
     "ja_text_color": "text_color",
     "ja_karaoke_secondary_color": "karaoke_secondary_color",
     "ja_stroke_color": "stroke_color",

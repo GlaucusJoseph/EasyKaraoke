@@ -880,6 +880,11 @@ Descárgalo desde: https://ffmpeg.org/download.html</translation>
 </context><context>
     <name>ExportVideoDialog</name>
     <message>
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="0" />
+        <source>Video + separate subtitles (MP4 + ASS)</source>
+        <translation>Video + subtítulos aparte (MP4 + ASS)</translation>
+    </message>
+    <message>
         <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="60" />
         <source>Karaoke video (MP4)</source>
         <translation>Video karaoke (MP4)</translation>
@@ -1418,6 +1423,16 @@ Descárgalo desde: https://ffmpeg.org/download.html</translation>
     </message>
 </context><context>
     <name>JobStatusMessages</name>
+    <message>
+        <location filename="..\..\src\ui\job_status_messages.py" line="0" />
+        <source>Video and subtitles exported successfully!</source>
+        <translation>¡Video y subtítulos exportados correctamente!</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\job_status_messages.py" line="0" />
+        <source>Generating video...</source>
+        <translation>Generando video...</translation>
+    </message>
     <message>
         <location filename="..\..\src\ui\job_status_messages.py" line="18" />
         <source>Loading media file...</source>

@@ -14,7 +14,7 @@ from src.ui.dialogs.export_video_dialog import (
     ExportVideoDialog,
 )
 from src.utils.config import get_export_defaults, save_export_defaults
-from src.workers.video_export_worker import EXPORT_MODE_AUDIO, EXPORT_MODE_VIDEO
+from src.workers.video_export_worker import EXPORT_MODE_ASS, EXPORT_MODE_VIDEO
 
 WEB = "Web"
 CUSTOM_OPTIONS = {
@@ -90,10 +90,16 @@ class TestExportDefaults(unittest.TestCase):
         self.assertEqual(dialog.fps_combo.currentData(), "30 fps (NTSC/Web)")
 
     def test_saved_mode_sets_the_output_extension(self):
-        save_export_defaults({"mode": EXPORT_MODE_AUDIO})
+        save_export_defaults({"mode": EXPORT_MODE_ASS})
         dialog = self._dialog()
-        self.assertEqual(dialog.current_export_mode(), EXPORT_MODE_AUDIO)
-        self.assertTrue(dialog.output_path_edit.text().endswith(".m4a"))
+        self.assertEqual(dialog.current_export_mode(), EXPORT_MODE_ASS)
+        self.assertTrue(dialog.output_path_edit.text().endswith(".ass"))
+
+    def test_saved_audio_only_mode_from_older_versions_falls_back_to_video(self):
+        save_export_defaults({"mode": "audio"})
+        dialog = self._dialog()
+        self.assertEqual(dialog.current_export_mode(), EXPORT_MODE_VIDEO)
+        self.assertTrue(dialog.output_path_edit.text().endswith(".mp4"))
 
     def test_music_only_falls_back_when_project_has_no_music(self):
         save_export_defaults({"audio": AUDIO_SOURCE_MUSIC})

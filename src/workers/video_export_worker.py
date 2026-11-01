@@ -23,11 +23,18 @@ logger = logging.getLogger(__name__)
 # Export modes (dialog + worker contract)
 EXPORT_MODE_VIDEO = "video"
 EXPORT_MODE_ASS = "ass"
-EXPORT_MODE_AUDIO = "audio"
+# Clean video (no burned subtitles) plus the ASS next to it, same file name.
+EXPORT_MODE_VIDEO_ASS = "video_ass"
+EXPORT_MODES = (EXPORT_MODE_VIDEO, EXPORT_MODE_ASS, EXPORT_MODE_VIDEO_ASS)
+
+
+def sidecar_ass_path(video_path: str | Path) -> Path:
+    """Subtitle file written next to a clean video (``song.mp4`` → ``song.ass``)."""
+    return Path(video_path).with_suffix(".ass")
 
 
 class VideoExportWorker(QThread):
-    """Worker thread for video / ASS / audio export to avoid blocking UI."""
+    """Worker thread for video / ASS export to avoid blocking UI."""
 
     progress_updated = pyqtSignal(float, str)  # progress (0.0-1.0), status message
     export_finished = pyqtSignal(bool, str)  # success, message
@@ -68,7 +75,8 @@ class VideoExportWorker(QThread):
             subtitle_timing_offset_seconds: Offset applied when generating ASS
             subtitle_uppercase: Whether to uppercase subtitle text in ASS
             subtitle_fill_lead_seconds: Karaoke fill lead applied in the ASS
-            export_mode: ``video`` | ``ass`` | ``audio``
+            export_mode: ``video`` (subtitles burned in) | ``ass`` (subtitles
+                only) | ``video_ass`` (clean video + ASS file next to it)
             audio_file_path: Optional audio replacing the media's own audio
                 (music-only stem for an instrumental karaoke)
             subtitle_lyrics_display: Bilingual lyrics shown in this export
@@ -120,25 +128,28 @@ class VideoExportWorker(QThread):
 
             if mode == EXPORT_MODE_ASS:
                 self._export_ass()
-            elif mode == EXPORT_MODE_AUDIO:
-                self._export_audio()
+            elif mode == EXPORT_MODE_VIDEO_ASS:
+                self._export_video_with_separate_ass()
             else:
                 self._export_video()
 
             if self._cancelled:
                 self.export_finished.emit(False, ExportStatus.CANCELLED)
-                try:
-                    output_file = Path(self.output_path)
-                    if output_file.exists():
-                        output_file.unlink()
-                        logger.info("Partial export file deleted")
-                except Exception as e:
-                    logger.warning("Could not delete partial file: %s", e)
+                partials = [Path(self.output_path)]
+                if mode == EXPORT_MODE_VIDEO_ASS:
+                    partials.append(sidecar_ass_path(self.output_path))
+                for output_file in partials:
+                    try:
+                        if output_file.exists():
+                            output_file.unlink()
+                            logger.info("Partial export file deleted: %s", output_file)
+                    except Exception as e:
+                        logger.warning("Could not delete partial file: %s", e)
             else:
                 if mode == EXPORT_MODE_ASS:
                     msg = ExportStatus.OK_ASS
-                elif mode == EXPORT_MODE_AUDIO:
-                    msg = ExportStatus.OK_AUDIO
+                elif mode == EXPORT_MODE_VIDEO_ASS:
+                    msg = ExportStatus.OK_VIDEO_ASS
                 else:
                     msg = ExportStatus.OK_VIDEO
                 self.export_finished.emit(True, msg)
@@ -199,13 +210,26 @@ class VideoExportWorker(QThread):
         shutil.copy2(ass_src, dest)
         self.progress_updated.emit(1.0, ExportStatus.ASS_READY)
 
-    def _export_audio(self) -> None:
-        """Extract audio track from media to the output path."""
-        self.progress_updated.emit(0.02, ExportStatus.EXTRACTING_AUDIO)
-        self.video_generator.extract_audio(
-            media_file_path=self.audio_file_path or self.media_file_path,
+    def _export_video_with_separate_ass(self) -> None:
+        """Clean video (no subtitles burned in) plus its ASS file next to it."""
+        ass_src = self._ensure_ass_file()
+        if self._cancelled:
+            return
+        dest = sidecar_ass_path(self.output_path)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(ass_src, dest)
+        logger.info("ASS written next to the video: %s", dest)
+
+        self.progress_updated.emit(0.05, ExportStatus.GENERATING_CLEAN_VIDEO)
+        self.video_generator.generate_video(
+            media_file_path=self.media_file_path,
             output_path=self.output_path,
-            progress_callback=self._on_progress,
+            video_size=self.video_size,
+            fps=self.fps,
+            video_bitrate=self.video_bitrate,
+            encoding_preset=self.encoding_preset,
+            progress_callback=self._on_progress_with_offset,
+            audio_file_path=self.audio_file_path,
         )
 
     def _export_video(self) -> None:

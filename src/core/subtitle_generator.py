@@ -472,12 +472,14 @@ class SubtitleGenerator:
         texts = {"primary": block.text, "alt": block.alt_text}
         top_lines = texts[top_kind].count("\n") + 1
         bottom_lines = texts[bottom_kind].count("\n") + 1
+        second = self._second_row_scale(styles)
+        size = {"primary": 1.0, "alt": self._japanese_size_ratio(styles)}
 
-        top_height = top_lines * font_size * DUAL_SECOND_ROW_SCALE * LINE_HEIGHT_FACTOR
-        bottom_height = bottom_lines * font_size * LINE_HEIGHT_FACTOR
+        top_height = top_lines * font_size * second * size[top_kind] * LINE_HEIGHT_FACTOR
+        bottom_height = bottom_lines * font_size * size[bottom_kind] * LINE_HEIGHT_FACTOR
         total = top_height + font_size * DUAL_ROW_GAP_FACTOR + bottom_height
         return [
-            (top_kind, -total / 2 + top_height / 2, DUAL_SECOND_ROW_SCALE),
+            (top_kind, -total / 2 + top_height / 2, second),
             (bottom_kind, total / 2 - bottom_height / 2, 1.0),
         ]
 
@@ -548,14 +550,34 @@ class SubtitleGenerator:
             return japanese_font
         return family
 
-    @staticmethod
-    def _japanese_scale(styles: Dict) -> float:
-        """Size factor giving every Japanese font the same visual kanji size."""
+    @classmethod
+    def _japanese_size_ratio(cls, styles: Dict) -> float:
+        """Japanese text size (``ja_font_size``) relative to the romaji size;
+        1.0 when it is unset (same as romaji)."""
+        ja_size = styles.get("ja_font_size")
+        if ja_size in (None, ""):
+            return 1.0
+        font_size = cls._non_negative_int(styles.get("font_size"), 72) or 72
+        return (cls._non_negative_int(ja_size, font_size) or font_size) / font_size
+
+    @classmethod
+    def _japanese_scale(cls, styles: Dict) -> float:
+        """Size factor of Japanese rows: the Japanese size (``ja_font_size``,
+        or the romaji size), with every Japanese font at the same visual
+        kanji size."""
         from src.core.text_measure import kanji_size_factor
 
-        return kanji_size_factor(
+        return cls._japanese_size_ratio(styles) * kanji_size_factor(
             japanese_row_styles(styles)["font_family"], DEFAULT_JAPANESE_FONT
         )
+
+    @staticmethod
+    def _second_row_scale(styles: Dict) -> float:
+        """Shrink factor of the top row in "both" mode. With an explicit
+        Japanese size each row keeps exactly the size set for it."""
+        if styles.get("ja_font_size") not in (None, ""):
+            return 1.0
+        return DUAL_SECOND_ROW_SCALE
 
     def _dialogue(
         self,
@@ -586,6 +608,9 @@ class SubtitleGenerator:
         style_name, base_styles, resolved_styles = self._style_context(block)
         # Japanese rows: their own font/colors/outline/shadow become overrides.
         row_styles = japanese_row_styles(resolved_styles) if alt else resolved_styles
+        if alt:
+            # The Japanese size comes in through ``scale`` (see _japanese_scale).
+            row_styles["font_size"] = resolved_styles.get("font_size")
 
         ass_tags = self._build_ass_tags(
             block, row_styles, base_styles, y_offset=y_offset, x_offset=x_offset
@@ -633,10 +658,9 @@ class SubtitleGenerator:
 
         _, _, styles = self._style_context(block)
         font_size = self._non_negative_int(styles.get("font_size"), 72) or 72
-        alt_scale = (DUAL_SECOND_ROW_SCALE if self.alt_on_top else 1.0) * self._japanese_scale(
-            styles
-        )
-        primary_scale = 1.0 if self.alt_on_top else DUAL_SECOND_ROW_SCALE
+        second = self._second_row_scale(styles)
+        alt_scale = (second if self.alt_on_top else 1.0) * self._japanese_scale(styles)
+        primary_scale = 1.0 if self.alt_on_top else second
         alt_size = max(1, round(font_size * alt_scale))
         primary_size = max(1, round(font_size * primary_scale))
         primary_family = self._row_font_family(styles, block.text)

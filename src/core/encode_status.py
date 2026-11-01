@@ -13,6 +13,4 @@ class EncodeStatus:
     BASE_ENCODE_DONE = "base_encode_done"
     BURNING_ASS = "burning_ass"
     ASS_INSERTED = "ass_inserted"
-    EXTRACTING_AUDIO = "extracting_audio"
     VIDEO_DONE = "video_done"
-    AUDIO_DONE = "audio_done"

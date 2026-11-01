@@ -8,385 +8,335 @@ PlayResY: 1080
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Default,Montserrat ExtraBold,130,&H00CD7900&,&H00FFFFFF&,&H00000000&,&H80000000&,0,0,0,0,100,100,0,0,1,15,2,2,10,10,10,1
+Style: Default,Montserrat ExtraBold,120,&H00CD7900&,&H00A5A5A5&,&H00000000&,&H80000000&,0,0,0,0,100,100,0,0,1,15,2,2,10,10,10,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 Dialogue: 0,0:00:00.00,0:00:02.79,Default,,0,0,0,,{\q2\an5\pos(960,475)}{\k68} {\kf15}IT'S {\kf14}TI{\kf5}ME {\kf14}TO {\kf50}UNLEASH {\k1} {\kf25}WHAT'S {\kf24}IN{\kf24}SI{\kf24}DE!
 Dialogue: 0,0:00:13.14,0:00:18.11,Default,,0,0,0,,{\q2\an5\pos(960,475)}{\k134} {\kf34}LET'S {\k1} {\kf313}GO!!
-Dialogue: 0,0:00:26.16,0:00:30.62,Default,,0,0,0,,{\q2\an5\pos(327,531)}{\k135}{\kf54}SEIJAKU
-Dialogue: 0,0:00:26.16,0:00:30.62,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(327,426)}{\fs100}{\k135}{\kf54}静寂
-Dialogue: 0,0:00:26.16,0:00:30.62,Default,,0,0,0,,{\q2\an5\pos(608,531)}{\k197}{\kf21}NO
-Dialogue: 0,0:00:26.16,0:00:30.62,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(608,426)}{\fs100}{\k197}{\kf21}の
-Dialogue: 0,0:00:26.16,0:00:30.62,Default,,0,0,0,,{\q2\an5\pos(830,531)}{\k218}{\kf31}NAKA
-Dialogue: 0,0:00:26.16,0:00:30.62,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(830,426)}{\fs100}{\k218}{\kf31}中
-Dialogue: 0,0:00:26.16,0:00:30.62,Default,,0,0,0,,{\q2\an5\pos(1090,531)}{\k250}{\kf35}MIMI
-Dialogue: 0,0:00:26.16,0:00:30.62,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1090,426)}{\fs100}{\k250}{\kf35}耳
-Dialogue: 0,0:00:26.16,0:00:30.62,Default,,0,0,0,,{\q2\an5\pos(1416,531)}{\k287}{\kf98}FUSAIDE
-Dialogue: 0,0:00:26.16,0:00:30.62,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1416,426)}{\fs100}{\k287}{\kf74}塞い{\kf25}で
-Dialogue: 0,0:00:26.16,0:00:30.62,Default,,0,0,0,,{\q2\an5\pos(1708,531)}{\k385}{\kf45}ITA
-Dialogue: 0,0:00:26.16,0:00:30.62,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1708,426)}{\fs100}{\k385}{\kf23}い{\kf22}た
-Dialogue: 0,0:00:29.25,0:00:33.98,Default,,0,0,0,,{\q2\an5\pos(532,864)}{\k135}{\kf26}KI{\kf60}E{\kf36}NA{\kf2}I
-Dialogue: 0,0:00:29.25,0:00:33.98,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(532,761)}{\fs100}{\k135}{\kf62}消え{\kf62}ない
-Dialogue: 0,0:00:29.25,0:00:33.98,Default,,0,0,0,,{\q2\an5\pos(918,864)}{\k259}{\kf18}RI{\kf20}FU{\kf22}RE{\kf40}IN
-Dialogue: 0,0:00:29.25,0:00:33.98,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(918,761)}{\fs100}{\k259}{\kf100}リフレイン
-Dialogue: 0,0:00:29.25,0:00:33.98,Default,,0,0,0,,{\q2\an5\pos(1346,864)}{\k359}{\kf22}ME{\kf18}GU{\kf59}RU
-Dialogue: 0,0:00:29.25,0:00:33.98,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1346,761)}{\fs100}{\k359}{\kf99}巡る
-Dialogue: 0,0:00:32.53,0:00:36.92,Default,,0,0,0,,{\q2\an5\pos(272,524)}{\k135}{\kf42}CHIN{\kf14}MO{\kf17}KU
-Dialogue: 0,0:00:32.53,0:00:36.92,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(272,419)}{\fs100}{\k135}{\kf73}沈黙
-Dialogue: 0,0:00:32.53,0:00:36.92,Default,,0,0,0,,{\q2\an5\pos(629,524)}{\k207}{\kf13}WO
-Dialogue: 0,0:00:32.53,0:00:36.92,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(629,419)}{\fs100}{\k207}{\kf13}を
-Dialogue: 0,0:00:32.53,0:00:36.92,Default,,0,0,0,,{\q2\an5\pos(930,524)}{\k220}{\kf32}YO{\kf22}SO{\kf16}O{\kf20}U
-Dialogue: 0,0:00:32.53,0:00:36.92,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(930,419)}{\fs100}{\k220}{\kf90}装う
-Dialogue: 0,0:00:32.53,0:00:36.92,Default,,0,0,0,,{\q2\an5\pos(1298,524)}{\k310}{\kf39}HODO,
-Dialogue: 0,0:00:32.53,0:00:36.92,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1298,419)}{\fs100}{\k310}{\kf39}程{\kf0}、
-Dialogue: 0,0:00:32.53,0:00:36.92,Default,,0,0,0,,{\q2\an5\pos(1684,524)}{\k349}{\kf22}TSU{\kf20}YO{\kf32}KU
-Dialogue: 0,0:00:32.53,0:00:36.92,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1684,419)}{\fs100}{\k349}{\kf74}強く
-Dialogue: 0,0:00:35.47,0:00:40.25,Default,,0,0,0,,{\q2\an5\pos(320,865)}{\k135}{\kf24}KO{\kf22}DO{\kf53}U
-Dialogue: 0,0:00:35.47,0:00:40.25,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(320,761)}{\fs100}{\k135}{\kf99}鼓動
-Dialogue: 0,0:00:35.47,0:00:40.25,Default,,0,0,0,,{\q2\an5\pos(593,865)}{\k234}{\kf42}WA
-Dialogue: 0,0:00:35.47,0:00:40.25,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(593,761)}{\fs100}{\k234}{\kf42}は
-Dialogue: 0,0:00:35.47,0:00:40.25,Default,,0,0,0,,{\q2\an5\pos(957,865)}{\k276}{\kf22}KA{\kf20}SO{\kf18}KU{\kf19}DO
-Dialogue: 0,0:00:35.47,0:00:40.25,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(957,761)}{\fs100}{\k276}{\kf60}加速{\kf20}度
-Dialogue: 0,0:00:35.47,0:00:40.25,Default,,0,0,0,,{\q2\an5\pos(1504,865)}{\k355}{\kf18}MA{\kf24}SHI{\kf20}TE{\kf45}KU
-Dialogue: 0,0:00:35.47,0:00:40.25,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1504,761)}{\fs100}{\k355}{\kf53}増し{\k1}{\kf53}てく
-Dialogue: 0,0:00:38.80,0:00:43.57,Default,,0,0,0,,{\q2\an5\pos(-44,530)}{\k135}{\kf24}KO{\kf5}U{\kf44}GAN
-Dialogue: 0,0:00:38.80,0:00:43.57,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(-44,426)}{\fs100}{\k135}{\kf73}厚顔
-Dialogue: 0,0:00:38.80,0:00:43.57,Default,,0,0,0,,{\q2\an5\pos(326,530)}{\k228}{\kf38}MU{\kf9}CHI
-Dialogue: 0,0:00:38.80,0:00:43.57,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(326,426)}{\fs100}{\k228}{\kf47}無恥
-Dialogue: 0,0:00:38.80,0:00:43.57,Default,,0,0,0,,{\q2\an5\pos(604,530)}{\k275}{\kf19}JI{\k1}{\kf5}KO
-Dialogue: 0,0:00:38.80,0:00:43.57,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(604,426)}{\fs100}{\k275}{\kf24}自己
-Dialogue: 0,0:00:38.80,0:00:43.57,Default,,0,0,0,,{\q2\an5\pos(894,530)}{\k300}{\kf8}SE{\kf4}I{\kf8}TO{\kf4}U
-Dialogue: 0,0:00:38.80,0:00:43.57,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(894,426)}{\fs100}{\k300}{\kf24}正当
-Dialogue: 0,0:00:38.80,0:00:43.57,Default,,0,0,0,,{\q2\an5\pos(1402,530)}{\k324}{\kf26}DO{\kf4}KU{\kf22}ZEN{\kf18}TE{\kf11}KI
-Dialogue: 0,0:00:38.80,0:00:43.57,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1402,426)}{\fs100}{\k324}{\kf54}独善{\kf27}的
-Dialogue: 0,0:00:38.80,0:00:43.57,Default,,0,0,0,,{\q2\an5\pos(1954,530)}{\k405}{\kf20}DO{\kf4}GU{\kf33}MA
-Dialogue: 0,0:00:38.80,0:00:43.57,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1954,426)}{\fs100}{\k405}{\kf57}ドグマ
-Dialogue: 0,0:00:42.07,0:00:44.15,Default,,0,0,0,,{\q2\an5\pos(960,864)}{\k135}{\kf14}GI{\kf44}MAN
-Dialogue: 0,0:00:42.07,0:00:44.15,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(960,761)}{\fs100}{\k135}{\kf58}欺瞞
-Dialogue: 0,0:00:43.57,0:00:47.27,Default,,0,0,0,,{\q2\an5\pos(117,530)}{\k68}{\kf19}GO{\k1}{\kf10}U{\kf29}MAN
-Dialogue: 0,0:00:43.57,0:00:47.27,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(117,426)}{\fs100}{\k68}{\kf58}傲慢
-Dialogue: 0,0:00:43.57,0:00:47.27,Default,,0,0,0,,{\q2\an5\pos(699,530)}{\k165}{\kf12}WA{\kf8}I{\kf36}KYO{\kf4}KU{\kf21}RON
-Dialogue: 0,0:00:43.57,0:00:47.27,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(699,426)}{\fs100}{\k165}{\kf54}歪曲{\kf27}論
-Dialogue: 0,0:00:43.57,0:00:47.27,Default,,0,0,0,,{\q2\an5\pos(1219,530)}{\k247}{\kf18}KI{\kf12}BUN
-Dialogue: 0,0:00:43.57,0:00:47.27,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1219,426)}{\fs100}{\k247}{\kf30}気分
-Dialogue: 0,0:00:43.57,0:00:47.27,Default,,0,0,0,,{\q2\an5\pos(1488,530)}{\k277}{\kf18}NI{\kf8}TE
-Dialogue: 0,0:00:43.57,0:00:47.27,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1488,426)}{\fs100}{\k277}{\kf13}ニ{\kf13}テ
-Dialogue: 0,0:00:43.57,0:00:47.27,Default,,0,0,0,,{\q2\an5\pos(1811,530)}{\k303}{\kf22}HEN{\kf26}DO{\kf4}U
-Dialogue: 0,0:00:43.57,0:00:47.27,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1811,426)}{\fs100}{\k303}{\kf52}変動
-Dialogue: 0,0:00:45.82,0:00:48.69,Default,,0,0,0,,{\q2\an5\pos(812,865)}{\k135}{\kf10}FU{\kf10}RI{\kf10}KA{\kf10}ZA{\kf10}SU
-Dialogue: 0,0:00:45.82,0:00:48.69,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(812,761)}{\fs100}{\k135}{\kf49}振りかざす
-Dialogue: 0,0:00:45.82,0:00:48.69,Default,,0,0,0,,{\q2\an5\pos(1259,865)}{\k184}{\kf4}GI{\kf84}ZEN
-Dialogue: 0,0:00:45.82,0:00:48.69,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1259,761)}{\fs100}{\k184}{\kf88}偽善
-Dialogue: 0,0:00:47.27,0:00:50.35,Default,,0,0,0,,{\q2\an5\pos(842,530)}{\k132}{\kf24}HI{\kf22}RA{\kf14}KI{\kf32}NA{\kf2}O{\kf8}RU
-Dialogue: 0,0:00:47.27,0:00:50.35,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(842,426)}{\fs100}{\k132}{\kf102}開き直る
-Dialogue: 0,0:00:47.27,0:00:50.35,Default,,0,0,0,,{\q2\an5\pos(1292,530)}{\k234}{\kf2}I{\kf57}KEN
-Dialogue: 0,0:00:47.27,0:00:50.35,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1292,426)}{\fs100}{\k234}{\kf59}意見
-Dialogue: 0,0:00:48.90,0:00:52.41,Default,,0,0,0,,{\q2\an5\pos(567,865)}{\k135}{\kf22}DA{\kf22}MA{\kf25}RE
-Dialogue: 0,0:00:48.90,0:00:52.41,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(567,761)}{\fs100}{\k135}{\kf68}黙れ
-Dialogue: 0,0:00:48.90,0:00:52.41,Default,,0,0,0,,{\q2\an5\pos(950,865)}{\k203}{\kf9}O{\kf18}NO{\kf18}RE
-Dialogue: 0,0:00:48.90,0:00:52.41,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(950,761)}{\fs100}{\k203}{\kf44}己
-Dialogue: 0,0:00:48.90,0:00:52.41,Default,,0,0,0,,{\q2\an5\pos(1205,865)}{\k247}{\kf19}NO
-Dialogue: 0,0:00:48.90,0:00:52.41,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1205,761)}{\fs100}{\k247}{\kf19}の
-Dialogue: 0,0:00:48.90,0:00:52.41,Default,,0,0,0,,{\q2\an5\pos(1424,865)}{\k267}{\kf7}TA{\kf62}ME
-Dialogue: 0,0:00:48.90,0:00:52.41,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1424,761)}{\fs100}{\k267}{\kf68}為
-Dialogue: 0,0:00:50.99,0:00:53.90,Default,,0,0,0,,{\q2\an5\pos(960,530)}{\k135}{\kf54}SA{\kf34}WA{\kf53}GE!
-Dialogue: 0,0:00:50.99,0:00:53.90,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(960,426)}{\fs100}{\k135}{\kf141}騒げ{\kf0}！
-Dialogue: 0,0:00:52.45,0:00:55.54,Default,,0,0,0,,{\q2\an5\pos(768,864)}{\k135}{\kf22}KA{\kf20}KI{\kf14}KE{\kf23}SU
-Dialogue: 0,0:00:52.45,0:00:55.54,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(768,761)}{\fs100}{\k135}{\kf79}かき消す
-Dialogue: 0,0:00:52.45,0:00:55.54,Default,,0,0,0,,{\q2\an5\pos(1115,864)}{\k214}{\kf14}YO{\kf11}U
-Dialogue: 0,0:00:52.45,0:00:55.54,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1115,761)}{\fs100}{\k214}{\kf25}よう
-Dialogue: 0,0:00:52.45,0:00:55.54,Default,,0,0,0,,{\q2\an5\pos(1308,864)}{\k239}{\kf55}NI!
-Dialogue: 0,0:00:52.45,0:00:55.54,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1308,761)}{\fs100}{\k239}{\kf55}に{\kf0}！
-Dialogue: 0,0:00:54.09,0:00:58.73,Default,,0,0,0,,{\q2\an5\pos(459,530)}{\k135}{\kf14}RI{\kf22}FU{\kf39}JIN
-Dialogue: 0,0:00:54.09,0:00:58.73,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(459,426)}{\fs100}{\k135}{\kf19}理{\kf57}不尽
-Dialogue: 0,0:00:54.09,0:00:58.73,Default,,0,0,0,,{\q2\an5\pos(738,530)}{\k210}{\kf24}WA
-Dialogue: 0,0:00:54.09,0:00:58.73,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(738,426)}{\fs100}{\k210}{\kf24}は
-Dialogue: 0,0:00:54.09,0:00:58.73,Default,,0,0,0,,{\q2\an5\pos(1153,530)}{\k234}{\kf38}NA{\kf40}KU{\kf30}NAN{\kf18}NA{\kf13}I
-Dialogue: 0,0:00:54.09,0:00:58.73,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1153,426)}{\fs100}{\k234}{\kf93}無くなん{\kf46}ない
-Dialogue: 0,0:00:54.09,0:00:58.73,Default,,0,0,0,,{\q2\an5\pos(1560,530)}{\k373}{\kf76}SHI
-Dialogue: 0,0:00:54.09,0:00:58.73,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1560,426)}{\fs100}{\k373}{\kf76}し
-Dialogue: 0,0:00:57.28,0:01:02.81,Default,,0,0,0,,{\q2\an5\pos(414,865)}{\k135}{\kf20}TA{\kf22}DA
-Dialogue: 0,0:00:57.28,0:01:02.81,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(414,761)}{\fs100}{\k135}{\kf42}ただ
-Dialogue: 0,0:00:57.28,0:01:02.81,Default,,0,0,0,,{\q2\an5\pos(660,865)}{\k177}{\kf18}O{\kf21}TO
-Dialogue: 0,0:00:57.28,0:01:02.81,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(660,761)}{\fs100}{\k177}{\kf39}音
-Dialogue: 0,0:00:57.28,0:01:02.81,Default,,0,0,0,,{\q2\an5\pos(828,865)}{\k216}{\kf19}NI
-Dialogue: 0,0:00:57.28,0:01:02.81,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(828,761)}{\fs100}{\k216}{\kf19}に
-Dialogue: 0,0:00:57.28,0:01:02.81,Default,,0,0,0,,{\q2\an5\pos(1182,865)}{\k235}{\kf40}TA{\kf40}DA{\kf40}YO{\kf38}E{\kf37}BA
-Dialogue: 0,0:00:57.28,0:01:02.81,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1182,761)}{\fs100}{\k235}{\kf156}漂え{\kf39}ば
-Dialogue: 0,0:00:57.28,0:01:02.81,Default,,0,0,0,,{\q2\an5\pos(1560,865)}{\k431}{\kf13}I{\kf93}I
-Dialogue: 0,0:00:57.28,0:01:02.81,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1560,761)}{\fs100}{\k431}{\kf106}いい
+Dialogue: 0,0:00:26.16,0:00:30.62,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(452,517)}{\fs158}{\k135}{\kf54}静寂
+Dialogue: 0,0:00:26.16,0:00:30.62,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(452,403)}{\fs79}{\k135}{\kf13}せ{\kf13}い{\kf13}じゃ{\k1}{\kf13}く
+Dialogue: 0,0:00:26.16,0:00:30.62,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(621,517)}{\fs158}{\k197}{\kf21}の
+Dialogue: 0,0:00:26.16,0:00:30.62,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(734,517)}{\fs158}{\k218}{\kf31}中
+Dialogue: 0,0:00:26.16,0:00:30.62,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(734,403)}{\fs79}{\k218}{\kf15}な{\kf15}か
+Dialogue: 0,0:00:26.16,0:00:30.62,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(960,517)}{\fs158}{\k250}{\kf35}耳
+Dialogue: 0,0:00:26.16,0:00:30.62,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(960,403)}{\fs79}{\k250}{\kf18}み{\kf18}み
+Dialogue: 0,0:00:26.16,0:00:30.62,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1073,517)}{\fs158}{\k287}{\kf49}塞
+Dialogue: 0,0:00:26.16,0:00:30.62,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1073,403)}{\fs79}{\k287}{\kf25}ふ{\kf25}さ
+Dialogue: 0,0:00:26.16,0:00:30.62,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1356,517)}{\fs158}{\k336}{\kf25}い{\kf25}で{\kf23}い{\kf22}た
+Dialogue: 0,0:00:29.25,0:00:33.98,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(395,851)}{\fs158}{\k135}{\kf26}消
+Dialogue: 0,0:00:29.25,0:00:33.98,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(395,741)}{\fs79}{\k135}{\kf26}き
+Dialogue: 0,0:00:29.25,0:00:33.98,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(904,851)}{\fs158}{\k161}{\kf60}え{\kf36}な{\kf2}い{\kf18}リ{\kf20}フ{\kf22}レ{\kf20}イ{\kf20}ン
+Dialogue: 0,0:00:29.25,0:00:33.98,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1412,851)}{\fs158}{\k359}{\kf40}巡
+Dialogue: 0,0:00:29.25,0:00:33.98,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1412,741)}{\fs79}{\k359}{\kf22}め{\kf18}ぐ
+Dialogue: 0,0:00:29.25,0:00:33.98,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1525,851)}{\fs158}{\k399}{\kf59}る
+Dialogue: 0,0:00:32.53,0:00:36.92,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(564,516)}{\fs158}{\k135}{\kf73}沈黙
+Dialogue: 0,0:00:32.53,0:00:36.92,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(564,405)}{\fs79}{\k135}{\kf21}ち{\kf21}ん{\kf14}も{\kf17}く
+Dialogue: 0,0:00:32.53,0:00:36.92,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(734,516)}{\fs158}{\k207}{\kf13}を
+Dialogue: 0,0:00:32.53,0:00:36.92,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(847,516)}{\fs158}{\k220}{\kf70}装
+Dialogue: 0,0:00:32.53,0:00:36.92,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(847,405)}{\fs79}{\k220}{\kf32}よ{\kf22}そ{\kf16}お
+Dialogue: 0,0:00:32.53,0:00:36.92,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(960,516)}{\fs158}{\k290}{\kf20}う
+Dialogue: 0,0:00:32.53,0:00:36.92,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1073,516)}{\fs158}{\k310}{\kf39}程
+Dialogue: 0,0:00:32.53,0:00:36.92,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1073,405)}{\fs79}{\k310}{\kf20}ほ{\kf20}ど
+Dialogue: 0,0:00:32.53,0:00:36.92,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1186,516)}{\fs158}{\k349}{\kf0}、
+Dialogue: 0,0:00:32.53,0:00:36.92,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1299,516)}{\fs158}{\k349}{\kf42}強
+Dialogue: 0,0:00:32.53,0:00:36.92,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1299,405)}{\fs79}{\k349}{\kf22}つ{\kf20}よ
+Dialogue: 0,0:00:32.53,0:00:36.92,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1412,516)}{\fs158}{\k391}{\kf32}く
+Dialogue: 0,0:00:35.47,0:00:40.25,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(508,852)}{\fs158}{\k135}{\kf99}鼓動
+Dialogue: 0,0:00:35.47,0:00:40.25,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(508,740)}{\fs79}{\k135}{\kf24}こ{\kf22}ど{\kf53}う
+Dialogue: 0,0:00:35.47,0:00:40.25,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(678,852)}{\fs158}{\k234}{\kf42}は
+Dialogue: 0,0:00:35.47,0:00:40.25,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(847,852)}{\fs158}{\k276}{\kf60}加速
+Dialogue: 0,0:00:35.47,0:00:40.25,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(847,740)}{\fs79}{\k276}{\kf22}か{\kf20}そ{\kf18}く
+Dialogue: 0,0:00:35.47,0:00:40.25,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1016,852)}{\fs158}{\k336}{\kf19}度
+Dialogue: 0,0:00:35.47,0:00:40.25,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1016,740)}{\fs79}{\k336}{\kf19}ど
+Dialogue: 0,0:00:35.47,0:00:40.25,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1130,852)}{\fs158}{\k355}{\kf18}増
+Dialogue: 0,0:00:35.47,0:00:40.25,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1130,740)}{\fs79}{\k355}{\kf18}ま
+Dialogue: 0,0:00:35.47,0:00:40.25,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1356,852)}{\fs158}{\k373}{\kf24}し{\kf20}て{\kf45}く
+Dialogue: 0,0:00:38.80,0:00:43.57,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(169,517)}{\fs158}{\k135}{\kf73}厚顔
+Dialogue: 0,0:00:38.80,0:00:43.57,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(169,404)}{\fs79}{\k135}{\kf24}こ{\kf5}う{\kf22}が{\kf22}ん
+Dialogue: 0,0:00:38.80,0:00:43.57,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(395,517)}{\fs158}{\k228}{\kf47}無恥
+Dialogue: 0,0:00:38.80,0:00:43.57,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(395,404)}{\fs79}{\k228}{\kf38}む{\kf9}ち
+Dialogue: 0,0:00:38.80,0:00:43.57,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(734,517)}{\fs158}{\k275}{\kf24}自己
+Dialogue: 0,0:00:38.80,0:00:43.57,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(734,404)}{\fs79}{\k275}{\kf19}じ{\k1}{\kf5}こ
+Dialogue: 0,0:00:38.80,0:00:43.57,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(960,517)}{\fs158}{\k300}{\kf24}正当
+Dialogue: 0,0:00:38.80,0:00:43.57,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(960,404)}{\fs79}{\k300}{\kf8}せ{\kf4}い{\kf8}と{\kf4}う
+Dialogue: 0,0:00:38.80,0:00:43.57,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1299,517)}{\fs158}{\k324}{\kf52}独善
+Dialogue: 0,0:00:38.80,0:00:43.57,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1299,404)}{\fs79}{\k324}{\kf26}ど{\kf4}く{\kf11}ぜ{\kf11}ん
+Dialogue: 0,0:00:38.80,0:00:43.57,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1468,517)}{\fs158}{\k376}{\kf29}的
+Dialogue: 0,0:00:38.80,0:00:43.57,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1468,404)}{\fs79}{\k376}{\kf18}て{\kf11}き
+Dialogue: 0,0:00:38.80,0:00:43.57,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1694,517)}{\fs158}{\k405}{\kf20}ド{\kf4}グ{\kf33}マ
+Dialogue: 0,0:00:42.07,0:00:44.15,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(960,852)}{\fs158}{\k135}{\kf58}欺瞞
+Dialogue: 0,0:00:42.07,0:00:44.15,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(960,740)}{\fs79}{\k135}{\kf14}ぎ{\kf22}ま{\kf22}ん
+Dialogue: 0,0:00:43.57,0:00:47.27,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(329,517)}{\fs158}{\k68}{\kf58}傲慢
+Dialogue: 0,0:00:43.57,0:00:47.27,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(329,404)}{\fs79}{\k68}{\kf19}ご{\k1}{\kf10}う{\kf15}ま{\kf15}ん
+Dialogue: 0,0:00:43.57,0:00:47.27,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(678,517)}{\fs158}{\k165}{\kf60}歪曲
+Dialogue: 0,0:00:43.57,0:00:47.27,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(678,404)}{\fs79}{\k165}{\kf12}わ{\kf8}い{\kf36}きょ{\kf4}く
+Dialogue: 0,0:00:43.57,0:00:47.27,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(857,517)}{\fs158}{\k225}{\kf21}論
+Dialogue: 0,0:00:43.57,0:00:47.27,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(857,404)}{\fs79}{\k225}{\kf11}ろ{\kf11}ん
+Dialogue: 0,0:00:43.57,0:00:47.27,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1139,517)}{\fs158}{\k247}{\kf30}気分
+Dialogue: 0,0:00:43.57,0:00:47.27,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1139,404)}{\fs79}{\k247}{\kf18}き{\kf6}ぶ{\kf6}ん
+Dialogue: 0,0:00:43.57,0:00:47.27,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1365,517)}{\fs158}{\k277}{\kf18}ニ{\kf8}テ
+Dialogue: 0,0:00:43.57,0:00:47.27,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1591,517)}{\fs158}{\k303}{\kf52}変動
+Dialogue: 0,0:00:43.57,0:00:47.27,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1591,404)}{\fs79}{\k303}{\kf11}へ{\kf11}ん{\kf26}ど{\kf4}う
+Dialogue: 0,0:00:45.82,0:00:48.69,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(621,852)}{\fs158}{\k135}{\kf10}振
+Dialogue: 0,0:00:45.82,0:00:48.69,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(621,740)}{\fs79}{\k135}{\kf10}ふ
+Dialogue: 0,0:00:45.82,0:00:48.69,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(904,852)}{\fs158}{\k144}{\kf10}り{\kf10}か{\kf10}ざ{\kf10}す
+Dialogue: 0,0:00:45.82,0:00:48.69,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1242,852)}{\fs158}{\k184}{\kf88}偽善
+Dialogue: 0,0:00:45.82,0:00:48.69,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1242,740)}{\fs79}{\k184}{\kf4}ぎ{\kf42}ぜ{\kf42}ん
+Dialogue: 0,0:00:47.27,0:00:50.35,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(678,517)}{\fs158}{\k132}{\kf46}開
+Dialogue: 0,0:00:47.27,0:00:50.35,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(678,405)}{\fs79}{\k132}{\kf24}ひ{\kf22}ら
+Dialogue: 0,0:00:47.27,0:00:50.35,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(790,517)}{\fs158}{\k178}{\kf14}き
+Dialogue: 0,0:00:47.27,0:00:50.35,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(904,517)}{\fs158}{\k192}{\kf34}直
+Dialogue: 0,0:00:47.27,0:00:50.35,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(904,405)}{\fs79}{\k192}{\kf32}な{\kf2}お
+Dialogue: 0,0:00:47.27,0:00:50.35,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1016,517)}{\fs158}{\k226}{\kf8}る
+Dialogue: 0,0:00:47.27,0:00:50.35,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1186,517)}{\fs158}{\k234}{\kf59}意見
+Dialogue: 0,0:00:47.27,0:00:50.35,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1186,405)}{\fs79}{\k234}{\kf2}い{\kf29}け{\kf29}ん
+Dialogue: 0,0:00:48.90,0:00:52.41,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(734,852)}{\fs158}{\k135}{\kf43}黙
+Dialogue: 0,0:00:48.90,0:00:52.41,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(734,739)}{\fs79}{\k135}{\kf22}だ{\kf22}ま
+Dialogue: 0,0:00:48.90,0:00:52.41,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(847,852)}{\fs158}{\k178}{\kf25}れ
+Dialogue: 0,0:00:48.90,0:00:52.41,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(960,852)}{\fs158}{\k203}{\kf44}己
+Dialogue: 0,0:00:48.90,0:00:52.41,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(960,739)}{\fs79}{\k203}{\kf9}お{\kf18}の{\kf18}れ
+Dialogue: 0,0:00:48.90,0:00:52.41,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1073,852)}{\fs158}{\k247}{\kf19}の
+Dialogue: 0,0:00:48.90,0:00:52.41,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1186,852)}{\fs158}{\k267}{\kf68}為
+Dialogue: 0,0:00:48.90,0:00:52.41,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1186,739)}{\fs79}{\k267}{\kf7}た{\kf62}め
+Dialogue: 0,0:00:50.99,0:00:53.90,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(847,517)}{\fs158}{\k135}{\kf88}騒
+Dialogue: 0,0:00:50.99,0:00:53.90,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(847,404)}{\fs79}{\k135}{\kf54}さ{\kf34}わ
+Dialogue: 0,0:00:50.99,0:00:53.90,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1016,517)}{\fs158}{\k223}{\kf53}げ{\kf0}！
+Dialogue: 0,0:00:52.45,0:00:55.54,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(621,851)}{\fs158}{\k135}{\kf22}か{\kf20}き
+Dialogue: 0,0:00:52.45,0:00:55.54,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(790,851)}{\fs158}{\k177}{\kf14}消
+Dialogue: 0,0:00:52.45,0:00:55.54,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(790,741)}{\fs79}{\k177}{\kf14}け
+Dialogue: 0,0:00:52.45,0:00:55.54,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1130,851)}{\fs158}{\k191}{\kf23}す{\kf14}よ{\kf11}う{\kf55}に{\kf0}！
+Dialogue: 0,0:00:54.09,0:00:58.73,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(395,517)}{\fs158}{\k135}{\kf14}理
+Dialogue: 0,0:00:54.09,0:00:58.73,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(395,404)}{\fs79}{\k135}{\kf14}り
+Dialogue: 0,0:00:54.09,0:00:58.73,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(564,517)}{\fs158}{\k149}{\kf61}不尽
+Dialogue: 0,0:00:54.09,0:00:58.73,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(564,404)}{\fs79}{\k149}{\kf22}ふ{\kf20}じ{\kf20}ん
+Dialogue: 0,0:00:54.09,0:00:58.73,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(734,517)}{\fs158}{\k210}{\kf24}は
+Dialogue: 0,0:00:54.09,0:00:58.73,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(847,517)}{\fs158}{\k234}{\kf38}無
+Dialogue: 0,0:00:54.09,0:00:58.73,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(847,404)}{\fs79}{\k234}{\kf38}な
+Dialogue: 0,0:00:54.09,0:00:58.73,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1242,517)}{\fs158}{\k272}{\kf40}く{\kf15}な{\kf15}ん{\kf18}な{\kf13}い{\kf76}し
+Dialogue: 0,0:00:57.28,0:01:02.81,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(564,852)}{\fs158}{\k135}{\kf20}た{\kf22}だ
+Dialogue: 0,0:00:57.28,0:01:02.81,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(734,852)}{\fs158}{\k177}{\kf39}音
+Dialogue: 0,0:00:57.28,0:01:02.81,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(734,740)}{\fs79}{\k177}{\kf18}お{\kf21}と
+Dialogue: 0,0:00:57.28,0:01:02.81,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(847,852)}{\fs158}{\k216}{\kf19}に
+Dialogue: 0,0:00:57.28,0:01:02.81,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(960,852)}{\fs158}{\k235}{\kf120}漂
+Dialogue: 0,0:00:57.28,0:01:02.81,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(960,740)}{\fs79}{\k235}{\kf40}た{\kf40}だ{\kf40}よ
+Dialogue: 0,0:00:57.28,0:01:02.81,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1242,852)}{\fs158}{\k355}{\kf38}え{\kf37}ば{\k1}{\kf13}い{\kf93}い
 Dialogue: 0,0:01:00.39,0:01:03.50,Default,,0,0,0,,{\q2\an5\pos(960,475)}{\k135} {\kf16}HEY {\k2} {\kf41}SPREAD {\kf46}RESONANCE
 Dialogue: 0,0:01:02.81,0:01:05.93,Default,,0,0,0,,{\q2\an5\pos(960,810)}{\k1} {\kf41}LET'S {\k1} {\kf40}GOING {\k1} {\kf60}CRAZY {\kf153}TONIGHT!
 Dialogue: 0,0:01:04.52,0:01:07.93,Default,,0,0,0,,{\q2\an5\pos(960,475)}{\k134} {\kf14}FEELS {\k1} {\kf62}SO {\kf40}GOOD {\kf37}GOOD {\kf38}GOOD
 Dialogue: 0,0:01:06.48,0:01:09.78,Default,,0,0,0,,{\q2\an5\pos(960,810)}{\k134} {\kf43}TURN {\k2} {\kf32}UP {\k1} {\kf45}UP {\k1} {\kf56}UP
-Dialogue: 0,0:01:08.33,0:01:10.72,Default,,0,0,0,,{\q2\an5\pos(960,475)}{\k134} {\kf10}HANDS {\k1} {\kf6}UP {\kf18}HIGH, {\kf19}TOUCH {\kf21}THE {\kf14}SKY!
-Dialogue: 0,0:01:09.78,0:01:13.68,Default,,0,0,0,,{\q2\an5\pos(960,810)}{\k84} {\kf17}WE'{\kf12}RE {\kf33}ALIVE {\k1} {\kf40}ECSTATIC\N{\kf49}FORGET {\k2} {\kf10}THE {\kf10}REST! {\k20} {\kf96}YEAH!
-Dialogue: 0,0:01:10.72,0:01:14.12,Default,,0,0,0,,{\q2\an5\pos(960,475)}{\k133} {\kf39}WE {\k2} {\kf56}WON'T {\kf29}STOP! {\k1} {\kf45}STOP! {\k3} {\kf16}STOP!
-Dialogue: 0,0:01:13.68,0:01:15.93,Default,,0,0,0,,{\q2\an5\pos(960,810)}{\k29} {\kf60}GO {\k5} {\kf42}DUMB {\k3} {\kf29}DUMB {\k1} {\kf40}DUMB
-Dialogue: 0,0:01:14.51,0:01:18.87,Default,,0,0,0,,{\q2\an5\pos(479,530)}{\k134}{\kf17}TE
-Dialogue: 0,0:01:14.51,0:01:18.87,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(479,426)}{\fs100}{\k134}{\kf17}手
-Dialogue: 0,0:01:14.51,0:01:18.87,Default,,0,0,0,,{\q2\an5\pos(642,530)}{\k152}{\kf21}WO
-Dialogue: 0,0:01:14.51,0:01:18.87,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(642,426)}{\fs100}{\k152}{\kf21}を
-Dialogue: 0,0:01:14.51,0:01:18.87,Default,,0,0,0,,{\q2\an5\pos(938,530)}{\k173}{\kf20}NO{\kf18}BA{\kf19}SE
-Dialogue: 0,0:01:14.51,0:01:18.87,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(938,426)}{\fs100}{\k173}{\kf57}伸ばせ
-Dialogue: 0,0:01:14.51,0:01:18.87,Default,,0,0,0,,{\q2\an5\pos(1274,530)}{\k231}{\kf22}SO{\kf21}RA
-Dialogue: 0,0:01:14.51,0:01:18.87,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1274,426)}{\fs100}{\k231}{\kf43}空
-Dialogue: 0,0:01:14.51,0:01:18.87,Default,,0,0,0,,{\q2\an5\pos(1460,530)}{\k274}{\kf147}E
-Dialogue: 0,0:01:14.51,0:01:18.87,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1460,426)}{\fs100}{\k274}{\kf147}へ
-Dialogue: 0,0:01:17.42,0:01:19.71,Default,,0,0,0,,{\q2\an5\pos(960,810)}{\k134} {\kf10}MA{\kf17}KE {\k1} {\kf12}SO{\kf8}ME {\kf16}NO{\kf2}I{\kf13}SE!
-Dialogue: 0,0:01:18.87,0:01:20.43,Default,,0,0,0,,{\q2\an5\pos(960,475)}{\k69} {\kf22}LET'S {\kf24}PARTY {\kf26}TONIGHT!
-Dialogue: 0,0:01:19.71,0:01:22.11,Default,,0,0,0,,{\q2\an5\pos(222,863)}{\k61}{\kf14}SU{\kf10}MA{\kf6}SHI{\kf8}TA
-Dialogue: 0,0:01:19.71,0:01:22.11,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(222,761)}{\fs100}{\k61}{\kf29}澄まし{\kf10}た
-Dialogue: 0,0:01:19.71,0:01:22.11,Default,,0,0,0,,{\q2\an5\pos(655,863)}{\k99}{\kf10}MA{\kf10}MA
-Dialogue: 0,0:01:19.71,0:01:22.11,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(655,761)}{\fs100}{\k99}{\kf20}まま
-Dialogue: 0,0:01:19.71,0:01:22.11,Default,,0,0,0,,{\q2\an5\pos(895,863)}{\k119}{\kf11}JA
-Dialogue: 0,0:01:19.71,0:01:22.11,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(895,761)}{\fs100}{\k119}{\kf11}じゃ
-Dialogue: 0,0:01:19.71,0:01:22.11,Default,,0,0,0,,{\q2\an5\pos(1262,863)}{\k130}{\kf14}TSU{\kf24}MAN{\kf10}NA{\kf11}I
-Dialogue: 0,0:01:19.71,0:01:22.11,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1262,761)}{\fs100}{\k130}{\kf35}つまん{\kf23}ない
-Dialogue: 0,0:01:19.71,0:01:22.11,Default,,0,0,0,,{\q2\an5\pos(1760,863)}{\k189}{\kf36}DARLING
-Dialogue: 0,0:01:19.71,0:01:22.11,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1760,761)}{\fs100}{\k189}{\kf36}DARLING
-Dialogue: 0,0:01:20.65,0:01:25.31,Default,,0,0,0,,{\q2\an5\pos(198,421)}{\k134}{\kf20}HON{\k1}{\kf18}NO{\kf6}U
-Dialogue: 0,0:01:20.65,0:01:25.31,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(198,316)}{\fs100}{\k134}{\kf44}本能
-Dialogue: 0,0:01:20.65,0:01:25.31,Default,,0,0,0,,{\q2\an5\pos(608,421)}{\k179}{\kf10}MI{\kf8}SHI{\kf13}TE
-Dialogue: 0,0:01:20.65,0:01:25.31,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(608,316)}{\fs100}{\k179}{\kf21}見し{\kf10}て
-Dialogue: 0,0:01:20.65,0:01:25.31,Default,,0,0,0,,{\q2\an5\pos(944,421)}{\k210}{\kf20}HO{\kf11}NE
-Dialogue: 0,0:01:20.65,0:01:25.31,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(944,316)}{\fs100}{\k210}{\kf31}骨
-Dialogue: 0,0:01:20.65,0:01:25.31,Default,,0,0,0,,{\q2\an5\pos(1233,421)}{\k241}{\kf10}MA{\kf9}DE
-Dialogue: 0,0:01:20.65,0:01:25.31,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1233,316)}{\fs100}{\k241}{\kf19}まで
-Dialogue: 0,0:01:20.65,0:01:25.31,Default,,0,0,0,,{\q2\an5\pos(1658,421)}{\k259}{\kf12}HI{\kf6}BI{\kf10}KA{\kf12}SE{\kf62}TE
-Dialogue: 0,0:01:20.65,0:01:25.31,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1658,316)}{\fs100}{\k259}{\kf61}響か{\kf20}せ{\k1}{\kf20}て
-Dialogue: 0,0:01:20.65,0:01:25.31,Default,,0,0,0,,{\q2\an5\pos(822,640)}{\k361}{\kf18}A{\kf7}HA
-Dialogue: 0,0:01:20.65,0:01:25.31,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(822,544)}{\fs100}{\k361}{\kf12}AHA{\k1}{\kf0}-
-Dialogue: 0,0:01:20.65,0:01:25.31,Default,,0,0,0,,{\q2\an5\pos(960,640)}{\k386}{\kf25}-
-Dialogue: 0,0:01:20.65,0:01:25.31,Default,,0,0,0,,{\q2\an5\pos(1098,640)}{\k412}{\kf2}A{\kf36}HA
-Dialogue: 0,0:01:20.65,0:01:25.31,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1098,544)}{\fs100}{\k412}{\kf19}AHA
-Dialogue: 0,0:01:23.90,0:01:26.97,Default,,0,0,0,,{\q2\an5\pos(960,810)}{\k134} {\kf37}SILLY {\k1} {\kf34}CRAZY {\kf44}CLEVER {\kf41}SLEEPY
-Dialogue: 0,0:01:25.52,0:01:28.50,Default,,0,0,0,,{\q2\an5\pos(302,530)}{\k134}{\kf18}HON{\k1}{\kf11}NE
-Dialogue: 0,0:01:25.52,0:01:28.50,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(302,426)}{\fs100}{\k134}{\kf29}本音
-Dialogue: 0,0:01:25.52,0:01:28.50,Default,,0,0,0,,{\q2\an5\pos(552,530)}{\k164}{\kf7}DE
-Dialogue: 0,0:01:25.52,0:01:28.50,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(552,426)}{\fs100}{\k164}{\kf7}で
-Dialogue: 0,0:01:25.52,0:01:28.50,Default,,0,0,0,,{\q2\an5\pos(996,530)}{\k171}{\kf6}BU{\kf12}TSU{\kf10}KA{\kf10}RI{\kf16}A{\kf8}O{\kf8}U
-Dialogue: 0,0:01:25.52,0:01:28.50,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(996,426)}{\fs100}{\k171}{\kf70}ぶつかり合おう
-Dialogue: 0,0:01:25.52,0:01:28.50,Default,,0,0,0,,{\q2\an5\pos(1443,530)}{\k241}{\kf12}YO
-Dialogue: 0,0:01:25.52,0:01:28.50,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1443,426)}{\fs100}{\k241}{\kf12}よ
-Dialogue: 0,0:01:25.52,0:01:28.50,Default,,0,0,0,,{\q2\an5\pos(1656,530)}{\k253}{\kf30}BABY
-Dialogue: 0,0:01:25.52,0:01:28.50,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1656,426)}{\fs100}{\k253}{\kf30}BABY
-Dialogue: 0,0:01:27.05,0:01:30.26,Default,,0,0,0,,{\q2\an5\pos(288,864)}{\k134}{\kf24}SHI{\k1}{\kf19}NU
-Dialogue: 0,0:01:27.05,0:01:30.26,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(288,761)}{\fs100}{\k134}{\kf43}死ぬ
-Dialogue: 0,0:01:27.05,0:01:30.26,Default,,0,0,0,,{\q2\an5\pos(607,864)}{\k178}{\kf20}TO{\kf15}KYA
-Dialogue: 0,0:01:27.05,0:01:30.26,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(607,761)}{\fs100}{\k178}{\kf35}ときゃ
-Dialogue: 0,0:01:27.05,0:01:30.26,Default,,0,0,0,,{\q2\an5\pos(922,864)}{\k213}{\kf20}IS{\kf15}SHO
-Dialogue: 0,0:01:27.05,0:01:30.26,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(922,761)}{\fs100}{\k213}{\kf35}一緒
-Dialogue: 0,0:01:27.05,0:01:30.26,Default,,0,0,0,,{\q2\an5\pos(1146,864)}{\k248}{\kf9}GA
-Dialogue: 0,0:01:27.05,0:01:30.26,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1146,761)}{\fs100}{\k248}{\kf9}が
-Dialogue: 0,0:01:27.05,0:01:30.26,Default,,0,0,0,,{\q2\an5\pos(1307,864)}{\k257}{\kf4}I{\kf16}I
-Dialogue: 0,0:01:27.05,0:01:30.26,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1307,761)}{\fs100}{\k257}{\kf20}いい
-Dialogue: 0,0:01:27.05,0:01:30.26,Default,,0,0,0,,{\q2\an5\pos(1467,864)}{\k277}{\kf22}YO
-Dialogue: 0,0:01:27.05,0:01:30.26,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1467,761)}{\fs100}{\k277}{\kf22}よ
-Dialogue: 0,0:01:27.05,0:01:30.26,Default,,0,0,0,,{\q2\an5\pos(1627,864)}{\k299}{\kf3}NE
-Dialogue: 0,0:01:27.05,0:01:30.26,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1627,761)}{\fs100}{\k299}{\kf3}ね{\kf0}♡
-Dialogue: 0,0:01:27.05,0:01:30.26,Default,,0,0,0,,{\q2\an5\pos(1748,864)}{\k302}{\kf3}♡
-Dialogue: 0,0:01:28.76,0:01:32.17,Default,,0,0,0,,{\q2\an5\pos(960,475)}{\k134} {\kf25}LET'S {\k1} {\kf85}TOGETHER {\kf20}BE{\kf25}GIN {\kf35}NOW
-Dialogue: 0,0:01:30.46,0:01:34.77,Default,,0,0,0,,{\q2\an5\pos(462,747)}{\k134}{\kf4}KA{\k1}{\kf2}I{\kf39}KO
-Dialogue: 0,0:01:30.46,0:01:34.77,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(462,643)}{\fs100}{\k134}{\kf45}回顧
-Dialogue: 0,0:01:30.46,0:01:34.77,Default,,0,0,0,,{\q2\an5\pos(766,747)}{\k180}{\kf18}KI{\kf24}JO{\kf9}U
-Dialogue: 0,0:01:30.46,0:01:34.77,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(766,643)}{\fs100}{\k180}{\kf51}机上
-Dialogue: 0,0:01:30.46,0:01:34.77,Default,,0,0,0,,{\q2\an5\pos(1120,747)}{\k231}{\kf16}KU{\kf8}U{\kf24}RON
-Dialogue: 0,0:01:30.46,0:01:34.77,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1120,643)}{\fs100}{\k231}{\kf48}空論
-Dialogue: 0,0:01:30.46,0:01:34.77,Default,,0,0,0,,{\q2\an5\pos(1470,747)}{\k279}{\kf18}DO{\kf13}YA
-Dialogue: 0,0:01:30.46,0:01:34.77,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1470,643)}{\fs100}{\k279}{\kf31}ドヤ
-Dialogue: 0,0:01:30.46,0:01:34.77,Default,,0,0,0,,{\q2\an5\pos(652,983)}{\k310}{\kf18}KA{\kf8}TA{\kf23}RU
-Dialogue: 0,0:01:30.46,0:01:34.77,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(652,878)}{\fs100}{\k310}{\kf49}語る
-Dialogue: 0,0:01:30.46,0:01:34.77,Default,,0,0,0,,{\q2\an5\pos(1056,983)}{\k359}{\kf22}KON{\kf10}KYO
-Dialogue: 0,0:01:30.46,0:01:34.77,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1056,878)}{\fs100}{\k359}{\kf32}根拠
-Dialogue: 0,0:01:30.46,0:01:34.77,Default,,0,0,0,,{\q2\an5\pos(1364,983)}{\k391}{\kf12}NE{\kf12}E
-Dialogue: 0,0:01:30.46,0:01:34.77,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1364,878)}{\fs100}{\k391}{\kf24}無ぇ
-Dialogue: 0,0:01:33.32,0:01:35.80,Default,,0,0,0,,{\q2\an5\pos(960,529)}{\k134}{\kf16}JI{\k1}{\kf82}MAN
-Dialogue: 0,0:01:33.32,0:01:35.80,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(960,427)}{\fs100}{\k134}{\kf98}自慢
-Dialogue: 0,0:01:34.77,0:01:36.65,Default,,0,0,0,,{\q2\an5\pos(960,862)}{\k90}{\kf50}MO{\kf33}U
-Dialogue: 0,0:01:34.77,0:01:36.65,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(960,761)}{\fs100}{\k90}{\kf83}もう
-Dialogue: 0,0:01:35.80,0:01:38.97,Default,,0,0,0,,{\q2\an5\pos(110,530)}{\k75}{\kf2}I{\kf13}MI
-Dialogue: 0,0:01:35.80,0:01:38.97,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(110,426)}{\fs100}{\k75}{\kf15}意味
-Dialogue: 0,0:01:35.80,0:01:38.97,Default,,0,0,0,,{\q2\an5\pos(346,530)}{\k89}{\kf18}NA{\kf12}SHI
-Dialogue: 0,0:01:35.80,0:01:38.97,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(346,426)}{\fs100}{\k89}{\kf30}無し
-Dialogue: 0,0:01:35.80,0:01:38.97,Default,,0,0,0,,{\q2\an5\pos(652,530)}{\k119}{\kf16}KA{\kf11}CHI
-Dialogue: 0,0:01:35.80,0:01:38.97,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(652,426)}{\fs100}{\k119}{\kf27}価値
-Dialogue: 0,0:01:35.80,0:01:38.97,Default,,0,0,0,,{\q2\an5\pos(958,530)}{\k146}{\kf10}NA{\kf19}SHI
-Dialogue: 0,0:01:35.80,0:01:38.97,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(958,426)}{\fs100}{\k146}{\kf29}無し
-Dialogue: 0,0:01:35.80,0:01:38.97,Default,,0,0,0,,{\q2\an5\pos(1231,530)}{\k175}{\kf18}KI{\kf11}KU
-Dialogue: 0,0:01:35.80,0:01:38.97,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1231,426)}{\fs100}{\k175}{\kf29}聞く
-Dialogue: 0,0:01:35.80,0:01:38.97,Default,,0,0,0,,{\q2\an5\pos(1623,530)}{\k203}{\kf4}MI{\kf14}MI {\kf56}NA{\kf25}SHI
-Dialogue: 0,0:01:35.80,0:01:38.97,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1623,426)}{\fs100}{\k203}{\kf99}耳無{\kf0}し
-Dialogue: 0,0:01:37.52,0:01:40.01,Default,,0,0,0,,{\q2\an5\pos(960,865)}{\k134}{\kf6}SHA{\k1}{\kf6}RA{\kf4}KU{\kf76}SE{\kf7}E
-Dialogue: 0,0:01:37.52,0:01:40.01,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(960,761)}{\fs100}{\k134}{\kf40}シャラ{\kf40}臭{\kf20}ぇ
-Dialogue: 0,0:01:38.97,0:01:41.54,Default,,0,0,0,,{\q2\an5\pos(812,530)}{\k94}{\kf5}DA{\kf42}SE{\kf16}E
-Dialogue: 0,0:01:38.97,0:01:41.54,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(812,426)}{\fs100}{\k94}{\kf63}ダセェ
-Dialogue: 0,0:01:38.97,0:01:41.54,Default,,0,0,0,,{\q2\an5\pos(1122,530)}{\k157}{\kf31}DA{\kf52}SE{\kf1}I
-Dialogue: 0,0:01:38.97,0:01:41.54,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1122,426)}{\fs100}{\k157}{\kf85}惰性
-Dialogue: 0,0:01:40.07,0:01:43.60,Default,,0,0,0,,{\q2\an5\pos(782,865)}{\k134}{\kf30}KAN{\k1}{\kf30}CHI{\kf20}GA{\k1}{\kf20}I
-Dialogue: 0,0:01:40.07,0:01:43.60,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(782,761)}{\fs100}{\k134}{\kf101}勘違い
-Dialogue: 0,0:01:40.07,0:01:43.60,Default,,0,0,0,,{\q2\an5\pos(1226,865)}{\k237}{\kf3}KAN{\kf2}SE{\kf96}I
-Dialogue: 0,0:01:40.07,0:01:43.60,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1226,761)}{\fs100}{\k237}{\kf101}完成
-Dialogue: 0,0:01:42.15,0:01:46.74,Default,,0,0,0,,{\q2\an5\pos(452,530)}{\k134}{\kf60}SA{\k1}{\kf36}WA{\kf58}GE!
-Dialogue: 0,0:01:42.15,0:01:46.74,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(452,426)}{\fs100}{\k134}{\kf154}騒げ{\k1}{\kf0}！
-Dialogue: 0,0:01:42.15,0:01:46.74,Default,,0,0,0,,{\q2\an5\pos(952,530)}{\k289}{\kf12}WA{\kf10}SU{\kf16}RE{\kf9}RU
-Dialogue: 0,0:01:42.15,0:01:46.74,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(952,426)}{\fs100}{\k289}{\kf47}忘れる
-Dialogue: 0,0:01:42.15,0:01:46.74,Default,,0,0,0,,{\q2\an5\pos(1376,530)}{\k336}{\kf30}HO{\kf25}DO
-Dialogue: 0,0:01:42.15,0:01:46.74,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1376,426)}{\fs100}{\k336}{\kf55}程
-Dialogue: 0,0:01:42.15,0:01:46.74,Default,,0,0,0,,{\q2\an5\pos(1610,530)}{\k391}{\kf52}NI!
-Dialogue: 0,0:01:42.15,0:01:46.74,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1610,426)}{\fs100}{\k391}{\kf52}に{\kf0}！
-Dialogue: 0,0:01:45.29,0:01:49.94,Default,,0,0,0,,{\q2\an5\pos(308,864)}{\k134}{\kf22}A{\k1}{\kf13}RE
-Dialogue: 0,0:01:45.29,0:01:49.94,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(308,762)}{\fs100}{\k134}{\kf35}アレ
-Dialogue: 0,0:01:45.29,0:01:49.94,Default,,0,0,0,,{\q2\an5\pos(504,864)}{\k170}{\kf15}WA
-Dialogue: 0,0:01:45.29,0:01:49.94,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(504,762)}{\fs100}{\k170}{\kf15}は
-Dialogue: 0,0:01:45.29,0:01:49.94,Default,,0,0,0,,{\q2\an5\pos(749,864)}{\k185}{\kf30}MA{\kf20}DA
-Dialogue: 0,0:01:45.29,0:01:49.94,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(749,762)}{\fs100}{\k185}{\kf50}まだ
-Dialogue: 0,0:01:45.29,0:01:49.94,Default,,0,0,0,,{\q2\an5\pos(1221,864)}{\k235}{\kf40}NA{\kf38}KU{\kf30}NAN{\kf20}NA{\kf11}I
-Dialogue: 0,0:01:45.29,0:01:49.94,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1221,762)}{\fs100}{\k235}{\kf92}なくなん{\k1}{\kf46}ない
-Dialogue: 0,0:01:45.29,0:01:49.94,Default,,0,0,0,,{\q2\an5\pos(1628,864)}{\k374}{\kf76}SHI
-Dialogue: 0,0:01:45.29,0:01:49.94,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1628,762)}{\fs100}{\k374}{\kf76}し
-Dialogue: 0,0:01:48.49,0:01:54.39,Default,,0,0,0,,{\q2\an5\pos(252,530)}{\k134}{\kf22}TA{\k1}{\kf21}DA
-Dialogue: 0,0:01:48.49,0:01:54.39,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(252,426)}{\fs100}{\k134}{\kf43}ただ
-Dialogue: 0,0:01:48.49,0:01:54.39,Default,,0,0,0,,{\q2\an5\pos(499,530)}{\k177}{\kf18}O{\kf20}TO
-Dialogue: 0,0:01:48.49,0:01:54.39,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(499,426)}{\fs100}{\k177}{\kf38}音
-Dialogue: 0,0:01:48.49,0:01:54.39,Default,,0,0,0,,{\q2\an5\pos(667,530)}{\k215}{\kf19}NI
-Dialogue: 0,0:01:48.49,0:01:54.39,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(667,426)}{\fs100}{\k215}{\kf19}に
-Dialogue: 0,0:01:48.49,0:01:54.39,Default,,0,0,0,,{\q2\an5\pos(792,530)}{\k235}{\kf40}MI
-Dialogue: 0,0:01:48.49,0:01:54.39,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(792,426)}{\fs100}{\k235}{\kf40}身
-Dialogue: 0,0:01:48.49,0:01:54.39,Default,,0,0,0,,{\q2\an5\pos(954,530)}{\k275}{\kf40}WO
-Dialogue: 0,0:01:48.49,0:01:54.39,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(954,426)}{\fs100}{\k275}{\kf40}を
-Dialogue: 0,0:01:48.49,0:01:54.39,Default,,0,0,0,,{\q2\an5\pos(1344,530)}{\k315}{\kf42}YU{\kf40}DA{\kf36}NE{\kf20}RYA
-Dialogue: 0,0:01:48.49,0:01:54.39,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1344,426)}{\fs100}{\k315}{\kf138}委ねりゃ
-Dialogue: 0,0:01:48.49,0:01:54.39,Default,,0,0,0,,{\q2\an5\pos(1722,530)}{\k452}{\kf108}I{\kf14}I
-Dialogue: 0,0:01:48.49,0:01:54.39,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1722,426)}{\fs100}{\k452}{\kf122}いい
+Dialogue: 0,0:01:08.33,0:01:10.17,Default,,0,0,0,,{\q2\an5\pos(960,475)}{\k134} {\kf10}HANDS {\k1} {\kf6}UP {\kf18}HIGH
+Dialogue: 0,0:01:09.78,0:01:10.72,Default,,0,0,0,,{\q2\an5\pos(960,810)}{\k24} {\kf19}TOUCH {\kf21}THE {\kf14}SKY!
+Dialogue: 0,0:01:10.17,0:01:13.68,Default,,0,0,0,,{\q2\an5\pos(960,475)}{\k45} {\kf17}WE'{\kf12}RE {\kf33}ALIVE {\k1} {\kf40}ECSTATIC\N{\kf49}FORGET {\k2} {\kf10}THE {\kf10}REST! {\k20} {\kf96}YEAH!
+Dialogue: 0,0:01:10.72,0:01:14.12,Default,,0,0,0,,{\q2\an5\pos(960,810)}{\k133} {\kf39}WE {\k2} {\kf56}WON'T {\kf29}STOP! {\k1} {\kf45}STOP! {\k3} {\kf16}STOP!
+Dialogue: 0,0:01:13.68,0:01:15.93,Default,,0,0,0,,{\q2\an5\pos(960,475)}{\k29} {\kf60}GO {\k5} {\kf42}DUMB {\k3} {\kf29}DUMB {\k1} {\kf40}DUMB
+Dialogue: 0,0:01:14.51,0:01:18.87,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(621,852)}{\fs158}{\k134}{\kf17}手
+Dialogue: 0,0:01:14.51,0:01:18.87,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(621,740)}{\fs79}{\k134}{\kf17}て
+Dialogue: 0,0:01:14.51,0:01:18.87,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(734,852)}{\fs158}{\k152}{\kf21}を
+Dialogue: 0,0:01:14.51,0:01:18.87,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(847,852)}{\fs158}{\k173}{\kf20}伸
+Dialogue: 0,0:01:14.51,0:01:18.87,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(847,740)}{\fs79}{\k173}{\kf20}の
+Dialogue: 0,0:01:14.51,0:01:18.87,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1016,852)}{\fs158}{\k193}{\kf18}ば{\kf19}せ
+Dialogue: 0,0:01:14.51,0:01:18.87,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1186,852)}{\fs158}{\k231}{\kf43}空
+Dialogue: 0,0:01:14.51,0:01:18.87,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1186,740)}{\fs79}{\k231}{\kf22}そ{\kf21}ら
+Dialogue: 0,0:01:14.51,0:01:18.87,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1299,852)}{\fs158}{\k274}{\kf147}へ
+Dialogue: 0,0:01:17.42,0:01:19.71,Default,,0,0,0,,{\q2\an5\pos(960,475)}{\k134} {\kf10}MA{\kf17}KE {\k1} {\kf12}SO{\kf8}ME {\kf16}NO{\kf2}I{\kf13}SE!
+Dialogue: 0,0:01:18.87,0:01:20.43,Default,,0,0,0,,{\q2\an5\pos(960,810)}{\k69} {\kf22}LET'S {\kf24}PARTY {\kf26}TONIGHT!
+Dialogue: 0,0:01:19.71,0:01:21.17,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(564,516)}{\fs158}{\k61}{\kf14}澄
+Dialogue: 0,0:01:19.71,0:01:21.17,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(564,407)}{\fs79}{\k61}{\kf14}す
+Dialogue: 0,0:01:19.71,0:01:21.17,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1016,516)}{\fs158}{\k75}{\kf10}ま{\kf6}し{\kf8}た{\kf10}ま{\kf10}ま{\kf11}じゃ
+Dialogue: 0,0:01:20.43,0:01:22.11,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(960,844)}{\fs158}{\k58}{\kf14}つ{\kf12}ま{\kf12}ん{\kf10}な{\kf11}い{\kf36}DARLING
+Dialogue: 0,0:01:21.17,0:01:24.42,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(338,516)}{\fs158}{\k83}{\kf44}本能
+Dialogue: 0,0:01:21.17,0:01:24.42,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(338,404)}{\fs79}{\k83}{\kf10}ほ{\kf10}ん{\kf18}の{\kf6}う
+Dialogue: 0,0:01:21.17,0:01:24.42,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(508,516)}{\fs158}{\k127}{\kf10}見
+Dialogue: 0,0:01:21.17,0:01:24.42,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(508,404)}{\fs79}{\k127}{\kf10}み
+Dialogue: 0,0:01:21.17,0:01:24.42,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(678,516)}{\fs158}{\k137}{\kf8}し{\kf13}て
+Dialogue: 0,0:01:21.17,0:01:24.42,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(960,516)}{\fs158}{\k159}{\kf31}骨
+Dialogue: 0,0:01:21.17,0:01:24.42,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(960,404)}{\fs79}{\k159}{\kf20}ほ{\kf11}ね
+Dialogue: 0,0:01:21.17,0:01:24.42,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1130,516)}{\fs158}{\k189}{\kf10}ま{\kf9}で
+Dialogue: 0,0:01:21.17,0:01:24.42,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1299,516)}{\fs158}{\k208}{\kf18}響
+Dialogue: 0,0:01:21.17,0:01:24.42,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1299,404)}{\fs79}{\k208}{\kf12}ひ{\kf6}び
+Dialogue: 0,0:01:21.17,0:01:24.42,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1525,516)}{\fs158}{\k226}{\kf10}か{\kf12}せ{\kf62}て
+Dialogue: 0,0:01:22.92,0:01:25.31,Default,,0,0,0,,{\q2\an5\pos(960,810)}{\k134} {\kf18}A{\kf6}HA {\k1} {\kf24}- {\k2} {\kf2}A{\kf36}HA
+Dialogue: 0,0:01:24.42,0:01:26.97,Default,,0,0,0,,{\q2\an5\pos(960,475)}{\k83} {\kf37}SILLY {\kf34}CRAZY {\kf44}CLEVER {\kf41}SLEEPY
+Dialogue: 0,0:01:25.52,0:01:28.50,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(318,845)}{\fs158}{\k134}{\kf29}本音
+Dialogue: 0,0:01:25.52,0:01:28.50,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(318,733)}{\fs79}{\k134}{\kf9}ほ{\k1}{\kf9}ん{\kf11}ね
+Dialogue: 0,0:01:25.52,0:01:28.50,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(713,845)}{\fs158}{\k164}{\kf7}で{\kf6}ぶ{\kf12}つ{\kf10}か{\kf10}り
+Dialogue: 0,0:01:25.52,0:01:28.50,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1052,845)}{\fs158}{\k209}{\kf16}合
+Dialogue: 0,0:01:25.52,0:01:28.50,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1052,733)}{\fs79}{\k209}{\kf16}あ
+Dialogue: 0,0:01:25.52,0:01:28.50,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1412,845)}{\fs158}{\k225}{\kf8}お{\kf8}う{\kf12}よ{\kf30}BABY
+Dialogue: 0,0:01:27.05,0:01:30.26,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(282,517)}{\fs158}{\k134}{\kf24}死
+Dialogue: 0,0:01:27.05,0:01:30.26,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(282,405)}{\fs79}{\k134}{\kf24}し
+Dialogue: 0,0:01:27.05,0:01:30.26,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(564,517)}{\fs158}{\k159}{\kf19}ぬ{\kf20}と{\kf15}きゃ
+Dialogue: 0,0:01:27.05,0:01:30.26,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(904,517)}{\fs158}{\k213}{\kf35}一緒
+Dialogue: 0,0:01:27.05,0:01:30.26,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(904,405)}{\fs79}{\k213}{\kf12}い{\kf12}っ{\kf12}しょ
+Dialogue: 0,0:01:27.05,0:01:30.26,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1356,517)}{\fs158}{\k248}{\kf9}が{\kf4}い{\kf16}い{\kf22}よ{\kf3}ね{\kf0}♡
+Dialogue: 0,0:01:28.76,0:01:32.17,Default,,0,0,0,,{\q2\an5\pos(960,810)}{\k134} {\kf25}LET'S {\k1} {\kf85}TOGETHER {\kf20}BE{\kf25}GIN {\kf35}NOW
+Dialogue: 0,0:01:30.46,0:01:33.71,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(508,516)}{\fs158}{\k134}{\kf45}回顧
+Dialogue: 0,0:01:30.46,0:01:33.71,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(508,404)}{\fs79}{\k134}{\kf4}か{\k1}{\kf2}い{\kf39}こ
+Dialogue: 0,0:01:30.46,0:01:33.71,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(847,516)}{\fs158}{\k180}{\kf51}机上
+Dialogue: 0,0:01:30.46,0:01:33.71,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(847,404)}{\fs79}{\k180}{\kf18}き{\kf24}じょ{\kf9}う
+Dialogue: 0,0:01:30.46,0:01:33.71,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1073,516)}{\fs158}{\k231}{\kf48}空論
+Dialogue: 0,0:01:30.46,0:01:33.71,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1073,404)}{\fs79}{\k231}{\kf16}く{\kf8}う{\kf12}ろ{\kf12}ん
+Dialogue: 0,0:01:30.46,0:01:33.71,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1412,516)}{\fs158}{\k279}{\kf18}ド{\kf13}ヤ
+Dialogue: 0,0:01:32.21,0:01:34.77,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(661,852)}{\fs158}{\k134}{\kf26}語
+Dialogue: 0,0:01:32.21,0:01:34.77,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(661,739)}{\fs79}{\k134}{\kf18}か{\k1}{\kf8}た
+Dialogue: 0,0:01:32.21,0:01:34.77,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(774,852)}{\fs158}{\k161}{\kf23}る
+Dialogue: 0,0:01:32.21,0:01:34.77,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(976,852)}{\fs158}{\k184}{\kf32}根拠
+Dialogue: 0,0:01:32.21,0:01:34.77,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(976,739)}{\fs79}{\k184}{\kf11}こ{\kf11}ん{\kf10}きょ
+Dialogue: 0,0:01:32.21,0:01:34.77,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1146,852)}{\fs158}{\k216}{\kf12}無
+Dialogue: 0,0:01:32.21,0:01:34.77,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1146,739)}{\fs79}{\k216}{\kf12}ね
+Dialogue: 0,0:01:32.21,0:01:34.77,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1259,852)}{\fs158}{\k228}{\kf12}ぇ
+Dialogue: 0,0:01:33.71,0:01:35.80,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(960,518)}{\fs158}{\k95}{\kf98}自慢
+Dialogue: 0,0:01:33.71,0:01:35.80,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(960,404)}{\fs79}{\k95}{\kf16}じ{\kf41}ま{\kf41}ん
+Dialogue: 0,0:01:34.77,0:01:36.65,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(960,852)}{\fs158}{\k90}{\kf50}も{\kf33}う
+Dialogue: 0,0:01:35.80,0:01:38.97,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(306,517)}{\fs158}{\k75}{\kf15}意味
+Dialogue: 0,0:01:35.80,0:01:38.97,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(306,403)}{\fs79}{\k75}{\kf2}い{\kf13}み
+Dialogue: 0,0:01:35.80,0:01:38.97,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(475,517)}{\fs158}{\k89}{\kf18}無
+Dialogue: 0,0:01:35.80,0:01:38.97,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(475,403)}{\fs79}{\k89}{\kf18}な
+Dialogue: 0,0:01:35.80,0:01:38.97,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(588,517)}{\fs158}{\k107}{\kf12}し
+Dialogue: 0,0:01:35.80,0:01:38.97,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(790,517)}{\fs158}{\k119}{\kf27}価値
+Dialogue: 0,0:01:35.80,0:01:38.97,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(790,403)}{\fs79}{\k119}{\kf16}か{\kf11}ち
+Dialogue: 0,0:01:35.80,0:01:38.97,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(960,517)}{\fs158}{\k146}{\kf10}無
+Dialogue: 0,0:01:35.80,0:01:38.97,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(960,403)}{\fs79}{\k146}{\kf10}な
+Dialogue: 0,0:01:35.80,0:01:38.97,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1073,517)}{\fs158}{\k156}{\kf19}し
+Dialogue: 0,0:01:35.80,0:01:38.97,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1219,517)}{\fs158}{\k175}{\kf18}聞
+Dialogue: 0,0:01:35.80,0:01:38.97,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1219,403)}{\fs79}{\k175}{\kf18}き
+Dialogue: 0,0:01:35.80,0:01:38.97,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1332,517)}{\fs158}{\k193}{\kf11}く
+Dialogue: 0,0:01:35.80,0:01:38.97,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1502,517)}{\fs158}{\k203}{\kf74}耳無
+Dialogue: 0,0:01:35.80,0:01:38.97,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1502,403)}{\fs79}{\k203}{\kf4}み{\kf14}み{\kf56}な
+Dialogue: 0,0:01:35.80,0:01:38.97,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1671,517)}{\fs158}{\k277}{\kf25}し
+Dialogue: 0,0:01:37.52,0:01:40.01,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(847,852)}{\fs158}{\k134}{\kf6}シャ{\k1}{\kf6}ラ
+Dialogue: 0,0:01:37.52,0:01:40.01,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1073,852)}{\fs158}{\k147}{\kf80}臭
+Dialogue: 0,0:01:37.52,0:01:40.01,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1073,739)}{\fs79}{\k147}{\kf4}く{\kf76}せ
+Dialogue: 0,0:01:37.52,0:01:40.01,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1186,852)}{\fs158}{\k227}{\kf7}ぇ
+Dialogue: 0,0:01:38.97,0:01:41.54,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(847,517)}{\fs158}{\k94}{\kf63}ダセェ
+Dialogue: 0,0:01:38.97,0:01:41.54,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1130,517)}{\fs158}{\k157}{\kf85}惰性
+Dialogue: 0,0:01:38.97,0:01:41.54,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1130,405)}{\fs79}{\k157}{\kf31}だ{\kf52}せ{\kf1}い
+Dialogue: 0,0:01:40.07,0:01:43.60,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(790,852)}{\fs158}{\k134}{\kf81}勘違
+Dialogue: 0,0:01:40.07,0:01:43.60,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(790,739)}{\fs79}{\k134}{\kf15}か{\k1}{\kf15}ん{\kf30}ち{\kf20}が
+Dialogue: 0,0:01:40.07,0:01:43.60,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(960,852)}{\fs158}{\k216}{\kf20}い
+Dialogue: 0,0:01:40.07,0:01:43.60,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1130,852)}{\fs158}{\k237}{\kf101}完成
+Dialogue: 0,0:01:40.07,0:01:43.60,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1130,739)}{\fs79}{\k237}{\kf1}か{\kf1}ん{\kf2}せ{\kf96}い
+Dialogue: 0,0:01:42.15,0:01:46.74,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(508,517)}{\fs158}{\k134}{\kf96}騒
+Dialogue: 0,0:01:42.15,0:01:46.74,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(508,404)}{\fs79}{\k134}{\kf60}さ{\k1}{\kf36}わ
+Dialogue: 0,0:01:42.15,0:01:46.74,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(678,517)}{\fs158}{\k231}{\kf58}げ{\kf0}！
+Dialogue: 0,0:01:42.15,0:01:46.74,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(847,517)}{\fs158}{\k289}{\kf22}忘
+Dialogue: 0,0:01:42.15,0:01:46.74,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(847,404)}{\fs79}{\k289}{\kf12}わ{\kf10}す
+Dialogue: 0,0:01:42.15,0:01:46.74,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1016,517)}{\fs158}{\k311}{\kf16}れ{\kf9}る
+Dialogue: 0,0:01:42.15,0:01:46.74,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1186,517)}{\fs158}{\k336}{\kf55}程
+Dialogue: 0,0:01:42.15,0:01:46.74,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1186,404)}{\fs79}{\k336}{\kf30}ほ{\kf25}ど
+Dialogue: 0,0:01:42.15,0:01:46.74,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1356,517)}{\fs158}{\k391}{\kf52}に{\kf0}！
+Dialogue: 0,0:01:45.29,0:01:49.94,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(960,853)}{\fs158}{\k134}{\kf22}ア{\k1}{\kf13}レ{\kf15}は{\kf30}ま{\kf20}だ{\kf40}な{\kf38}く{\kf15}な{\kf15}ん{\kf20}な{\kf11}い{\kf76}し
+Dialogue: 0,0:01:48.49,0:01:54.39,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(395,518)}{\fs158}{\k134}{\kf22}た{\k1}{\kf21}だ
+Dialogue: 0,0:01:48.49,0:01:54.39,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(564,518)}{\fs158}{\k177}{\kf38}音
+Dialogue: 0,0:01:48.49,0:01:54.39,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(564,404)}{\fs79}{\k177}{\kf18}お{\kf20}と
+Dialogue: 0,0:01:48.49,0:01:54.39,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(678,518)}{\fs158}{\k215}{\kf19}に
+Dialogue: 0,0:01:48.49,0:01:54.39,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(790,518)}{\fs158}{\k235}{\kf40}身
+Dialogue: 0,0:01:48.49,0:01:54.39,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(790,404)}{\fs79}{\k235}{\kf40}み
+Dialogue: 0,0:01:48.49,0:01:54.39,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(904,518)}{\fs158}{\k275}{\kf40}を
+Dialogue: 0,0:01:48.49,0:01:54.39,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1016,518)}{\fs158}{\k315}{\kf82}委
+Dialogue: 0,0:01:48.49,0:01:54.39,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1016,404)}{\fs79}{\k315}{\kf42}ゆ{\kf40}だ
+Dialogue: 0,0:01:48.49,0:01:54.39,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1356,518)}{\fs158}{\k397}{\kf36}ね{\kf20}りゃ{\kf108}い{\kf14}い
 Dialogue: 0,0:01:52.92,0:01:58.96,Default,,0,0,0,,{\q2\an5\pos(960,810)}{\k134} {\kf39}ENGINE'S {\k1} {\kf37}STARTING {\k2} {\kf26}UP {\k1} {\kf32}NOW {\k2} {\kf35}FLY\N{\k1} {\kf25}AND {\k1} {\kf98}SCREAMING {\kf154}YEAH!!
 Dialogue: 0,0:01:55.46,0:02:00.81,Default,,0,0,0,,{\q2\an5\pos(960,475)}{\k134} {\kf39}FEEL {\k1} {\kf60}SO {\k7} {\kf33}GOOD {\k3} {\kf25}GOOD {\k14} {\kf20}GOOD\N{\k1} {\kf56}TURN {\k1} {\kf40}UP {\k8} {\kf38}UP {\k1} {\kf36}UP
 Dialogue: 0,0:01:59.54,0:02:01.94,Default,,0,0,0,,{\q2\an5\pos(960,810)}{\k134} {\kf7}HANDS {\k1} {\kf9}UP {\kf18}HIGH, {\kf19}TOUCH {\kf21}THE {\kf15}SKY!
 Dialogue: 0,0:02:00.81,0:02:05.46,Default,,0,0,0,,{\q2\an5\pos(960,475)}{\k103} {\kf17}WE'{\kf10}RE {\kf27}ALIVE {\k2} {\kf58}ECSTATIC\N{\k1} {\kf18}FORGET {\kf18}THE {\k1} {\kf34}REST! {\k1} {\kf159}YEAH!
 Dialogue: 0,0:02:02.01,0:02:07.13,Default,,0,0,0,,{\q2\an5\pos(960,810)}{\k134} {\kf33}WE {\k1} {\kf50}WON'T {\k5} {\kf36}STOP! {\k7} {\kf25}STOP! {\k12} {\kf18}STOP!\N{\k1} {\kf56}GO {\k6} {\kf34}DUMB {\k6} {\kf30}DUMB {\k10} {\kf32}DUMB
-Dialogue: 0,0:02:05.68,0:02:09.38,Default,,0,0,0,,{\q2\an5\pos(479,530)}{\k134}{\kf21}TE
-Dialogue: 0,0:02:05.68,0:02:09.38,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(479,426)}{\fs100}{\k134}{\kf21}手
-Dialogue: 0,0:02:05.68,0:02:09.38,Default,,0,0,0,,{\q2\an5\pos(642,530)}{\k155}{\kf21}WO
-Dialogue: 0,0:02:05.68,0:02:09.38,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(642,426)}{\fs100}{\k155}{\kf21}を
-Dialogue: 0,0:02:05.68,0:02:09.38,Default,,0,0,0,,{\q2\an5\pos(938,530)}{\k176}{\kf20}NO{\kf18}BA{\kf20}SE
-Dialogue: 0,0:02:05.68,0:02:09.38,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(938,426)}{\fs100}{\k176}{\kf58}伸ばせ
-Dialogue: 0,0:02:05.68,0:02:09.38,Default,,0,0,0,,{\q2\an5\pos(1274,530)}{\k234}{\kf22}SO{\kf19}RA
-Dialogue: 0,0:02:05.68,0:02:09.38,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1274,426)}{\fs100}{\k234}{\kf41}空
-Dialogue: 0,0:02:05.68,0:02:09.38,Default,,0,0,0,,{\q2\an5\pos(1460,530)}{\k275}{\kf79}E
-Dialogue: 0,0:02:05.68,0:02:09.38,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1460,426)}{\fs100}{\k275}{\kf79}へ
+Dialogue: 0,0:02:05.68,0:02:09.38,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(621,517)}{\fs158}{\k134}{\kf21}手
+Dialogue: 0,0:02:05.68,0:02:09.38,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(621,405)}{\fs79}{\k134}{\kf21}て
+Dialogue: 0,0:02:05.68,0:02:09.38,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(734,517)}{\fs158}{\k155}{\kf21}を
+Dialogue: 0,0:02:05.68,0:02:09.38,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(847,517)}{\fs158}{\k176}{\kf20}伸
+Dialogue: 0,0:02:05.68,0:02:09.38,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(847,405)}{\fs79}{\k176}{\kf20}の
+Dialogue: 0,0:02:05.68,0:02:09.38,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1016,517)}{\fs158}{\k196}{\kf18}ば{\kf20}せ
+Dialogue: 0,0:02:05.68,0:02:09.38,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1186,517)}{\fs158}{\k234}{\kf41}空
+Dialogue: 0,0:02:05.68,0:02:09.38,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1186,405)}{\fs79}{\k234}{\kf22}そ{\kf19}ら
+Dialogue: 0,0:02:05.68,0:02:09.38,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1299,517)}{\fs158}{\k275}{\kf79}へ
 Dialogue: 0,0:02:07.93,0:02:10.15,Default,,0,0,0,,{\q2\an5\pos(960,810)}{\k134} {\kf45}WE {\k1} {\kf12}DON'T {\kf15}STOP!
-Dialogue: 0,0:02:09.38,0:02:12.91,Default,,0,0,0,,{\q2\an5\pos(476,530)}{\k67}{\kf24}I{\kf18}TSU{\kf16}KA
-Dialogue: 0,0:02:09.38,0:02:12.91,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(476,426)}{\fs100}{\k67}{\kf39}いつ{\kf19}か
-Dialogue: 0,0:02:09.38,0:02:12.91,Default,,0,0,0,,{\q2\an5\pos(824,530)}{\k125}{\kf22}O{\kf22}WA{\kf17}RI
-Dialogue: 0,0:02:09.38,0:02:12.91,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(824,426)}{\fs100}{\k125}{\kf61}終わり
-Dialogue: 0,0:02:09.38,0:02:12.91,Default,,0,0,0,,{\q2\an5\pos(1074,530)}{\k187}{\kf19}GA
-Dialogue: 0,0:02:09.38,0:02:12.91,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1074,426)}{\fs100}{\k187}{\kf19}が
-Dialogue: 0,0:02:09.38,0:02:12.91,Default,,0,0,0,,{\q2\an5\pos(1266,530)}{\k206}{\kf20}KI{\kf32}TA
-Dialogue: 0,0:02:09.38,0:02:12.91,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1266,426)}{\fs100}{\k206}{\kf26}来{\kf26}た
-Dialogue: 0,0:02:09.38,0:02:12.91,Default,,0,0,0,,{\q2\an5\pos(1501,530)}{\k258}{\kf30}TO{\kf50}KI
-Dialogue: 0,0:02:09.38,0:02:12.91,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1501,426)}{\fs100}{\k258}{\kf40}時
-Dialogue: 0,0:02:11.46,0:02:16.49,Default,,0,0,0,,{\q2\an5\pos(290,866)}{\k134}{\kf24}KU{\k1}{\kf21}I
-Dialogue: 0,0:02:11.46,0:02:16.49,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(290,760)}{\fs100}{\k134}{\kf45}悔い
-Dialogue: 0,0:02:11.46,0:02:16.49,Default,,0,0,0,,{\q2\an5\pos(460,866)}{\k179}{\kf21}NO
-Dialogue: 0,0:02:11.46,0:02:16.49,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(460,760)}{\fs100}{\k179}{\kf21}の
-Dialogue: 0,0:02:11.46,0:02:16.49,Default,,0,0,0,,{\q2\an5\pos(633,866)}{\k200}{\kf18}NA{\kf21}I
-Dialogue: 0,0:02:11.46,0:02:16.49,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(633,760)}{\fs100}{\k200}{\kf39}無い
-Dialogue: 0,0:02:11.46,0:02:16.49,Default,,0,0,0,,{\q2\an5\pos(872,866)}{\k239}{\kf20}JI{\kf41}BUN
-Dialogue: 0,0:02:11.46,0:02:16.49,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(872,760)}{\fs100}{\k239}{\kf61}自分
-Dialogue: 0,0:02:11.46,0:02:16.49,Default,,0,0,0,,{\q2\an5\pos(1094,866)}{\k299}{\kf22}DE
-Dialogue: 0,0:02:11.46,0:02:16.49,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1094,760)}{\fs100}{\k299}{\kf22}で
-Dialogue: 0,0:02:11.46,0:02:16.49,Default,,0,0,0,,{\q2\an5\pos(1276,866)}{\k321}{\kf18}A{\kf22}RU
-Dialogue: 0,0:02:11.46,0:02:16.49,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1276,760)}{\fs100}{\k321}{\kf40}ある
-Dialogue: 0,0:02:11.46,0:02:16.49,Default,,0,0,0,,{\q2\an5\pos(1492,866)}{\k361}{\kf20}YO{\kf21}U
-Dialogue: 0,0:02:11.46,0:02:16.49,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1492,760)}{\fs100}{\k361}{\kf41}よう
-Dialogue: 0,0:02:11.46,0:02:16.49,Default,,0,0,0,,{\q2\an5\pos(1660,866)}{\k403}{\kf85}NI
-Dialogue: 0,0:02:11.46,0:02:16.49,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1660,760)}{\fs100}{\k403}{\kf85}に
-Dialogue: 0,0:02:15.04,0:02:19.35,Default,,0,0,0,,{\q2\an5\pos(410,529)}{\k134}{\kf46}SHIN{\k1}{\kf20}JI{\kf19}RU
-Dialogue: 0,0:02:15.04,0:02:19.35,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(410,425)}{\fs100}{\k134}{\kf85}信じる
-Dialogue: 0,0:02:15.04,0:02:19.35,Default,,0,0,0,,{\q2\an5\pos(786,529)}{\k219}{\kf22}MO{\kf21}NO
-Dialogue: 0,0:02:15.04,0:02:19.35,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(786,425)}{\fs100}{\k219}{\kf43}もの
-Dialogue: 0,0:02:15.04,0:02:19.35,Default,,0,0,0,,{\q2\an5\pos(1036,529)}{\k262}{\kf18}WO
-Dialogue: 0,0:02:15.04,0:02:19.35,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1036,425)}{\fs100}{\k262}{\kf18}を
-Dialogue: 0,0:02:15.04,0:02:19.35,Default,,0,0,0,,{\q2\an5\pos(1431,529)}{\k280}{\kf20}TSU{\kf34}RA{\kf26}NU{\kf55}KE!
-Dialogue: 0,0:02:15.04,0:02:19.35,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1431,425)}{\fs100}{\k280}{\kf135}貫け{\kf0}！
-Dialogue: 0,0:02:17.90,0:02:21.83,Default,,0,0,0,,{\q2\an5\pos(450,865)}{\k134}{\kf20}TE{\k1}{\kf20}KI
-Dialogue: 0,0:02:17.90,0:02:21.83,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(450,761)}{\fs100}{\k134}{\kf40}敵
-Dialogue: 0,0:02:17.90,0:02:21.83,Default,,0,0,0,,{\q2\an5\pos(728,865)}{\k175}{\kf40}NAN{\kf21}TE
-Dialogue: 0,0:02:17.90,0:02:21.83,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(728,761)}{\fs100}{\k175}{\kf61}なんて
-Dialogue: 0,0:02:17.90,0:02:21.83,Default,,0,0,0,,{\q2\an5\pos(1031,865)}{\k235}{\kf20}DA{\kf20}RE
-Dialogue: 0,0:02:17.90,0:02:21.83,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1031,761)}{\fs100}{\k235}{\kf40}誰
-Dialogue: 0,0:02:17.90,0:02:21.83,Default,,0,0,0,,{\q2\an5\pos(1255,865)}{\k275}{\kf21}MO
-Dialogue: 0,0:02:17.90,0:02:21.83,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1255,761)}{\fs100}{\k275}{\kf21}も
-Dialogue: 0,0:02:17.90,0:02:21.83,Default,,0,0,0,,{\q2\an5\pos(1462,865)}{\k296}{\kf18}I{\kf4}NA{\kf60}I
-Dialogue: 0,0:02:17.90,0:02:21.83,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1462,761)}{\fs100}{\k296}{\kf27}居{\kf54}ない
+Dialogue: 0,0:02:09.38,0:02:12.91,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(564,517)}{\fs158}{\k67}{\kf24}い{\kf18}つ{\kf16}か
+Dialogue: 0,0:02:09.38,0:02:12.91,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(790,517)}{\fs158}{\k125}{\kf22}終
+Dialogue: 0,0:02:09.38,0:02:12.91,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(790,404)}{\fs79}{\k125}{\kf22}お
+Dialogue: 0,0:02:09.38,0:02:12.91,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1016,517)}{\fs158}{\k147}{\kf22}わ{\kf17}り{\k1}{\kf19}が
+Dialogue: 0,0:02:09.38,0:02:12.91,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1242,517)}{\fs158}{\k206}{\kf20}来
+Dialogue: 0,0:02:09.38,0:02:12.91,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1242,404)}{\fs79}{\k206}{\kf20}き
+Dialogue: 0,0:02:09.38,0:02:12.91,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1356,517)}{\fs158}{\k226}{\kf32}た
+Dialogue: 0,0:02:09.38,0:02:12.91,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1468,517)}{\fs158}{\k258}{\kf80}時
+Dialogue: 0,0:02:09.38,0:02:12.91,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1468,404)}{\fs79}{\k258}{\kf30}と{\kf50}き
+Dialogue: 0,0:02:11.46,0:02:16.49,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(282,851)}{\fs158}{\k134}{\kf24}悔
+Dialogue: 0,0:02:11.46,0:02:16.49,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(282,738)}{\fs79}{\k134}{\kf24}く
+Dialogue: 0,0:02:11.46,0:02:16.49,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(452,851)}{\fs158}{\k159}{\kf21}い{\kf21}の
+Dialogue: 0,0:02:11.46,0:02:16.49,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(621,851)}{\fs158}{\k200}{\kf18}無
+Dialogue: 0,0:02:11.46,0:02:16.49,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(621,738)}{\fs79}{\k200}{\kf18}な
+Dialogue: 0,0:02:11.46,0:02:16.49,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(734,851)}{\fs158}{\k218}{\kf21}い
+Dialogue: 0,0:02:11.46,0:02:16.49,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(904,851)}{\fs158}{\k239}{\kf61}自分
+Dialogue: 0,0:02:11.46,0:02:16.49,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(904,738)}{\fs79}{\k239}{\kf20}じ{\kf20}ぶ{\kf20}ん
+Dialogue: 0,0:02:11.46,0:02:16.49,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1356,851)}{\fs158}{\k299}{\kf22}で{\kf18}あ{\kf22}る{\kf20}よ{\kf21}う{\k1}{\kf85}に
+Dialogue: 0,0:02:15.04,0:02:19.35,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(508,516)}{\fs158}{\k134}{\kf46}信
+Dialogue: 0,0:02:15.04,0:02:19.35,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(508,405)}{\fs79}{\k134}{\kf23}し{\k1}{\kf23}ん
+Dialogue: 0,0:02:15.04,0:02:19.35,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(847,516)}{\fs158}{\k181}{\kf20}じ{\kf19}る{\kf22}も{\kf21}の{\kf18}を
+Dialogue: 0,0:02:15.04,0:02:19.35,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1186,516)}{\fs158}{\k280}{\kf80}貫
+Dialogue: 0,0:02:15.04,0:02:19.35,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1186,405)}{\fs79}{\k280}{\kf20}つ{\kf34}ら{\kf26}ぬ
+Dialogue: 0,0:02:15.04,0:02:19.35,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1356,516)}{\fs158}{\k360}{\kf55}け{\kf0}！
+Dialogue: 0,0:02:17.90,0:02:21.83,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(508,852)}{\fs158}{\k134}{\kf40}敵
+Dialogue: 0,0:02:17.90,0:02:21.83,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(508,739)}{\fs79}{\k134}{\kf20}て{\k1}{\kf20}き
+Dialogue: 0,0:02:17.90,0:02:21.83,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(734,852)}{\fs158}{\k175}{\kf20}な{\kf20}ん{\kf21}て
+Dialogue: 0,0:02:17.90,0:02:21.83,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(960,852)}{\fs158}{\k235}{\kf40}誰
+Dialogue: 0,0:02:17.90,0:02:21.83,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(960,739)}{\fs79}{\k235}{\kf20}だ{\kf20}れ
+Dialogue: 0,0:02:17.90,0:02:21.83,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1073,852)}{\fs158}{\k275}{\kf21}も
+Dialogue: 0,0:02:17.90,0:02:21.83,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1186,852)}{\fs158}{\k296}{\kf18}居
+Dialogue: 0,0:02:17.90,0:02:21.83,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1186,739)}{\fs79}{\k296}{\kf18}い
+Dialogue: 0,0:02:17.90,0:02:21.83,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1356,852)}{\fs158}{\k314}{\kf4}な{\kf60}い
 Dialogue: 0,0:02:20.38,0:02:25.19,Default,,0,0,0,,{\q2\an5\pos(960,475)}{\k134} {\kf27}UH {\k2} {\kf45}SUHT {\k1} {\kf45}THE {\k1} {\kf43}FUCK {\kf167}UP!!
 Dialogue: 0,0:02:25.31,0:02:29.45,Default,,0,0,0,,{\q2\an5\pos(960,475)}{\k134} {\kf99}PSEUDO-INTELLECT {\k1} {\kf165}DISGUSTS
-Dialogue: 0,0:02:34.40,0:02:37.94,Default,,0,0,0,,{\q2\an5\pos(550,530)}{\k134}{\kf30}A{\k1}{\kf21}I
-Dialogue: 0,0:02:34.40,0:02:37.94,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(550,427)}{\fs100}{\k134}{\kf51}愛
-Dialogue: 0,0:02:34.40,0:02:37.94,Default,,0,0,0,,{\q2\an5\pos(865,530)}{\k186}{\kf18}BA{\kf20}RA{\kf12}MA{\kf29}KI
-Dialogue: 0,0:02:34.40,0:02:37.94,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(865,427)}{\fs100}{\k186}{\kf79}ばら撒き
-Dialogue: 0,0:02:34.40,0:02:37.94,Default,,0,0,0,,{\q2\an5\pos(1275,530)}{\k265}{\kf14}TE{\kf2}I{\kf40}KE{\kf17}I
-Dialogue: 0,0:02:34.40,0:02:37.94,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1275,427)}{\fs100}{\k265}{\kf73}定型
-Dialogue: 0,0:02:36.49,0:02:39.67,Default,,0,0,0,,{\q2\an5\pos(574,865)}{\k134}{\kf26}JUN{\k1}{\kf17}SU{\kf9}I
-Dialogue: 0,0:02:36.49,0:02:39.67,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(574,761)}{\fs100}{\k134}{\kf52}純粋
-Dialogue: 0,0:02:36.49,0:02:39.67,Default,,0,0,0,,{\q2\an5\pos(896,865)}{\k187}{\kf10}MU{\kf18}KU
-Dialogue: 0,0:02:36.49,0:02:39.67,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(896,761)}{\fs100}{\k187}{\kf28}無垢
-Dialogue: 0,0:02:36.49,0:02:39.67,Default,,0,0,0,,{\q2\an5\pos(1282,865)}{\k215}{\kf12}I{\kf10}TSU{\kf20}WA{\kf46}RI
-Dialogue: 0,0:02:36.49,0:02:39.67,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1282,761)}{\fs100}{\k215}{\kf88}偽り
-Dialogue: 0,0:02:38.22,0:02:41.31,Default,,0,0,0,,{\q2\an5\pos(756,530)}{\k134}{\kf4}SE{\k1}{\kf20}KI{\kf13}NIN
-Dialogue: 0,0:02:38.22,0:02:41.31,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(756,425)}{\fs100}{\k134}{\kf37}責任
-Dialogue: 0,0:02:38.22,0:02:41.31,Default,,0,0,0,,{\q2\an5\pos(1153,530)}{\k172}{\kf30}NO{\kf18}GA{\kf74}RE
-Dialogue: 0,0:02:38.22,0:02:41.31,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1153,425)}{\fs100}{\k172}{\kf122}逃れ
-Dialogue: 0,0:02:39.86,0:02:42.70,Default,,0,0,0,,{\q2\an5\pos(960,865)}{\k134}{\kf46}SA{\k1}{\kf38}WA{\kf50}GE!
-Dialogue: 0,0:02:39.86,0:02:42.70,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(960,761)}{\fs100}{\k134}{\kf134}騒げ{\k1}{\kf0}！
-Dialogue: 0,0:02:41.31,0:02:44.33,Default,,0,0,0,,{\q2\an5\pos(768,529)}{\k129}{\kf26}KE{\kf22}SE{\kf7}RU
-Dialogue: 0,0:02:41.31,0:02:44.33,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(768,426)}{\fs100}{\k129}{\kf55}消せる
-Dialogue: 0,0:02:41.31,0:02:44.33,Default,,0,0,0,,{\q2\an5\pos(1065,529)}{\k184}{\kf32}YO{\kf17}U
-Dialogue: 0,0:02:41.31,0:02:44.33,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1065,426)}{\fs100}{\k184}{\kf49}よう
-Dialogue: 0,0:02:41.31,0:02:44.33,Default,,0,0,0,,{\q2\an5\pos(1258,529)}{\k234}{\kf53}NI!
-Dialogue: 0,0:02:41.31,0:02:44.33,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1258,426)}{\fs100}{\k234}{\kf53}に{\kf0}！
-Dialogue: 0,0:02:42.88,0:02:47.54,Default,,0,0,0,,{\q2\an5\pos(308,864)}{\k134}{\kf22}A{\k1}{\kf16}RE
-Dialogue: 0,0:02:42.88,0:02:47.54,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(308,762)}{\fs100}{\k134}{\kf38}アレ
-Dialogue: 0,0:02:42.88,0:02:47.54,Default,,0,0,0,,{\q2\an5\pos(504,864)}{\k173}{\kf16}WA
-Dialogue: 0,0:02:42.88,0:02:47.54,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(504,762)}{\fs100}{\k173}{\kf16}は
-Dialogue: 0,0:02:42.88,0:02:47.54,Default,,0,0,0,,{\q2\an5\pos(749,864)}{\k189}{\kf28}MA{\kf20}DA
-Dialogue: 0,0:02:42.88,0:02:47.54,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(749,762)}{\fs100}{\k189}{\kf48}まだ
-Dialogue: 0,0:02:42.88,0:02:47.54,Default,,0,0,0,,{\q2\an5\pos(1221,864)}{\k237}{\kf38}NA{\kf42}KU{\kf28}NAN{\kf20}NA{\kf11}I
-Dialogue: 0,0:02:42.88,0:02:47.54,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1221,762)}{\fs100}{\k237}{\kf92}なくなん{\kf46}ない
-Dialogue: 0,0:02:42.88,0:02:47.54,Default,,0,0,0,,{\q2\an5\pos(1628,864)}{\k375}{\kf76}SHI
-Dialogue: 0,0:02:42.88,0:02:47.54,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1628,762)}{\fs100}{\k375}{\kf76}し
-Dialogue: 0,0:02:46.09,0:02:51.86,Default,,0,0,0,,{\q2\an5\pos(276,530)}{\k134}{\kf22}TA{\k1}{\kf19}DA
-Dialogue: 0,0:02:46.09,0:02:51.86,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(276,426)}{\fs100}{\k134}{\kf41}ただ
-Dialogue: 0,0:02:46.09,0:02:51.86,Default,,0,0,0,,{\q2\an5\pos(522,530)}{\k175}{\kf18}O{\kf23}TO
-Dialogue: 0,0:02:46.09,0:02:51.86,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(522,426)}{\fs100}{\k175}{\kf41}音
-Dialogue: 0,0:02:46.09,0:02:51.86,Default,,0,0,0,,{\q2\an5\pos(727,530)}{\k217}{\kf17}WO
-Dialogue: 0,0:02:46.09,0:02:51.86,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(727,426)}{\fs100}{\k217}{\kf17}を
-Dialogue: 0,0:02:46.09,0:02:51.86,Default,,0,0,0,,{\q2\an5\pos(1218,530)}{\k233}{\kf49}TA{\k1}{\kf42}NO{\kf47}SHIN{\kf49}JA{\kf28}E{\k1}{\kf7}BA
-Dialogue: 0,0:02:46.09,0:02:51.86,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1218,426)}{\fs100}{\k233}{\kf128}楽しん{\kf64}じゃえ{\kf32}ば
-Dialogue: 0,0:02:46.09,0:02:51.86,Default,,0,0,0,,{\q2\an5\pos(1698,530)}{\k457}{\kf83}I{\kf21}I
-Dialogue: 0,0:02:46.09,0:02:51.86,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1698,426)}{\fs100}{\k457}{\kf104}いい
+Dialogue: 0,0:02:34.40,0:02:37.94,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(564,517)}{\fs158}{\k134}{\kf51}愛
+Dialogue: 0,0:02:34.40,0:02:37.94,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(564,405)}{\fs79}{\k134}{\kf30}あ{\k1}{\kf21}い
+Dialogue: 0,0:02:34.40,0:02:37.94,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(734,517)}{\fs158}{\k186}{\kf18}ば{\kf20}ら
+Dialogue: 0,0:02:34.40,0:02:37.94,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(904,517)}{\fs158}{\k224}{\kf12}撒
+Dialogue: 0,0:02:34.40,0:02:37.94,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(904,405)}{\fs79}{\k224}{\kf12}ま
+Dialogue: 0,0:02:34.40,0:02:37.94,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1016,517)}{\fs158}{\k236}{\kf29}き
+Dialogue: 0,0:02:34.40,0:02:37.94,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1299,517)}{\fs158}{\k265}{\kf73}定型
+Dialogue: 0,0:02:34.40,0:02:37.94,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1299,405)}{\fs79}{\k265}{\kf14}て{\kf2}い{\kf40}け{\kf17}い
+Dialogue: 0,0:02:36.49,0:02:39.67,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(725,852)}{\fs158}{\k134}{\kf52}純粋
+Dialogue: 0,0:02:36.49,0:02:39.67,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(725,739)}{\fs79}{\k134}{\kf13}じゅ{\k1}{\kf13}ん{\kf17}す{\kf9}い
+Dialogue: 0,0:02:36.49,0:02:39.67,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(960,852)}{\fs158}{\k187}{\kf28}無垢
+Dialogue: 0,0:02:36.49,0:02:39.67,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(960,739)}{\fs79}{\k187}{\kf10}む{\kf18}く
+Dialogue: 0,0:02:36.49,0:02:39.67,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1139,852)}{\fs158}{\k215}{\kf42}偽
+Dialogue: 0,0:02:36.49,0:02:39.67,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1139,739)}{\fs79}{\k215}{\kf12}い{\kf10}つ{\kf20}わ
+Dialogue: 0,0:02:36.49,0:02:39.67,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1262,852)}{\fs158}{\k257}{\kf46}り
+Dialogue: 0,0:02:38.22,0:02:41.31,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(847,516)}{\fs158}{\k134}{\kf37}責任
+Dialogue: 0,0:02:38.22,0:02:41.31,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(847,405)}{\fs79}{\k134}{\kf4}せ{\k1}{\kf20}き{\kf7}に{\kf7}ん
+Dialogue: 0,0:02:38.22,0:02:41.31,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1016,516)}{\fs158}{\k172}{\kf48}逃
+Dialogue: 0,0:02:38.22,0:02:41.31,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1016,405)}{\fs79}{\k172}{\kf30}の{\kf18}が
+Dialogue: 0,0:02:38.22,0:02:41.31,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1130,516)}{\fs158}{\k220}{\kf74}れ
+Dialogue: 0,0:02:39.86,0:02:42.70,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(847,852)}{\fs158}{\k134}{\kf84}騒
+Dialogue: 0,0:02:39.86,0:02:42.70,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(847,739)}{\fs79}{\k134}{\kf46}さ{\k1}{\kf38}わ
+Dialogue: 0,0:02:39.86,0:02:42.70,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1016,852)}{\fs158}{\k219}{\kf50}げ{\kf0}！
+Dialogue: 0,0:02:41.31,0:02:44.33,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(621,516)}{\fs158}{\k129}{\kf26}消
+Dialogue: 0,0:02:41.31,0:02:44.33,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(621,406)}{\fs79}{\k129}{\kf26}け
+Dialogue: 0,0:02:41.31,0:02:44.33,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1016,516)}{\fs158}{\k155}{\kf22}せ{\kf7}る{\kf32}よ{\kf17}う{\k1}{\kf53}に{\kf0}！
+Dialogue: 0,0:02:42.88,0:02:47.54,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(960,853)}{\fs158}{\k134}{\kf22}ア{\k1}{\kf16}レ{\kf16}は{\kf28}ま{\kf20}だ{\kf38}な{\kf42}く{\kf14}な{\kf14}ん{\kf20}な{\kf11}い{\kf76}し
+Dialogue: 0,0:02:46.09,0:02:51.86,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(338,517)}{\fs158}{\k134}{\kf22}た{\k1}{\kf19}だ
+Dialogue: 0,0:02:46.09,0:02:51.86,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(508,517)}{\fs158}{\k175}{\kf41}音
+Dialogue: 0,0:02:46.09,0:02:51.86,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(508,405)}{\fs79}{\k175}{\kf18}お{\kf23}と
+Dialogue: 0,0:02:46.09,0:02:51.86,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(621,517)}{\fs158}{\k217}{\kf17}を
+Dialogue: 0,0:02:46.09,0:02:51.86,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(734,517)}{\fs158}{\k233}{\kf92}楽
+Dialogue: 0,0:02:46.09,0:02:51.86,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(734,405)}{\fs79}{\k233}{\kf49}た{\k1}{\kf42}の
+Dialogue: 0,0:02:46.09,0:02:51.86,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1242,517)}{\fs158}{\k325}{\kf24}し{\kf24}ん{\kf49}じゃ{\kf28}え{\kf7}ば{\kf83}い{\kf21}い
 Dialogue: 0,0:02:48.99,0:02:54.79,Default,,0,0,0,,{\q2\an5\pos(960,810)}{\k134} {\kf28}DON'T {\k1} {\kf23}IGNORE {\k1} {\kf8}THE {\kf11}FI{\kf15}RE {\k1} {\kf9}IN{\kf9}SI{\kf24}DE\N{\k1} {\kf19}CRY {\k1} {\kf24}WITH {\kf11}ME {\k1} {\kf22}AND {\kf35}LET {\k1} {\kf49}IT {\kf136}GO!
 Dialogue: 0,0:02:53.38,0:02:58.59,Default,,0,0,0,,{\q2\an5\pos(960,475)}{\k134} {\kf12}FELL {\k1} {\kf59}SO {\kf41}GOOD {\kf36}GOOD {\kf19}GOOD\N{\k1} {\kf66}TURN {\kf29}UP {\k1} {\kf39}UP {\k2} {\kf65}UP
 Dialogue: 0,0:02:57.14,0:02:59.54,Default,,0,0,0,,{\q2\an5\pos(960,810)}{\k134} {\kf7}HANDS {\k1} {\kf9}UP {\kf18}HIGH, {\kf17}TOUCH {\kf20}THE {\kf19}SKY!
 Dialogue: 0,0:02:58.59,0:03:03.08,Default,,0,0,0,,{\q2\an5\pos(960,475)}{\k85} {\kf26}WE'{\kf17}RE {\kf22}ALIVE {\kf34}ECSTATIC, {\k16} {\kf32}FORGET {\k1} {\kf19}THE {\k1} {\kf24}REST!\N{\kf156}YEAH!
 Dialogue: 0,0:02:59.59,0:03:04.73,Default,,0,0,0,,{\q2\an5\pos(960,810)}{\k134} {\kf34}WE {\k1} {\kf50}WON'T {\kf39}STOP! {\k3} {\kf36}STOP! {\k2} {\kf18}STOP!\N{\k2} {\kf57}GO {\k1} {\kf31}DUMB {\k10} {\kf36}DUMB {\k7} {\kf37}DUMB
-Dialogue: 0,0:03:03.28,0:03:07.94,Default,,0,0,0,,{\q2\an5\pos(479,530)}{\k134}{\kf20}TE
-Dialogue: 0,0:03:03.28,0:03:07.94,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(479,426)}{\fs100}{\k134}{\kf20}手
-Dialogue: 0,0:03:03.28,0:03:07.94,Default,,0,0,0,,{\q2\an5\pos(642,530)}{\k155}{\kf23}WO
-Dialogue: 0,0:03:03.28,0:03:07.94,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(642,426)}{\fs100}{\k155}{\kf23}を
-Dialogue: 0,0:03:03.28,0:03:07.94,Default,,0,0,0,,{\q2\an5\pos(938,530)}{\k177}{\kf20}NO{\kf18}BA{\kf19}SE
-Dialogue: 0,0:03:03.28,0:03:07.94,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(938,426)}{\fs100}{\k177}{\kf57}伸ばせ
-Dialogue: 0,0:03:03.28,0:03:07.94,Default,,0,0,0,,{\q2\an5\pos(1274,530)}{\k235}{\kf22}SO{\kf22}RA
-Dialogue: 0,0:03:03.28,0:03:07.94,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1274,426)}{\fs100}{\k235}{\kf44}空
-Dialogue: 0,0:03:03.28,0:03:07.94,Default,,0,0,0,,{\q2\an5\pos(1460,530)}{\k279}{\kf172}E
-Dialogue: 0,0:03:03.28,0:03:07.94,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1460,426)}{\fs100}{\k279}{\kf172}へ
-Dialogue: 0,0:03:06.49,0:03:12.95,Default,,0,0,0,,{\q2\an5\pos(562,865)}{\k134}{\kf20}DO{\k1}{\kf21}KO
-Dialogue: 0,0:03:06.49,0:03:12.95,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(562,760)}{\fs100}{\k134}{\kf41}どこ
-Dialogue: 0,0:03:06.49,0:03:12.95,Default,,0,0,0,,{\q2\an5\pos(856,865)}{\k175}{\kf22}MA{\kf20}DE
-Dialogue: 0,0:03:06.49,0:03:12.95,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(856,760)}{\fs100}{\k175}{\kf42}まで
-Dialogue: 0,0:03:06.49,0:03:12.95,Default,,0,0,0,,{\q2\an5\pos(1090,865)}{\k217}{\kf17}MO
-Dialogue: 0,0:03:06.49,0:03:12.95,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1090,760)}{\fs100}{\k217}{\kf17}も
-Dialogue: 0,0:03:06.49,0:03:12.95,Default,,0,0,0,,{\q2\an5\pos(1340,865)}{\k235}{\kf22}HI{\kf16}BI{\kf358}KE
-Dialogue: 0,0:03:06.49,0:03:12.95,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1340,760)}{\fs100}{\k235}{\kf396}響け
+Dialogue: 0,0:03:03.28,0:03:07.94,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(621,517)}{\fs158}{\k134}{\kf20}手
+Dialogue: 0,0:03:03.28,0:03:07.94,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(621,405)}{\fs79}{\k134}{\kf20}て
+Dialogue: 0,0:03:03.28,0:03:07.94,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(734,517)}{\fs158}{\k155}{\kf23}を
+Dialogue: 0,0:03:03.28,0:03:07.94,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(847,517)}{\fs158}{\k177}{\kf20}伸
+Dialogue: 0,0:03:03.28,0:03:07.94,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(847,405)}{\fs79}{\k177}{\kf20}の
+Dialogue: 0,0:03:03.28,0:03:07.94,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1016,517)}{\fs158}{\k197}{\kf18}ば{\kf19}せ
+Dialogue: 0,0:03:03.28,0:03:07.94,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1186,517)}{\fs158}{\k235}{\kf44}空
+Dialogue: 0,0:03:03.28,0:03:07.94,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1186,405)}{\fs79}{\k235}{\kf22}そ{\kf22}ら
+Dialogue: 0,0:03:03.28,0:03:07.94,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1299,517)}{\fs158}{\k279}{\kf172}へ
+Dialogue: 0,0:03:06.49,0:03:12.95,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(847,851)}{\fs158}{\k134}{\kf20}ど{\k1}{\kf21}こ{\kf22}ま{\kf20}で{\kf17}も
+Dialogue: 0,0:03:06.49,0:03:12.95,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1186,851)}{\fs158}{\k235}{\kf38}響
+Dialogue: 0,0:03:06.49,0:03:12.95,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1186,740)}{\fs79}{\k235}{\kf22}ひ{\kf16}び
+Dialogue: 0,0:03:06.49,0:03:12.95,Default,,0,0,0,,{\q2\fnRounded Mplus 1c ExtraBold\c&HCB7D00&\an5\pos(1299,851)}{\fs158}{\k273}{\kf358}け
 Dialogue: 0,0:03:09.14,0:03:14.23,Default,,0,0,0,,{\q2\an5\pos(960,475)}{\k134} {\kf59}LET'S {\k1} {\kf299}GO!!

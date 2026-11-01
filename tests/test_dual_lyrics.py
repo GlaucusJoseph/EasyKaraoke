@@ -303,3 +303,37 @@ def test_blocks_without_japanese_ignore_the_display_mode(tmp_path):
     content = (tmp_path / "subtitles.ass").read_text(encoding="utf-8")
     dialogues = [line for line in content.splitlines() if line.startswith("Dialogue:")]
     assert len(dialogues) == 1 and "hey spread resonance" in dialogues[0]
+
+
+def _font_sizes(dialogue):
+    return [int(size) for size in re.findall(r"\\fs(\d+)", dialogue)]
+
+
+def test_japanese_size_is_its_own_in_japanese_mode(tmp_path):
+    (line,) = _styled_dialogues(tmp_path, {"ja_font_size": 100}, lyrics_display="alt")
+    assert _font_sizes(line) == [100]
+
+
+def test_japanese_size_leaves_the_romaji_size_alone(tmp_path):
+    dialogues = _styled_dialogues(
+        tmp_path, {"font_size": 60, "ja_font_size": 100}, lyrics_display="both"
+    )
+    # An explicit Japanese size is used as is (no "smaller top row" shrink).
+    assert _font_sizes(_event_with(dialogues, "静寂")) == [100]
+    assert _font_sizes(_event_with(dialogues, "seijaku")) == []
+
+
+def test_unset_japanese_size_follows_the_romaji_size(tmp_path):
+    dialogues = _styled_dialogues(tmp_path, {"font_size": 60}, lyrics_display="both")
+    # Top row drawn at 80 % of the romaji size, as before.
+    assert _font_sizes(_event_with(dialogues, "静寂")) == [48]
+
+
+def test_furigana_scales_with_the_japanese_size(tmp_path):
+    dialogues = _styled_dialogues(tmp_path, {"ja_font_size": 100}, lyrics_display="furigana")
+    def event(text):
+        (found,) = [d for d in dialogues if re.sub(r"\{[^}]*\}", "", d).endswith("," + text)]
+        return found
+
+    assert _font_sizes(event("静寂")) == [100]
+    assert _font_sizes(event("せいじゃく")) == [50]

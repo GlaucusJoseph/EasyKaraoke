@@ -289,25 +289,40 @@ class TestVideoExportWorker(unittest.TestCase):
                 self.assertTrue(finished and finished[0][0])
                 mock_copy.assert_called_once()
                 mock_generator.generate_video.assert_not_called()
-                mock_generator.extract_audio.assert_not_called()
 
-    def test_worker_audio_mode_calls_extract_audio(self):
-        mock_generator = Mock()
-        worker = VideoExportWorker(
-            video_generator=mock_generator,
-            media_file_path="/test/media.mp4",
-            output_path="/out/song.m4a",
-            video_size=None,
-            fps=None,
-            export_mode="audio",
-        )
-        finished = []
-        worker.export_finished.connect(lambda ok, msg: finished.append((ok, msg)))
-        worker.run()
+    def test_worker_video_ass_mode_writes_clean_video_and_ass_beside_it(self):
+        import tempfile
 
-        self.assertTrue(finished and finished[0][0])
-        mock_generator.extract_audio.assert_called_once()
-        mock_generator.generate_video.assert_not_called()
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            src_ass = tmp_path / "generated.ass"
+            src_ass.write_text("[Script Info]", encoding="utf-8")
+            out = tmp_path / "exports" / "song.mp4"
+            mock_generator = Mock()
+            worker = VideoExportWorker(
+                video_generator=mock_generator,
+                media_file_path="/test/media.mp4",
+                output_path=str(out),
+                video_size=None,
+                fps=None,
+                ass_file_path=str(src_ass),
+                export_mode="video_ass",
+                audio_file_path="music.wav",
+            )
+            finished = []
+            worker.export_finished.connect(lambda ok, msg: finished.append((ok, msg)))
+            worker.run()
+
+            self.assertEqual(finished, [(True, "ok_video_ass")])
+            self.assertEqual(
+                (tmp_path / "exports" / "song.ass").read_text(encoding="utf-8"),
+                "[Script Info]",
+            )
+            kwargs = mock_generator.generate_video.call_args.kwargs
+            # The video is clean: no subtitles burned in.
+            self.assertIsNone(kwargs.get("ass_file_path"))
+            self.assertEqual(kwargs["output_path"], str(out))
+            self.assertEqual(kwargs["audio_file_path"], "music.wav")
 
 
 class TestExportVideoIntegration(unittest.TestCase):
@@ -400,21 +415,17 @@ class TestExportVideoIntegration(unittest.TestCase):
         dialog.mode_combo.setCurrentIndex(dialog.mode_combo.findData("ass"))
         self.assertFalse(dialog.audio_combo.isEnabled())
 
-    def test_worker_extracts_music_for_audio_export(self):
-        generator = Mock()
-        worker = VideoExportWorker(
-            video_generator=generator,
-            media_file_path="song.mp4",
-            output_path="out.m4a",
-            video_size=None,
-            fps=None,
-            export_mode="audio",
-            audio_file_path="music.wav",
-        )
-        worker._export_audio()
-        self.assertEqual(
-            generator.extract_audio.call_args.kwargs["media_file_path"], "music.wav"
-        )
+    def test_export_modes_are_video_subtitles_and_video_with_separate_subtitles(self):
+        dialog = ExportVideoDialog(lyrics_model=LyricsModel())
+        modes = [dialog.mode_combo.itemData(i) for i in range(dialog.mode_combo.count())]
+        self.assertEqual(modes, ["video", "ass", "video_ass"])
+
+    def test_video_with_separate_subtitles_keeps_video_settings(self):
+        dialog = ExportVideoDialog(lyrics_model=LyricsModel())
+        dialog.mode_combo.setCurrentIndex(dialog.mode_combo.findData("video_ass"))
+        self.assertTrue(dialog.audio_combo.isEnabled())
+        self.assertTrue(dialog.size_combo.isEnabled())
+        self.assertEqual(dialog._extension_for_mode(), ".mp4")
 
 
 if __name__ == "__main__":

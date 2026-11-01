@@ -43,8 +43,9 @@ from src.utils.theme import get_color
 from src.workers import VideoExportWorker
 from src.workers.video_export_worker import (
     EXPORT_MODE_ASS,
-    EXPORT_MODE_AUDIO,
     EXPORT_MODE_VIDEO,
+    EXPORT_MODE_VIDEO_ASS,
+    sidecar_ass_path,
 )
 
 logger = logging.getLogger(__name__)
@@ -60,7 +61,7 @@ AUDIO_SOURCE_MUSIC = "music"  # the project's music-only stem (karaoke)
 
 
 class ExportVideoDialog(QDialog):
-    """Dialog for exporting karaoke video, ASS subtitles, or audio."""
+    """Dialog for exporting the karaoke video, the ASS subtitles, or both apart."""
 
     # Option keys are English source strings (marked for translation); the
     # combos show ``self.tr(key)`` and keep the key as item data, so the logic
@@ -70,7 +71,9 @@ class ExportVideoDialog(QDialog):
     EXPORT_MODE_LABELS = {
         EXPORT_MODE_VIDEO: QT_TRANSLATE_NOOP("ExportVideoDialog", "Karaoke video (MP4)"),
         EXPORT_MODE_ASS: QT_TRANSLATE_NOOP("ExportVideoDialog", "ASS subtitles"),
-        EXPORT_MODE_AUDIO: QT_TRANSLATE_NOOP("ExportVideoDialog", "Audio only (M4A)"),
+        EXPORT_MODE_VIDEO_ASS: QT_TRANSLATE_NOOP(
+            "ExportVideoDialog", "Video + separate subtitles (MP4 + ASS)"
+        ),
     }
 
     PROFILE_CUSTOM = QT_TRANSLATE_NOOP("ExportVideoDialog", "Custom")
@@ -481,7 +484,7 @@ class ExportVideoDialog(QDialog):
         return None
 
     def current_export_mode(self) -> str:
-        """Return selected export mode key (``video`` / ``ass`` / ``audio``)."""
+        """Return selected export mode key (``video`` / ``ass`` / ``video_ass``)."""
         data = self.mode_combo.currentData()
         return data if isinstance(data, str) else EXPORT_MODE_VIDEO
 
@@ -489,8 +492,6 @@ class ExportVideoDialog(QDialog):
         mode = mode or self.current_export_mode()
         if mode == EXPORT_MODE_ASS:
             return ".ass"
-        if mode == EXPORT_MODE_AUDIO:
-            return ".m4a"
         return ".mp4"
 
     def _on_export_mode_changed(self, _index: int = 0):
@@ -499,8 +500,8 @@ class ExportVideoDialog(QDialog):
         self._retarget_output_extension()
 
     def _apply_mode_ui_state(self):
-        """Enable video knobs only in video export mode."""
-        is_video = self.current_export_mode() == EXPORT_MODE_VIDEO
+        """Enable video knobs only when a video is exported."""
+        is_video = self.current_export_mode() != EXPORT_MODE_ASS
         for widget in getattr(self, "_video_setting_widgets", []):
             widget.setEnabled(is_video)
         mode = self.current_export_mode()
@@ -508,10 +509,6 @@ class ExportVideoDialog(QDialog):
         if mode == EXPORT_MODE_ASS:
             self.output_path_edit.setPlaceholderText(
                 self.tr("Select output location for ASS subtitles...")
-            )
-        elif mode == EXPORT_MODE_AUDIO:
-            self.output_path_edit.setPlaceholderText(
-                self.tr("Select output location for audio...")
             )
         else:
             self.output_path_edit.setPlaceholderText(
@@ -623,10 +620,6 @@ class ExportVideoDialog(QDialog):
             title = self.tr("Save ASS Subtitles")
             file_filter = self.tr("ASS Subtitles") + " (*.ass);;" + self.tr("All Files") + " (*.*)"
             default_ext = ".ass"
-        elif mode == EXPORT_MODE_AUDIO:
-            title = self.tr("Save Audio")
-            file_filter = self.tr("Audio") + " (*.m4a);;" + self.tr("All Files") + " (*.*)"
-            default_ext = ".m4a"
         else:
             title = self.tr("Save Karaoke Video")
             file_filter = self.tr("Video Files") + " (*.mp4);;" + self.tr("All Files") + " (*.*)"
@@ -687,7 +680,7 @@ class ExportVideoDialog(QDialog):
             return
 
         positioned_blocks = self.lyrics_model.get_positioned_blocks()
-        if export_mode == EXPORT_MODE_ASS:
+        if export_mode in (EXPORT_MODE_ASS, EXPORT_MODE_VIDEO_ASS):
             if not positioned_blocks:
                 QMessageBox.warning(
                     self,
@@ -825,10 +818,7 @@ class ExportVideoDialog(QDialog):
 
                     duration = get_media_duration(self.media_file_path)
                     if duration:
-                        if export_mode == EXPORT_MODE_AUDIO:
-                            estimated_duration = max(5.0, duration * 0.15)
-                        else:
-                            estimated_duration = duration * 0.5
+                        estimated_duration = duration * 0.5
                 except Exception as e:
                     logger.debug("Could not estimate duration: %s", e)
 
@@ -994,12 +984,15 @@ class ExportVideoDialog(QDialog):
                 file_size = output_file.stat().st_size
                 size_mb = file_size / (1024 * 1024)
 
+                saved_at = f"\n{output_path}"
+                if self.current_export_mode() == EXPORT_MODE_VIDEO_ASS:
+                    saved_at += f"\n{sidecar_ass_path(output_path)}"
                 QMessageBox.information(
                     self,
                     self.tr("Export successful"),
                     f"{message}\n\n"
                     + self.tr("File saved at:")
-                    + f"\n{output_path}\n\n"
+                    + f"{saved_at}\n\n"
                     + self.tr("Size:")
                     + f" {size_mb:.2f} MB",
                 )

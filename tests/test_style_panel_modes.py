@@ -122,6 +122,19 @@ class TestStylePanel(unittest.TestCase):
         # Romaji rows of the project form still have no reset (nothing to inherit).
         self.assertFalse(project.rows["stroke_width"].reset.isVisibleTo(self.panel))
 
+    def test_japanese_size_follows_romaji_until_set(self):
+        self.model.add_block("seijaku", 3.0, 4.0, alt_text="静寂")
+        self.panel.set_blocks_model(self.model)
+        project = self.panel.project_section.form
+        size = project.rows["ja_font_size"]
+        self.assertEqual(size.editor.value(), self.model.global_styles["font_size"])
+        self.assertIn("romaji", size.origin.text().lower())
+        size.editor.setValue(110)
+        self.assertEqual(self.model.global_styles["ja_font_size"], 110)
+        self.assertNotIn("romaji", size.origin.text().lower())
+        size.reset.click()
+        self.assertNotIn("ja_font_size", self.model.global_styles)
+
     def test_no_project_disables_sections(self):
         self.panel.set_project_state(False)
         self.assertFalse(self.panel.section_switch.isEnabled())

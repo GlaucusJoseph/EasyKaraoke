@@ -85,6 +85,9 @@ SHADOW_FIELD = FieldSpec(
 JA_FONT_FIELD = FieldSpec(
     "ja_font_family", KIND_JA_FONT, QT_TRANSLATE_NOOP("StyleForm", "Font:")
 )
+JA_SIZE_FIELD = FieldSpec(
+    "ja_font_size", KIND_INT, QT_TRANSLATE_NOOP("StyleForm", "Size:"), 20, 200, " px"
+)
 JA_SUNG_FIELD = FieldSpec(
     "ja_text_color", KIND_COLOR, QT_TRANSLATE_NOOP("StyleForm", "Sung color:")
 )
@@ -112,6 +115,7 @@ ROMAJI_FIELDS: Sequence[FieldSpec] = (
 )
 JAPANESE_FIELDS: Sequence[FieldSpec] = (
     JA_FONT_FIELD,
+    JA_SIZE_FIELD,
     JA_SUNG_FIELD,
     JA_UNSUNG_FIELD,
     JA_OUTLINE_COLOR_FIELD,
@@ -136,7 +140,7 @@ _ROWS: Sequence[Tuple[str, Tuple[str, ...]]] = (
     (QT_TRANSLATE_NOOP("StyleForm", "Shadow:"), ("shadow",)),
 )
 _JAPANESE_ROWS: Sequence[Tuple[str, Tuple[str, ...]]] = (
-    (QT_TRANSLATE_NOOP("StyleForm", "Font:"), ("ja_font_family",)),
+    (QT_TRANSLATE_NOOP("StyleForm", "Font:"), ("ja_font_family", "ja_font_size")),
     (QT_TRANSLATE_NOOP("StyleForm", "Colors:"), ("ja_text_color", "ja_karaoke_secondary_color")),
     (QT_TRANSLATE_NOOP("StyleForm", "Outline:"), ("ja_stroke_color", "ja_stroke_width")),
     (QT_TRANSLATE_NOOP("StyleForm", "Shadow:"), ("ja_shadow",)),

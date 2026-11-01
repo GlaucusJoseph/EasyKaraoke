@@ -22,14 +22,12 @@ def translate_encode_status(status: str) -> str:
         EncodeStatus.BASE_ENCODE_DONE: translate("JobStatusMessages", "Base encode complete"),
         EncodeStatus.BURNING_ASS: translate("JobStatusMessages", "Burning ASS subtitles..."),
         EncodeStatus.ASS_INSERTED: translate("JobStatusMessages", "Subtitles inserted successfully"),
-        EncodeStatus.EXTRACTING_AUDIO: translate("JobStatusMessages", "Extracting audio..."),
         EncodeStatus.VIDEO_DONE: translate("JobStatusMessages", "Video generated successfully"),
-        EncodeStatus.AUDIO_DONE: translate("JobStatusMessages", "Audio exported successfully"),
         ExportStatus.GENERATING_ASS: translate("JobStatusMessages", "Generating ASS subtitle file..."),
         ExportStatus.COPYING_ASS: translate("JobStatusMessages", "Copying ASS subtitles..."),
         ExportStatus.ASS_READY: translate("JobStatusMessages", "ASS subtitles ready"),
-        ExportStatus.EXTRACTING_AUDIO: translate("JobStatusMessages", "Extracting audio..."),
         ExportStatus.GENERATING_VIDEO: translate("JobStatusMessages", "Generating video with subtitles..."),
+        ExportStatus.GENERATING_CLEAN_VIDEO: translate("JobStatusMessages", "Generating video..."),
     }
     return labels.get(status, status)
 
@@ -55,7 +53,9 @@ def translate_export_finished(message: str) -> str:
         ExportStatus.OK: translate("JobStatusMessages", "Export completed successfully!"),
         ExportStatus.OK_VIDEO: translate("JobStatusMessages", "Video exported successfully!"),
         ExportStatus.OK_ASS: translate("JobStatusMessages", "ASS subtitles exported successfully!"),
-        ExportStatus.OK_AUDIO: translate("JobStatusMessages", "Audio exported successfully!"),
+        ExportStatus.OK_VIDEO_ASS: translate(
+            "JobStatusMessages", "Video and subtitles exported successfully!"
+        ),
     }
     if message in labels:
         return labels[message]
