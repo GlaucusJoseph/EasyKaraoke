@@ -37,9 +37,10 @@ case "$(uname -s)" in
   MINGW*|MSYS*|CYGWIN*)
     echo ">>> Build instalable para Windows (.exe instalador)"
     echo "    (Requiere Inno Setup 6.3+: https://jrsoftware.org/isinfo.php)"
-    python build_tools/build_windows_installer.py
+    python build_tools/build_windows_installer.py "$@"
     echo ""
-    echo ">>> Listo: dist/EasyKaraokeInstaller.exe"
+    echo ">>> Listo: dist/EasyKaraokeInstaller.exe, dist/EasyKaraokeUpdate-<ver>.exe"
+    echo "    Sube todo dist/release/v<ver>/ al release de GitHub (latest.json incluido)."
     ;;
   *)
     echo "Plataforma no soportada: $(uname -s). Usa Windows (Git Bash) o Linux."

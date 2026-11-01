@@ -1,26 +1,43 @@
 #!/usr/bin/env python3
 """
-Build dist/EasyKaraokeInstaller.exe (Windows).
+Build the Windows installers and the release files for the launcher's updater.
 
-The installer is light: it ships the app source, FFmpeg and a small launcher
-(EasyKaraoke.exe). During installation it downloads Python, the same package
+The installers are light: they ship the app source, FFmpeg and a small launcher
+(EasyKaraoke.exe). During installation they download Python, the same package
 versions as the dev venv and the Auto-sync models into the install folder
-(see build_tools/installer/setup_runtime.cmd). The app runs unmodified, the
-same way as ``python src/main.py`` in the dev venv.
+(see build_tools/installer/setup_runtime.cmd), skipping whatever an existing
+install already has. The app runs unmodified, the same way as
+``python src/main.py`` in the dev venv.
+
+Outputs (version from src/__init__.py):
+    dist/EasyKaraokeInstaller.exe            full installer (first install)
+    dist/EasyKaraokeUpdate-<ver>.exe         patch for existing installs (no FFmpeg)
+    dist/release/v<ver>/                     files to upload to the GitHub release:
+        EasyKaraokeInstaller.exe, EasyKaraokeUpdate-<ver>.exe,
+        EasyKaraoke-<ver>-app.zip, EasyKaraoke-<ver>-ffmpeg.zip, latest.json
+
+The launcher reads latest.json from the *latest* GitHub release and downloads
+only the component zips whose content hash differs from the installed ones.
 
 Usage (from the repo root, with the dev venv active):
-    python build_tools/build_windows_installer.py
+    python build_tools/build_windows_installer.py [--notes "..." | --notes-file F]
 
 Requirements:
     - Inno Setup 6.3+ (https://jrsoftware.org/isinfo.php)
-    - .NET Framework 4 csc.exe (ships with Windows 10/11)
+    - .NET Framework 4.5+ csc.exe (ships with Windows 10/11)
     - Internet (first run downloads uv and FFmpeg)
 
 Author: EasyKaraoke Team
 License: MIT
 """
 
+import argparse
+import hashlib
 import io
+import json
+import os
+import re
+import shutil
 import subprocess
 import sys
 import urllib.request
@@ -29,6 +46,8 @@ from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 STAGE_DIR = PROJECT_ROOT / "build" / "installer"
+RELEASE_STAGE = PROJECT_ROOT / "build" / "release"
+DIST_DIR = PROJECT_ROOT / "dist"
 INSTALLER_DIR = PROJECT_ROOT / "build_tools" / "installer"
 ISS_FILE = PROJECT_ROOT / "build_tools" / "installer_windows.iss"
 
@@ -37,6 +56,28 @@ UV_URL = (
     f"https://github.com/astral-sh/uv/releases/download/{UV_VERSION}/"
     "uv-x86_64-pc-windows-msvc.zip"
 )
+
+# Where the updater looks for releases. latest.json must be an asset of the
+# latest GitHub release; component URLs point at the versioned release so an
+# old manifest never mixes files from a newer one. The repo (or wherever these
+# are hosted) must be publicly downloadable.
+GITHUB_REPO = "GlaucusJoseph/EasyKaraoke"
+UPDATE_URL = os.environ.get(
+    "EASYKARAOKE_UPDATE_URL",
+    f"https://github.com/{GITHUB_REPO}/releases/latest/download/latest.json",
+)
+ASSET_BASE_URL = os.environ.get(
+    "EASYKARAOKE_ASSET_BASE_URL",
+    f"https://github.com/{GITHUB_REPO}/releases/download/v{{version}}/",
+)
+
+# Same filters as the [Files] section of installer_windows.iss.
+APP_TREES = {
+    "src": {"dirs": {"__pycache__"}, "suffixes": {".pyc"}},
+    "resources": {"dirs": {"__pycache__"}, "suffixes": {".pyc", ".ts"}},
+}
+APP_DOCS = ("README.md", "LICENSE", "THIRD_PARTY_NOTICES.md")
+SETUP_FILES = ("setup_runtime.cmd", "prefetch_models.py")
 
 # Dev-only packages left out of the end-user runtime.
 DEV_PACKAGES = {
@@ -60,6 +101,56 @@ CSC_PATH = Path(r"C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe")
 
 def step(message):
     print(f"\n>>> {message}")
+
+
+def read_version():
+    text = (PROJECT_ROOT / "src" / "__init__.py").read_text(encoding="utf-8")
+    match = re.search(r'^__version__\s*=\s*"([^"]+)"', text, re.MULTILINE)
+    if not match:
+        sys.exit("__version__ not found in src/__init__.py")
+    version = match.group(1)
+    if not re.fullmatch(r"\d+\.\d+\.\d+", version):
+        sys.exit(f"Version must be MAJOR.MINOR.PATCH (got {version!r})")
+    return version
+
+
+def file_sha256(path):
+    digest = hashlib.sha256()
+    with open(path, "rb") as handle:
+        for chunk in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def tree_sha256(root):
+    """Content hash of a folder: relative paths + file hashes, order-independent."""
+    root = Path(root)
+    digest = hashlib.sha256()
+    for path in sorted(p for p in root.rglob("*") if p.is_file()):
+        digest.update(path.relative_to(root).as_posix().encode("utf-8") + b"\0")
+        digest.update(bytes.fromhex(file_sha256(path)))
+    return digest.hexdigest()
+
+
+def copy_tree_filtered(source, target, rules):
+    def ignore(directory, names):
+        skipped = []
+        for name in names:
+            full = Path(directory) / name
+            if full.is_dir() and name in rules["dirs"]:
+                skipped.append(name)
+            elif full.is_file() and full.suffix in rules["suffixes"]:
+                skipped.append(name)
+        return skipped
+
+    shutil.copytree(source, target, ignore=ignore)
+
+
+def zip_folder(folder, target):
+    folder = Path(folder)
+    with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
+        for path in sorted(p for p in folder.rglob("*") if p.is_file()):
+            archive.write(path, path.relative_to(folder).as_posix())
 
 
 def ensure_ffmpeg():
@@ -143,6 +234,10 @@ def build_launcher():
         "/optimize+",
         f"/out:{output}",
         "/reference:System.Windows.Forms.dll",
+        "/reference:System.Drawing.dll",
+        "/reference:System.IO.Compression.dll",
+        "/reference:System.IO.Compression.FileSystem.dll",
+        "/reference:System.Web.Extensions.dll",
     ]
     icon = PROJECT_ROOT / "resources" / "icons" / "app_icon.ico"
     if icon.exists():
@@ -152,25 +247,115 @@ def build_launcher():
     print(f"OK: {output}")
 
 
-def compile_installer():
+def stage_components(version):
+    """Lay out the update components exactly as they land in the install folder."""
+    step("Update components")
+    if RELEASE_STAGE.exists():
+        shutil.rmtree(RELEASE_STAGE)
+
+    app = RELEASE_STAGE / "app"
+    for name, rules in APP_TREES.items():
+        copy_tree_filtered(PROJECT_ROOT / name, app / name, rules)
+    shutil.copy2(STAGE_DIR / "EasyKaraoke.exe", app / "EasyKaraoke.exe")
+    for name in APP_DOCS:
+        shutil.copy2(PROJECT_ROOT / name, app / name)
+    # Run by the updater before swapping; never copied into the install folder.
+    setup = app / "setup"
+    setup.mkdir()
+    for name in SETUP_FILES:
+        shutil.copy2(INSTALLER_DIR / name, setup / name)
+    shutil.copy2(STAGE_DIR / "requirements-runtime.txt", setup / "requirements-runtime.txt")
+
+    ffmpeg = RELEASE_STAGE / "ffmpeg" / "ffmpeg"
+    ffmpeg.mkdir(parents=True)
+    for name in ("ffmpeg.exe", "ffprobe.exe"):
+        shutil.copy2(PROJECT_ROOT / "ffmpeg" / name, ffmpeg / name)
+
+    components = {
+        "app": tree_sha256(app),
+        "ffmpeg": tree_sha256(RELEASE_STAGE / "ffmpeg"),
+    }
+    installed = {"version": version, "update_url": UPDATE_URL, "components": components}
+    (STAGE_DIR / "version.json").write_text(json.dumps(installed, indent=2), encoding="utf-8")
+    for name, digest in components.items():
+        print(f"OK: {name} {digest[:16]}...")
+    return components
+
+
+def compile_installers(version):
     step("Inno Setup")
     iscc = next((path for path in ISCC_PATHS if path.exists()), None)
     if iscc is None:
         sys.exit("Inno Setup 6 not found: https://jrsoftware.org/isinfo.php")
-    subprocess.run([str(iscc), str(ISS_FILE)], check=True)
-    print(f"OK: {PROJECT_ROOT / 'dist' / 'EasyKaraokeInstaller.exe'}")
+    defines = [f"/DMyAppVersion={version}"]
+    subprocess.run([str(iscc), *defines, str(ISS_FILE)], check=True)
+    print(f"OK: {DIST_DIR / 'EasyKaraokeInstaller.exe'}")
+
+    ffmpeg_dir = PROJECT_ROOT / "ffmpeg"
+    patch_defines = defines + [
+        "/DPATCH",
+        f"/DFfmpegSha256={file_sha256(ffmpeg_dir / 'ffmpeg.exe')}",
+        f"/DFfprobeSha256={file_sha256(ffmpeg_dir / 'ffprobe.exe')}",
+    ]
+    subprocess.run([str(iscc), *patch_defines, str(ISS_FILE)], check=True)
+    print(f"OK: {DIST_DIR / f'EasyKaraokeUpdate-{version}.exe'}")
+
+
+def write_release(version, components, notes):
+    step(f"Release files (v{version})")
+    release = DIST_DIR / "release" / f"v{version}"
+    if release.exists():
+        shutil.rmtree(release)
+    release.mkdir(parents=True)
+    base = ASSET_BASE_URL.format(version=version)
+
+    manifest = {"version": version, "notes": notes, "update_url": UPDATE_URL, "components": {}}
+    for name, digest in components.items():
+        zip_name = f"EasyKaraoke-{version}-{name}.zip"
+        zip_path = release / zip_name
+        zip_folder(RELEASE_STAGE / name, zip_path)
+        manifest["components"][name] = {
+            "sha256": digest,
+            "url": base + zip_name,
+            "zip_sha256": file_sha256(zip_path),
+            "size": zip_path.stat().st_size,
+        }
+        print(f"OK: {zip_name} ({zip_path.stat().st_size / 1048576:.1f} MB)")
+
+    (release / "latest.json").write_text(
+        json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8"
+    )
+    for installer in ("EasyKaraokeInstaller.exe", f"EasyKaraokeUpdate-{version}.exe"):
+        shutil.copy2(DIST_DIR / installer, release / installer)
+    print(f"OK: upload everything in {release} to the GitHub release v{version}")
+
+
+def parse_args():
+    parser = argparse.ArgumentParser(
+        description="Build the Windows installers and the update release files."
+    )
+    notes = parser.add_mutually_exclusive_group()
+    notes.add_argument("--notes", default="", help="Release notes shown by the updater")
+    notes.add_argument("--notes-file", type=Path, help="File with the release notes")
+    return parser.parse_args()
 
 
 def main():
+    args = parse_args()
     if sys.platform != "win32":
         sys.exit("The Windows installer can only be built on Windows")
+    notes = args.notes_file.read_text(encoding="utf-8").strip() if args.notes_file else args.notes
+    version = read_version()
+    print(f"EasyKaraoke {version}")
     STAGE_DIR.mkdir(parents=True, exist_ok=True)
     ensure_ffmpeg()
     ensure_translations()
     ensure_uv()
     write_runtime_requirements()
     build_launcher()
-    compile_installer()
+    components = stage_components(version)
+    compile_installers(version)
+    write_release(version, components, notes)
 
 
 if __name__ == "__main__":

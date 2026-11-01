@@ -2,5 +2,5 @@
 EasyKaraoke - Software de karaoke con sincronización automática
 """
 
-__version__ = "0.1.0"
+__version__ = "1.0.0"
 

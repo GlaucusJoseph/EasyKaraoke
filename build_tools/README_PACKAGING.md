@@ -73,10 +73,19 @@ This will:
 #### Windows Installer (Inno Setup)
 
 ```bash
-python build_tools/build_windows_installer.py   # or: ./publish.sh
+python build_tools/build_windows_installer.py --notes "Qué cambió"   # or: ./publish.sh
 ```
 
-Output: `dist/EasyKaraokeInstaller.exe` (single file, ~70 MB).
+The version comes from `src/__init__.py` (`__version__`, `MAJOR.MINOR.PATCH`);
+it is the only place to bump it for Windows.
+
+Outputs:
+
+| File | Size | For |
+|---|---|---|
+| `dist/EasyKaraokeInstaller.exe` | ~65 MB | first install, or repair (incremental over an existing install) |
+| `dist/EasyKaraokeUpdate-<ver>.exe` | ~17 MB | manual update of an existing install (no FFmpeg) |
+| `dist/release/v<ver>/` | | everything to upload to the GitHub release `v<ver>` (both installers, `EasyKaraoke-<ver>-app.zip`, `EasyKaraoke-<ver>-ffmpeg.zip`, `latest.json`) |
 
 The Windows installer is **light** and does not use PyInstaller. It ships the
 app source (`src/`, `resources/`), FFmpeg and a small launcher; everything
@@ -91,31 +100,83 @@ What the build script does:
    active venv (dev tools excluded) — the user gets the same versions
 4. Compiles the launcher `EasyKaraoke.exe` (`installer/launcher/*.cs`, with
    the `csc.exe` that ships with Windows)
-5. Compiles `installer_windows.iss` with Inno Setup
+5. Stages the update components (`app`, `ffmpeg`), hashes their contents and
+   writes `build/installer/version.json` (installed with the app)
+6. Compiles `installer_windows.iss` twice: full, and `/DPATCH`
+7. Zips the components and writes `latest.json` into `dist/release/v<ver>/`
 
 What the installer does on the user's PC:
-- Default folder `C:\EasyKaraoke` (user can choose another; it must be
-  writable without admin rights — no elevation is ever requested)
+- Default folder `C:\EasyKaraoke` (user can choose another on a first install;
+  it must be writable without admin rights — no elevation is ever requested).
+  When EasyKaraoke is already installed the folder page is hidden.
+- Refuses to run while EasyKaraoke is open (`AppMutex`, held by
+  `src/utils/app_mutex.py`)
 - Runs `installer/setup_runtime.cmd` with `uv`: Python 3.13 →
   `runtime\python`, packages → `runtime\venv` (PyTorch from the CUDA 12.8
-  index), models → `models\` (`installer/prefetch_models.py`)
-- On failure: Retry (resumes from the download cache) or Cancel (nothing is
-  left installed)
+  index), models → `models\` (`installer/prefetch_models.py`).
+  **Incremental:** Python/venv are kept if present; packages are synced only
+  when `requirements-runtime.txt` differs from `runtime\requirements-runtime.txt`
+  (saved after the last good sync); models are fetched only when
+  `prefetch_models.py` differs from `models\.prefetched_with.py`.
+- Replaces `src\` and `resources\` whole (no stale files between versions;
+  settings live in `%APPDATA%`)
+- Checks for ~19 GB free only on a first install
+- On failure: Retry (resumes from the download cache) or Cancel
 - Uninstall removes everything, including `runtime\` and `models\`
+
+The patch (`EasyKaraokeUpdate-<ver>.exe`) is the same script without FFmpeg.
+It finds the existing install from the uninstall registry key and refuses to
+run if there is none, or if the installed FFmpeg is not the build this
+version expects (then the full installer is the way: it keeps the runtime and
+models).
 
 Installed layout:
 
 ```
 C:\EasyKaraoke\
-├── EasyKaraoke.exe   # launcher: sets PATH (ffmpeg), HF_HOME, TORCH_HOME, ...
+├── EasyKaraoke.exe   # launcher + updater: sets PATH (ffmpeg), HF_HOME, TORCH_HOME, ...
+├── version.json      # installed version + component hashes, update URL
 ├── src\, resources\  # app source, as in the repo
 ├── ffmpeg\
-├── runtime\          # downloaded: Python + venv
-└── models\           # downloaded: Hugging Face, torch hub, separation models
+├── runtime\          # downloaded: Python + venv (+ uv.exe for updates)
+├── models\           # downloaded: Hugging Face, torch hub, separation models
+└── update\           # updater state/log; staging while an update runs
 ```
 
 If a model id changes in `src/`, update `installer/prefetch_models.py` too
-(it lists the source constants it mirrors).
+(it lists the source constants it mirrors). That change alone makes existing
+installs fetch models again on their next update.
+
+#### Automatic updates (launcher)
+
+On start, `EasyKaraoke.exe` (at most every 12 h, never while the app is open)
+downloads `latest.json` from the **latest** GitHub release
+(`UPDATE_URL` in `build_windows_installer.py`). If the version is newer it
+offers *Actualizar ahora / Más tarde / Omitir esta versión* with the notes and
+the download size, then:
+
+1. Downloads only the components whose content hash differs from
+   `version.json` (`app` ≈ 5 MB; `ffmpeg` ≈ 70 MB only when FFmpeg changed)
+   and verifies their SHA-256
+2. Runs the new `setup\setup_runtime.cmd` from the `app` zip, so packages and
+   models catch up first (skipped when unchanged)
+3. Swaps folders whole (`src\`, `resources\`, docs, the launcher itself via
+   `EasyKaraoke.exe.old`), rolling back on failure, and rewrites `version.json`
+4. Starts the app; any failure only shows a notice and opens the current
+   version. Log: `update\update.log`
+
+Publishing a release: bump `__version__`, build, create the GitHub release
+`v<ver>` and upload **every** file in `dist/release/v<ver>/`. The repo must be
+public (or host the files elsewhere and set `EASYKARAOKE_UPDATE_URL` /
+`EASYKARAOKE_ASSET_BASE_URL` when building).
+
+Environment variables for the launcher: `EASYKARAOKE_NO_UPDATE=1` disables
+the check; `EASYKARAOKE_UPDATE_URL=<url or local path>` forces a check against
+another manifest (local paths also work for the component `url`s);
+`EASYKARAOKE_UPDATE_ASSUME_YES=1` accepts the prompt (testing).
+
+Installs made with 1.0.0 (launcher without updater) update once with the
+patch or the full installer; from then on the launcher updates itself.
 
 #### Linux Package (.deb)
 
@@ -270,15 +331,15 @@ After building, test the package on a clean system without Python installed:
 ## 📝 Release Checklist
 
 - [ ] Update version number in:
-  - [ ] `build.py`
-  - [ ] `easykaraoke.spec`
-  - [ ] `installer_windows.iss`
+  - [ ] `src/__init__.py` (Windows installers + updater read it from here)
   - [ ] `create_deb.sh`
 - [ ] Update CHANGELOG.md
 - [ ] Test on clean Windows machine
 - [ ] Test on clean Linux machine
 - [ ] Create GitHub release
-- [ ] Upload installers as release assets
+- [ ] Upload **every** file in `dist/release/v<ver>/` as release assets
+      (`latest.json` is what installed launchers poll)
+- [ ] Mark it as the latest release (launchers read `releases/latest`)
 - [ ] Update documentation
 
 ## 🩺 Project export diagnostics
