@@ -12,7 +12,7 @@ import re
 from copy import deepcopy
 from typing import List, Optional, Tuple
 
-from src.core.dual_lyrics import split_dual_blocks
+from src.core.dual_lyrics import split_dual_blocks_with_readings
 from src.models import LyricBlock, LyricsModel, WordTiming
 
 
@@ -98,8 +98,10 @@ def parse_lyrics_to_model(text: str) -> LyricsModel:
     model = LyricsModel()
 
     # Japanese/romaji pairs: romaji is the block text, Japanese the alt text.
-    for block_text, alt_text in split_dual_blocks(parse_lyrics_to_blocks(text)):
-        model.add_block(text=block_text, alt_text=alt_text)
+    for block_text, alt_text, reading in split_dual_blocks_with_readings(
+        parse_lyrics_to_blocks(text)
+    ):
+        model.add_block(text=block_text, alt_text=alt_text, reading_text=reading)
 
     return model
 
@@ -245,17 +247,19 @@ def parse_lyrics_with_preserved_timings(
     new_model = LyricsModel()
     # Romaji (primary) texts drive the diff; the Japanese alt text of a block
     # always comes from the new lyrics (editing it never loses timings).
-    split = split_dual_blocks(parse_lyrics_to_blocks(text))
+    full_split = split_dual_blocks_with_readings(parse_lyrics_to_blocks(text))
+    split = [(primary, alt) for primary, alt, _ in full_split]
     new_block_texts = [primary for primary, _ in split]
     new_alt_texts = [alt for _, alt in split]
+    new_readings = [reading for _, _, reading in full_split]
 
     previous_blocks = previous_model.get_blocks()
     previous_texts = [b.text for b in previous_blocks]
 
     # Sin bloques previos: parseo simple
     if not previous_blocks:
-        for block_text, alt_text in split:
-            new_model.add_block(text=block_text, alt_text=alt_text)
+        for block_text, alt_text, reading in full_split:
+            new_model.add_block(text=block_text, alt_text=alt_text, reading_text=reading)
         return new_model
 
     # Diff por bloques (secuencia de textos de bloque)
@@ -332,4 +336,10 @@ def parse_lyrics_with_preserved_timings(
             # Bloques antiguos eliminados -> no se agregan al modelo nuevo
             continue
 
+    # One block per new block text, in order: the kana readings (triplets)
+    # always come from the new lyrics, like the Japanese alt text.
+    blocks = new_model.get_blocks()
+    if len(blocks) == len(new_readings):
+        for block, reading in zip(blocks, new_readings):
+            block.reading_text = reading
     return new_model

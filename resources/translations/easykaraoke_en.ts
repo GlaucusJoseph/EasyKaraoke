@@ -1289,6 +1289,11 @@ Download from: https://ffmpeg.org/download.html</translation>
         <translation>Both (romaji on top)</translation>
     </message>
     <message>
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="0" />
+        <source>Japanese with furigana</source>
+        <translation>Japanese with furigana</translation>
+    </message>
+    <message>
         <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="299" />
         <source>Only for lyrics written as Japanese/romaji line pairs.</source>
         <translation>Only for lyrics written as Japanese/romaji line pairs.</translation>
@@ -3163,6 +3168,11 @@ The project needs to be migrated or updated.</translation>
         <location filename="..\..\src\ui\dialogs\subtitle_settings_dialog.py" line="108" />
         <source>Both</source>
         <translation>Both</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\dialogs\subtitle_settings_dialog.py" line="0" />
+        <source>Japanese with furigana</source>
+        <translation>Japanese with furigana</translation>
     </message>
     <message>
         <location filename="..\..\src\ui\dialogs\subtitle_settings_dialog.py" line="113" />

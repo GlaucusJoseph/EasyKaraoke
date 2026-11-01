@@ -1289,6 +1289,11 @@ Descárgalo desde: https://ffmpeg.org/download.html</translation>
         <translation>Ambas (romaji arriba)</translation>
     </message>
     <message>
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="0" />
+        <source>Japanese with furigana</source>
+        <translation>Japonés con furigana</translation>
+    </message>
+    <message>
         <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="299" />
         <source>Only for lyrics written as Japanese/romaji line pairs.</source>
         <translation>Solo para letras escritas en pares de líneas japonés/romaji.</translation>
@@ -3163,6 +3168,11 @@ El proyecto debe migrarse o actualizarse.</translation>
         <location filename="..\..\src\ui\dialogs\subtitle_settings_dialog.py" line="108" />
         <source>Both</source>
         <translation>Ambas</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\dialogs\subtitle_settings_dialog.py" line="0" />
+        <source>Japanese with furigana</source>
+        <translation>Japonés con furigana</translation>
     </message>
     <message>
         <location filename="..\..\src\ui\dialogs\subtitle_settings_dialog.py" line="113" />

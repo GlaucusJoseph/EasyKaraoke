@@ -14,6 +14,14 @@ shared by both versions and may be written once or twice (an identical
 repeated line counts once). A Japanese line without romaji stays as primary
 text.
 
+A kana line may sit between the two (Japanese / hiragana / romaji, a
+triplet). It is the reading of the Japanese line and only spells the
+furigana; the romaji still drives the timing::
+
+    続く道
+    つづくみち
+    tsuzuku michi
+
 Pairing only switches on when the lyrics contain at least one real pair, so
 romaji-only or Japanese-only lyrics parse exactly as before. When the reading
 dictionary is installed, a Japanese line and the Latin line below it only pair
@@ -104,16 +112,60 @@ def _is_pair(japanese_line: str, latin_line: str, *, strict: bool = False) -> bo
     return score >= PAIR_MIN_SCORE
 
 
-def _split_block(raw: str, dual: bool) -> Tuple[str, Optional[str], bool]:
-    """``(primary, alt, had_pair)`` for one raw block."""
+_KANJI = re.compile(r"[㐀-䶿一-鿿豈-﫿々〆〇ヶヵ]")
+
+
+def _is_reading(japanese_line: str, kana_line: str) -> bool:
+    """``kana_line`` is the kana reading of ``japanese_line``: no kanji in it
+    and, with a dictionary, a kana spelling resembling the Japanese line's."""
+    if not is_japanese_script(kana_line) or _KANJI.search(kana_line):
+        return False
+    if _tagger() is None:
+        return True
+    jp = japanese_kana(japanese_line)
+    kana = japanese_kana(kana_line)
+    if not jp or not kana:
+        return False
+    return difflib.SequenceMatcher(None, jp, kana, autojunk=False).ratio() >= PAIR_MIN_SCORE
+
+
+def _is_triplet(lines: Sequence[str], i: int) -> bool:
+    """Japanese line, its kana reading, then its romaji, starting at ``i``."""
+    if i + 2 >= len(lines):
+        return False
+    japanese, kana, romaji = lines[i], lines[i + 1], lines[i + 2]
+    return (
+        is_japanese_script(japanese)
+        and _is_reading(japanese, kana)
+        and _is_pair(kana, romaji)
+    )
+
+
+def _split_block(
+    raw: str, dual: bool
+) -> Tuple[str, Optional[str], bool, Optional[str]]:
+    """``(primary, alt, had_pair, reading)`` for one raw block.
+
+    ``reading`` has one line per alt line: the kana reading written in a
+    triplet, or "" for lines without one (``None`` when there is none at all).
+    """
     lines = raw.split("\n")
     primary: List[str] = []
     alt: List[str] = []
+    reading: List[str] = []
     had_pair = False
     i = 0
     while i < len(lines):
         line = lines[i]
         nxt = lines[i + 1] if i + 1 < len(lines) else None
+        if _is_triplet(lines, i):
+            alt.append(line)
+            reading.append(nxt.strip())
+            primary.append(lines[i + 2])
+            had_pair = True
+            i += 3
+            continue
+        reading.append("")
         if is_japanese_script(line):
             if nxt is not None and _is_pair(line, nxt):
                 alt.append(line)
@@ -138,8 +190,9 @@ def _split_block(raw: str, dual: bool) -> Tuple[str, Optional[str], bool]:
         alt.append(line)
         i += step
     if not had_pair:
-        return ("\n".join(primary) if dual else raw), None, False
-    return "\n".join(primary), "\n".join(alt), True
+        return ("\n".join(primary) if dual else raw), None, False, None
+    joined_reading = "\n".join(reading) if any(reading) else None
+    return "\n".join(primary), "\n".join(alt), True, joined_reading
 
 
 def split_dual_blocks(raw_blocks: Sequence[str]) -> List[Tuple[str, Optional[str]]]:
@@ -148,10 +201,24 @@ def split_dual_blocks(raw_blocks: Sequence[str]) -> List[Tuple[str, Optional[str
     Raw blocks come from ``parse_lyrics_to_blocks``. Without any Japanese /
     romaji pair in the whole lyrics, blocks are returned unchanged.
     """
+    return [
+        (primary, alt) for primary, alt, _ in split_dual_blocks_with_readings(raw_blocks)
+    ]
+
+
+def split_dual_blocks_with_readings(
+    raw_blocks: Sequence[str],
+) -> List[Tuple[str, Optional[str], Optional[str]]]:
+    """Like ``split_dual_blocks`` plus each block's kana reading lines
+    (Japanese / hiragana / romaji triplets); ``None`` when none was written."""
     dual = any(_split_block(raw, dual=False)[2] for raw in raw_blocks)
     if not dual:
-        return [(raw, None) for raw in raw_blocks]
-    return [_split_block(raw, dual=True)[:2] for raw in raw_blocks]
+        return [(raw, None, None) for raw in raw_blocks]
+    out = []
+    for raw in raw_blocks:
+        primary, alt, _, reading = _split_block(raw, dual=True)
+        out.append((primary, alt, reading if alt else None))
+    return out
 
 
 def pair_report(raw_blocks: Sequence[str]) -> List[Tuple[str, str, Optional[float]]]:
@@ -162,6 +229,10 @@ def pair_report(raw_blocks: Sequence[str]) -> List[Tuple[str, str, Optional[floa
         i = 0
         while i < len(lines) - 1:
             line, nxt = lines[i], lines[i + 1]
+            if _is_triplet(lines, i):
+                report.append((line, lines[i + 2], pair_score(nxt, lines[i + 2])))
+                i += 3
+                continue
             if is_japanese_script(line) and nxt.strip() and not is_japanese_script(nxt):
                 report.append((line, nxt, pair_score(line, nxt)))
                 i += 2
@@ -434,4 +505,5 @@ __all__ = [
     "pair_report",
     "pair_score",
     "split_dual_blocks",
+    "split_dual_blocks_with_readings",
 ]

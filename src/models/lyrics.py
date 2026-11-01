@@ -121,6 +121,10 @@ class LyricBlock:
     # Alternate display text (Japanese script paired with the romaji in
     # ``text``). Display only: timings always follow ``text``.
     alt_text: Optional[str] = None
+    # Kana reading of ``alt_text`` written by the user (Japanese / hiragana /
+    # romaji lyrics), one line per alt line ("" where none was given). Only
+    # used to spell the furigana; timing still follows ``text``.
+    reading_text: Optional[str] = None
 
     def to_dict(self) -> Dict:
         """Convert block to dictionary for serialization."""
@@ -139,6 +143,8 @@ class LyricBlock:
         }
         if self.alt_text:
             data["alt_text"] = self.alt_text
+        if self.reading_text:
+            data["reading_text"] = self.reading_text
         return data
 
     @classmethod
@@ -167,6 +173,7 @@ class LyricBlock:
             timing_source=timing_source,
             anchor=bool(data.get("anchor", False)),
             alt_text=data.get("alt_text") or None,
+            reading_text=data.get("reading_text") or None,
         )
         block.mark_timing_source(timing_source)
         return block
@@ -285,6 +292,7 @@ class LyricsModel:
         anchor: Optional[bool] = None,
         slot: Optional[str] = None,
         alt_text: Optional[str] = None,
+        reading_text: Optional[str] = None,
     ) -> LyricBlock:
         """Add a new block to the model."""
         block = LyricBlock(
@@ -300,6 +308,7 @@ class LyricsModel:
             anchor=bool(anchor) if anchor is not None else False,
             slot=normalize_slot(slot),
             alt_text=alt_text or None,
+            reading_text=reading_text or None,
         )
         block.mark_timing_source(block.timing_source)
         self._blocks.append(block)

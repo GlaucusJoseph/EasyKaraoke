@@ -37,7 +37,13 @@ logger = logging.getLogger(__name__)
 LYRICS_DISPLAY_PRIMARY = "primary"  # romaji / main text
 LYRICS_DISPLAY_ALT = "alt"  # Japanese script
 LYRICS_DISPLAY_BOTH = "both"
-LYRICS_DISPLAY_MODES = (LYRICS_DISPLAY_PRIMARY, LYRICS_DISPLAY_ALT, LYRICS_DISPLAY_BOTH)
+LYRICS_DISPLAY_FURIGANA = "furigana"  # Japanese script with readings over the kanji
+LYRICS_DISPLAY_MODES = (
+    LYRICS_DISPLAY_PRIMARY,
+    LYRICS_DISPLAY_ALT,
+    LYRICS_DISPLAY_BOTH,
+    LYRICS_DISPLAY_FURIGANA,
+)
 
 # In "both" mode the row that is not the main text is drawn smaller.
 DUAL_SECOND_ROW_SCALE = 0.8
@@ -50,6 +56,12 @@ DUAL_ROW_GAP_FACTOR = 0.15
 # outline width of both rows).
 RUBY_ROW_GAP_FACTOR = 0.06
 RUBY_LINE_GAP_FACTOR = 0.3
+# Furigana mode: reading size relative to the Japanese text, gap between the
+# reading ink and the kanji ink (plus both outlines) and the overhang a reading
+# may take past its kanji over neighbouring kana, as multiples of the font size.
+FURIGANA_SCALE = 0.5
+FURIGANA_GAP_FACTOR = 0.03
+FURIGANA_OVERHANG_FACTOR = 0.25
 # Bundled fonts without kana/kanji; Japanese text uses the Japanese font.
 LATIN_ONLY_FONTS = {"Montserrat ExtraBold", "Nunito Black"}
 
@@ -186,6 +198,7 @@ class SubtitleGenerator:
                     "id": block.id,
                     "text": block.text,
                     "alt_text": block.alt_text,
+                    "reading_text": block.reading_text,
                     "start_time": block.start_time,
                     "end_time": block.end_time,
                     "group": block.group,
@@ -428,6 +441,10 @@ class SubtitleGenerator:
             ruby = self._ruby_dialogue_lines(block)
             if ruby is not None:
                 return ruby
+        if block.alt_text and self.lyrics_display == LYRICS_DISPLAY_FURIGANA:
+            furigana = self._furigana_dialogue_lines(block)
+            if furigana is not None:
+                return furigana
         out = []
         for kind, y_offset, scale in self._display_rows(block):
             line = self._create_dialogue_line(
@@ -446,7 +463,7 @@ class SubtitleGenerator:
         """
         if not block.alt_text or self.lyrics_display == LYRICS_DISPLAY_PRIMARY:
             return [("primary", 0.0, 1.0)]
-        if self.lyrics_display == LYRICS_DISPLAY_ALT:
+        if self.lyrics_display in (LYRICS_DISPLAY_ALT, LYRICS_DISPLAY_FURIGANA):
             return [("alt", 0.0, 1.0)]
 
         styles = self.lyrics_model.resolve_block_styles(block)
@@ -711,6 +728,134 @@ class SubtitleGenerator:
                             x_offset=center,
                             y_offset=alt_y,
                             scale=alt_scale,
+                            alt=True,
+                        )
+                    )
+        return [event for event in events if event]
+
+    def _furigana_dialogue_lines(self, block: LyricBlock) -> Optional[List[str]]:
+        """Japanese text with the sung reading in small kana over each kanji run.
+
+        The reading and its timing come from the romaji (see ``furigana``).
+        The line is cut into runs: each kanji run is its own event with its
+        reading centred above it, the kana between them are one event each, so
+        both rows line up by construction. A reading wider than its kanji may
+        overhang a little over neighbouring kana; beyond that the kanji run
+        gets extra room. ``None`` when the texts do not line up (the caller
+        then shows the plain Japanese row).
+        """
+        words = block.get_words()
+        if not block.word_timings or len(words) != len(block.word_timings):
+            return None
+        from src.core.furigana import furigana_lines
+        from src.core.text_measure import text_ink, text_width
+
+        lines = furigana_lines(
+            block.text,
+            [(wt.start_time, wt.end_time) for wt in block.word_timings],
+            block.alt_text or "",
+            syllables=[
+                [(s.text, s.start_time, s.end_time) for s in wt.syllables]
+                if wt.syllables
+                else None
+                for wt in block.word_timings
+            ],
+            reading_text=block.reading_text,
+        )
+        if not lines:
+            return None
+
+        _, _, styles = self._style_context(block)
+        font_size = self._non_negative_int(styles.get("font_size"), 72) or 72
+        base_scale = self._japanese_scale(styles)
+        ruby_scale = base_scale * FURIGANA_SCALE
+        base_size = max(1, round(font_size * base_scale))
+        ruby_size = max(1, round(font_size * ruby_scale))
+        family = self._row_font_family(styles, block.alt_text or "", alt=True)
+        border = self._non_negative_int(
+            japanese_row_styles(styles).get("stroke_width"),
+            self._non_negative_int(styles.get("stroke_width"), 2),
+        )
+        ruby_gap = 2 * border + font_size * FURIGANA_GAP_FACTOR
+        line_gap = 2 * border + font_size * RUBY_LINE_GAP_FACTOR
+        overhang = base_size * FURIGANA_OVERHANG_FACTOR
+
+        # Runs of a line: (text, pieces, ruby pieces); whitespace-only runs are
+        # blank slots (no event), kana/punctuation between kanji are merged.
+        line_runs = []
+        for segments in lines:
+            runs: List[Tuple[str, list, list]] = []
+            for seg in segments:
+                blank = not seg.text.strip()
+                if seg.ruby or blank or not runs or runs[-1][2] or not runs[-1][0].strip():
+                    runs.append((seg.text, list(seg.pieces), list(seg.ruby)))
+                else:
+                    text, pieces, _ = runs[-1]
+                    runs[-1] = (text + seg.text, pieces + list(seg.pieces), [])
+            line_runs.append(runs)
+
+        # Vertical: every line keeps room for its readings so the line pitch
+        # is even; the reading row sits just above the kanji ink.
+        ruby_ink = text_ink("あ", family, ruby_size)
+        layout = []  # per line: (ruby y, base y)
+        heights = []
+        for runs in line_runs:
+            line_text = "".join(text for text, _, _ in runs)
+            base_ink = text_ink(line_text.strip() or "あ", family, base_size)
+            distance = ruby_ink[1] - base_ink[0] + ruby_gap
+            heights.append((ruby_ink[0], distance, distance + base_ink[1] - ruby_ink[0]))
+        total_height = sum(h[2] for h in heights) + line_gap * (len(heights) - 1)
+        ink_top = -total_height / 2
+        for top, distance, height in heights:
+            ruby_y = ink_top - top
+            layout.append((ruby_y, ruby_y + distance))
+            ink_top += height + line_gap
+
+        events: List[str] = []
+        for runs, (ruby_y, base_y) in zip(line_runs, layout):
+            base_widths = [text_width(text, family, base_size) for text, _, _ in runs]
+            slots = []
+            for index, (text, _, ruby) in enumerate(runs):
+                width = base_widths[index]
+                if ruby:
+                    ruby_width = text_width(
+                        "".join(t for t, _, _ in ruby), family, ruby_size
+                    )
+                    allow = 0.0
+                    for neighbour in (index - 1, index + 1):
+                        if neighbour < 0 or neighbour >= len(runs):
+                            allow += overhang
+                        elif not runs[neighbour][2]:
+                            allow += min(overhang, base_widths[neighbour] / 2)
+                    width = max(width, ruby_width - allow)
+                slots.append(width)
+
+            x = -sum(slots) / 2
+            for (text, pieces, ruby), width in zip(runs, slots):
+                center = x + width / 2
+                x += width
+                if not text.strip():
+                    continue
+                events.append(
+                    self._dialogue(
+                        block,
+                        self._kf_text(block, [pieces]),
+                        text,
+                        x_offset=center,
+                        y_offset=base_y,
+                        scale=base_scale,
+                        alt=True,
+                    )
+                )
+                if ruby:
+                    events.append(
+                        self._dialogue(
+                            block,
+                            self._kf_text(block, [ruby]),
+                            "".join(t for t, _, _ in ruby),
+                            x_offset=center,
+                            y_offset=ruby_y,
+                            scale=ruby_scale,
                             alt=True,
                         )
                     )

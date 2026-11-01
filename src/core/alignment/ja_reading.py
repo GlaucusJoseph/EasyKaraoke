@@ -84,35 +84,44 @@ def kana_to_moras(reading: str) -> Optional[list[str]]:
     Sokuon ``っ`` becomes ``Q``, ``ん`` becomes ``N``, the prolonging ``ー``
     repeats the previous vowel (``-``), matching ``romaji_moras``.
     """
+    chunks = kana_mora_chunks(reading)
+    return [mora for mora, _ in chunks] if chunks else None
+
+
+def kana_mora_chunks(reading: str) -> Optional[list[tuple[str, str]]]:
+    """``(mora, kana spelling)`` per mora of a hiragana reading, or None.
+
+    ``kana_mora_chunks("つづく")`` → ``[("tsu", "つ"), ("du", "づ"), ("ku", "く")]``.
+    """
     if not reading:
         return None
-    morae: list[str] = []
+    chunks: list[tuple[str, str]] = []
     i = 0
     n = len(reading)
     while i < n:
         char = reading[i]
         if char == "っ":
-            morae.append("Q")
+            chunks.append(("Q", char))
             i += 1
             continue
         if char == "ー":
-            morae.append("-")
+            chunks.append(("-", char))
             i += 1
             continue
         if char in _SMALL_VOWEL:
             # Loanword vowels written small on their own (ダセェ → da se e).
-            morae.append(_SMALL_VOWEL[char])
+            chunks.append((_SMALL_VOWEL[char], char))
             i += 1
             continue
         for key in _KANA_KEYS:
             if reading.startswith(key, i):
-                morae.append(_KANA_TO_MORA[key])
+                chunks.append((_KANA_TO_MORA[key], key))
                 i += len(key)
                 break
         else:
             # Small kana or kana outside the table: give up on this word.
             return None
-    return morae
+    return chunks
 
 
 def reading_for_word(word: str) -> Optional[tuple[str, list[str]]]:

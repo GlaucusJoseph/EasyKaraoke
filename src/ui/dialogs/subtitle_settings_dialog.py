@@ -19,6 +19,7 @@ from PyQt6.QtWidgets import (
 from src.core.subtitle_generator import (
     LYRICS_DISPLAY_ALT,
     LYRICS_DISPLAY_BOTH,
+    LYRICS_DISPLAY_FURIGANA,
     LYRICS_DISPLAY_PRIMARY,
     normalize_lyrics_display,
 )
@@ -106,6 +107,9 @@ class SubtitleSettingsDialog(QDialog):
         self.lyrics_display_combo.addItem(self.tr("Romaji"), LYRICS_DISPLAY_PRIMARY)
         self.lyrics_display_combo.addItem(self.tr("Japanese"), LYRICS_DISPLAY_ALT)
         self.lyrics_display_combo.addItem(self.tr("Both"), LYRICS_DISPLAY_BOTH)
+        self.lyrics_display_combo.addItem(
+            self.tr("Japanese with furigana"), LYRICS_DISPLAY_FURIGANA
+        )
         self.lyrics_display_combo.setCurrentIndex(
             max(0, self.lyrics_display_combo.findData(self._lyrics_display_default))
         )

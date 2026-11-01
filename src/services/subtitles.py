@@ -37,7 +37,8 @@ def subtitle_settings_from_project(project_data: Optional[dict]) -> dict[str, An
         "fill_lead_seconds": normalize_fill_lead(
             cfg.get("fill_lead_seconds", DEFAULT_FILL_LEAD_SECONDS)
         ),
-        # Bilingual lyrics: "primary" (romaji), "alt" (Japanese) or "both".
+        # Bilingual lyrics: "primary" (romaji), "alt" (Japanese), "both" or
+        # "furigana" (Japanese with the sung reading over each kanji).
         "lyrics_display": normalize_lyrics_display(
             cfg.get("lyrics_display", LYRICS_DISPLAY_PRIMARY)
         ),

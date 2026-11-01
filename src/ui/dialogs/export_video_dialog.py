@@ -25,6 +25,7 @@ from src.core.video_generator import VideoGenerationError, VideoGenerator
 from src.core.subtitle_generator import (
     LYRICS_DISPLAY_ALT,
     LYRICS_DISPLAY_BOTH,
+    LYRICS_DISPLAY_FURIGANA,
     LYRICS_DISPLAY_PRIMARY,
 )
 from src.services.subtitles import subtitle_settings_from_project
@@ -285,6 +286,9 @@ class ExportVideoDialog(QDialog):
         )
         self.lyrics_display_combo.addItem(
             self.tr("Both (romaji on top)"), _BOTH_PRIMARY_TOP
+        )
+        self.lyrics_display_combo.addItem(
+            self.tr("Japanese with furigana"), LYRICS_DISPLAY_FURIGANA
         )
         current = project_settings["lyrics_display"]
         if current == LYRICS_DISPLAY_BOTH:
