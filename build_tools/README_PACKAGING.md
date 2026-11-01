@@ -10,8 +10,10 @@ This directory contains scripts and configuration files for packaging and distri
 - PyInstaller installed: `pip install pyinstaller`
 
 ### Windows
-- **Inno Setup 6+** (optional, for creating installer): https://jrsoftware.org/isinfo.php
-- **FFmpeg** (optional but recommended): Place `ffmpeg.exe` and `ffprobe.exe` in `ffmpeg/` directory
+- **Inno Setup 6.3+**: https://jrsoftware.org/isinfo.php
+- The dev `venv` active: its installed package versions are exactly what the end user gets
+- PyInstaller is **not** used on Windows (see "Windows Installer" below)
+- FFmpeg and `uv` are downloaded automatically by the build script if missing
 
 ### Linux
 - **dpkg-deb** (usually pre-installed on Debian/Ubuntu)
@@ -30,15 +32,14 @@ chmod +x publish.sh   # solo la primera vez en Linux
 ./publish.sh
 ```
 
-- **Windows** → `dist/EasyKaraoke_Setup_1.0.0.exe`
+- **Windows** → `dist/EasyKaraokeInstaller.exe`
 - **Linux** → `dist/easykaraoke_1.0.0_amd64.deb`
 
 ### Build manual (avanzado)
 
 ```bash
-python build.py --clean
-# Windows: python build.py --clean --installer
-# Linux:   ./build_tools/create_deb.sh
+# Windows: python build_tools/build_windows_installer.py
+# Linux:   python build.py --clean && ./build_tools/create_deb.sh
 ```
 
 ## 📦 Build Process
@@ -72,14 +73,49 @@ This will:
 #### Windows Installer (Inno Setup)
 
 ```bash
-# Option 1: Use build script (recommended)
-python build.py --clean --installer
-
-# Option 2: Manual compilation
-"C:\Program Files (x86)\Inno Setup 6\ISCC.exe" build_tools\installer_windows.iss
+python build_tools/build_windows_installer.py   # or: ./publish.sh
 ```
 
-Output: `dist/EasyKaraoke_Setup_1.0.0.exe`
+Output: `dist/EasyKaraokeInstaller.exe` (single file, ~70 MB).
+
+The Windows installer is **light** and does not use PyInstaller. It ships the
+app source (`src/`, `resources/`), FFmpeg and a small launcher; everything
+heavy is downloaded **during installation** (after a notice listing every
+download, `build_tools/installer/aviso_descargas.txt`). The app runs
+unmodified, exactly like `python src/main.py` in the dev venv.
+
+What the build script does:
+1. Ensures `ffmpeg/` and compiled translations
+2. Downloads the pinned `uv` (`UV_VERSION` in the script)
+3. Writes `build/installer/requirements-runtime.txt` from `pip freeze` of the
+   active venv (dev tools excluded) — the user gets the same versions
+4. Compiles the launcher `EasyKaraoke.exe` (`installer/launcher/*.cs`, with
+   the `csc.exe` that ships with Windows)
+5. Compiles `installer_windows.iss` with Inno Setup
+
+What the installer does on the user's PC:
+- Default folder `C:\EasyKaraoke` (user can choose another; it must be
+  writable without admin rights — no elevation is ever requested)
+- Runs `installer/setup_runtime.cmd` with `uv`: Python 3.13 →
+  `runtime\python`, packages → `runtime\venv` (PyTorch from the CUDA 12.8
+  index), models → `models\` (`installer/prefetch_models.py`)
+- On failure: Retry (resumes from the download cache) or Cancel (nothing is
+  left installed)
+- Uninstall removes everything, including `runtime\` and `models\`
+
+Installed layout:
+
+```
+C:\EasyKaraoke\
+├── EasyKaraoke.exe   # launcher: sets PATH (ffmpeg), HF_HOME, TORCH_HOME, ...
+├── src\, resources\  # app source, as in the repo
+├── ffmpeg\
+├── runtime\          # downloaded: Python + venv
+└── models\           # downloaded: Hugging Face, torch hub, separation models
+```
+
+If a model id changes in `src/`, update `installer/prefetch_models.py` too
+(it lists the source constants it mirrors).
 
 #### Linux Package (.deb)
 
@@ -126,14 +162,14 @@ You can create icons from a source image using:
 ```
 EasyKaraoke/
 ├── dist/
-│   ├── EasyKaraoke/              # PyInstaller output
+│   ├── EasyKaraoke/              # PyInstaller output (Linux)
 │   │   ├── EasyKaraoke.exe       # Main executable (Windows)
 │   │   ├── EasyKaraoke           # Main executable (Linux)
 │   │   ├── resources/            # Application resources
 │   │   └── ...                   # Dependencies
-│   ├── EasyKaraoke_Setup_1.0.0.exe  # Windows installer
+│   ├── EasyKaraokeInstaller.exe  # Windows installer
 │   └── easykaraoke_1.0.0_amd64.deb  # Linux package
-├── build/                        # PyInstaller build cache
+├── build/                        # PyInstaller cache + installer/ staging (Windows)
 └── build_tools/                  # Build scripts and configs
 ```
 
@@ -177,6 +213,10 @@ Edit `build_tools/create_deb.sh` to customize:
 **Solution**: Add unused modules to `excludes` in `easykaraoke.spec`
 
 ### Windows Issues
+
+**Problem**: Installer download fails with "untrusted mount point (os error 448)"
+**Solution**: Keep `RedirectionGuard=no` in `installer_windows.iss` (Inno 6.7+
+blocks the junctions `uv` creates for Python)
 
 **Problem**: Antivirus flags executable
 **Solution**: Add code signing certificate (optional but recommended)

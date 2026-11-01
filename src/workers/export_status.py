@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from src.core.user_errors import to_payload
+
 
 class ExportStatus:
     """Stable tokens emitted on progress / finished signals."""
@@ -21,8 +23,8 @@ class ExportStatus:
 
     @staticmethod
     def failed_message(exc: BaseException) -> str:
-        """Encode a failure with technical detail for the UI to display."""
-        return f"{ExportStatus.FAILED}:{exc}"
+        """Encode a failure; the UI translates it (``core_error_text``)."""
+        return f"{ExportStatus.FAILED}:{to_payload(exc)}"
 
     @staticmethod
     def parse_failed(message: str) -> str | None:

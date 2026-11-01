@@ -4,7 +4,7 @@ import logging
 from pathlib import Path
 from typing import Optional
 
-from PyQt6.QtCore import QEvent, QTimer
+from PyQt6.QtCore import QT_TRANSLATE_NOOP, QCoreApplication, QEvent, QTimer
 from PyQt6.QtWidgets import (
     QComboBox,
     QDialog,
@@ -28,6 +28,7 @@ from src.ui.job_status_messages import (
     translate_encode_status,
     translate_export_finished,
 )
+from src.utils.config import get_export_defaults, save_export_defaults
 from src.utils.theme import get_color
 from src.workers import VideoExportWorker
 from src.workers.video_export_worker import (
@@ -38,6 +39,11 @@ from src.workers.video_export_worker import (
 
 logger = logging.getLogger(__name__)
 
+
+def _translate_option(key: str) -> str:
+    """Display text for an option key marked with QT_TRANSLATE_NOOP below."""
+    return QCoreApplication.translate("ExportVideoDialog", key)
+
 # Audio track used for video / audio exports
 AUDIO_SOURCE_ORIGINAL = "original"  # the media's own audio (with vocals)
 AUDIO_SOURCE_MUSIC = "music"  # the project's music-only stem (karaoke)
@@ -46,33 +52,40 @@ AUDIO_SOURCE_MUSIC = "music"  # the project's music-only stem (karaoke)
 class ExportVideoDialog(QDialog):
     """Dialog for exporting karaoke video, ASS subtitles, or audio."""
 
+    # Option keys are English source strings (marked for translation); the
+    # combos show ``self.tr(key)`` and keep the key as item data, so the logic
+    # never depends on the displayed (translated) text.
+
     # Export product modes
     EXPORT_MODE_LABELS = {
-        EXPORT_MODE_VIDEO: "Vídeo karaoke (MP4)",
-        EXPORT_MODE_ASS: "Subtítulos ASS",
-        EXPORT_MODE_AUDIO: "Solo audio (M4A)",
+        EXPORT_MODE_VIDEO: QT_TRANSLATE_NOOP("ExportVideoDialog", "Karaoke video (MP4)"),
+        EXPORT_MODE_ASS: QT_TRANSLATE_NOOP("ExportVideoDialog", "ASS subtitles"),
+        EXPORT_MODE_AUDIO: QT_TRANSLATE_NOOP("ExportVideoDialog", "Audio only (M4A)"),
     }
+
+    PROFILE_CUSTOM = QT_TRANSLATE_NOOP("ExportVideoDialog", "Custom")
+    ORIGINAL = QT_TRANSLATE_NOOP("ExportVideoDialog", "Original")
 
     # Named quality profiles (apply size/fps/bitrate/preset together)
     QUALITY_PROFILES = {
-        "Personalizado": None,
-        "Borrador (rápido)": {
+        PROFILE_CUSTOM: None,
+        QT_TRANSLATE_NOOP("ExportVideoDialog", "Draft (fast)"): {
             "size": "480p (854x480)",
-            "fps": "24 fps (Cine)",
-            "bitrate": "Baja (3000k) - Archivo más pequeño",
-            "preset": "Muy rápido (ultrafast) - Menor calidad",
+            "fps": "24 fps (Cinema)",
+            "bitrate": "Low (3000k) - Smaller file",
+            "preset": "Very fast (ultrafast) - Lower quality",
         },
-        "Web": {
+        QT_TRANSLATE_NOOP("ExportVideoDialog", "Web"): {
             "size": "720p (1280x720)",
             "fps": "30 fps (NTSC/Web)",
-            "bitrate": "Media (5000k) - Recomendado",
-            "preset": "Rápido (veryfast) - Calidad media",
+            "bitrate": "Medium (5000k) - Recommended",
+            "preset": "Fast (veryfast) - Medium quality",
         },
-        "Alta calidad": {
+        QT_TRANSLATE_NOOP("ExportVideoDialog", "High quality"): {
             "size": "1080p (1920x1080)",
             "fps": "30 fps (NTSC/Web)",
-            "bitrate": "Alta (8000k) - Mejor calidad",
-            "preset": "Medio (medium) - Balance recomendado",
+            "bitrate": "High (8000k) - Best quality",
+            "preset": "Medium (medium) - Recommended balance",
         },
     }
 
@@ -81,13 +94,13 @@ class ExportVideoDialog(QDialog):
         "1080p (1920x1080)": (1920, 1080),
         "720p (1280x720)": (1280, 720),
         "480p (854x480)": (854, 480),
-        "Original": None,  # Use original video size
+        ORIGINAL: None,  # Use original video size
     }
 
     # FPS presets (common values)
     FPS_PRESETS = {
-        "Original": None,  # Use original video FPS
-        "24 fps (Cine)": 24,
+        ORIGINAL: None,  # Use original video FPS
+        QT_TRANSLATE_NOOP("ExportVideoDialog", "24 fps (Cinema)"): 24,
         "25 fps (PAL)": 25,
         "30 fps (NTSC/Web)": 30,
         "50 fps (PAL HD)": 50,
@@ -96,20 +109,20 @@ class ExportVideoDialog(QDialog):
 
     # Video bitrate presets (in kbps)
     BITRATE_PRESETS = {
-        "Original": None,  # Use original video bitrate or estimate
-        "Alta (8000k) - Mejor calidad": "8000k",
-        "Media (5000k) - Recomendado": "5000k",
-        "Baja (3000k) - Archivo más pequeño": "3000k",
-        "Muy baja (2000k) - Archivo pequeño": "2000k",
+        ORIGINAL: None,  # Use original video bitrate or estimate
+        QT_TRANSLATE_NOOP("ExportVideoDialog", "High (8000k) - Best quality"): "8000k",
+        QT_TRANSLATE_NOOP("ExportVideoDialog", "Medium (5000k) - Recommended"): "5000k",
+        QT_TRANSLATE_NOOP("ExportVideoDialog", "Low (3000k) - Smaller file"): "3000k",
+        QT_TRANSLATE_NOOP("ExportVideoDialog", "Very low (2000k) - Small file"): "2000k",
     }
 
     # Encoding preset (speed vs quality)
     ENCODING_PRESETS = {
-        "Muy rápido (ultrafast) - Menor calidad": "ultrafast",
-        "Rápido (veryfast) - Calidad media": "veryfast",
-        "Medio (medium) - Balance recomendado": "medium",
-        "Lento (slow) - Mayor calidad": "slow",
-        "Muy lento (veryslow) - Máxima calidad": "veryslow",
+        QT_TRANSLATE_NOOP("ExportVideoDialog", "Very fast (ultrafast) - Lower quality"): "ultrafast",
+        QT_TRANSLATE_NOOP("ExportVideoDialog", "Fast (veryfast) - Medium quality"): "veryfast",
+        QT_TRANSLATE_NOOP("ExportVideoDialog", "Medium (medium) - Recommended balance"): "medium",
+        QT_TRANSLATE_NOOP("ExportVideoDialog", "Slow (slow) - Higher quality"): "slow",
+        QT_TRANSLATE_NOOP("ExportVideoDialog", "Very slow (veryslow) - Maximum quality"): "veryslow",
     }
 
     def __init__(
@@ -230,7 +243,7 @@ class ExportVideoDialog(QDialog):
         # Export mode (video / ASS / audio)
         self.mode_combo = QComboBox()
         for mode_key, label in self.EXPORT_MODE_LABELS.items():
-            self.mode_combo.addItem(label, mode_key)
+            self.mode_combo.addItem(_translate_option(label), mode_key)
         self.mode_combo.setCurrentIndex(0)
         self.mode_combo.currentIndexChanged.connect(self._on_export_mode_changed)
         form_layout.addRow(self.tr("Export type:"), self.mode_combo)
@@ -250,9 +263,9 @@ class ExportVideoDialog(QDialog):
 
         # Quality profile (video mode only)
         self.profile_combo = QComboBox()
-        self.profile_combo.addItems(self.QUALITY_PROFILES.keys())
-        self.profile_combo.setCurrentText("Personalizado")
-        self.profile_combo.currentTextChanged.connect(self._on_quality_profile_changed)
+        self._fill_combo(self.profile_combo, self.QUALITY_PROFILES)
+        self._select_key(self.profile_combo, self.PROFILE_CUSTOM)
+        self.profile_combo.currentIndexChanged.connect(self._on_quality_profile_changed)
         form_layout.addRow(self.tr("Quality profile:"), self.profile_combo)
 
         # Output file selection
@@ -271,9 +284,9 @@ class ExportVideoDialog(QDialog):
 
         # Video size selection
         self.size_combo = QComboBox()
-        self.size_combo.addItems(self.VIDEO_SIZE_PRESETS.keys())
-        self.size_combo.setCurrentText("1080p (1920x1080)")
-        self.size_combo.currentTextChanged.connect(self._mark_profile_custom)
+        self._fill_combo(self.size_combo, self.VIDEO_SIZE_PRESETS)
+        self._select_key(self.size_combo, "1080p (1920x1080)")
+        self.size_combo.currentIndexChanged.connect(self._mark_profile_custom)
         form_layout.addRow(self.tr("Resolution:"), self.size_combo)
 
         # Prefer "Original" fps/bitrate when the media has a video track
@@ -288,27 +301,27 @@ class ExportVideoDialog(QDialog):
 
         # FPS selection (ComboBox instead of SpinBox)
         self.fps_combo = QComboBox()
-        self.fps_combo.addItems(self.FPS_PRESETS.keys())
-        default_fps = "Original" if has_video else "30 fps (NTSC/Web)"
-        self.fps_combo.setCurrentText(default_fps)
-        self.fps_combo.currentTextChanged.connect(self._mark_profile_custom)
+        self._fill_combo(self.fps_combo, self.FPS_PRESETS)
+        default_fps = self.ORIGINAL if has_video else "30 fps (NTSC/Web)"
+        self._select_key(self.fps_combo, default_fps)
+        self.fps_combo.currentIndexChanged.connect(self._mark_profile_custom)
         form_layout.addRow(self.tr("Frames per second:"), self.fps_combo)
 
         # Video bitrate selection
         self.bitrate_combo = QComboBox()
-        self.bitrate_combo.addItems(self.BITRATE_PRESETS.keys())
+        self._fill_combo(self.bitrate_combo, self.BITRATE_PRESETS)
         default_bitrate = (
-            "Original" if has_video else "Media (5000k) - Recomendado"
+            self.ORIGINAL if has_video else "Medium (5000k) - Recommended"
         )
-        self.bitrate_combo.setCurrentText(default_bitrate)
-        self.bitrate_combo.currentTextChanged.connect(self._mark_profile_custom)
+        self._select_key(self.bitrate_combo, default_bitrate)
+        self.bitrate_combo.currentIndexChanged.connect(self._mark_profile_custom)
         form_layout.addRow(self.tr("Video quality:"), self.bitrate_combo)
 
         # Encoding preset selection
         self.preset_combo = QComboBox()
-        self.preset_combo.addItems(self.ENCODING_PRESETS.keys())
-        self.preset_combo.setCurrentText("Medio (medium) - Balance recomendado")
-        self.preset_combo.currentTextChanged.connect(self._mark_profile_custom)
+        self._fill_combo(self.preset_combo, self.ENCODING_PRESETS)
+        self._select_key(self.preset_combo, "Medium (medium) - Recommended balance")
+        self.preset_combo.currentIndexChanged.connect(self._mark_profile_custom)
         form_layout.addRow(self.tr("Encoding preset:"), self.preset_combo)
 
         layout.addLayout(form_layout)
@@ -373,9 +386,50 @@ class ExportVideoDialog(QDialog):
 
         layout.addWidget(self.button_box)
 
-        # Set default output path
+        # Options from the last export (any project), then the output path,
+        # whose extension depends on the export type.
+        self._apply_saved_defaults(has_video)
         self._set_default_output_path()
         self._apply_mode_ui_state()
+
+    def _option_combos(self) -> dict[str, QComboBox]:
+        """Remembered options (config key → combo holding the option key as data)."""
+        return {
+            "mode": self.mode_combo,
+            "audio": self.audio_combo,
+            "profile": self.profile_combo,
+            "size": self.size_combo,
+            "fps": self.fps_combo,
+            "bitrate": self.bitrate_combo,
+            "preset": self.preset_combo,
+        }
+
+    def _apply_saved_defaults(self, has_video: bool) -> None:
+        """Preselect the options of the last export, where they still apply."""
+        saved = get_export_defaults()
+        if not saved:
+            return
+        combos = self._option_combos()
+        self._applying_profile = True  # restoring knobs must not reset the profile
+        try:
+            for key, value in saved.items():
+                combo = combos[key]
+                if key == "audio" and value == AUDIO_SOURCE_MUSIC and not self.music_file_path:
+                    continue  # this project has no music-only track
+                if key in ("fps", "bitrate") and value == self.ORIGINAL and not has_video:
+                    continue  # audio-only media has no original fps / bitrate
+                combo.blockSignals(True)
+                self._select_key(combo, value)
+                combo.blockSignals(False)
+        finally:
+            self._applying_profile = False
+
+    def _save_current_defaults(self) -> None:
+        options = {key: combo.currentData() for key, combo in self._option_combos().items()}
+        try:
+            save_export_defaults(options)
+        except OSError:
+            logger.warning("Could not save export defaults", exc_info=True)
 
     def current_audio_file(self) -> Optional[str]:
         """Audio replacing the media's own track, or None for the original."""
@@ -432,9 +486,20 @@ class ExportVideoDialog(QDialog):
         if path.suffix.lower() != new_ext:
             self.output_path_edit.setText(str(path.with_suffix(new_ext)))
 
-    def _on_quality_profile_changed(self, profile_name: str):
+    def _fill_combo(self, combo: QComboBox, options) -> None:
+        """Add one item per option key: translated label, key as item data."""
+        for key in options:
+            combo.addItem(_translate_option(key), key)
+
+    @staticmethod
+    def _select_key(combo: QComboBox, key: str) -> None:
+        index = combo.findData(key)
+        if index >= 0:
+            combo.setCurrentIndex(index)
+
+    def _on_quality_profile_changed(self, _index: int = 0):
         """Apply a named quality profile to the video setting combos."""
-        settings = self.QUALITY_PROFILES.get(profile_name)
+        settings = self.QUALITY_PROFILES.get(self.profile_combo.currentData())
         if not settings:
             return
         # Block recursive "custom" marking while we apply
@@ -442,26 +507,26 @@ class ExportVideoDialog(QDialog):
         try:
             size = settings.get("size")
             if size and size in self.VIDEO_SIZE_PRESETS:
-                self.size_combo.setCurrentText(size)
+                self._select_key(self.size_combo, size)
             fps = settings.get("fps")
             if fps and fps in self.FPS_PRESETS:
-                self.fps_combo.setCurrentText(fps)
+                self._select_key(self.fps_combo, fps)
             bitrate = settings.get("bitrate")
             if bitrate and bitrate in self.BITRATE_PRESETS:
-                self.bitrate_combo.setCurrentText(bitrate)
+                self._select_key(self.bitrate_combo, bitrate)
             preset = settings.get("preset")
             if preset and preset in self.ENCODING_PRESETS:
-                self.preset_combo.setCurrentText(preset)
+                self._select_key(self.preset_combo, preset)
         finally:
             self._applying_profile = False
 
-    def _mark_profile_custom(self, _text: str = ""):
-        """When the user tweaks a video knob, fall back to Personalizado."""
+    def _mark_profile_custom(self, _index: int = 0):
+        """When the user tweaks a video knob, fall back to the Custom profile."""
         if getattr(self, "_applying_profile", False):
             return
-        if self.profile_combo.currentText() != "Personalizado":
+        if self.profile_combo.currentData() != self.PROFILE_CUSTOM:
             self.profile_combo.blockSignals(True)
-            self.profile_combo.setCurrentText("Personalizado")
+            self._select_key(self.profile_combo, self.PROFILE_CUSTOM)
             self.profile_combo.blockSignals(False)
 
     def changeEvent(self, event: QEvent):
@@ -513,15 +578,15 @@ class ExportVideoDialog(QDialog):
         mode = self.current_export_mode()
         if mode == EXPORT_MODE_ASS:
             title = self.tr("Save ASS Subtitles")
-            file_filter = "ASS Subtitles (*.ass);;All Files (*.*)"
+            file_filter = self.tr("ASS Subtitles") + " (*.ass);;" + self.tr("All Files") + " (*.*)"
             default_ext = ".ass"
         elif mode == EXPORT_MODE_AUDIO:
             title = self.tr("Save Audio")
-            file_filter = "Audio (*.m4a);;All Files (*.*)"
+            file_filter = self.tr("Audio") + " (*.m4a);;" + self.tr("All Files") + " (*.*)"
             default_ext = ".m4a"
         else:
             title = self.tr("Save Karaoke Video")
-            file_filter = "Video Files (*.mp4);;All Files (*.*)"
+            file_filter = self.tr("Video Files") + " (*.mp4);;" + self.tr("All Files") + " (*.*)"
             default_ext = ".mp4"
 
         file_path, _ = QFileDialog.getSaveFileName(
@@ -632,21 +697,24 @@ class ExportVideoDialog(QDialog):
             return
 
         # Get export settings
-        size_preset = self.size_combo.currentText()
+        size_preset = self.size_combo.currentData()
         video_size = self.VIDEO_SIZE_PRESETS.get(size_preset)
 
-        fps_preset = self.fps_combo.currentText()
+        fps_preset = self.fps_combo.currentData()
         fps = self.FPS_PRESETS.get(fps_preset)
 
-        bitrate_preset = self.bitrate_combo.currentText()
+        bitrate_preset = self.bitrate_combo.currentData()
         video_bitrate = self.BITRATE_PRESETS.get(bitrate_preset)
 
-        preset_name = self.preset_combo.currentText()
+        preset_name = self.preset_combo.currentData()
         encoding_preset = self.ENCODING_PRESETS.get(preset_name, "medium")
         project_data = None
         if self.project_manager and self.project_manager.is_project_open:
             project_data = self.project_manager.get_project_data()
         subtitle_settings = subtitle_settings_from_project(project_data)
+
+        # Valid export: these options become the defaults for the next one.
+        self._save_current_defaults()
 
         # Show progress UI
         self.progress_widget.setVisible(True)
@@ -751,7 +819,7 @@ class ExportVideoDialog(QDialog):
         """
         progress_value = int(progress * 100)
         self.progress_bar.setValue(progress_value)
-        self.progress_label.setText(translate_encode_status(status, self.tr))
+        self.progress_label.setText(translate_encode_status(status))
 
         # Add visual indicator when progress might be stalled
         # Check if progress manager thinks we're stalled
@@ -853,7 +921,7 @@ class ExportVideoDialog(QDialog):
         )
 
     def _on_export_finished(self, success: bool, message: str):
-        message = translate_export_finished(message, self.tr)
+        message = translate_export_finished(message)
         """Handle export completion.
 
         Args:

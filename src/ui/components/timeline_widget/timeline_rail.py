@@ -5,6 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Optional, Sequence
 
+from PyQt6.QtCore import QCoreApplication
+
 RAIL_HEIGHT = 26
 RAIL_CHIP_MAX = 8
 _CHIP_GAP = 4
@@ -24,7 +26,7 @@ class RailChip:
 
 def _chip_label(text: str, width: int) -> str:
     """Create an elided display label without changing the source text."""
-    label = " ".join((text or "").splitlines()).strip() or "(sin texto)"
+    label = " ".join((text or "").splitlines()).strip() or QCoreApplication.translate("TimelineRail", "(no text)")
     max_chars = max(8, width // 8)
     if len(label) <= max_chars:
         return label

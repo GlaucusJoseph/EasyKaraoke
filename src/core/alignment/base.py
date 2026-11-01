@@ -6,8 +6,10 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from typing import Any, Optional, Sequence
 
+from src.core.user_errors import UserFacingError
 
-class AlignmentError(Exception):
+
+class AlignmentError(UserFacingError):
     """Forced-alignment backend failed (deps, OOM, empty window, or CTC)."""
 
 

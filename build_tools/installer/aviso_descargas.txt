@@ -1,0 +1,17 @@
+﻿ANTES DE INSTALAR: DESCARGAS NECESARIAS
+
+Este instalador es liviano. Para que EasyKaraoke funcione completo, incluido el Auto-sync, durante la instalación se descargará lo siguiente desde internet:
+
+  1. Python 3.13 (motor del programa)                         ~30 MB
+  2. Librerías: PyQt6, PyTorch, WhisperX, separador de voz    ~4 GB
+  3. Modelos de Auto-sync (alineación y separación de voz)    ~6 GB
+
+Total a descargar: ~10 GB
+Espacio en disco necesario: ~19 GB durante la instalación (~15 GB al terminar)
+
+Importante:
+  - Necesitas conexión a internet durante la instalación.
+  - Puede tardar bastante según tu conexión. No cierres el instalador.
+  - Si la descarga se corta, podrás reintentar sin empezar de cero.
+  - Todo se guarda dentro de la carpeta de instalación (por defecto C:\EasyKaraoke). No se instala nada más en tu computadora y no necesitas tener Python.
+  - Al desinstalar EasyKaraoke se borra todo lo descargado.

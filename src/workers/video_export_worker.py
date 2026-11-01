@@ -9,6 +9,7 @@ from typing import Any, Optional
 
 from PyQt6.QtCore import QThread, pyqtSignal
 
+from src.core.user_errors import QT_TRANSLATE_NOOP
 from src.core.video_generator import (
     VideoGenerationCancelled,
     VideoGenerationError,
@@ -152,7 +153,13 @@ class VideoExportWorker(QThread):
             return self.ass_file_path
 
         if not self.lyrics_model or not self.project_dir:
-            raise VideoGenerationError("Cannot generate ASS: missing lyrics or project directory.")
+            raise VideoGenerationError(
+                QT_TRANSLATE_NOOP(
+                    "CoreErrors",
+                    "Cannot generate the ASS file: the lyrics or the project folder are "
+                    "missing.",
+                ),
+            )
 
         self.progress_updated.emit(0.0, ExportStatus.GENERATING_ASS)
         logger.info("Generating ASS subtitle file...")
@@ -165,7 +172,9 @@ class VideoExportWorker(QThread):
             fill_lead_seconds=self.subtitle_fill_lead_seconds,
         )
         if not ass_path:
-            raise VideoGenerationError("Failed to generate ASS subtitle file.")
+            raise VideoGenerationError(
+                QT_TRANSLATE_NOOP("CoreErrors", "Failed to generate the ASS subtitle file."),
+            )
         path = str(ass_path)
         logger.info("ASS file generated: %s", path)
         return path

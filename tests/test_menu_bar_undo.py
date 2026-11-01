@@ -25,8 +25,8 @@ class TestMenuBarUndo(unittest.TestCase):
         edit_menu = next(action.menu() for action in menu_bar.actions() if action.text() == "Edit")
         action_texts = [action.text() for action in edit_menu.actions()]
 
-        self.assertIn("Deshacer", action_texts)
-        self.assertIn("Rehacer", action_texts)
+        self.assertIn("Undo", action_texts)
+        self.assertIn("Redo", action_texts)
         self.assertEqual(menu_bar.undo_action.shortcut().toString(), "Ctrl+Z")
         self.assertEqual(menu_bar.redo_action.shortcut().toString(), "Ctrl+Y")
 

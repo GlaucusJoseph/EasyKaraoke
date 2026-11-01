@@ -6,7 +6,7 @@ containers so the layout can change without touching behaviour.
 
 from __future__ import annotations
 
-from PyQt6.QtCore import QSize, Qt, pyqtSignal
+from PyQt6.QtCore import QEvent, QSize, Qt, pyqtSignal
 from PyQt6.QtWidgets import (
     QHBoxLayout,
     QLabel,
@@ -93,6 +93,11 @@ class MainToolbar(QToolBar):
         self.set_actions_enabled(False)
         self.retranslate()
 
+    def changeEvent(self, event) -> None:  # noqa: N802 - Qt API
+        if event.type() == QEvent.Type.LanguageChange:
+            self.retranslate()
+        super().changeEvent(event)
+
     def retranslate(self) -> None:
         self.undo_button.setToolTip(self.tr("Undo (Ctrl+Z)"))
         self.redo_button.setToolTip(self.tr("Redo (Ctrl+Y)"))
@@ -106,9 +111,14 @@ class MainToolbar(QToolBar):
         )
         self.export_button.setText(self.tr("Export video"))
         self.export_button.setToolTip(self.tr("Render the final karaoke video."))
+        self._render_project_title()
+
+    def _render_project_title(self) -> None:
+        self.project_title.setText(getattr(self, "_project_name", None) or self.tr("No project"))
 
     def set_project(self, name: str | None, status: str = "", *, unsaved: bool = False) -> None:
-        self.project_title.setText(name or self.tr("No project"))
+        self._project_name = name
+        self._render_project_title()
         self.save_status.setText(status)
         color = get_color("alert_warning") if unsaved else get_color("text_tertiary")
         self.save_status.setStyleSheet(f"color: {color};")
@@ -182,6 +192,11 @@ class InspectorTabs(QTabWidget):
         self.addTab(style, icon("palette", get_color("text_secondary")), "")
         self.addTab(project, icon("folder", get_color("text_secondary")), "")
         self.retranslate()
+
+    def changeEvent(self, event) -> None:  # noqa: N802 - Qt API
+        if event.type() == QEvent.Type.LanguageChange:
+            self.retranslate()
+        super().changeEvent(event)
 
     def retranslate(self) -> None:
         for index, label in enumerate((self.tr("Lyrics"), self.tr("Style"), self.tr("Project"))):

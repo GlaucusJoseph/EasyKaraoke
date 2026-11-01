@@ -21,6 +21,7 @@ from src.core.alignment.romanize import (
     prepare_mms_tokens,
 )
 from src.core.alignment.tokens import extract_token_spans
+from src.core.user_errors import QT_TRANSLATE_NOOP
 
 DEFAULT_CHUNK_S: float = 30.0
 DEFAULT_OVERLAP_S: float = 2.0
@@ -53,7 +54,10 @@ class MMSForcedAlignBackend(AlignmentBackend):
             import torchaudio
         except ImportError as exc:
             raise AlignmentError(
-                "torchaudio no está instalado. Instala las dependencias de MMS_FA."
+                QT_TRANSLATE_NOOP(
+                    "CoreErrors",
+                    "torchaudio is not installed. Install the MMS_FA dependencies.",
+                ),
             ) from exc
 
         try:
@@ -61,7 +65,10 @@ class MMSForcedAlignBackend(AlignmentBackend):
             self._model.to(device)
             self._model.eval()
         except Exception as exc:  # noqa: BLE001
-            raise AlignmentError(f"No se pudo cargar el modelo MMS_FA: {exc}") from exc
+            raise AlignmentError(
+                QT_TRANSLATE_NOOP("CoreErrors", "Could not load the MMS_FA model: {error}"),
+                error=exc,
+            ) from exc
 
         return self._model
 
@@ -127,7 +134,11 @@ class MMSForcedAlignBackend(AlignmentBackend):
 
                 if not np.any(keep):
                     raise AlignmentError(
-                        f"Chunk {idx} produced no stitchable emission frames"
+                        QT_TRANSLATE_NOOP(
+                            "CoreErrors",
+                            "Chunk {chunk} produced no stitchable emission frames",
+                        ),
+                        chunk=idx,
                     )
 
                 emission_parts.append(em[torch.from_numpy(keep)])
@@ -161,10 +172,15 @@ class MMSForcedAlignBackend(AlignmentBackend):
         import torchaudio
 
         if not tokens:
-            raise AlignmentError("No hay tokens para alinear.")
+            raise AlignmentError(
+                QT_TRANSLATE_NOOP("CoreErrors", "There are no tokens to align."),
+            )
         if not hasattr(torchaudio.functional, "forced_align"):
             raise AlignmentError(
-                "torchaudio.functional.forced_align no está disponible."
+                QT_TRANSLATE_NOOP(
+                    "CoreErrors",
+                    "torchaudio.functional.forced_align is not available.",
+                ),
             )
 
         os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS", "1")
@@ -174,14 +190,18 @@ class MMSForcedAlignBackend(AlignmentBackend):
 
         if window_end <= window_start:
             raise AlignmentError(
-                f"Ventana de alineación vacía [{window_start}, {window_end})"
+                QT_TRANSLATE_NOOP("CoreErrors", "Empty alignment window [{start}, {end})"),
+                start=window_start,
+                end=window_end,
             )
 
         emissions, frame_times = self._compute_emissions(audio_np, device=device)
         keep = (frame_times >= window_start) & (frame_times < window_end)
         if not np.any(keep):
             raise AlignmentError(
-                f"No hay frames de emisión en [{window_start}, {window_end})"
+                QT_TRANSLATE_NOOP("CoreErrors", "No emission frames in [{start}, {end})"),
+                start=window_start,
+                end=window_end,
             )
 
         win_emissions = emissions[torch.from_numpy(keep)].clone()
@@ -200,12 +220,18 @@ class MMSForcedAlignBackend(AlignmentBackend):
 
         filtered_tokens, target_ids = prepare_mms_tokens(tokens)
         if len(target_ids) < 2:
-            raise AlignmentError("No hay suficientes tokens usables para alinear.")
+            raise AlignmentError(
+                QT_TRANSLATE_NOOP("CoreErrors", "Not enough usable tokens to align."),
+            )
 
         if win_emissions.shape[0] < len(target_ids):
             raise AlignmentError(
-                f"No hay frames de emisión suficientes ({win_emissions.shape[0]}) "
-                f"para {len(target_ids)} tokens."
+                QT_TRANSLATE_NOOP(
+                    "CoreErrors",
+                    "Not enough emission frames ({frames}) for {tokens} tokens.",
+                ),
+                frames=win_emissions.shape[0],
+                tokens=len(target_ids),
             )
 
         targets = torch.tensor([target_ids], dtype=torch.int32)
@@ -216,7 +242,10 @@ class MMSForcedAlignBackend(AlignmentBackend):
                 blank=MMS_BLANK_ID,
             )
         except Exception as exc:  # noqa: BLE001
-            raise AlignmentError(f"forced_align falló: {exc}") from exc
+            raise AlignmentError(
+                QT_TRANSLATE_NOOP("CoreErrors", "forced_align failed: {error}"),
+                error=exc,
+            ) from exc
 
         spans = extract_token_spans(
             aligned_labels[0].tolist(),

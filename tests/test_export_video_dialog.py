@@ -102,7 +102,7 @@ class TestExportVideoDialog(unittest.TestCase):
         presets = ExportVideoDialog.FPS_PRESETS
         self.assertIn("30 fps (NTSC/Web)", presets)
         self.assertEqual(presets["30 fps (NTSC/Web)"], 30)
-        self.assertIn("24 fps (Cine)", presets)
+        self.assertIn("24 fps (Cinema)", presets)
         self.assertIn("60 fps (HD/Web)", presets)
         # Default should be one of the preset keys
         current = dialog.fps_combo.currentText()

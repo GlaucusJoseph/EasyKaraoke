@@ -18,6 +18,7 @@ from typing import Callable, Optional, Sequence
 
 from src.core.alignment.base import AlignToken
 from src.core.alignment.units import sanitize_text_for_ctc
+from src.core.user_errors import QT_TRANSLATE_NOOP, UserFacingError
 from src.models import LyricBlock
 
 logger = logging.getLogger(__name__)
@@ -39,7 +40,7 @@ ESPEAK_EOS_ID: int = ESPEAK_VOCAB.get("</s>", 2)
 ESPEAK_STAR_ID: int = ESPEAK_VOCAB.get("<unk>", 3)
 
 
-class G2PUnavailableError(RuntimeError):
+class G2PUnavailableError(UserFacingError, RuntimeError):
     """Raised when G2P cannot run due to missing phonemizer library or espeak-ng binary."""
 
 
@@ -583,14 +584,20 @@ def text_to_ipa(
 
     if not is_phonemizer_available():
         raise G2PUnavailableError(
-            "phonemizer Python package is not installed in the active environment. "
-            "Install it via requirements or pip to use phonetic IPA alignment."
+            QT_TRANSLATE_NOOP(
+                "CoreErrors",
+                "phonemizer Python package is not installed in the active environment. Install "
+                "it via requirements or pip to use phonetic IPA alignment.",
+            ),
         )
 
     if not is_espeak_available():
         raise G2PUnavailableError(
-            "espeak-ng binary is not available in PATH or system install directories. "
-            "Install espeak-ng on your system to use phonetic IPA alignment."
+            QT_TRANSLATE_NOOP(
+                "CoreErrors",
+                "espeak-ng binary is not available in PATH or system install directories. "
+                "Install espeak-ng on your system to use phonetic IPA alignment.",
+            ),
         )
 
     _ensure_espeak_configured()
@@ -610,7 +617,13 @@ def text_to_ipa(
         )
     except Exception as exc:  # noqa: BLE001
         raise G2PUnavailableError(
-            f"espeak-ng phonemization failed for word {clean_word!r} ({espeak_lang}): {exc}"
+            QT_TRANSLATE_NOOP(
+                "CoreErrors",
+                "espeak-ng phonemization failed for word '{word}' ({language}): {error}",
+            ),
+            word=clean_word,
+            language=espeak_lang,
+            error=exc,
         ) from exc
 
     return tokenize_ipa_string(raw_out)

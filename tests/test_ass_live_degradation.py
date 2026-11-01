@@ -46,11 +46,8 @@ class TestAssLiveDegradation(unittest.TestCase):
         self.assertFalse(ctrl.active)
 
     def test_messages_non_empty(self) -> None:
-        def identity(s: str) -> str:
-            return s
-
-        self.assertTrue(ass_live_unavailable_title(identity))
-        self.assertIn("Generate Preview", ass_live_unavailable_body(identity))
+        self.assertTrue(ass_live_unavailable_title())
+        self.assertIn("Generate Preview", ass_live_unavailable_body())
 
 
 class TestMainWindowDegradeNotify(unittest.TestCase):

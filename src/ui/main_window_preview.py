@@ -4,19 +4,23 @@ from __future__ import annotations
 
 import logging
 
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import QCoreApplication, Qt
 from PyQt6.QtWidgets import QMessageBox, QProgressDialog
 
 from src.models import LyricsModel
 from src.services.preview import build_preview_worker
 from src.services.subtitles import estimate_preview_encode_seconds
 from src.ui.components.progress_manager import ProgressManager
+from src.ui.core_error_messages import core_error_text
 from src.ui.job_status_messages import (
     translate_encode_status,
     translate_preview_finished,
 )
 
 logger = logging.getLogger(__name__)
+
+
+translate = QCoreApplication.translate
 
 
 class PreviewGenerationMixin:
@@ -79,14 +83,14 @@ class PreviewGenerationMixin:
                 logger.error("Failed to prepare preview job (ASS generation)")
                 QMessageBox.warning(
                     self,
-                    self.tr("Error"),
-                    self.tr("No se pudo generar el archivo de subtítulos ASS."),
+                    translate("PreviewGenerationMixin", "Error"),
+                    translate("PreviewGenerationMixin", "Could not generate the ASS subtitle file."),
                 )
                 return
 
             # Create progress dialog
             self._preview_progress_dialog = QProgressDialog(
-                self.tr("Generando preview..."), self.tr("Cancelar"), 0, 100, self
+                translate("PreviewGenerationMixin", "Generating preview..."), translate("PreviewGenerationMixin", "Cancel"), 0, 100, self
             )
             self._preview_progress_dialog.setWindowModality(
                 Qt.WindowModality.WindowModal
@@ -139,8 +143,10 @@ class PreviewGenerationMixin:
             logger.exception("Error starting preview generation")
             QMessageBox.critical(
                 self,
-                self.tr("Error"),
-                self.tr(f"Error al iniciar la generación de preview: {e}"),
+                translate("PreviewGenerationMixin", "Error"),
+                translate("PreviewGenerationMixin", "Could not start the preview generation: %1").replace(
+                    "%1", core_error_text(e)
+                ),
             )
 
     def _on_preview_progress(self, progress: float, status: str):
@@ -151,7 +157,7 @@ class PreviewGenerationMixin:
             try:
                 progress_value = int(progress * 100)
                 dialog.setValue(progress_value)
-                dialog.setLabelText(translate_encode_status(status, self.tr))
+                dialog.setLabelText(translate_encode_status(status))
             except (AttributeError, RuntimeError):
                 # El diálogo fue cerrado o destruido, ignorar
                 pass
@@ -187,8 +193,8 @@ class PreviewGenerationMixin:
         else:
             QMessageBox.warning(
                 self,
-                self.tr("Error"),
-                translate_preview_finished(message, self.tr),
+                translate("PreviewGenerationMixin", "Error"),
+                translate_preview_finished(message),
             )
 
         self._release_preview_worker()
@@ -225,8 +231,9 @@ class PreviewGenerationMixin:
         if not blocks_model:
             QMessageBox.warning(
                 self,
-                self.tr("Error"),
-                self.tr("No hay bloques de letra disponibles para generar preview."),
+                translate("PreviewGenerationMixin", "Error"),
+                translate("PreviewGenerationMixin", "No lyrics blocks available to generate a "
+                                                    "preview."),
             )
             return
 

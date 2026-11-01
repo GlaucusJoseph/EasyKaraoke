@@ -615,8 +615,8 @@ class VideoPreview(QWidget):
         # Create waveform widget
         if PYQTGRAPH_AVAILABLE:
             self.waveform_widget = pg.PlotWidget()
-            self.waveform_widget.setLabel("left", "Amplitud")
-            self.waveform_widget.setLabel("bottom", "Tiempo (s)")
+            self.waveform_widget.setLabel("left", self.tr("Amplitude"))
+            self.waveform_widget.setLabel("bottom", self.tr("Time (s)"))
             self.waveform_widget.setBackground("white")
             self.waveform_widget.showGrid(x=True, y=True, alpha=0.3)
 
@@ -674,7 +674,7 @@ class VideoPreview(QWidget):
 
         # Show loading message
         self.waveform_widget.clear()
-        loading_text = pg.TextItem("Cargando waveform...", color=(100, 150, 200))
+        loading_text = pg.TextItem(self.tr("Loading waveform..."), color=(100, 150, 200))
         self.waveform_widget.addItem(loading_text)
 
         # Load waveform in background thread
@@ -726,7 +726,7 @@ class VideoPreview(QWidget):
         if self.waveform_widget:
             # Show error message
             self.waveform_widget.clear()
-            error_text = pg.TextItem("Error al cargar waveform", color="r")
+            error_text = pg.TextItem(self.tr("Could not load the waveform"), color="r")
             self.waveform_widget.addItem(error_text)
 
         # Clean up thread - disconnect signals first to prevent segfaults
@@ -1079,7 +1079,7 @@ class VideoPreview(QWidget):
 
         self.play_button.setIcon(icon("play" if show_play else "pause", "#ffffff"))
         self.play_button.setToolTip(
-            self.tr("Play") + " (Space)" if show_play else self.tr("Pause") + " (Space)"
+            self.tr("Play (Space)") if show_play else self.tr("Pause (Space)")
         )
 
     def changeEvent(self, event: QEvent):

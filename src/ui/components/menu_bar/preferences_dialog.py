@@ -22,7 +22,7 @@ from src.utils.config import (
     save_language,
     save_whisper_audio_language,
 )
-from src.utils.translator import TranslationManager
+from src.utils.translator import TranslationManager, available_languages
 
 # Whisper: (display label, language code). None/empty = auto-detect.
 WHISPER_LANGUAGE_OPTIONS = [
@@ -81,14 +81,14 @@ class PreferencesDialog(QDialog):
         language_label.setAlignment(Qt.AlignmentFlag.AlignLeft)
         form_layout.addRow(language_label)
 
-        # Language selector (UI languages with real .ts/.qm only)
+        # Language selector: every installed catalog, named in its own language
         self.language_combo = QComboBox()
-        for code, label in TranslationManager.SUPPORTED_LANGUAGES.items():
+        for code, label in available_languages().items():
             self.language_combo.addItem(label, code)
         self.language_combo.setToolTip(
-            self.tr("Selecciona el idioma de la interfaz de usuario")
+            self.tr("Select the user interface language")
         )
-        form_layout.addRow(self.tr("Idioma:"), self.language_combo)
+        form_layout.addRow(self.tr("Language:"), self.language_combo)
 
         # Auto-sync section
         whisper_label = QLabel(self.tr("Auto-sync"))
@@ -98,63 +98,62 @@ class PreferencesDialog(QDialog):
 
         self.whisper_audio_language_combo = QComboBox()
         for label, code in WHISPER_LANGUAGE_OPTIONS:
+            # code is None for auto-detect; language names stay in their own language
             self.whisper_audio_language_combo.addItem(
-                label, code
-            )  # code is None for "Auto"
+                self.tr("Auto") if code is None else label, code
+            )
         self.whisper_audio_language_combo.setToolTip(
             self.tr(
-                "Idioma del alineador de audio. Con alineación fonética/multilingüe, "
-                "'Auto' detecta automáticamente la escritura (romaji latino, kana, etc.) "
-                "y alinea por sonido sin forzar español. "
-                "Con el motor grafémico heredado, 'Auto' se trata como Español."
+                "Audio aligner language. With phonetic/multilingual alignment, 'Auto' "
+                "automatically detects the script (Latin romaji, kana, etc.) and aligns by sound "
+                "without forcing Spanish. With the legacy grapheme engine, 'Auto' is treated as "
+                "Spanish."
             )
         )
         form_layout.addRow(
-            self.tr("Idioma del audio:"), self.whisper_audio_language_combo
+            self.tr("Audio language:"), self.whisper_audio_language_combo
         )
 
         self.quality_mode_combo = QComboBox()
-        self.quality_mode_combo.addItem(self.tr("Rápido (una pasada)"), "fast")
+        self.quality_mode_combo.addItem(self.tr("Fast (single pass)"), "fast")
         self.quality_mode_combo.addItem(
-            self.tr("Equilibrado (reintento estándar)"), "balanced"
+            self.tr("Balanced (standard retry)"), "balanced"
         )
         self.quality_mode_combo.addItem(
-            self.tr("Máxima calidad (refuerzo extra)"), "max"
+            self.tr("Maximum quality (extra refinement)"), "max"
         )
         self.quality_mode_combo.setToolTip(
             self.tr(
-                "Define el esfuerzo del mismo alineador wav2vec2: Rápido hace "
-                "una pasada; Equilibrado permite un reintento; Máxima prueba "
-                "primero una separación más fina y prepara más refinamiento. "
-                "No cambia de backend. El modelo se descarga en el primer uso."
+                "Sets the effort of the same wav2vec2 aligner: Fast does a single pass; Balanced "
+                "allows one retry; Maximum first tries a finer separation and prepares more "
+                "refinement. It does not change the backend. The model is downloaded on first use."
             )
         )
-        form_layout.addRow(self.tr("Modo de calidad:"), self.quality_mode_combo)
+        form_layout.addRow(self.tr("Quality mode:"), self.quality_mode_combo)
 
         self.align_engine_combo = QComboBox()
         self.align_engine_combo.addItem(
-            self.tr("Karaoke híbrido (3 modelos, recomendado)"), "karaoke"
+            self.tr("Hybrid karaoke (3 models, recommended)"), "karaoke"
         )
         self.align_engine_combo.addItem(
-            self.tr("Fonemas IPA (wav2vec2-espeak, reserva)"), "phoneme_ipa"
+            self.tr("IPA phonemes (wav2vec2-espeak, fallback)"), "phoneme_ipa"
         )
         self.align_engine_combo.addItem(
-            self.tr("Grafémico (wav2vec2 clásico, reserva)"), "grapheme"
+            self.tr("Grapheme (classic wav2vec2, fallback)"), "grapheme"
         )
         self.align_engine_combo.addItem(
-            self.tr("Fonético / Multilingüe (MMS, reserva)"), "mms_fa"
+            self.tr("Phonetic / Multilingual (MMS, fallback)"), "mms_fa"
         )
         self.align_engine_combo.setToolTip(
             self.tr(
-                "Motor de alineación automática: Karaoke híbrido combina un modelo "
-                "entrenado con karaokes japoneses (sobre la mezcla y la voz) y un "
-                "modelo de kana; no necesita anclas y marca las palabras dudosas. "
-                "Si no hay pista de voz, la separa de la mezcla. Los demás motores "
-                "se conservan como reserva."
+                "Automatic alignment engine: Hybrid karaoke combines a model trained on Japanese "
+                "karaoke (on the mix and the vocals) with a kana model; it needs no anchors and "
+                "flags dubious words. If there is no vocals track, it separates one from the "
+                "mix. The other engines are kept as fallbacks."
             )
         )
         form_layout.addRow(
-            self.tr("Motor de alineación:"), self.align_engine_combo
+            self.tr("Alignment engine:"), self.align_engine_combo
         )
         # Quality effort only applies to the single-model reserve engines.
         self.align_engine_combo.currentIndexChanged.connect(self._sync_quality_enabled)
@@ -284,5 +283,5 @@ class PreferencesDialog(QDialog):
         # Update combo box
         if hasattr(self, "language_combo"):
             self.language_combo.setToolTip(
-                self.tr("Selecciona el idioma de la interfaz de usuario")
+                self.tr("Select the user interface language")
             )

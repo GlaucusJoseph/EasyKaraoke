@@ -428,7 +428,8 @@ def _estimate_speech_intervals(
         raise
     except Exception as exc:  # noqa: BLE001
         raise AutoSyncError(
-            f"No se pudo estimar la línea temporal de voz: {exc}"
+            QT_TRANSLATE_NOOP("CoreErrors", "Could not estimate the vocal timeline: {error}"),
+            error=exc,
         ) from exc
 
     segs = result.get("segments") or []
@@ -504,21 +505,29 @@ def _apply_align_result_to_blocks(
     by_id = {b.id: b for b in blocks}
     out_segments = align_result.get("segments") or []
     if not verify_identity_mapping(blocks, segments_in):
-        raise AutoSyncError("El mapeo de segmentos de entrada no es 1:1 por _block_id.")
+        raise AutoSyncError(
+            QT_TRANSLATE_NOOP("CoreErrors", "The input segment mapping is not 1:1 by _block_id."),
+        )
 
     out_by_id = {}
     for segment in out_segments:
         block_id = segment.get("_block_id")
         if block_id is None or block_id in out_by_id:
             raise AutoSyncError(
-                "WhisperX no devolvió un _block_id único para cada segmento."
+                QT_TRANSLATE_NOOP(
+                    "CoreErrors",
+                    "WhisperX did not return a unique _block_id for each segment.",
+                ),
             )
         out_by_id[block_id] = segment
 
     expected_ids = {segment["_block_id"] for segment in segments_in}
     if set(out_by_id) != expected_ids:
         raise AutoSyncError(
-            "El resultado de WhisperX no conserva la identidad 1:1 de los bloques."
+            QT_TRANSLATE_NOOP(
+                "CoreErrors",
+                "The WhisperX result does not keep the 1:1 identity of the blocks.",
+            ),
         )
 
     for seg_in in segments_in:
@@ -555,8 +564,11 @@ def _import_whisperx():
         import whisperx
     except ImportError as exc:
         raise AutoSyncError(
-            "WhisperX no está instalado. Instala las dependencias de Auto-sync "
-            "(whisperx) e inténtalo de nuevo."
+            QT_TRANSLATE_NOOP(
+                "CoreErrors",
+                "WhisperX is not installed. Install the Auto-sync dependencies (whisperx) and "
+                "try again.",
+            ),
         ) from exc
     return whisperx
 
@@ -573,14 +585,20 @@ def _attach_align_identity(align_result: dict, segments_in: Sequence[dict]) -> d
         return align_result
     if len(output) != len(segments_in):
         raise AutoSyncError(
-            "WhisperX omitió _block_id y cambió la cantidad de segmentos."
+            QT_TRANSLATE_NOOP(
+                "CoreErrors",
+                "WhisperX dropped _block_id and changed the number of segments.",
+            ),
         )
     for segment_in, segment_out in zip(segments_in, output):
         expected = _sanitize_text_for_ctc(segment_in.get("text", ""))
         actual = _sanitize_text_for_ctc(segment_out.get("text", ""))
         if actual and actual != expected:
             raise AutoSyncError(
-                "WhisperX devolvió segmentos en un orden/texto incompatible."
+                QT_TRANSLATE_NOOP(
+                    "CoreErrors",
+                    "WhisperX returned segments with an incompatible order or text.",
+                ),
             )
         segment_out["_block_id"] = segment_in.get("_block_id")
     return align_result
@@ -621,7 +639,10 @@ def _run_whisperx_align(
     except AutoSyncError:
         raise
     except Exception as exc:  # noqa: BLE001 — surface as typed sync failure
-        raise AutoSyncError(f"WhisperX align falló: {exc}") from exc
+        raise AutoSyncError(
+            QT_TRANSLATE_NOOP("CoreErrors", "WhisperX alignment failed: {error}"),
+            error=exc,
+        ) from exc
 
 
 from src.core.stems import (
@@ -630,6 +651,7 @@ from src.core.stems import (
     SyncAudioChoice,
     resolve_stems_for_alignment,
 )
+from src.core.user_errors import QT_TRANSLATE_NOOP
 
 DIAGNOSTIC_ENV = "EASYKARAOKE_AUTO_SYNC_DIAGNOSTIC"
 
@@ -879,7 +901,10 @@ def _load_align_audio(audio_path: str):
     try:
         return whisperx.load_audio(audio_path)
     except Exception as exc:  # noqa: BLE001
-        raise AutoSyncError(f"No se pudo cargar el audio para alinear: {exc}") from exc
+        raise AutoSyncError(
+            QT_TRANSLATE_NOOP("CoreErrors", "Could not load the audio to align: {error}"),
+            error=exc,
+        ) from exc
 
 
 def _restore_timings(lyrics_model: LyricsModel, snapshots: dict) -> list[int]:
@@ -991,7 +1016,9 @@ def _align_with_windows(
         margin_s=_DEFAULT_SPEECH_MARGIN_S,
     )
     if not segments:
-        raise AutoSyncError("No hay texto usable en los bloques.")
+        raise AutoSyncError(
+            QT_TRANSLATE_NOOP("CoreErrors", "The blocks have no usable text."),
+        )
     if windows_fallback:
         logger.warning(
             "Auto-sync: equal-split fallback (%s)",
@@ -1080,7 +1107,9 @@ def _align_span_with_backend(
             ]
             if violations:
                 last_error = AlignmentError(
-                    "la alineación global no cumplió invariantes de orden"
+                    QT_TRANSLATE_NOOP(
+                        "CoreErrors", "The global alignment broke the phrase order invariants"
+                    ),
                 )
                 continue
             if not score_candidates:
@@ -1110,7 +1139,8 @@ def _align_span_with_backend(
         return segments
     restore_snapshots()
     raise AutoSyncError(
-        f"Alineación global del tramo falló: {last_error}"
+        QT_TRANSLATE_NOOP("CoreErrors", "Global alignment of the segment failed: {error}"),
+        error=last_error,
     ) from last_error
 
 
@@ -1282,7 +1312,10 @@ def _align_with_global_cuts(
         try:
             if backend is None:
                 raise AutoSyncError(
-                    "No hay backend de alineación global para el interior."
+                    QT_TRANSLATE_NOOP(
+                        "CoreErrors",
+                        "There is no global alignment backend for the interior.",
+                    ),
                 )
             aligned_segments = _align_span_with_backend(
                 interior,
@@ -1441,11 +1474,16 @@ def sync_lyrics_to_audio(
             progress_callback(code)
 
     if not audio_path or not os.path.isfile(audio_path):
-        raise AutoSyncError(f"Archivo de audio no encontrado: {audio_path!r}")
+        raise AutoSyncError(
+            QT_TRANSLATE_NOOP("CoreErrors", "Audio file not found: {path}"),
+            path=audio_path,
+        )
 
     blocks = lyrics_model.get_blocks()
     if not blocks or not any((b.text or "").strip() for b in blocks):
-        raise AutoSyncError("No hay bloques de letra para alinear.")
+        raise AutoSyncError(
+            QT_TRANSLATE_NOOP("CoreErrors", "There are no lyric blocks to align."),
+        )
 
     if align_engine == ENGINE_KARAOKE and alignment_backend is None:
         return _sync_with_hybrid(
@@ -1464,8 +1502,11 @@ def sync_lyrics_to_audio(
     ):
         if audio_source != "vocals":
             raise VocalsRequiredError(
-                "El motor fonético IPA ('phoneme_ipa') exige la pista de voz (StemRole.VOCALS), no la mezcla. "
-                "Proporciona la pista de voz separada (UVR) para usar este motor."
+                QT_TRANSLATE_NOOP(
+                    "CoreErrors",
+                    "The IPA phonetic engine ('phoneme_ipa') requires the vocals track, not "
+                    "the mix. Provide the separated vocals track (UVR) to use this engine.",
+                ),
             )
     lang, lang_source = resolve_align_language_and_source(
         language,
@@ -1489,7 +1530,8 @@ def sync_lyrics_to_audio(
             duration = float(len(loaded) / _WHISPERX_SR)
         except Exception as exc:  # noqa: BLE001
             raise AutoSyncError(
-                f"No se pudo obtener la duración del audio: {exc}"
+                QT_TRANSLATE_NOOP("CoreErrors", "Could not get the audio duration: {error}"),
+                error=exc,
             ) from exc
 
     if device is None:
@@ -1802,8 +1844,11 @@ def sync_lyrics_to_audio(
         report["vocals_offset_applied"] = False
     if report["positioned"] == 0:
         raise AutoSyncError(
-            "Ningún bloque pudo alinearse al audio. "
-            "Comprueba el idioma, el archivo principal y que la letra coincida."
+            QT_TRANSLATE_NOOP(
+                "CoreErrors",
+                "No block could be aligned to the audio. Check the language, the main file and "
+                "that the lyrics match.",
+            ),
         )
     write_sync_diagnostic(
         {

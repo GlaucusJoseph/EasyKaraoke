@@ -4,7 +4,8 @@
 # =============================================================================
 # Genera SIEMPRE un archivo instalable (no solo el .exe que abre el programa).
 # El resultado depende de DÓNDE ejecutes el script:
-#   - En WINDOWS → dist/EasyKaraoke_Setup_*.exe (requiere Inno Setup 6)
+#   - En WINDOWS → dist/EasyKaraokeInstaller.exe (requiere Inno Setup 6.3+)
+#     Instalador liviano: descarga Python, librerías y modelos al instalar.
 #   - En LINUX   → dist/easykaraoke_*_amd64.deb
 # No se generan los dos a la vez: el .exe solo en Windows, el .deb solo en Linux.
 #
@@ -13,7 +14,8 @@
 #   ./publish.sh
 #
 # Requisitos:
-#   - pip install -r requirements.txt
+#   - pip install -r requirements.txt (Windows: el venv define las versiones
+#     que se instalan en la PC del usuario)
 #   - (Recomendado) python build_tools/download_ffmpeg.py  → FFmpeg va en el instalable
 #   - Windows: Inno Setup 6 instalado
 #   - Linux: dpkg-deb (suele venir en Debian/Ubuntu)
@@ -34,12 +36,10 @@ case "$(uname -s)" in
     ;;
   MINGW*|MSYS*|CYGWIN*)
     echo ">>> Build instalable para Windows (.exe instalador)"
-    echo "    (Requiere Inno Setup 6: https://jrsoftware.org/isinfo.php)"
-    python build.py --clean --installer
-    if [ -n "$(ls dist/EasyKaraoke_Setup_*.exe 2>/dev/null)" ]; then
-      echo ""
-      echo ">>> Listo: dist/EasyKaraoke_Setup_*.exe"
-    fi
+    echo "    (Requiere Inno Setup 6.3+: https://jrsoftware.org/isinfo.php)"
+    python build_tools/build_windows_installer.py
+    echo ""
+    echo ">>> Listo: dist/EasyKaraokeInstaller.exe"
     ;;
   *)
     echo "Plataforma no soportada: $(uname -s). Usa Windows (Git Bash) o Linux."

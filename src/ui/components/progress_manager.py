@@ -47,7 +47,7 @@ class ProgressManager(QObject):
         self.last_real_progress: float = 0.0
         self.last_progress_time: float = time.time()
         self.start_time: float = time.time()
-        self.current_status: str = "Iniciando..."
+        self.current_status: str = self.tr("Starting...")
 
         # Estimated progress settings
         self.stall_threshold: float = 2.0  # Seconds before estimating progress
@@ -192,7 +192,7 @@ class ProgressManager(QObject):
         # The actual visual update is handled by the UI component
         pass
 
-    def finish(self, success: bool = True, final_message: str = "Completado"):
+    def finish(self, success: bool = True, final_message: str | None = None):
         """Finish progress tracking and set to 100%.
 
         Args:
@@ -202,5 +202,7 @@ class ProgressManager(QObject):
         self.stop()
         self.current_display_progress = 1.0 if success else self.current_display_progress
         self.target_progress = 1.0 if success else self.target_progress
+        if final_message is None:
+            final_message = self.tr("Done")
         self._emit_progress(self.current_display_progress, final_message)
         logger.debug(f"Progress finished: {success} - {final_message}")

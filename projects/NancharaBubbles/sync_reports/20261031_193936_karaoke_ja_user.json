@@ -1,0 +1,646 @@
+{
+  "counts": {
+    "exact": 36,
+    "partial": 0,
+    "failed": 0
+  },
+  "blocks": [
+    {
+      "block_id": 1,
+      "status": "exact",
+      "text": "mendou na poetikku gaaru",
+      "start_time": 15.544448513591522,
+      "end_time": 17.214572395833336,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 2,
+      "status": "exact",
+      "text": "sameyaranu yoru wo oyogu shibuki wo agete",
+      "start_time": 17.264572395833337,
+      "end_time": 20.521477223709066,
+      "word_confidences": [
+        1.0,
+        1.0,
+        0.8,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 0.9714285714285714,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 3,
+      "status": "exact",
+      "text": "sessou naku chichinpui",
+      "start_time": 20.571477223709067,
+      "end_time": 22.301605427424438,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 4,
+      "status": "exact",
+      "text": "tomedonaku waku awa no naka shinu maamei do?",
+      "start_time": 22.35160542742444,
+      "end_time": 25.675,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 5,
+      "status": "exact",
+      "text": "tobikkiri no torihiki wa ano kurai umi no soko",
+      "start_time": 35.612560473079355,
+      "end_time": 38.996141090732586,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 6,
+      "status": "exact",
+      "text": "kagi kakete sutero",
+      "start_time": 39.04614109073258,
+      "end_time": 40.759599266635185,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 7,
+      "status": "exact",
+      "text": "suikonda ayashii smoke",
+      "start_time": 40.77959926663519,
+      "end_time": 42.539726029859374,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 8,
+      "status": "exact",
+      "text": "boku ni shika ayatsurenai sekai wo misete",
+      "start_time": 42.586396057672125,
+      "end_time": 45.633285760390436,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 9,
+      "status": "exact",
+      "text": "mahou ga tokeru riyuu datte? nani?",
+      "start_time": 45.68328576039043,
+      "end_time": 48.196803716677174,
+      "word_confidences": [
+        0.8,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 0.9666666666666667,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 10,
+      "status": "exact",
+      "text": "erasou ni shaberidasu yatsu bakka",
+      "start_time": 48.24680371667717,
+      "end_time": 50.57697513512805,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 11,
+      "status": "exact",
+      "text": "omoshiroi? demo shiroi kono omoi",
+      "start_time": 50.62697513512805,
+      "end_time": 53.72386843907432,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 12,
+      "status": "exact",
+      "text": "onedan tsukerarenai",
+      "start_time": 53.77386843907432,
+      "end_time": 55.784016809666255,
+      "word_confidences": [
+        0.8,
+        1.0
+      ],
+      "mean_word_confidence": 0.9,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 13,
+      "status": "exact",
+      "text": "konagona ni naru rashinban no hari",
+      "start_time": 55.83401680966625,
+      "end_time": 58.39753836718095,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 14,
+      "status": "exact",
+      "text": "kimochi ii no ga suki",
+      "start_time": 58.44753836718095,
+      "end_time": 60.93438773614611,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 15,
+      "status": "exact",
+      "text": "itoshii no wa tsumi?",
+      "start_time": 60.984387736146104,
+      "end_time": 63.265,
+      "word_confidences": [
+        0.8,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 0.95,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 16,
+      "status": "exact",
+      "text": "zanzou no seramikku gaaru",
+      "start_time": 86.26287494358733,
+      "end_time": 87.99633311948995,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 17,
+      "status": "exact",
+      "text": "yurari rarirari hanikami shall we dance?\nhitori",
+      "start_time": 88.01633455998113,
+      "end_time": 91.26657224102645,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 18,
+      "status": "exact",
+      "text": "samayotteru merii jeen",
+      "start_time": 91.31657224102645,
+      "end_time": 93.00003041692906,
+      "word_confidences": [
+        0.8,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 0.9333333333333332,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 19,
+      "status": "exact",
+      "text": "sono nagai kami ga boku no kokyuu wo nadeta",
+      "start_time": 93.05003041692906,
+      "end_time": 96.23693020308565,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 20,
+      "status": "exact",
+      "text": "kawaigatteru oningyou",
+      "start_time": 96.28693020308565,
+      "end_time": 98.0970605675378,
+      "word_confidences": [
+        0.8,
+        1.0
+      ],
+      "mean_word_confidence": 0.9,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 21,
+      "status": "exact",
+      "text": "sakerarenu yokujou to gochamaze ni oetsu",
+      "start_time": 98.11706200802898,
+      "end_time": 101.3806339827351,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        0.8
+      ],
+      "mean_word_confidence": 0.9666666666666667,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 22,
+      "status": "exact",
+      "text": "sessou naku chichinpui",
+      "start_time": 101.4306339827351,
+      "end_time": 103.14076074595931,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 23,
+      "status": "exact",
+      "text": "tomedonaku nakunaru awa to naru maameido",
+      "start_time": 103.19076074595931,
+      "end_time": 106.26098546258397,
+      "word_confidences": [
+        1.0,
+        1.0,
+        0.8,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 0.9666666666666667,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 24,
+      "status": "exact",
+      "text": "mahou ga tokeru jikan datte? nani?",
+      "start_time": 106.31098546258397,
+      "end_time": 108.8411712859467,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 25,
+      "status": "exact",
+      "text": "erasou ni shaberidasu yatsu bakka",
+      "start_time": 108.8911712859467,
+      "end_time": 111.1880069702456,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 26,
+      "status": "exact",
+      "text": "omoshiroi? demo shiroi kono omoi",
+      "start_time": 111.23800697024559,
+      "end_time": 114.0282115199937,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 27,
+      "status": "exact",
+      "text": "nannimo kaerarenai",
+      "start_time": 114.0782115199937,
+      "end_time": 116.40171579161421,
+      "word_confidences": [
+        0.8,
+        1.0
+      ],
+      "mean_word_confidence": 0.9,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 28,
+      "status": "exact",
+      "text": "konagona ni naru rashinban no hari",
+      "start_time": 116.4517157916142,
+      "end_time": 119.06857452377206,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 29,
+      "status": "exact",
+      "text": "kimochi ii no ga suki itoshii no ga tsumi?",
+      "start_time": 119.11857452377205,
+      "end_time": 124.42229342857894,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        0.8,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 0.9777777777777779,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 30,
+      "status": "exact",
+      "text": "kakeru kotoba mo",
+      "start_time": 124.47229342857894,
+      "end_time": 126.93580778363771,
+      "word_confidences": [
+        1.0,
+        1.0,
+        0.8
+      ],
+      "mean_word_confidence": 0.9333333333333332,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 31,
+      "status": "exact",
+      "text": "awaremu koe mo",
+      "start_time": 126.98580778363771,
+      "end_time": 129.46932357918766,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 32,
+      "status": "exact",
+      "text": "zawameku mune mo",
+      "start_time": 129.51932357918767,
+      "end_time": 131.69948419395467,
+      "word_confidences": [
+        1.0,
+        0.8,
+        0.8
+      ],
+      "mean_word_confidence": 0.8666666666666667,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 33,
+      "status": "exact",
+      "text": "nigirikaesu te mo",
+      "start_time": 131.7494841939547,
+      "end_time": 134.52968802345717,
+      "word_confidences": [
+        0.8,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 0.9333333333333332,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 34,
+      "status": "exact",
+      "text": "tachidomaru se mo",
+      "start_time": 134.57968802345718,
+      "end_time": 136.7431807711482,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 35,
+      "status": "exact",
+      "text": "kamisama no uta mo",
+      "start_time": 136.7931807711482,
+      "end_time": 139.54004886649875,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 36,
+      "status": "exact",
+      "text": "iranai yo",
+      "start_time": 139.59004886649876,
+      "end_time": 142.325,
+      "word_confidences": [
+        0.8,
+        1.0
+      ],
+      "mean_word_confidence": 0.9,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    }
+  ],
+  "dubious_block_ids": [],
+  "dubious_word_targets": [],
+  "positioned": 36,
+  "total_text_blocks": 36,
+  "windows_fallback": false,
+  "audio_source": "vocals",
+  "invariants_ok": true,
+  "invariant_violations": [],
+  "mean_word_confidence": 0.9824561403508771,
+  "low_conf_word_count": 0,
+  "low_confidence_threshold": 0.5,
+  "degradation_step": null,
+  "align_engine": "karaoke",
+  "dropped_anchor_ids": [],
+  "vocals_coherent": true,
+  "vocals_reject_reason": null,
+  "vocal_activity_coverage_s": null,
+  "unmatched_activity_intervals": [],
+  "align_language": "ja",
+  "align_language_source": "user",
+  "align_model_id": "nextfire_mms300m_karaoke_ja+kana_ctc",
+  "opinions_used": [
+    "kana_vocals",
+    "karaoke_mix",
+    "karaoke_vocals"
+  ],
+  "onset_shift_s": 0.06,
+  "anchor_mode": "none",
+  "stem_role_used": "mix+vocals",
+  "vocals_offset_estimated_s": 0.0,
+  "vocals_offset_applied": false,
+  "mix_duration_s": 158.8,
+  "vocals_duration_s": 158.81,
+  "vocals_separated": false
+}

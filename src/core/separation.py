@@ -15,6 +15,8 @@ import os
 from pathlib import Path
 from typing import Callable, Optional
 
+from src.core.user_errors import QT_TRANSLATE_NOOP, UserFacingError
+
 logger = logging.getLogger(__name__)
 
 VOCALS_MODEL = "vocals_mel_band_roformer.ckpt"
@@ -22,7 +24,7 @@ VOCALS_MODEL = "vocals_mel_band_roformer.ckpt"
 _SEPARATOR = None
 
 
-class SeparationUnavailable(RuntimeError):
+class SeparationUnavailable(UserFacingError, RuntimeError):
     """``audio-separator`` is not installed or the model could not run."""
 
 
@@ -60,7 +62,9 @@ def separate_vocals(
     if target.exists():
         return str(target)
     if not is_available():
-        raise SeparationUnavailable("audio-separator no está instalado.")
+        raise SeparationUnavailable(
+            QT_TRANSLATE_NOOP("CoreErrors", "audio-separator is not installed."),
+        )
 
     global _SEPARATOR
     try:
@@ -77,7 +81,11 @@ def separate_vocals(
         _SEPARATOR.load_model(model_filename=model)
         outputs = _SEPARATOR.separate(input_path)
     except Exception as exc:  # noqa: BLE001
-        raise SeparationUnavailable(f"Separación con {model} falló: {exc}") from exc
+        raise SeparationUnavailable(
+            QT_TRANSLATE_NOOP("CoreErrors", "Separation with {model} failed: {error}"),
+            model=model,
+            error=exc,
+        ) from exc
 
     chosen = None
     for name in outputs:
@@ -89,7 +97,11 @@ def separate_vocals(
         else:
             path.unlink(missing_ok=True)
     if chosen is None:
-        raise SeparationUnavailable(f"{model} no produjo el stem de voz: {outputs}")
+        raise SeparationUnavailable(
+            QT_TRANSLATE_NOOP("CoreErrors", "{model} did not produce the vocals track: {outputs}"),
+            model=model,
+            outputs=outputs,
+        )
     chosen.replace(target)
     return str(target)
 

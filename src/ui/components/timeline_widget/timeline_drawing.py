@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from PyQt6.QtCore import QPointF, Qt
+from PyQt6.QtCore import QCoreApplication, QPointF, Qt
 from PyQt6.QtGui import QBrush, QColor, QFont, QPainter, QPen, QPolygonF
 from PyQt6.QtWidgets import QWidget
 
@@ -17,6 +17,8 @@ from src.ui.components.timeline_widget.timeline_rail import (
     layout_rail_chips,
 )
 from src.utils.theme import get_color
+
+translate = QCoreApplication.translate
 
 _RULER_STEPS = (0.1, 0.25, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600)
 _MIN_LABEL_SPACING_PX = 70
@@ -152,16 +154,16 @@ class TimelineDrawingWidget(QWidget):
             overlapping_block_ids(model.get_blocks()) if model is not None else set()
         )
         if rail_chip is not None:
-            self.setToolTip(self.tr("Sin colocar: ") + rail_chip.label)
+            self.setToolTip(self.tr("Unplaced: ") + rail_chip.label)
         elif block_info and getattr(block_info[0], "anchor", False):
             if block_info[0].id in overlap_ids:
                 self.setToolTip(
-                    self.tr("Ancla A+\nSolapa con la frase anterior/siguiente")
+                    self.tr("Anchor A+\nOverlaps the previous/next phrase")
                 )
             else:
-                self.setToolTip(self.tr("Ancla A+"))
+                self.setToolTip(self.tr("Anchor A+"))
         elif block_info and block_info[0].id in overlap_ids:
-            self.setToolTip(self.tr("Solapa con la frase anterior/siguiente"))
+            self.setToolTip(self.tr("Overlaps the previous/next phrase"))
         else:
             self.setToolTip("")
         self.timeline_widget._handle_drawing_widget_mouse_move(event)
@@ -215,7 +217,7 @@ class TimelinePaintMixin:
             painter.drawText(
                 timeline_x,
                 ruler_bottom + 30,
-                drawing_widget.tr("Load an audio or video file to see the timeline"),
+                translate("TimelinePaintMixin", "Load an audio or video file to see the timeline"),
             )
             return
 
@@ -294,7 +296,7 @@ class TimelinePaintMixin:
         painter.setBrush(QBrush(QColor(45, 45, 45, 220)))
         painter.drawRoundedRect(x, y, width, RAIL_HEIGHT, 4, 4)
         painter.setPen(QPen(Qt.GlobalColor.lightGray, 1))
-        painter.drawText(x + 5, y + 17, self.tr("Unplaced (%1)").replace("%1", str(unpositioned_count)))
+        painter.drawText(x + 5, y + 17, translate("TimelinePaintMixin", "Unplaced (%1)").replace("%1", str(unpositioned_count)))
 
         for chip in chips:
             painter.setPen(QPen(QColor(150, 180, 220), 1))
@@ -338,7 +340,7 @@ class TimelinePaintMixin:
         painter.drawText(
             min(drop_x + 5, x + width - 110),
             self._top_margin + 15,
-            self.tr("Drop at %1").replace("%1", self._format_time(drop_time)),
+            translate("TimelinePaintMixin", "Drop at %1").replace("%1", self._format_time(drop_time)),
         )
         painter.restore()
 

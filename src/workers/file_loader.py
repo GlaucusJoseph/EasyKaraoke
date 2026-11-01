@@ -1,10 +1,32 @@
-"""Background media file probe (duration/size) without blocking the UI."""
+"""Background media file probe (duration/size) without blocking the UI.
+
+The thread emits status / error *codes*, never display text: the UI turns them
+into words when it renders, so they follow the current language even when it
+changes while a file is loading.
+"""
 
 from __future__ import annotations
 
 from pathlib import Path
 
 from PyQt6.QtCore import QThread, pyqtSignal
+
+from src.core.user_errors import to_payload
+
+
+class FileLoadStatus:
+    """``progress_updated`` codes."""
+
+    READING_INFO = "reading_info"
+    ANALYZING_DURATION = "analyzing_duration"
+
+
+class FileLoadError:
+    """``loading_failed`` codes."""
+
+    NOT_FOUND = "not_found"
+    PERMISSION = "permission"
+    UNEXPECTED = "unexpected"
 
 
 class FileLoaderThread(QThread):
@@ -14,8 +36,8 @@ class FileLoaderThread(QThread):
     file_processed = pyqtSignal(
         str, str, float, str
     )  # file_path, file_name, duration, size_str
-    loading_failed = pyqtSignal(str, str)  # file_path, error_message
-    progress_updated = pyqtSignal(str)  # status message
+    loading_failed = pyqtSignal(str, str, str)  # file_path, FileLoadError code, detail
+    progress_updated = pyqtSignal(str)  # FileLoadStatus code
 
     def __init__(self, file_path: str, parent=None):
         """Initialize file loader thread.
@@ -40,14 +62,7 @@ class FileLoaderThread(QThread):
             file_path_obj = Path(self.file_path)
             file_name = file_path_obj.name
 
-            # Get file size
-            from PyQt6.QtCore import QCoreApplication
-
-            self.progress_updated.emit(
-                QCoreApplication.translate(
-                    "ControlPanel", "Obteniendo información del archivo..."
-                )
-            )
+            self.progress_updated.emit(FileLoadStatus.READING_INFO)
             try:
                 file_size = file_path_obj.stat().st_size
                 size_str = self._format_file_size(file_size)
@@ -58,55 +73,24 @@ class FileLoaderThread(QThread):
                 return
 
             # Get duration (MoviePy → AudioFileClip → pydub)
-            from PyQt6.QtCore import QCoreApplication
-
             from src.core.media import get_media_duration
 
-            self.progress_updated.emit(
-                QCoreApplication.translate(
-                    "ControlPanel", "Analizando duración del archivo..."
-                )
-            )
+            self.progress_updated.emit(FileLoadStatus.ANALYZING_DURATION)
             duration = get_media_duration(self.file_path)
 
             if self._cancelled:
                 return
 
-            # Emit success signal
             self.file_processed.emit(
                 self.file_path, file_name, duration or 0.0, size_str
             )
 
         except FileNotFoundError:
-            from PyQt6.QtCore import QCoreApplication
-
-            msg = (
-                QCoreApplication.translate(
-                    "ControlPanel",
-                    "El archivo no se encontró:\n%1\n\nEl archivo puede haber sido movido o eliminado.",
-                )
-                % self.file_path
-            )
-            self.loading_failed.emit(self.file_path, msg)
+            self.loading_failed.emit(self.file_path, FileLoadError.NOT_FOUND, "")
         except PermissionError:
-            from PyQt6.QtCore import QCoreApplication
-
-            msg = (
-                QCoreApplication.translate(
-                    "ControlPanel",
-                    "No tienes permisos para acceder al archivo:\n%1\n\nVerifica los permisos del archivo o ejecuta la aplicación con permisos de administrador.",
-                )
-                % self.file_path
-            )
-            self.loading_failed.emit(self.file_path, msg)
+            self.loading_failed.emit(self.file_path, FileLoadError.PERMISSION, "")
         except Exception as e:
-            from PyQt6.QtCore import QCoreApplication
-
-            msg = QCoreApplication.translate(
-                "ControlPanel",
-                "Error inesperado al cargar el archivo:\n%1\n\nArchivo: %2\n\nAsegúrate de que el archivo no esté corrupto y que sea un formato de audio o video válido.",
-            ) % (str(e), self.file_path)
-            self.loading_failed.emit(self.file_path, msg)
+            self.loading_failed.emit(self.file_path, FileLoadError.UNEXPECTED, to_payload(e))
 
     def _format_file_size(self, size_bytes: int) -> str:
         """Format file size in bytes to human-readable format."""
@@ -115,5 +99,3 @@ class FileLoaderThread(QThread):
                 return f"{size_bytes:.1f} {unit}"
             size_bytes /= 1024.0
         return f"{size_bytes:.1f} TB"
-
-

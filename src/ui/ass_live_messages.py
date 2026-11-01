@@ -2,15 +2,18 @@
 
 from __future__ import annotations
 
-from typing import Callable
+from PyQt6.QtCore import QCoreApplication
+
+translate = QCoreApplication.translate
 
 
-def ass_live_unavailable_title(tr: Callable[[str], str]) -> str:
-    return tr("Live ASS preview unavailable")
+def ass_live_unavailable_title() -> str:
+    return translate("AssLiveMessages", "Live ASS preview unavailable")
 
 
-def ass_live_unavailable_body(tr: Callable[[str], str]) -> str:
-    return tr(
+def ass_live_unavailable_body() -> str:
+    return translate(
+        "AssLiveMessages",
         "Native ASS rendering (libass) could not be loaded. "
         "The approximate on-screen overlay will be used instead. "
         "For a faithful preview, use Generate Preview, or check that "

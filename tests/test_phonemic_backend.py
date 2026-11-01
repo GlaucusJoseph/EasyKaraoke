@@ -94,7 +94,7 @@ class TestPhonemicVocalsRequirement(unittest.TestCase):
                     align_engine="phoneme_ipa",
                     duration_fn=lambda _: 10.0,
                 )
-            self.assertIn("stem de voz", str(ctx.exception).lower())
+            self.assertIn("vocals track", str(ctx.exception).lower())
 
     def test_phoneme_engine_requires_vocals_stem_in_sync_lyrics(self):
         """sync_lyrics_to_audio raises VocalsRequiredError if audio_source != 'vocals'."""

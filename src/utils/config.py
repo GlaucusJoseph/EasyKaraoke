@@ -62,10 +62,48 @@ def get_last_project() -> Optional[str]:
     return config.get("last_project")
 
 
+MAX_RECENT_PROJECTS = 10
+
+
+def _same_path(a: str, b: str) -> bool:
+    return os.path.normcase(os.path.normpath(a)) == os.path.normcase(os.path.normpath(b))
+
+
 def save_last_project(project_path: str) -> None:
-    """Save the path of the last opened project."""
+    """Save the path of the last opened project and move it to the top of recents."""
     config = load_config()
     config["last_project"] = project_path
+    recent = [p for p in config.get("recent_projects", []) if not _same_path(p, project_path)]
+    config["recent_projects"] = [project_path, *recent][:MAX_RECENT_PROJECTS]
+    save_config(config)
+
+
+def get_recent_projects() -> list[str]:
+    """Most recently opened project paths, newest first.
+
+    Configs written before the recents list existed fall back to ``last_project``.
+    """
+    config = load_config()
+    recent = config.get("recent_projects")
+    if isinstance(recent, list):
+        return [p for p in recent if isinstance(p, str)]
+    last = config.get("last_project")
+    return [last] if last else []
+
+
+def remove_recent_project(project_path: str) -> None:
+    """Drop one path from the recents list (e.g. the folder no longer exists)."""
+    config = load_config()
+    config["recent_projects"] = [
+        p for p in get_recent_projects() if not _same_path(p, project_path)
+    ]
+    save_config(config)
+
+
+def clear_recent_projects() -> None:
+    """Empty the recents list (``last_project`` is kept for startup reopen)."""
+    config = load_config()
+    config["recent_projects"] = []
     save_config(config)
 
 
@@ -216,4 +254,28 @@ def save_auto_sync_align_engine(engine: str) -> None:
             engine = _DEFAULT_ALIGN_ENGINE
     config = load_config()
     config["auto_sync_align_engine"] = engine
+    save_config(config)
+
+
+EXPORT_DEFAULT_KEYS = ("mode", "audio", "profile", "size", "fps", "bitrate", "preset")
+
+
+def get_export_defaults() -> dict[str, str]:
+    """Last export options the user exported with (option keys, any project)."""
+    saved = load_config().get("export_defaults")
+    if not isinstance(saved, dict):
+        return {}
+    return {
+        key: value
+        for key, value in saved.items()
+        if key in EXPORT_DEFAULT_KEYS and isinstance(value, str)
+    }
+
+
+def save_export_defaults(options: dict[str, str]) -> None:
+    """Remember export options as the defaults for the next export."""
+    config = load_config()
+    config["export_defaults"] = {
+        key: options[key] for key in EXPORT_DEFAULT_KEYS if isinstance(options.get(key), str)
+    }
     save_config(config)

@@ -55,6 +55,8 @@ class TimelineWidget(TimelinePaintMixin, QWidget):
     block_selected = pyqtSignal(object)  # Emits LyricBlock or None
     # Transport requests used when the timeline is a playback view.
     transport_play_requested = pyqtSignal()
+    # Background waveform load ended (loaded or failed).
+    waveform_loading_finished = pyqtSignal()
     transport_pause_requested = pyqtSignal()
     transport_stop_requested = pyqtSignal()
     transport_rate_requested = pyqtSignal(float)
@@ -295,8 +297,11 @@ class TimelineWidget(TimelinePaintMixin, QWidget):
                 if self._is_playing
                 else "▶ " + self.tr("Play")
             )
+        if hasattr(self, "play_button") and self.play_button:
+            self.play_button.setToolTip(self.tr("Play/Pause (Space)"))
         if hasattr(self, "stop_button") and self.stop_button:
             self.stop_button.setText("⏹ " + self.tr("Stop"))
+            self.stop_button.setToolTip(self.tr("Stop playback"))
         if hasattr(self, "speed_decrease_button") and self.speed_decrease_button:
             self.speed_decrease_button.setToolTip(self.tr("Decrease playback speed"))
         if hasattr(self, "speed_increase_button") and self.speed_increase_button:
@@ -718,6 +723,10 @@ class TimelineWidget(TimelinePaintMixin, QWidget):
         """Load only the waveform for a media file."""
         self.load_waveform(file_path)
 
+    def is_waveform_loading(self) -> bool:
+        """True until the background waveform result has been applied."""
+        return self._waveform_loader is not None
+
     def play(self):
         """Request playback from the shared coordinator."""
         self._is_playing = True
@@ -841,6 +850,7 @@ class TimelineWidget(TimelinePaintMixin, QWidget):
         if self._waveform_loader:
             self._waveform_loader.deleteLater()
             self._waveform_loader = None
+        self.waveform_loading_finished.emit()
 
     def _on_waveform_failed(self, error_message: str):
         """Handle waveform loading failure."""
@@ -853,6 +863,7 @@ class TimelineWidget(TimelinePaintMixin, QWidget):
         if self._waveform_loader:
             self._waveform_loader.deleteLater()
             self._waveform_loader = None
+        self.waveform_loading_finished.emit()
 
     def set_project_state(self, has_project: bool):
         """Update widget state based on project status."""
@@ -1537,9 +1548,11 @@ class TimelineWidget(TimelinePaintMixin, QWidget):
             )
             block = block_info[0]
             anchor_text = (
-                "Remove anchor" if getattr(block, "anchor", False) else "Mark as anchor"
+                self.tr("Remove anchor")
+                if getattr(block, "anchor", False)
+                else self.tr("Mark as anchor")
             )
-            anchor_action = menu.addAction(self.tr(anchor_text))
+            anchor_action = menu.addAction(anchor_text)
             anchor_action.triggered.connect(
                 lambda _checked=False, bid=block_id: (
                     self.anchor_toggle_requested.emit(bid)

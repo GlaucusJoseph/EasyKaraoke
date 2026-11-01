@@ -54,6 +54,21 @@ bash run.sh --reload # Con hot reload
 
 Qt del proyecto: **PyQt6 únicamente** (no PySide6). `vosk` no se usa.
 
+### Traducciones
+
+Los textos del código se escriben **en inglés** y el resto de idiomas son catálogos de Qt en `resources/translations/` (`easykaraoke_<código>.ts` → `.qm`). El idioma se cambia en Preferencias sin reiniciar.
+
+- **Interfaz:** todo texto visible pasa por `self.tr("...")` (o `QCoreApplication.translate("Contexto", "...")` fuera de un widget, y en mixins). Los textos que cambian según el estado se reconstruyen desde ese estado en el `changeEvent` de `LanguageChange`, nunca comparando el texto que se muestra.
+- **Errores del núcleo** (`src/core`, sin Qt): se lanzan con una plantilla `QT_TRANSLATE_NOOP("CoreErrors", "... {param}")` y parámetros con nombre (ver `src/core/user_errors.py`). La interfaz los traduce al mostrarlos.
+- **Actualizar catálogos** después de cambiar textos:
+  ```bash
+  venv/Scripts/pylupdate6 src --no-obsolete --ts resources/translations/easykaraoke_es.ts
+  venv/Scripts/pylupdate6 src --no-obsolete --ts resources/translations/easykaraoke_en.ts
+  venv/Scripts/python compile_translations.py
+  ```
+  Luego traduce las entradas nuevas (Qt Linguist o editando el `.ts`). `tests/test_i18n_coverage.py` falla si falta alguna o si un texto no se puede traducir.
+- **Agregar un idioma:** crea `easykaraoke_<código>.ts` con `pylupdate6`, tradúcelo (incluida la entrada `LanguageName` → nombre del idioma en ese idioma, p. ej. "Français") y compílalo. Aparece solo en Preferencias.
+
 ## 📦 Instalación para Usuarios
 
 ### Windows

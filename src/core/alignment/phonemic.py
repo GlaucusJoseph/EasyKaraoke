@@ -23,6 +23,7 @@ from src.core.alignment.g2p import (
     wildcard_unit_rate,
 )
 from src.core.alignment.tokens import extract_token_spans
+from src.core.user_errors import QT_TRANSLATE_NOOP
 
 DEFAULT_CHUNK_S: float = 30.0
 DEFAULT_OVERLAP_S: float = 2.0
@@ -60,7 +61,10 @@ class PhonemeForcedAlignBackend(AlignmentBackend):
             from transformers import Wav2Vec2ForCTC
         except ImportError as exc:
             raise AlignmentError(
-                "transformers no está instalado. Instala las dependencias para wav2vec2-espeak."
+                QT_TRANSLATE_NOOP(
+                    "CoreErrors",
+                    "transformers is not installed. Install the wav2vec2-espeak dependencies.",
+                ),
             ) from exc
 
         try:
@@ -71,7 +75,11 @@ class PhonemeForcedAlignBackend(AlignmentBackend):
             self._model.eval()
         except Exception as exc:  # noqa: BLE001
             raise AlignmentError(
-                f"No se pudo cargar el modelo wav2vec2-espeak: {exc}"
+                QT_TRANSLATE_NOOP(
+                    "CoreErrors",
+                    "Could not load the wav2vec2-espeak model: {error}",
+                ),
+                error=exc,
             ) from exc
 
         return self._model
@@ -139,7 +147,11 @@ class PhonemeForcedAlignBackend(AlignmentBackend):
 
                 if not np.any(keep):
                     raise AlignmentError(
-                        f"Chunk {idx} produced no stitchable emission frames"
+                        QT_TRANSLATE_NOOP(
+                            "CoreErrors",
+                            "Chunk {chunk} produced no stitchable emission frames",
+                        ),
+                        chunk=idx,
                     )
 
                 emission_parts.append(em[torch.from_numpy(keep)])
@@ -178,10 +190,15 @@ class PhonemeForcedAlignBackend(AlignmentBackend):
         import torchaudio
 
         if not tokens:
-            raise AlignmentError("No hay tokens para alinear.")
+            raise AlignmentError(
+                QT_TRANSLATE_NOOP("CoreErrors", "There are no tokens to align."),
+            )
         if not hasattr(torchaudio.functional, "forced_align"):
             raise AlignmentError(
-                "torchaudio.functional.forced_align no está disponible."
+                QT_TRANSLATE_NOOP(
+                    "CoreErrors",
+                    "torchaudio.functional.forced_align is not available.",
+                ),
             )
 
         os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS", "1")
@@ -191,14 +208,18 @@ class PhonemeForcedAlignBackend(AlignmentBackend):
 
         if window_end <= window_start:
             raise AlignmentError(
-                f"Ventana de alineación vacía [{window_start}, {window_end})"
+                QT_TRANSLATE_NOOP("CoreErrors", "Empty alignment window [{start}, {end})"),
+                start=window_start,
+                end=window_end,
             )
 
         emissions, frame_times = self._compute_emissions(audio_np, device=device)
         keep = (frame_times >= window_start) & (frame_times < window_end)
         if not np.any(keep):
             raise AlignmentError(
-                f"No hay frames de emisión en [{window_start}, {window_end})"
+                QT_TRANSLATE_NOOP("CoreErrors", "No emission frames in [{start}, {end})"),
+                start=window_start,
+                end=window_end,
             )
 
         win_emissions = emissions[torch.from_numpy(keep)].clone()
@@ -221,12 +242,18 @@ class PhonemeForcedAlignBackend(AlignmentBackend):
         filtered_tokens, target_ids = prepare_phonemic_tokens(tokens)
         self.last_wildcard_rate = wildcard_unit_rate(filtered_tokens, target_ids)
         if len(target_ids) < 2:
-            raise AlignmentError("No hay suficientes tokens usables para alinear.")
+            raise AlignmentError(
+                QT_TRANSLATE_NOOP("CoreErrors", "Not enough usable tokens to align."),
+            )
 
         if win_emissions.shape[0] < len(target_ids):
             raise AlignmentError(
-                f"No hay frames de emisión suficientes ({win_emissions.shape[0]}) "
-                f"para {len(target_ids)} tokens."
+                QT_TRANSLATE_NOOP(
+                    "CoreErrors",
+                    "Not enough emission frames ({frames}) for {tokens} tokens.",
+                ),
+                frames=win_emissions.shape[0],
+                tokens=len(target_ids),
             )
 
         targets = torch.tensor([target_ids], dtype=torch.int32)
@@ -237,7 +264,10 @@ class PhonemeForcedAlignBackend(AlignmentBackend):
                 blank=ESPEAK_BLANK_ID,
             )
         except Exception as exc:  # noqa: BLE001
-            raise AlignmentError(f"forced_align falló: {exc}") from exc
+            raise AlignmentError(
+                QT_TRANSLATE_NOOP("CoreErrors", "forced_align failed: {error}"),
+                error=exc,
+            ) from exc
 
         spans = extract_token_spans(
             aligned_labels[0].tolist(),

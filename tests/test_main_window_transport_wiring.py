@@ -124,7 +124,7 @@ class TestMainWindowTransportWiring(unittest.TestCase):
         window.playback.seek.assert_called_once_with(7.4)
         self.assertEqual(
             message_box.addButton.call_args_list[0].args[0],
-            "Ir a la primera palabra dudosa",
+            "Go to first dubious word",
         )
 
     def test_quality_summary_mentions_no_anchor_degradation(self) -> None:
@@ -148,7 +148,7 @@ class TestMainWindowTransportWiring(unittest.TestCase):
             )
 
         text = message_box.setText.call_args.args[0]
-        self.assertIn("anclas", text.lower())
+        self.assertIn("anchors", text.lower())
 
     def test_commit_pushes_single_command(self) -> None:
         window = _stub_main_window()

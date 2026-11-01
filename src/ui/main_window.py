@@ -7,7 +7,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Optional
 
-from PyQt6.QtCore import QEvent, QSettings, Qt
+from PyQt6.QtCore import QEvent, QSettings, Qt, pyqtSignal
 from PyQt6.QtGui import QKeyEvent, QKeySequence, QShortcut, QUndoStack
 from PyQt6.QtWidgets import (
     QApplication,
@@ -42,7 +42,13 @@ from src.ui.components import (
     WordTimingsPanel,
 )
 from src.ui.components.progress_manager import ProgressManager
+from src.ui.core_error_messages import core_error_text
 from src.ui.dialogs.export_video_dialog import ExportVideoDialog
+from src.ui.dialogs.project_loading_dialog import (
+    STEP_MEDIA,
+    STEP_WAVEFORM,
+    ProjectLoadingDialog,
+)
 from src.ui.dialogs.subtitle_settings_dialog import SubtitleSettingsDialog
 from src.ui.main_window_layout import CollapsiblePanel, InspectorTabs, MainToolbar, panel
 from src.ui.main_window_preview import PreviewGenerationMixin
@@ -66,6 +72,9 @@ logger = logging.getLogger(__name__)
 class MainWindow(PreviewGenerationMixin, QMainWindow):
     """Main application window."""
 
+    # A just-opened project finished loading its media (or had none to load).
+    project_ready = pyqtSignal()
+
     def __init__(self, translation_manager: TranslationManager = None):
         """Initialize the main window."""
         super().__init__()
@@ -80,6 +89,8 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         self._bound_ass_path = None
         self._pending_edit_before = None
         self._pending_edit_block_id = None
+        self._project_loading_dialog: Optional[ProjectLoadingDialog] = None
+        self._pending_sync_tip_model = None
         self.undo_stack = QUndoStack(self)
         self.undo_stack.setUndoLimit(100)
         self._setup_ui()
@@ -121,6 +132,11 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
             self.timeline_widget.load_waveform_for_file
         )
         self.control_panel.file_loaded.connect(self._on_media_loaded_for_preview)
+        # Project-open progress: close the loading dialog once everything is in.
+        self.control_panel.media_load_status_changed.connect(self._update_project_loading)
+        self.control_panel.media_loading_finished.connect(self._update_project_loading)
+        self.timeline_widget.waveform_loading_finished.connect(self._update_project_loading)
+        self.project_ready.connect(self._show_pending_sync_tip)
         # Connect LyricsEditor blocks_parsed signal to TimelineWidget, ControlPanel, StylePanel, Preview
         self.lyrics_editor.blocks_parsed.connect(self.timeline_widget.update_blocks)
         self.lyrics_editor.blocks_parsed.connect(self.style_panel.set_blocks_model)
@@ -310,9 +326,9 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         # Update save status
         if has_project:
             if self.project_manager.has_unsaved_changes():
-                self._update_save_status(self.tr("Cambios sin guardar"))
+                self._update_save_status(self.tr("Unsaved changes"))
             else:
-                self._update_save_status(self.tr("Guardado"))
+                self._update_save_status(self.tr("Saved"))
         else:
             self._update_save_status("")
 
@@ -335,6 +351,56 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         self.timeline_widget.set_project_state(has_project)
         self.style_panel.set_project_state(has_project)
 
+        if has_project:
+            self._start_project_loading()
+        else:
+            self._close_project_loading()
+
+    def _project_media_loading(self) -> bool:
+        return self.control_panel.is_loading_media() or self.timeline_widget.is_waveform_loading()
+
+    def _start_project_loading(self) -> None:
+        """Block the window with a progress dialog until the project's media is in.
+
+        The media probe and the waveform run in background threads; until they
+        finish the timeline and preview are empty, so acting on the project
+        would be confusing. Emits ``project_ready`` when done (at once if there
+        is nothing to load).
+        """
+        self._close_project_loading()
+        if not self._project_media_loading():
+            self.project_ready.emit()
+            return
+        dialog = ProjectLoadingDialog(self)
+        dialog.finished.connect(lambda _result, d=dialog: self._on_project_loading_closed(d))
+        self._project_loading_dialog = dialog
+        dialog.show()
+        self._update_project_loading()
+
+    def _update_project_loading(self, *_args) -> None:
+        dialog = self._project_loading_dialog
+        if dialog is None:
+            return
+        if self.control_panel.is_loading_media():
+            dialog.set_step(self.control_panel.media_load_status() or STEP_MEDIA)
+        elif self.timeline_widget.is_waveform_loading():
+            dialog.set_step(STEP_WAVEFORM)
+        else:
+            dialog.finish()
+
+    def _close_project_loading(self) -> None:
+        """Drop a loading dialog without announcing the project as ready."""
+        dialog = self._project_loading_dialog
+        self._project_loading_dialog = None
+        if dialog is not None:
+            dialog.finish()
+
+    def _on_project_loading_closed(self, dialog: ProjectLoadingDialog) -> None:
+        if dialog is not self._project_loading_dialog:
+            return  # superseded or dropped by _close_project_loading
+        self._project_loading_dialog = None
+        self.project_ready.emit()
+
     def on_project_saved(self):
         """Handle project saved without reloading media/preview unnecessarily.
 
@@ -347,9 +413,9 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         # Update save status in title
         if has_project:
             if self.project_manager.has_unsaved_changes():
-                self._update_save_status(self.tr("Cambios sin guardar"))
+                self._update_save_status(self.tr("Unsaved changes"))
             else:
-                self._update_save_status(self.tr("Guardado"))
+                self._update_save_status(self.tr("Saved"))
         else:
             self._update_save_status("")
 
@@ -365,7 +431,7 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
             toolbar.set_project(
                 self.project_manager.get_project_name() if has_project else None,
                 status if has_project else "",
-                unsaved=has_project and status == self.tr("Cambios sin guardar"),
+                unsaved=has_project and status == self.tr("Unsaved changes"),
             )
         if not has_project:
             return
@@ -391,7 +457,7 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
             QMessageBox.warning(
                 self,
                 self.tr("Auto-sync"),
-                self.tr("No hay bloques de letra. Parsea la letra primero."),
+                self.tr("There are no lyric blocks. Parse the lyrics first."),
             )
             return
         blocks = blocks_model.get_blocks()
@@ -399,14 +465,14 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
             QMessageBox.warning(
                 self,
                 self.tr("Auto-sync"),
-                self.tr("No hay bloques de letra. Parsea la letra primero."),
+                self.tr("There are no lyric blocks. Parse the lyrics first."),
             )
             return
         if not any((b.text or "").strip() for b in blocks):
             QMessageBox.warning(
                 self,
                 self.tr("Auto-sync"),
-                self.tr("Los bloques no tienen texto. Añade la letra a los bloques."),
+                self.tr("The blocks have no text. Add the lyrics to the blocks."),
             )
             return
         audio_file = self.control_panel.get_current_file_path()
@@ -414,7 +480,7 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
             QMessageBox.warning(
                 self,
                 self.tr("Auto-sync"),
-                self.tr("No hay archivo de audio o video cargado."),
+                self.tr("No audio or video file loaded."),
             )
             return
 
@@ -422,15 +488,15 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
             QMessageBox.warning(
                 self,
                 self.tr("Auto-sync"),
-                self.tr("Ya hay una sincronización en curso."),
+                self.tr("A sync is already in progress."),
             )
             return
 
-        sync_label = self.tr("Preparando Auto-sync...")
+        sync_label = self.tr("Preparing Auto-sync...")
         # Cancel = discard result when align finishes (lib has no mid-run abort).
         self._auto_sync_progress_dialog = QProgressDialog(
             sync_label,
-            self.tr("Descartar al terminar"),
+            self.tr("Discard when done"),
             0,
             0,
             self,
@@ -477,10 +543,12 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         except VocalsRequiredError:
             reply = QMessageBox.question(
                 self,
-                self.tr("Stem de voz no encontrado"),
+                self.tr("Vocals track not found"),
                 self.tr(
-                    "El motor fonético IPA requiere una pista de voz separada (vocals).\n\n"
-                    "¿Deseas continuar la sincronización usando la mezcla con el motor grafémico de reserva?"
+                    "The IPA phonetic engine requires a separate vocals track.\n"
+                    "\n"
+                    "Do you want to continue syncing using the mix with the fallback graphemic "
+                    "engine?"
                 ),
                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
                 QMessageBox.StandardButton.Yes,
@@ -494,8 +562,8 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
             QMessageBox.warning(
                 self,
                 self.tr("Auto-sync"),
-                self.tr("No se pudo resolver el audio de sync: {err}").format(
-                    err=exc
+                self.tr("Could not resolve the sync audio: {err}").format(
+                    err=core_error_text(exc)
                 ),
             )
             return
@@ -545,16 +613,16 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         if dialog is None:
             return
         labels = {
-            AutoSyncStatus.LOADING_MODEL: self.tr("Cargando modelos de alineación..."),
-            AutoSyncStatus.SEPARATING: self.tr("Separando la voz de la mezcla..."),
+            AutoSyncStatus.LOADING_MODEL: self.tr("Loading alignment models..."),
+            AutoSyncStatus.SEPARATING: self.tr("Separating vocals from the mix..."),
             AutoSyncStatus.ESTIMATING_SPEECH: self.tr(
-                "Estimando línea temporal de voz..."
+                "Estimating vocal timeline..."
             ),
-            AutoSyncStatus.ALIGNING: self.tr("Alineando letra al audio..."),
-            AutoSyncStatus.MAPPING: self.tr("Aplicando tiempos a los bloques..."),
+            AutoSyncStatus.ALIGNING: self.tr("Aligning lyrics to audio..."),
+            AutoSyncStatus.MAPPING: self.tr("Applying timings to blocks..."),
             # Legacy aliases (same tokens as LOADING_MODEL / ALIGNING)
-            AutoSyncStatus.LOADING_WHISPER: self.tr("Cargando modelos de alineación..."),
-            AutoSyncStatus.TRANSCRIBING: self.tr("Alineando letra al audio..."),
+            AutoSyncStatus.LOADING_WHISPER: self.tr("Loading alignment models..."),
+            AutoSyncStatus.TRANSCRIBING: self.tr("Aligning lyrics to audio..."),
         }
         dialog.setLabelText(labels.get(status_code, status_code))
 
@@ -573,8 +641,8 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         if dialog is not None:
             dialog.setLabelText(
                 self.tr(
-                    "Descartando resultado… el alineador no se puede interrumpir; "
-                    "cuando termine, no se aplicarán cambios."
+                    "Discarding result… the aligner cannot be interrupted; when it finishes, no "
+                    "changes will be applied."
                 )
             )
             dialog.setCancelButton(None)
@@ -588,26 +656,27 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
             dubious = list(quality_report.get("dubious_block_ids") or [])
 
         msg = self.tr(
-            "Alineación completada.\n\n"
-            "Exactos: {exact}\n"
-            "Parciales / dudosos: {partial}\n"
-            "Fallidos: {failed}\n"
-            "Palabras de baja confianza: {low_conf}\n"
-            "Audio usado: {audio_source}\n\n"
+            "Alignment complete.\n"
+            "\n"
+            "Exact: {exact}\n"
+            "Partial / dubious: {partial}\n"
+            "Failed: {failed}\n"
+            "Low-confidence words: {low_conf}\n"
+            "Audio used: {audio_source}\n"
+            "\n"
             "{tip}\n"
-            "Puedes refinar arrastrando las frases en el timeline."
+            "You can refine by dragging phrases on the timeline."
         ).format(
             tip=(
                 self.tr(
-                    "Consejo: revisa las palabras dudosas. Si fijas una frase "
-                    "como ancla y repites el Auto-sync, el resto se realinea "
-                    "respetándola."
+                    "Tip: review the dubious words. If you pin a phrase as an anchor and run "
+                    "Auto-sync again, the rest is realigned around it."
                 )
                 if isinstance(quality_report, dict)
                 and quality_report.get("align_engine") == "karaoke"
                 else self.tr(
-                    "Consejo: una pista de vocales y marcar a mano la 1ª y última "
-                    "frase suelen mejorar intro/outro."
+                    "Tip: a vocals track and manually marking the 1st and last phrase usually "
+                    "improve the intro/outro."
                 )
             ),
             exact=counts.get("exact", 0),
@@ -629,39 +698,38 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
 
         if isinstance(quality_report, dict) and quality_report.get("vocals_separated"):
             msg += "\n\n" + self.tr(
-                "La voz se separó automáticamente de la mezcla (se guarda en "
-                "files-used/autosync_stems para la próxima vez)."
+                "The vocals were automatically separated from the mix (saved in "
+                "files-used/autosync_stems for next time)."
             )
         if isinstance(quality_report, dict) and quality_report.get("windows_fallback"):
             msg += "\n\n" + self.tr(
-                "Aviso: se usó equal-split de respaldo (sin intervalos de voz "
-                "claros). Revisa los bloques dudosos."
+                "Warning: fallback equal-split was used (no clear vocal intervals). Review the "
+                "dubious blocks."
             )
         if isinstance(quality_report, dict):
             step = quality_report.get("degradation_step")
             if step == "no_anchors":
                 msg += "\n\n" + self.tr(
-                    "Aviso: no había anclas de 1ª/última frase; se usó el "
-                    "respaldo de ventanas y el resultado queda dudoso. "
-                    "Marca esas frases para un orden garantizado."
+                    "Warning: there were no 1st/last phrase anchors; the window fallback was "
+                    "used and the result is dubious. Mark those phrases for a guaranteed order."
                 )
             elif step == "global_failed":
                 msg += "\n\n" + self.tr(
-                    "Aviso: un tramo de alineación global falló y se degradó "
-                    "a ventanas. Revisa los bloques dudosos."
+                    "Warning: a global alignment segment failed and fell back to windows. Review "
+                    "the dubious blocks."
                 )
             elif step == "phonetic_unavailable":
                 msg += "\n\n" + self.tr(
-                    "Aviso: el alineador fonético falló o no estuvo disponible; "
-                    "se degradó al alineador grafémico habitual."
+                    "Warning: the phonetic aligner failed or was unavailable; fell back to the "
+                    "usual graphemic aligner."
                 )
         if (
             isinstance(quality_report, dict)
             and quality_report.get("vocals_reject_reason") == "duration_mismatch"
         ):
             msg += "\n\n" + self.tr(
-                "Aviso: el stem de vocales se descartó porque su duración no "
-                "coincide con la mezcla. Se alineó contra la mezcla."
+                "Warning: the vocals track was discarded because its duration doesn't match the "
+                "mix. Aligned against the mix."
             )
         if (
             isinstance(quality_report, dict)
@@ -669,9 +737,8 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         ):
             offset = quality_report.get("vocals_offset_estimated_s")
             msg += "\n\n" + self.tr(
-                "Aviso: se corrigió automáticamente el desfase del stem de "
-                "vocales ({offset:.3f} s) y los tiempos quedaron en el reloj "
-                "de la mezcla."
+                "Warning: the vocals track offset ({offset:.3f} s) was corrected automatically "
+                "and the timings are on the mix clock."
             ).format(offset=float(offset or 0.0))
         if isinstance(quality_report, dict) and quality_report.get(
             "vocals_reject_reason"
@@ -681,8 +748,8 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
             "offset_out_of_range",
         }:
             msg += "\n\n" + self.tr(
-                "Aviso: el stem de vocales se descartó porque su desfase no "
-                "pudo validarse con seguridad. Se alineó contra la mezcla."
+                "Warning: the vocals track was discarded because its offset couldn't be reliably "
+                "validated. Aligned against the mix."
             )
 
         if dubious:
@@ -696,9 +763,9 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
                 else []
             )
             go_btn = box.addButton(
-                self.tr("Ir a la primera palabra dudosa")
+                self.tr("Go to first dubious word")
                 if word_targets
-                else self.tr("Ir al primer bloque dudoso"),
+                else self.tr("Go to first dubious block"),
                 QMessageBox.ButtonRole.AcceptRole,
             )
             box.addButton(QMessageBox.StandardButton.Ok)
@@ -735,7 +802,7 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
             return
         target = next_dubious_target(model.get_blocks(), self.playback.position())
         if target is None:
-            self._update_save_status(self.tr("No quedan palabras dudosas"))
+            self._update_save_status(self.tr("No dubious words left"))
             return
         self._focus_word(target.block_id, target.word_index)
 
@@ -807,18 +874,19 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
                 self,
                 self.tr("Auto-sync"),
                 self.tr(
-                    "Sincronización cancelada. No se aplicaron cambios.\n\n"
-                    "Nota: el alineador no permite cancelar a mitad del proceso; "
-                    "solo se descarta el resultado al terminar."
+                    "Sync cancelled. No changes were applied.\n"
+                    "\n"
+                    "Note: the aligner cannot be cancelled mid-run; the result is only discarded "
+                    "when it finishes."
                 ),
             )
         else:
             failed_detail = AutoSyncStatus.parse_failed(message)
-            detail = failed_detail if failed_detail is not None else message
+            detail = core_error_text(failed_detail if failed_detail is not None else message)
             QMessageBox.warning(
                 self,
                 self.tr("Auto-sync"),
-                self.tr("Error al sincronizar: ") + detail,
+                self.tr("Sync error: ") + detail,
             )
 
     def _write_sync_report(self, report: object, project_dir: Optional[Path]) -> None:
@@ -927,25 +995,33 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         self._apply_overlay_settings_from_project()
         self._refresh_ass_live(force=True)
 
+    def _show_pending_sync_tip(self) -> None:
+        model, self._pending_sync_tip_model = self._pending_sync_tip_model, None
+        if model is not None:
+            self._show_sync_flow_tip_once(model)
+
     def _show_sync_flow_tip_once(self, blocks_model) -> None:
         """Explain the unified sync flow once per user installation."""
         if not blocks_model or not blocks_model.count():
+            return
+        if self._project_loading_dialog is not None or self._project_media_loading():
+            # Not on top of the loading dialog: show it once the project is ready.
+            self._pending_sync_tip_model = blocks_model
             return
         settings = QSettings("EasyKaraoke", "EasyKaraoke")
         if settings.value("sync_flow_tip_seen", False, type=bool):
             return
 
         box = QMessageBox(self)
-        box.setWindowTitle(self.tr("Flujo de sincronización"))
+        box.setWindowTitle(self.tr("Sync workflow"))
         box.setIcon(QMessageBox.Icon.Information)
         box.setText(
             self.tr(
-                "Coloca la primera y la última frase como anclas → "
-                "ejecuta Auto-sync → refina arrastrando en el timeline → "
-                "edita las palabras con click derecho."
+                "Set the first and last phrase as anchors → run Auto-sync → refine by dragging "
+                "on the timeline → edit words with right-click."
             )
         )
-        dismiss = QCheckBox(self.tr("No mostrar de nuevo"))
+        dismiss = QCheckBox(self.tr("Don't show again"))
         box.setCheckBox(dismiss)
         box.setStandardButtons(QMessageBox.StandardButton.Ok)
         box.exec()
@@ -1000,7 +1076,7 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         self.project_manager.update_project_data(
             {"blocks": blocks_model.to_dict_list()}
         )
-        self._update_save_status(self.tr("Cambios sin guardar"))
+        self._update_save_status(self.tr("Unsaved changes"))
         self._ass_refresh.request()
         self._ass_refresh.flush()
         self.timeline_widget.update()
@@ -1036,7 +1112,7 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
                 before=before,
                 after=after,
                 on_applied=lambda: self._on_timing_command_applied(block_id),
-                text=self.tr("Mover frase"),
+                text=self.tr("Move phrase"),
             )
         )
 
@@ -1092,8 +1168,8 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         self._ass_live_degrade_notified = True
         QMessageBox.information(
             self,
-            ass_live_unavailable_title(self.tr),
-            ass_live_unavailable_body(self.tr),
+            ass_live_unavailable_title(),
+            ass_live_unavailable_body(),
         )
 
     def _get_subtitle_settings(self) -> dict:
@@ -1190,7 +1266,7 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
             QMessageBox.warning(
                 self,
                 self.tr("Error"),
-                self.tr("No hay datos de proyecto disponibles."),
+                self.tr("No project data available."),
             )
             return
 
@@ -1199,10 +1275,9 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         if not media_file:
             QMessageBox.warning(
                 self,
-                self.tr("No hay archivo de media"),
+                self.tr("No media file"),
                 self.tr(
-                    "No hay archivo de audio o video cargado.\n\n"
-                    "Por favor carga un archivo de media antes de exportar."
+                    "No audio or video file loaded.\n\nPlease load a media file before exporting."
                 ),
             )
             return
@@ -1262,9 +1337,9 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
                 if not success:
                     QMessageBox.warning(
                         self,
-                        self.tr("Error al Guardar"),
-                        f"{self.tr('No se pudo guardar el proyecto.')}\n\n"
-                        f"{format_project_error(self.tr, error)}",
+                        self.tr("Save Error"),
+                        f"{self.tr("Could not save the project.")}\n\n"
+                        f"{format_project_error(error)}",
                     )
             event.accept()
             return
@@ -1393,7 +1468,7 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         self.project_manager.update_project_data(
             {"blocks": blocks_model.to_dict_list()}
         )
-        self._update_save_status(self.tr("Cambios sin guardar"))
+        self._update_save_status(self.tr("Unsaved changes"))
         self.timeline_widget.update()
 
     def _on_word_timings_dock_visibility_changed(self, visible: bool) -> None:
@@ -1415,8 +1490,8 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         if not block.is_positioned():
             QMessageBox.warning(
                 self,
-                self.tr("Detalle de palabras"),
-                self.tr("El bloque debe tener tiempos antes de editar sus palabras."),
+                self.tr("Word detail"),
+                self.tr("The block must have timings before you edit its words."),
             )
             return
 
@@ -1442,10 +1517,9 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         if before and not after:
             reply = QMessageBox.question(
                 self,
-                self.tr("Borrar timings de palabras"),
+                self.tr("Clear word timings"),
                 self.tr(
-                    "¿Borrar los timings de palabras? "
-                    "El karaoke volverá al resaltado por frase."
+                    "Clear the word timings? Karaoke will revert to per-phrase highlighting."
                 ),
                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
                 QMessageBox.StandardButton.No,
@@ -1459,7 +1533,7 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
                 before=before,
                 after=after,
                 on_applied=lambda: self._on_word_timing_command_applied(block_id),
-                text=self.tr("Editar timings de palabras"),
+                text=self.tr("Edit word timings"),
             )
         )
 
@@ -1471,7 +1545,7 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         self.project_manager.update_project_data(
             {"blocks": blocks_model.to_dict_list()}
         )
-        self._update_save_status(self.tr("Cambios sin guardar"))
+        self._update_save_status(self.tr("Unsaved changes"))
         self._ass_refresh.request()
         self._ass_refresh.flush()
         self.timeline_widget.update()
@@ -1537,10 +1611,10 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         if self._auto_sync_worker and self._auto_sync_worker.isRunning():
             QMessageBox.information(
                 self,
-                self.tr("Auto-sync en curso"),
+                self.tr("Auto-sync in progress"),
                 self.tr(
-                    "La sincronización automática sigue en curso. "
-                    "Por favor espere a que termine antes de cerrar."
+                    "Automatic sync is still in progress. Please wait for it to finish before "
+                    "closing."
                 ),
             )
             event.ignore()
@@ -1557,10 +1631,10 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
             if not self._shutdown_preview_worker(timeout_ms=8000):
                 QMessageBox.warning(
                     self,
-                    self.tr("Preview en curso"),
+                    self.tr("Preview in progress"),
                     self.tr(
-                        "La generación de preview no terminó a tiempo. "
-                        "Espere un momento e intente cerrar de nuevo."
+                        "Preview generation didn't finish in time. Wait a moment and try closing "
+                        "again."
                     ),
                 )
                 event.ignore()
@@ -1592,7 +1666,7 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
                         self,
                         self.tr("Error"),
                         f"{self.tr('Failed to save project. Cannot exit.')}\n\n"
-                        f"{format_project_error(self.tr, error)}",
+                        f"{format_project_error(error)}",
                     )
                     event.ignore()
                     return
@@ -1620,9 +1694,11 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         # Update save status
         if self.project_manager.is_project_open:
             if self.project_manager.has_unsaved_changes():
-                self._update_save_status(self.tr("Cambios sin guardar"))
+                self._update_save_status(self.tr("Unsaved changes"))
             else:
-                self._update_save_status(self.tr("Guardado"))
+                self._update_save_status(self.tr("Saved"))
+        if hasattr(self, "word_timings_dock"):
+            self.word_timings_dock.setWindowTitle(self.tr("Word detail"))
         # Retranslate menu bar
         if hasattr(self, "menu_bar") and hasattr(self.menu_bar, "_retranslate_ui"):
             self.menu_bar._retranslate_ui()

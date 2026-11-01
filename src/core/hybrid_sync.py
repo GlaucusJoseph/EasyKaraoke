@@ -28,6 +28,7 @@ from src.core.alignment.char_ctc import STAR, CharCTCAligner, WordSpan, romaji_c
 from src.core.stems import AutoSyncError
 from src.core.sync_invariants import verify_monotonic, verify_no_nesting
 from src.core.timing_ops import fit_word_timings
+from src.core.user_errors import QT_TRANSLATE_NOOP
 from src.models import LyricBlock, LyricsModel, SyllableTiming, WordTiming
 
 logger = logging.getLogger(__name__)
@@ -83,7 +84,11 @@ def load_audio_16k(path: str):
             check=True,
         ).stdout
     except (OSError, subprocess.CalledProcessError) as exc:
-        raise AutoSyncError(f"No se pudo cargar el audio {path!r}: {exc}") from exc
+        raise AutoSyncError(
+            QT_TRANSLATE_NOOP("CoreErrors", "Could not load the audio {path}: {error}"),
+            path=path,
+            error=exc,
+        ) from exc
     return np.frombuffer(out, np.int16).astype(np.float32) / 32768.0
 
 
@@ -251,11 +256,15 @@ def hybrid_sync(
             progress_callback(code)
 
     if not mix_path and not vocals_path:
-        raise AutoSyncError("No hay audio para sincronizar.")
+        raise AutoSyncError(
+            QT_TRANSLATE_NOOP("CoreErrors", "There is no audio to sync."),
+        )
     blocks = lyrics_model.get_blocks()
     text_blocks = [b for b in blocks if (b.text or "").strip()]
     if not text_blocks:
-        raise AutoSyncError("No hay bloques de letra para alinear.")
+        raise AutoSyncError(
+            QT_TRANSLATE_NOOP("CoreErrors", "There are no lyric blocks to align."),
+        )
 
     progress("loading_model")
     mix = audio_loader(mix_path) if mix_path else None
@@ -309,7 +318,9 @@ def hybrid_sync(
             except Exception as exc:  # noqa: BLE001
                 logger.warning("Hybrid sync: opinion %s failed: %s", name, exc)
         if not opinions:
-            raise AutoSyncError("Ningún modelo de alineación pudo procesar el audio.")
+            raise AutoSyncError(
+                QT_TRANSLATE_NOOP("CoreErrors", "No alignment model could process the audio."),
+            )
         progress("mapping")
         _apply_window(window_blocks, opinions, vocal_intervals, span["end"])
 
@@ -334,7 +345,9 @@ def hybrid_sync(
     )
     report["vocals_offset_estimated_s"] = vocals_offset_s
     if report["positioned"] == 0:
-        raise AutoSyncError("Ningún bloque pudo alinearse al audio.")
+        raise AutoSyncError(
+            QT_TRANSLATE_NOOP("CoreErrors", "No block could be aligned to the audio."),
+        )
     return report
 
 

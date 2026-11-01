@@ -36,16 +36,16 @@ class TestStemsUI(unittest.TestCase):
         )
 
         # Main stem indicates reference clock
-        self.assertIn("Reloj", dialog._main_status_label.text())
+        self.assertIn("Mix clock", dialog._main_status_label.text())
 
         # Vocals stem indicates valid verdict
         verdict = dialog.get_vocals_verdict()
         self.assertIsNotNone(verdict)
         self.assertTrue(verdict.is_valid)
-        self.assertIn("Válido", dialog._vocals_status_label.text())
+        self.assertIn("Valid for alignment", dialog._vocals_status_label.text())
 
         # Music stem indicates instrumental role (never used for alignment)
-        self.assertIn("instrumental", dialog._music_status_label.text())
+        self.assertIn("Instrumental", dialog._music_status_label.text())
 
         # StemSet helper
         stems = dialog.get_stem_set()
@@ -73,13 +73,13 @@ class TestStemsUI(unittest.TestCase):
         self.assertIsNotNone(verdict2)
         self.assertFalse(verdict2.is_valid)
         self.assertEqual(verdict2.reject_reason, "duration_mismatch")
-        self.assertIn("duración", dialog2._vocals_status_label.text())
+        self.assertIn("duration", dialog2._vocals_status_label.text())
 
         # 3. Clearing vocals stem updates label
         dialog2._clear_vocals()
         self.assertIsNone(dialog2.get_vocals_file())
         self.assertIsNone(dialog2.get_vocals_verdict())
-        self.assertIn("No cargado", dialog2._vocals_status_label.text())
+        self.assertIn("Not loaded", dialog2._vocals_status_label.text())
 
 
 if __name__ == "__main__":

@@ -10,7 +10,8 @@ Recommended (instalable): from repo root run ``./publish.sh`` (wraps this script
 Usage:
     python build.py                   # Build for current platform
     python build.py --clean           # Clean build artifacts before building
-    python build.py --clean --installer   # Windows: also run Inno Setup
+    python build.py --installer       # Windows: dist/EasyKaraokeInstaller.exe
+                                      # (build_tools/build_windows_installer.py)
     python build.py --help            # Show help
 
 Requirements:
@@ -228,41 +229,19 @@ def build_with_pyinstaller():
 
 
 def create_windows_installer():
-    """Create Windows installer using Inno Setup (if available)."""
+    """Create the light Windows installer (no PyInstaller; downloads at install)."""
     print_header("Creating Windows Installer")
 
     if platform.system() != "Windows":
-        print_warning("Inno Setup only available on Windows")
-        return False
-
-    inno_script = Path("build_tools") / "installer_windows.iss"
-    if not inno_script.exists():
-        print_warning(f"Inno Setup script not found: {inno_script}")
-        print_info("Executable is available in dist/ directory")
-        return False
-
-    # Try to find Inno Setup compiler
-    iscc_paths = [
-        Path(r"C:\Program Files (x86)\Inno Setup 6\ISCC.exe"),
-        Path(r"C:\Program Files\Inno Setup 6\ISCC.exe"),
-    ]
-
-    iscc = None
-    for path in iscc_paths:
-        if path.exists():
-            iscc = path
-            break
-
-    if not iscc:
-        print_warning("Inno Setup not found")
-        print_info("Download from: https://jrsoftware.org/isinfo.php")
-        print_info("Executable is available in dist/ directory")
+        print_warning("Windows installer can only be built on Windows")
         return False
 
     try:
-        print_info(f"Running: {iscc} {inno_script}")
-        subprocess.run([str(iscc), str(inno_script)], check=True)
-        print_success("Windows installer created!")
+        subprocess.run(
+            [sys.executable, str(Path("build_tools") / "build_windows_installer.py")],
+            check=True,
+        )
+        print_success("Windows installer created: dist/EasyKaraokeInstaller.exe")
         return True
     except subprocess.CalledProcessError as e:
         print_error(f"Installer creation failed: {e}")
@@ -313,6 +292,18 @@ def main():
     print_info(f"Platform: {platform.system()} {platform.machine()}")
     print_info(f"Python: {sys.version.split()[0]}")
 
+    # Windows installer ships the source and installs the runtime itself,
+    # so it does not go through PyInstaller.
+    if args.installer:
+        if args.clean:
+            clean_build_artifacts()
+        if not create_windows_installer():
+            print_error("\n❌ Instalador no generado: instala Inno Setup 6.3+")
+            print_info("Descarga: https://jrsoftware.org/isinfo.php")
+            sys.exit(1)
+        print_success("\n✓ Build completed successfully!")
+        return
+
     # Step 1: Check dependencies
     if not args.no_deps_check:
         if not check_dependencies():
@@ -334,14 +325,7 @@ def main():
         print_error("\n❌ Build failed")
         sys.exit(1)
 
-    # Step 6: Create installer (if requested and on Windows)
-    if args.installer:
-        if not create_windows_installer():
-            print_error("\n❌ Instalador no generado: instala Inno Setup 6")
-            print_info("Descarga: https://jrsoftware.org/isinfo.php")
-            sys.exit(1)
-
-    # Step 7: Show summary
+    # Step 6: Show summary
     show_build_summary()
 
     print_success("\n✓ Build completed successfully!")

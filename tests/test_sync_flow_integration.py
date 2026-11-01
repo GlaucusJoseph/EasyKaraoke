@@ -236,7 +236,7 @@ class TestSyncFlowIntegration(unittest.TestCase):
             MainWindow._on_auto_sync_requested(window)
 
             mock_q.assert_called_once()
-            self.assertIn("pista de voz", mock_q.call_args[0][2].lower())
+            self.assertIn("vocals track", mock_q.call_args[0][2].lower())
             mock_worker_cls.assert_called_once()
             self.assertEqual(mock_worker_cls.call_args.kwargs.get("align_engine"), "grapheme")
             mock_worker.start.assert_called_once()

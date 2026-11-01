@@ -8,8 +8,10 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Any, Callable, Optional
 
+from src.core.user_errors import QT_TRANSLATE_NOOP, UserFacingError
 
-class AutoSyncError(Exception):
+
+class AutoSyncError(UserFacingError):
     """WhisperX auto-sync failed (deps, OOM, audio, or align)."""
 
 
@@ -267,8 +269,11 @@ def resolve_stems_for_alignment(
     if not vocals_ok:
         if align_engine == "phoneme_ipa":
             raise VocalsRequiredError(
-                "El motor fonético IPA ('phoneme_ipa') exige el stem de voz (StemRole.VOCALS). "
-                "Proporciona el stem de voz separado (UVR) para usar este motor."
+                QT_TRANSLATE_NOOP(
+                    "CoreErrors",
+                    "The IPA phonetic engine ('phoneme_ipa') requires the vocals track. "
+                    "Provide the separated vocals track (UVR) to use this engine.",
+                ),
             )
         if mix_ok:
             return SyncAudioChoice(
@@ -277,7 +282,8 @@ def resolve_stems_for_alignment(
                 stem_role_used="mix",
             )
         raise AutoSyncError(
-            f"Archivo de audio no encontrado: {vocals_file or mix_file!r}"
+            QT_TRANSLATE_NOOP("CoreErrors", "Audio file not found: {path}"),
+            path=vocals_file or mix_file,
         )
 
     if not mix_ok:
@@ -317,8 +323,12 @@ def resolve_stems_for_alignment(
 
     if align_engine == "phoneme_ipa":
         raise VocalsRequiredError(
-            f"El motor fonético IPA ('phoneme_ipa') exige un stem de voz coherente, "
-            f"pero fue rechazado: {validation.reject_reason}"
+            QT_TRANSLATE_NOOP(
+                "CoreErrors",
+                "The IPA phonetic engine ('phoneme_ipa') requires a consistent vocals track, "
+                "but it was rejected: {reason}",
+            ),
+            reason=validation.reject_reason,
         )
 
     logger.warning(

@@ -13,6 +13,7 @@ from src.core.alignment.base import (
     TokenAlignment,
 )
 from src.core.alignment.tokens import extract_token_spans
+from src.core.user_errors import QT_TRANSLATE_NOOP
 
 SAMPLE_RATE = 16000
 DEFAULT_CHUNK_S = 30.0
@@ -114,11 +115,16 @@ class Wav2Vec2ForcedAlignBackend(AlignmentBackend):
         import torchaudio
 
         if not tokens:
-            raise AlignmentError("No hay tokens para alinear.")
+            raise AlignmentError(
+                QT_TRANSLATE_NOOP("CoreErrors", "There are no tokens to align."),
+            )
         if not hasattr(torchaudio.functional, "forced_align"):
             raise AlignmentError(
-                "torchaudio.functional.forced_align no está disponible. "
-                "Hace falta torchaudio>=2.2 (pin validado: 2.8.0)."
+                QT_TRANSLATE_NOOP(
+                    "CoreErrors",
+                    "torchaudio.functional.forced_align is not available. torchaudio>=2.2 is "
+                    "required (validated pin: 2.8.0).",
+                ),
             )
 
         os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS", "1")
@@ -127,7 +133,9 @@ class Wav2Vec2ForcedAlignBackend(AlignmentBackend):
         window_start, window_end = (0.0, duration) if window is None else window
         if window_end <= window_start:
             raise AlignmentError(
-                f"Ventana de alineación vacía [{window_start}, {window_end})"
+                QT_TRANSLATE_NOOP("CoreErrors", "Empty alignment window [{start}, {end})"),
+                start=window_start,
+                end=window_end,
             )
 
         model, metadata = self._load_align_model(language, device)
@@ -150,8 +158,12 @@ class Wav2Vec2ForcedAlignBackend(AlignmentBackend):
         labels = _tokens_to_labels(tokens, dictionary, wildcard_id, blank_id)
         if emissions.shape[0] < len(labels):
             raise AlignmentError(
-                f"No hay frames de emisión suficientes ({emissions.shape[0]}) "
-                f"para {len(labels)} tokens."
+                QT_TRANSLATE_NOOP(
+                    "CoreErrors",
+                    "Not enough emission frames ({frames}) for {tokens} tokens.",
+                ),
+                frames=emissions.shape[0],
+                tokens=len(labels),
             )
         targets = torch.tensor([labels], dtype=torch.long)
         try:
@@ -161,7 +173,10 @@ class Wav2Vec2ForcedAlignBackend(AlignmentBackend):
                 blank=blank_id,
             )
         except Exception as exc:  # noqa: BLE001
-            raise AlignmentError(f"forced_align falló: {exc}") from exc
+            raise AlignmentError(
+                QT_TRANSLATE_NOOP("CoreErrors", "forced_align failed: {error}"),
+                error=exc,
+            ) from exc
 
         spans = extract_token_spans(
             aligned_labels[0].tolist(),
@@ -199,8 +214,11 @@ class Wav2Vec2ForcedAlignBackend(AlignmentBackend):
             import whisperx
         except ImportError as exc:
             raise AlignmentError(
-                "WhisperX no está instalado. Instala las dependencias de Auto-sync "
-                "(whisperx) e inténtalo de nuevo."
+                QT_TRANSLATE_NOOP(
+                    "CoreErrors",
+                    "WhisperX is not installed. Install the Auto-sync dependencies (whisperx) "
+                    "and try again.",
+                ),
             ) from exc
         try:
             model, metadata = whisperx.load_align_model(
@@ -208,7 +226,8 @@ class Wav2Vec2ForcedAlignBackend(AlignmentBackend):
             )
         except Exception as exc:  # noqa: BLE001
             raise AlignmentError(
-                f"No se pudo cargar el modelo de alineación: {exc}"
+                QT_TRANSLATE_NOOP("CoreErrors", "Could not load the alignment model: {error}"),
+                error=exc,
             ) from exc
         self._model_cache[cache_key] = (model, metadata)
         return model, metadata
@@ -252,7 +271,11 @@ def _slice_emissions(emissions, frame_times, start_s: float, end_s: float):
 
     keep = (frame_times >= start_s) & (frame_times < end_s)
     if not np.any(keep):
-        raise AlignmentError(f"no emission frames in [{start_s}, {end_s})")
+        raise AlignmentError(
+            QT_TRANSLATE_NOOP("CoreErrors", "No emission frames in [{start}, {end})"),
+            start=start_s,
+            end=end_s,
+        )
     return emissions[torch.from_numpy(keep)], frame_times[keep]
 
 
@@ -269,7 +292,10 @@ def _model_emissions(model, metadata: dict, waveform, device: str):
         elif metadata["type"] == "huggingface":
             emissions = model(waveform.to(device)).logits
         else:
-            raise AlignmentError(f"Unsupported align model type: {metadata['type']}")
+            raise AlignmentError(
+                QT_TRANSLATE_NOOP("CoreErrors", "Unsupported alignment model type: {type}"),
+                type=metadata['type'],
+            )
     return torch.log_softmax(emissions[0].detach().cpu(), dim=-1)
 
 
@@ -327,13 +353,20 @@ def compute_global_emissions(
             keep = (local_times >= keep_start) & (local_times < keep_end)
             if not keep.any():
                 raise AlignmentError(
-                    f"Chunk {index} produced no stitchable emission frames"
+                    QT_TRANSLATE_NOOP(
+                        "CoreErrors",
+                        "Chunk {chunk} produced no stitchable emission frames",
+                    ),
+                    chunk=index,
                 )
             emission_parts.append(emission[torch.from_numpy(keep)])
             time_parts.append(local_times[keep])
     except AlignmentError:
         raise
     except Exception as exc:  # noqa: BLE001
-        raise AlignmentError(f"No se pudo calcular la emisión CTC: {exc}") from exc
+        raise AlignmentError(
+            QT_TRANSLATE_NOOP("CoreErrors", "Could not compute the CTC emission: {error}"),
+            error=exc,
+        ) from exc
 
     return torch.cat(emission_parts, dim=0), np.concatenate(time_parts)

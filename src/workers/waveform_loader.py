@@ -37,7 +37,7 @@ def load_waveform_samples(
         Exception: whatever ``librosa.load`` raises on failure.
     """
     if not LIBROSA_AVAILABLE or librosa is None:
-        raise RuntimeError("librosa no está disponible")
+        raise RuntimeError("librosa is not available")
     y, sr = librosa.load(file_path, sr=sample_rate, mono=True)
     return y, float(sr)
 
@@ -65,7 +65,7 @@ class WaveformLoaderThread(QThread):
 
     def run(self) -> None:
         if not LIBROSA_AVAILABLE:
-            self.loading_failed.emit("librosa no está disponible")
+            self.loading_failed.emit("librosa is not available")
             return
         try:
             samples, sr = load_waveform_samples(self.file_path, self.sample_rate)

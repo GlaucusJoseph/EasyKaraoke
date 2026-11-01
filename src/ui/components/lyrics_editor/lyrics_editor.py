@@ -124,12 +124,9 @@ class LyricsEditor(QWidget):
 
         # Text editor (plain text only, no formatting)
         self.text_edit = QPlainTextEdit()
-        self.text_edit.setPlaceholderText(
-            self.tr("Write the lyrics here...")
-            + "\n\n"
-            + self.tr("Separate phrases with a blank line. Ctrl+Enter applies the lyrics.")
-        )
+        self._has_project = False
         self.text_edit.setReadOnly(True)  # Disabled until project is open
+        self._apply_placeholder()
         self.text_edit.setToolTip(
             self.tr(
                 "Lyrics editor (plain text). Separate phrases with blank lines. Lines over %1 characters may not fit on screen."
@@ -188,11 +185,7 @@ class LyricsEditor(QWidget):
         if hasattr(self, "discard_button"):
             self.discard_button.setText(self.tr("Discard Changes"))
         if hasattr(self, "text_edit"):
-            self.text_edit.setPlaceholderText(
-                self.tr("Write the lyrics here...")
-                + "\n\n"
-                + self.tr("Separate phrases with a blank line. Ctrl+Enter applies the lyrics.")
-            )
+            self._apply_placeholder()
             self.text_edit.setToolTip(
                 self.tr(
                     "Lyrics editor (plain text). Separate phrases with blank lines. Lines over %1 characters may not fit on screen."
@@ -466,8 +459,20 @@ class LyricsEditor(QWidget):
             bar = self.text_edit.verticalScrollBar()
             bar.setValue(max(0, target_block.blockNumber() - visible // 3))
 
+    def _apply_placeholder(self) -> None:
+        if self._has_project:
+            self.text_edit.setPlaceholderText(
+                self.tr("Write the lyrics here...")
+                + "\n\n"
+                + self.tr("Separate phrases with a blank line. Ctrl+Enter applies the lyrics.")
+            )
+        else:
+            self.text_edit.setPlaceholderText(self.tr("Open a project to begin"))
+
     def set_project_state(self, has_project: bool):
         """Update widget state based on project status."""
+        self._has_project = has_project
+        self._apply_placeholder()
         self.mode_switch.setEnabled(has_project)
         if has_project:
             self.text_edit.setReadOnly(False)
@@ -483,7 +488,6 @@ class LyricsEditor(QWidget):
             self.save_button.setEnabled(False)
             self.discard_button.setEnabled(False)
             self.text_edit.clear()
-            self.text_edit.setPlaceholderText(self.tr("Open a project to begin"))
             self._saved_text = ""
             self.unsaved_label.setText("")  # Clear text
             self.discard_button.setVisible(False)

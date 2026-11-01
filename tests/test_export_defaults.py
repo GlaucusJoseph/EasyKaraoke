@@ -1,0 +1,121 @@
+"""Export options of the last export become the defaults for any project."""
+
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import Mock, patch
+
+from PyQt6.QtWidgets import QApplication
+
+from src.models import LyricsModel
+from src.ui.dialogs.export_video_dialog import (
+    AUDIO_SOURCE_MUSIC,
+    AUDIO_SOURCE_ORIGINAL,
+    ExportVideoDialog,
+)
+from src.utils.config import get_export_defaults, save_export_defaults
+from src.workers.video_export_worker import EXPORT_MODE_AUDIO, EXPORT_MODE_VIDEO
+
+WEB = "Web"
+CUSTOM_OPTIONS = {
+    "mode": EXPORT_MODE_VIDEO,
+    "audio": AUDIO_SOURCE_ORIGINAL,
+    "profile": "Custom",
+    "size": "720p (1280x720)",
+    "fps": "60 fps (HD/Web)",
+    "bitrate": "Low (3000k) - Smaller file",
+    "preset": "Slow (slow) - Higher quality",
+}
+
+
+class TestExportDefaults(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.app = QApplication.instance() or QApplication([])
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.media = Path(self.tmp.name, "song.mp4")
+        self.media.write_bytes(b"x")
+        self.lyrics = LyricsModel()
+        self.lyrics.add_block("Line 1", 0.0, 2.0)
+        self.project = Mock()
+        self.project.is_project_open = True
+        self.project.get_project_path.return_value = Path(self.tmp.name)
+        self.project.get_project_name.return_value = "song"
+        self.project.get_project_data.return_value = {}
+
+    def _dialog(self, *, has_video=True, music=None):
+        with patch("src.core.media.media_has_video_track", return_value=has_video):
+            return ExportVideoDialog(
+                lyrics_model=self.lyrics,
+                project_manager=self.project,
+                media_file_path=str(self.media),
+                music_file_path=music,
+            )
+
+    @staticmethod
+    def _options(dialog):
+        return {key: combo.currentData() for key, combo in dialog._option_combos().items()}
+
+    def test_valid_export_saves_its_options(self):
+        dialog = self._dialog()
+        self.assertEqual(get_export_defaults(), {})
+        for key, value in CUSTOM_OPTIONS.items():
+            dialog._select_key(dialog._option_combos()[key], value)
+        with patch("src.ui.dialogs.export_video_dialog.VideoExportWorker"), patch(
+            "src.ui.dialogs.export_video_dialog.ProgressManager"
+        ):
+            dialog._start_export()
+        self.assertEqual(get_export_defaults(), CUSTOM_OPTIONS)
+
+    def test_invalid_export_saves_nothing(self):
+        dialog = self._dialog()
+        dialog.output_path_edit.setText("")
+        with patch("src.ui.dialogs.export_video_dialog.QMessageBox.warning"):
+            dialog._start_export()
+        self.assertEqual(get_export_defaults(), {})
+
+    def test_next_dialog_starts_with_saved_options(self):
+        save_export_defaults(CUSTOM_OPTIONS)
+        self.assertEqual(self._options(self._dialog()), CUSTOM_OPTIONS)
+
+    def test_saved_profile_is_kept_with_its_settings(self):
+        save_export_defaults({**CUSTOM_OPTIONS, "profile": WEB, "size": "720p (1280x720)",
+                              "fps": "30 fps (NTSC/Web)", "bitrate": "Medium (5000k) - Recommended",
+                              "preset": "Fast (veryfast) - Medium quality"})
+        dialog = self._dialog()
+        self.assertEqual(dialog.profile_combo.currentData(), WEB)
+        self.assertEqual(dialog.fps_combo.currentData(), "30 fps (NTSC/Web)")
+
+    def test_saved_mode_sets_the_output_extension(self):
+        save_export_defaults({"mode": EXPORT_MODE_AUDIO})
+        dialog = self._dialog()
+        self.assertEqual(dialog.current_export_mode(), EXPORT_MODE_AUDIO)
+        self.assertTrue(dialog.output_path_edit.text().endswith(".m4a"))
+
+    def test_music_only_falls_back_when_project_has_no_music(self):
+        save_export_defaults({"audio": AUDIO_SOURCE_MUSIC})
+        without_music = self._dialog(music=None)
+        self.assertEqual(without_music.audio_combo.currentData(), AUDIO_SOURCE_ORIGINAL)
+        music = Path(self.tmp.name, "music.wav")
+        music.write_bytes(b"x")
+        with_music = self._dialog(music=str(music))
+        self.assertEqual(with_music.audio_combo.currentData(), AUDIO_SOURCE_MUSIC)
+
+    def test_original_fps_is_not_used_for_audio_only_media(self):
+        save_export_defaults({"fps": "Original", "bitrate": "Original"})
+        dialog = self._dialog(has_video=False)
+        self.assertEqual(dialog.fps_combo.currentData(), "30 fps (NTSC/Web)")
+        self.assertEqual(dialog.bitrate_combo.currentData(), "Medium (5000k) - Recommended")
+
+    def test_unknown_saved_values_are_ignored(self):
+        save_export_defaults({"size": "8K (made up)", "preset": "Slow (slow) - Higher quality"})
+        dialog = self._dialog()
+        self.assertEqual(dialog.size_combo.currentData(), "1080p (1920x1080)")
+        self.assertEqual(dialog.preset_combo.currentData(), "Slow (slow) - Higher quality")
+
+
+if __name__ == "__main__":
+    unittest.main()

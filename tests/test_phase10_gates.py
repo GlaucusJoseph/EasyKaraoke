@@ -55,10 +55,10 @@ class TestPhase10Gates(unittest.TestCase):
 
         # Current engine selector strings (PLAN_UI_REDISENO U6 dropped obsolete ones).
         critical_new_strings = [
-            "Karaoke híbrido (3 modelos, recomendado)",
-            "Grafémico (wav2vec2 clásico, reserva)",
-            "Fonético / Multilingüe (MMS, reserva)",
-            "Motor de alineación:",
+            "Hybrid karaoke (3 models, recommended)",
+            "Grapheme (classic wav2vec2, fallback)",
+            "Phonetic / Multilingual (MMS, fallback)",
+            "Alignment engine:",
         ]
 
         for s in critical_new_strings:

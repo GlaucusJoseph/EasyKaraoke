@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Callable, Optional
 
 from src.core.encode_status import EncodeStatus
+from src.core.user_errors import QT_TRANSLATE_NOOP, UserFacingError
 from src.utils.fonts import fonts_dir
 from src.utils.style_utils import DEFAULT_GLOBAL_STYLES
 
@@ -40,7 +41,7 @@ def hidden_subprocess_kwargs() -> dict:
     return {"creationflags": flags}
 
 
-class VideoGenerationError(Exception):
+class VideoGenerationError(UserFacingError):
     """Exception raised when video generation fails."""
 
     pass
@@ -114,7 +115,9 @@ class VideoGenerator:
     def _raise_if_cancelled(self) -> None:
         """Raise VideoGenerationCancelled when cancel was requested."""
         if self._cancel_event.is_set():
-            raise VideoGenerationCancelled("Video generation cancelled")
+            raise VideoGenerationCancelled(
+                QT_TRANSLATE_NOOP("CoreErrors", "Video generation cancelled"),
+            )
 
     def _terminate_ffmpeg_process(self) -> None:
         """Terminate/kill the active FFmpeg Popen if still running."""
@@ -208,7 +211,10 @@ class VideoGenerator:
             raise
         except Exception as e:
             logger.exception("Error generating video")
-            raise VideoGenerationError(f"Failed to generate video: {e}") from e
+            raise VideoGenerationError(
+                QT_TRANSLATE_NOOP("CoreErrors", "Failed to generate the video: {error}"),
+                error=e,
+            ) from e
 
     def _generate_ffmpeg_video(
         self,
@@ -227,16 +233,23 @@ class VideoGenerator:
         """One-pass FFmpeg encode for export (and preview without ASS)."""
         media_file = Path(media_file_path)
         if not media_file.exists():
-            raise VideoGenerationError(f"Media file not found: {media_file_path}")
+            raise VideoGenerationError(
+                QT_TRANSLATE_NOOP("CoreErrors", "Media file not found: {path}"),
+                path=media_file_path,
+            )
         if audio_file_path and not Path(audio_file_path).exists():
-            raise VideoGenerationError(f"Audio file not found: {audio_file_path}")
+            raise VideoGenerationError(
+                QT_TRANSLATE_NOOP("CoreErrors", "Audio file not found: {path}"),
+                path=audio_file_path,
+            )
 
         burn_ass = False
         if ass_file_path:
             ass_file = Path(ass_file_path)
             if not ass_file.exists():
                 raise VideoGenerationError(
-                    f"ASS subtitle file not found: {ass_file_path}"
+                    QT_TRANSLATE_NOOP("CoreErrors", "ASS subtitle file not found: {path}"),
+                    path=ass_file_path,
                 )
             burn_ass = True
         else:
@@ -246,12 +259,17 @@ class VideoGenerator:
 
         if not self._check_ffmpeg_available():
             raise VideoGenerationError(
-                "FFmpeg is not available. Please install FFmpeg to generate videos.\n"
-                "Download from: https://ffmpeg.org/download.html"
+                QT_TRANSLATE_NOOP(
+                    "CoreErrors",
+                    "FFmpeg is not available. Please install FFmpeg to generate videos.\n"
+                    "Download from: https://ffmpeg.org/download.html",
+                ),
             )
         ffmpeg_path = self._find_ffmpeg_executable()
         if not ffmpeg_path:
-            raise VideoGenerationError("Could not find FFmpeg executable")
+            raise VideoGenerationError(
+                QT_TRANSLATE_NOOP("CoreErrors", "Could not find the FFmpeg executable"),
+            )
 
         Path(output_path).parent.mkdir(parents=True, exist_ok=True)
 
@@ -265,7 +283,10 @@ class VideoGenerator:
         is_video = self._is_video_file(media_file_path)
         if not is_video and (duration is None or duration <= 0):
             raise VideoGenerationError(
-                "Could not determine audio duration for video export."
+                QT_TRANSLATE_NOOP(
+                    "CoreErrors",
+                    "Could not determine the audio duration for the video export.",
+                ),
             )
 
         if is_preview:
@@ -528,7 +549,10 @@ class VideoGenerator:
 
         if duration is None or duration <= 0:
             raise VideoGenerationError(
-                "Could not determine audio duration for video export."
+                QT_TRANSLATE_NOOP(
+                    "CoreErrors",
+                    "Could not determine the audio duration for the video export.",
+                ),
             )
         color_src = (
             f"color=c=black:s={width}x{height}:r={fps}:d={duration:.3f}"
@@ -693,7 +717,10 @@ class VideoGenerator:
 
         if duration is None or duration <= 0:
             raise VideoGenerationError(
-                "Could not determine audio duration for preview."
+                QT_TRANSLATE_NOOP(
+                    "CoreErrors",
+                    "Could not determine the audio duration for the preview.",
+                ),
             )
         color_src = (
             f"color=c=black:s={width}x{height}:r={self.PREVIEW_FPS}"
@@ -723,23 +750,32 @@ class VideoGenerator:
         """Generate preview.mp4 in one FFmpeg pass (no MoviePy re-encode)."""
         media_file = Path(media_file_path)
         if not media_file.exists():
-            raise VideoGenerationError(f"Media file not found: {media_file_path}")
+            raise VideoGenerationError(
+                QT_TRANSLATE_NOOP("CoreErrors", "Media file not found: {path}"),
+                path=media_file_path,
+            )
 
         ass_file = Path(ass_file_path)
         if not ass_file.exists():
             raise VideoGenerationError(
-                f"ASS subtitle file not found: {ass_file_path}"
+                QT_TRANSLATE_NOOP("CoreErrors", "ASS subtitle file not found: {path}"),
+                path=ass_file_path,
             )
 
         if not self._check_ffmpeg_available():
             raise VideoGenerationError(
-                "FFmpeg is not available. Please install FFmpeg to generate preview.\n"
-                "Download from: https://ffmpeg.org/download.html"
+                QT_TRANSLATE_NOOP(
+                    "CoreErrors",
+                    "FFmpeg is not available. Please install FFmpeg to generate the preview.\n"
+                    "Download from: https://ffmpeg.org/download.html",
+                ),
             )
 
         ffmpeg_path = self._find_ffmpeg_executable()
         if not ffmpeg_path:
-            raise VideoGenerationError("Could not find FFmpeg executable")
+            raise VideoGenerationError(
+                QT_TRANSLATE_NOOP("CoreErrors", "Could not find the FFmpeg executable"),
+            )
 
         Path(output_path).parent.mkdir(parents=True, exist_ok=True)
 
@@ -753,7 +789,10 @@ class VideoGenerator:
         is_video = self._is_video_file(media_file_path)
         if not is_video and (duration is None or duration <= 0):
             raise VideoGenerationError(
-                "Could not determine audio duration for preview."
+                QT_TRANSLATE_NOOP(
+                    "CoreErrors",
+                    "Could not determine the audio duration for the preview.",
+                ),
             )
 
         cmd = self._build_fast_preview_command(
@@ -966,14 +1005,24 @@ class VideoGenerator:
                 output_file = output_file.absolute()
             if not output_file.exists():
                 raise VideoGenerationError(
-                    f"FFmpeg completed but output file was not created: {output_path}\n"
-                    f"Return code: {return_code}"
+                    QT_TRANSLATE_NOOP(
+                        "CoreErrors",
+                        "FFmpeg finished but the output file was not created: {path}\n"
+                        "Return code: {code}",
+                    ),
+                    path=output_path,
+                    code=return_code,
                 )
 
             if output_file.stat().st_size == 0:
                 raise VideoGenerationError(
-                    f"FFmpeg completed but output file is empty: {output_path}\n"
-                    f"Return code: {return_code}"
+                    QT_TRANSLATE_NOOP(
+                        "CoreErrors",
+                        "FFmpeg finished but the output file is empty: {path}\n"
+                        "Return code: {code}",
+                    ),
+                    path=output_path,
+                    code=return_code,
                 )
 
             if return_code != 0:
@@ -1062,7 +1111,13 @@ class VideoGenerator:
                     error_output = "\n".join(critical_errors[-10:])
 
                 raise VideoGenerationError(
-                    f"FFmpeg failed with return code {return_code}.\n{error_output}"
+                    QT_TRANSLATE_NOOP(
+                        "CoreErrors",
+                        "FFmpeg failed with return code {code}.\n"
+                        "{output}",
+                    ),
+                    code=return_code,
+                    output=error_output,
                 )
 
             self._report_progress(progress_callback, progress_end, status)
@@ -1077,14 +1132,20 @@ class VideoGenerator:
         except VideoGenerationError:
             raise
         except subprocess.TimeoutExpired:
-            raise VideoGenerationError("FFmpeg process timed out")
+            raise VideoGenerationError(
+                QT_TRANSLATE_NOOP("CoreErrors", "The FFmpeg process timed out"),
+            )
         except FileNotFoundError:
             raise VideoGenerationError(
-                f"FFmpeg executable not found at: {ffmpeg_path}"
+                QT_TRANSLATE_NOOP("CoreErrors", "FFmpeg executable not found at: {path}"),
+                path=ffmpeg_path,
             )
         except Exception as e:
             logger.exception("Error running FFmpeg")
-            raise VideoGenerationError(f"Failed to run FFmpeg: {e}") from e
+            raise VideoGenerationError(
+                QT_TRANSLATE_NOOP("CoreErrors", "Failed to run FFmpeg: {error}"),
+                error=e,
+            ) from e
         finally:
             with self._ffmpeg_lock:
                 if self._ffmpeg_process is process:
@@ -1115,8 +1176,11 @@ class VideoGenerator:
         # Check FFmpeg availability
         if not self._check_ffmpeg_available():
             raise VideoGenerationError(
-                "FFmpeg is not available. Please install FFmpeg to insert subtitles.\n"
-                "Download from: https://ffmpeg.org/download.html"
+                QT_TRANSLATE_NOOP(
+                    "CoreErrors",
+                    "FFmpeg is not available. Please install FFmpeg to insert subtitles.\n"
+                    "Download from: https://ffmpeg.org/download.html",
+                ),
             )
 
         # Validate input files
@@ -1124,15 +1188,23 @@ class VideoGenerator:
         ass_file = Path(ass_file_path)
 
         if not video_file.exists():
-            raise VideoGenerationError(f"Video file not found: {video_path}")
+            raise VideoGenerationError(
+                QT_TRANSLATE_NOOP("CoreErrors", "Video file not found: {path}"),
+                path=video_path,
+            )
 
         if not ass_file.exists():
-            raise VideoGenerationError(f"ASS subtitle file not found: {ass_file_path}")
+            raise VideoGenerationError(
+                QT_TRANSLATE_NOOP("CoreErrors", "ASS subtitle file not found: {path}"),
+                path=ass_file_path,
+            )
 
         # Get FFmpeg executable path
         ffmpeg_path = self._find_ffmpeg_executable()
         if not ffmpeg_path:
-            raise VideoGenerationError("Could not find FFmpeg executable")
+            raise VideoGenerationError(
+                QT_TRANSLATE_NOOP("CoreErrors", "Could not find the FFmpeg executable"),
+            )
 
         # Prepare output directory
         output_file = Path(output_path)
@@ -1226,17 +1298,25 @@ class VideoGenerator:
         """
         media_file = Path(media_file_path)
         if not media_file.exists():
-            raise VideoGenerationError(f"Media file not found: {media_file_path}")
+            raise VideoGenerationError(
+                QT_TRANSLATE_NOOP("CoreErrors", "Media file not found: {path}"),
+                path=media_file_path,
+            )
 
         if not self._check_ffmpeg_available():
             raise VideoGenerationError(
-                "FFmpeg is not available. Please install FFmpeg to export audio.\n"
-                "Download from: https://ffmpeg.org/download.html"
+                QT_TRANSLATE_NOOP(
+                    "CoreErrors",
+                    "FFmpeg is not available. Please install FFmpeg to export audio.\n"
+                    "Download from: https://ffmpeg.org/download.html",
+                ),
             )
 
         ffmpeg_path = self._find_ffmpeg_executable()
         if not ffmpeg_path:
-            raise VideoGenerationError("Could not find FFmpeg executable")
+            raise VideoGenerationError(
+                QT_TRANSLATE_NOOP("CoreErrors", "Could not find the FFmpeg executable"),
+            )
 
         output_file = Path(output_path)
         output_file.parent.mkdir(parents=True, exist_ok=True)

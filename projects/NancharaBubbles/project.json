@@ -1,0 +1,3762 @@
+{
+  "version": "1.0",
+  "name": "NancharaBubbles",
+  "created": "2026-10-31T19:37:44.308845",
+  "modified": "2026-10-31T19:51:00.382994",
+  "media_file": "C:/Users/glauc/Downloads/なんちゃらバブルス/なんちゃらバブルス (1080p_25fps_H264-128kbit_AAC).mp4",
+  "stems": {
+    "mix": "C:/Users/glauc/Downloads/なんちゃらバブルス/なんちゃらバブルス (1080p_25fps_H264-128kbit_AAC).mp4",
+    "vocals": "C:/Users/glauc/OneDrive/Escritorio/1_なんちゃらバブルス (1080p_25fps_H264-128kbit_AAC)_(Vocals).wav",
+    "music": "C:/Users/glauc/OneDrive/Escritorio/1_なんちゃらバブルス (1080p_25fps_H264-128kbit_AAC)_(Instrumental).wav"
+  },
+  "lyrics_text": "mendou na poetikku gaaru\n\nsameyaranu yoru wo oyogu \nshibuki wo agete\n\nsessou naku chichinpui\n\ntomedonaku waku awa no naka \nshinu maamei do?\n\ntobikkiri no torihiki wa \nano kurai umi no soko\n\nkagi kakete sutero\n\nsuikonda ayashii smoke\n\nboku ni shika ayatsurenai \nsekai wo misete\n\nmahou ga tokeru riyuu datte? nani?\n\nerasou ni shaberidasu yatsu bakka\n\nomoshiroi? demo shiroi kono omoi\n\nonedan tsukerarenai\n\nkonagona ni naru rashinban no hari\n\nkimochi ii no ga suki \n\nitoshii no wa tsumi?\n\nzanzou no seramikku gaaru\n\nyurari rarirari hanikami \nshall we dance? hitori \n\nsamayotteru merii jeen\n\nsono nagai kami ga \nboku no kokyuu wo nadeta\n\nkawaigatteru oningyou\n\nsakerarenu yokujou to gochamaze \nni oetsu\n\nsessou naku chichinpui\n\ntomedonaku nakunaru awa to \nnaru maameido\n\nmahou ga tokeru jikan datte? nani?\n\nerasou ni shaberidasu yatsu bakka\n\nomoshiroi? demo shiroi kono omoi\n\nnannimo kaerarenai\n\nkonagona ni naru rashinban no hari\n\nkimochi ii no ga suki \nitoshii no ga tsumi?\n\nkakeru kotoba mo \n\nawaremu koe mo\n\nzawameku mune mo \n\nnigirikaesu te mo\n\ntachidomaru se mo \n\nkamisama no uta mo\n\niranai yo",
+  "blocks": [
+    {
+      "id": 1,
+      "text": "mendou na poetikku gaaru",
+      "start_time": 15.544448513591522,
+      "end_time": 17.214572395833336,
+      "group": null,
+      "styles": {},
+      "style_mode": "global",
+      "slot": "upper",
+      "word_timings": [
+        {
+          "word": "mendou",
+          "start_time": 15.544448513591522,
+          "end_time": 16.157826021987827,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "men",
+              "start_time": 15.544448513591522,
+              "end_time": 15.824468680468096
+            },
+            {
+              "text": "do",
+              "start_time": 15.824468680468096,
+              "end_time": 15.984480204397567
+            },
+            {
+              "text": "u",
+              "start_time": 15.984480204397567,
+              "end_time": 16.157826021987827
+            }
+          ]
+        },
+        {
+          "word": "na",
+          "start_time": 16.157826021987827,
+          "end_time": 16.33783898640848,
+          "score": 1.0
+        },
+        {
+          "word": "poetikku",
+          "start_time": 16.33783898640848,
+          "end_time": 17.031222256769524,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "po",
+              "start_time": 16.33783898640848,
+              "end_time": 16.49785051033795
+            },
+            {
+              "text": "e",
+              "start_time": 16.49785051033795,
+              "end_time": 16.59785771279387
+            },
+            {
+              "text": "tik",
+              "start_time": 16.59785771279387,
+              "end_time": 16.99788652261755
+            },
+            {
+              "text": "ku",
+              "start_time": 16.99788652261755,
+              "end_time": 17.031222256769524
+            }
+          ]
+        },
+        {
+          "word": "gaaru",
+          "start_time": 17.031222256769524,
+          "end_time": 17.214572395833336,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "ga",
+              "start_time": 17.031222256769524,
+              "end_time": 17.151230899716627
+            },
+            {
+              "text": "a",
+              "start_time": 17.151230899716627,
+              "end_time": 17.171232340207812
+            },
+            {
+              "text": "ru",
+              "start_time": 17.171232340207812,
+              "end_time": 17.214572395833336
+            }
+          ]
+        }
+      ],
+      "timing_source": "auto",
+      "anchor": false
+    },
+    {
+      "id": 2,
+      "text": "sameyaranu yoru wo oyogu \nshibuki wo agete",
+      "start_time": 17.264572395833337,
+      "end_time": 20.521477223709066,
+      "group": null,
+      "styles": {},
+      "style_mode": "global",
+      "slot": "lower",
+      "word_timings": [
+        {
+          "word": "sameyaranu",
+          "start_time": 17.264572395833337,
+          "end_time": 18.064630015480688,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "sa",
+              "start_time": 17.264572395833337,
+              "end_time": 17.424583919762803
+            },
+            {
+              "text": "me",
+              "start_time": 17.424583919762803,
+              "end_time": 17.584595443692276
+            },
+            {
+              "text": "ya",
+              "start_time": 17.584595443692276,
+              "end_time": 17.744606967621745
+            },
+            {
+              "text": "ra",
+              "start_time": 17.744606967621745,
+              "end_time": 17.9246199320424
+            },
+            {
+              "text": "nu",
+              "start_time": 17.9246199320424,
+              "end_time": 18.064630015480688
+            }
+          ]
+        },
+        {
+          "word": "yoru",
+          "start_time": 18.064630015480688,
+          "end_time": 18.36131804943325,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "yo",
+              "start_time": 18.064630015480688,
+              "end_time": 18.22464153941016
+            },
+            {
+              "text": "ru",
+              "start_time": 18.22464153941016,
+              "end_time": 18.36131804943325
+            }
+          ]
+        },
+        {
+          "word": "wo",
+          "start_time": 18.36131804943325,
+          "end_time": 18.53799744043871,
+          "score": 0.8
+        },
+        {
+          "word": "oyogu",
+          "start_time": 18.53799744043871,
+          "end_time": 18.98469627807515,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "o",
+              "start_time": 18.53799744043871,
+              "end_time": 18.678007523876992
+            },
+            {
+              "text": "yo",
+              "start_time": 18.678007523876992,
+              "end_time": 18.858020488297647
+            },
+            {
+              "text": "gu",
+              "start_time": 18.858020488297647,
+              "end_time": 18.98469627807515
+            }
+          ]
+        },
+        {
+          "word": "shibuki",
+          "start_time": 18.98469627807515,
+          "end_time": 19.484732290354742,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "shi",
+              "start_time": 18.98469627807515,
+              "end_time": 19.164709242495803
+            },
+            {
+              "text": "bu",
+              "start_time": 19.164709242495803,
+              "end_time": 19.324720766425273
+            },
+            {
+              "text": "ki",
+              "start_time": 19.324720766425273,
+              "end_time": 19.484732290354742
+            }
+          ]
+        },
+        {
+          "word": "wo",
+          "start_time": 19.484732290354742,
+          "end_time": 19.77808675089211,
+          "score": 1.0
+        },
+        {
+          "word": "agete",
+          "start_time": 19.77808675089211,
+          "end_time": 20.521477223709066,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "a",
+              "start_time": 19.77808675089211,
+              "end_time": 19.938098274821577
+            },
+            {
+              "text": "ge",
+              "start_time": 19.938098274821577,
+              "end_time": 20.118111239242232
+            },
+            {
+              "text": "te",
+              "start_time": 20.118111239242232,
+              "end_time": 20.521477223709066
+            }
+          ]
+        }
+      ],
+      "timing_source": "auto",
+      "anchor": false
+    },
+    {
+      "id": 3,
+      "text": "sessou naku chichinpui",
+      "start_time": 20.571477223709067,
+      "end_time": 22.301605427424438,
+      "group": null,
+      "styles": {},
+      "style_mode": "global",
+      "slot": "upper",
+      "word_timings": [
+        {
+          "word": "sessou",
+          "start_time": 20.571477223709067,
+          "end_time": 21.211523319426952,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "ses",
+              "start_time": 20.571477223709067,
+              "end_time": 20.851497390585642
+            },
+            {
+              "text": "so",
+              "start_time": 20.851497390585642,
+              "end_time": 21.071513235988668
+            },
+            {
+              "text": "u",
+              "start_time": 21.071513235988668,
+              "end_time": 21.211523319426952
+            }
+          ]
+        },
+        {
+          "word": "naku",
+          "start_time": 21.211523319426952,
+          "end_time": 21.531546367285895,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "na",
+              "start_time": 21.211523319426952,
+              "end_time": 21.35153340286524
+            },
+            {
+              "text": "ku",
+              "start_time": 21.35153340286524,
+              "end_time": 21.531546367285895
+            }
+          ]
+        },
+        {
+          "word": "chichinpui",
+          "start_time": 21.531546367285895,
+          "end_time": 22.301605427424438,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "chi",
+              "start_time": 21.531546367285895,
+              "end_time": 21.671556450724182
+            },
+            {
+              "text": "chin",
+              "start_time": 21.671556450724182,
+              "end_time": 22.011580939074307
+            },
+            {
+              "text": "pu",
+              "start_time": 22.011580939074307,
+              "end_time": 22.191593903494965
+            },
+            {
+              "text": "i",
+              "start_time": 22.191593903494965,
+              "end_time": 22.301605427424438
+            }
+          ]
+        }
+      ],
+      "timing_source": "auto",
+      "anchor": false
+    },
+    {
+      "id": 4,
+      "text": "tomedonaku waku awa no naka \nshinu maamei do?",
+      "start_time": 22.35160542742444,
+      "end_time": 25.675,
+      "group": null,
+      "styles": {},
+      "style_mode": "global",
+      "slot": "lower",
+      "word_timings": [
+        {
+          "word": "tomedonaku",
+          "start_time": 22.35160542742444,
+          "end_time": 23.09832587242863,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "to",
+              "start_time": 22.35160542742444,
+              "end_time": 22.49161551086272
+            },
+            {
+              "text": "me",
+              "start_time": 22.49161551086272,
+              "end_time": 22.69162991577456
+            },
+            {
+              "text": "do",
+              "start_time": 22.69162991577456,
+              "end_time": 22.811638558721665
+            },
+            {
+              "text": "na",
+              "start_time": 22.811638558721665,
+              "end_time": 22.971650082651134
+            },
+            {
+              "text": "ku",
+              "start_time": 22.971650082651134,
+              "end_time": 23.09832587242863
+            }
+          ]
+        },
+        {
+          "word": "waku",
+          "start_time": 23.09832587242863,
+          "end_time": 23.405014626626787,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "wa",
+              "start_time": 23.09832587242863,
+              "end_time": 23.258337396358105
+            },
+            {
+              "text": "ku",
+              "start_time": 23.258337396358105,
+              "end_time": 23.405014626626787
+            }
+          ]
+        },
+        {
+          "word": "awa",
+          "start_time": 23.405014626626787,
+          "end_time": 23.73170482131612,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "a",
+              "start_time": 23.405014626626787,
+              "end_time": 23.565026150556257
+            },
+            {
+              "text": "wa",
+              "start_time": 23.565026150556257,
+              "end_time": 23.73170482131612
+            }
+          ]
+        },
+        {
+          "word": "no",
+          "start_time": 23.73170482131612,
+          "end_time": 23.885049198415196,
+          "score": 1.0
+        },
+        {
+          "word": "naka",
+          "start_time": 23.885049198415196,
+          "end_time": 24.198405099443747,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "na",
+              "start_time": 23.885049198415196,
+              "end_time": 24.025059281853483
+            },
+            {
+              "text": "ka",
+              "start_time": 24.025059281853483,
+              "end_time": 24.198405099443747
+            }
+          ]
+        },
+        {
+          "word": "shinu",
+          "start_time": 24.198405099443747,
+          "end_time": 24.52509529413308,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "shi",
+              "start_time": 24.198405099443747,
+              "end_time": 24.358416623373216
+            },
+            {
+              "text": "nu",
+              "start_time": 24.358416623373216,
+              "end_time": 24.52509529413308
+            }
+          ]
+        },
+        {
+          "word": "maamei",
+          "start_time": 24.52509529413308,
+          "end_time": 25.15847424302057,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "ma",
+              "start_time": 24.52509529413308,
+              "end_time": 24.805115461009656
+            },
+            {
+              "text": "a",
+              "start_time": 24.805115461009656,
+              "end_time": 24.825116901500838
+            },
+            {
+              "text": "me",
+              "start_time": 24.825116901500838,
+              "end_time": 25.02513130641268
+            },
+            {
+              "text": "i",
+              "start_time": 25.02513130641268,
+              "end_time": 25.15847424302057
+            }
+          ]
+        },
+        {
+          "word": "do?",
+          "start_time": 25.15847424302057,
+          "end_time": 25.675,
+          "score": 1.0
+        }
+      ],
+      "timing_source": "auto",
+      "anchor": false
+    },
+    {
+      "id": 5,
+      "text": "tobikkiri no torihiki wa \nano kurai umi no soko",
+      "start_time": 35.612560473079355,
+      "end_time": 38.996141090732586,
+      "group": null,
+      "styles": {},
+      "style_mode": "global",
+      "slot": "upper",
+      "word_timings": [
+        {
+          "word": "tobikkiri",
+          "start_time": 35.612560473079355,
+          "end_time": 36.39928379906591,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "to",
+              "start_time": 35.612560473079355,
+              "end_time": 35.78738787885415
+            },
+            {
+              "text": "bik",
+              "start_time": 35.78738787885415,
+              "end_time": 36.04962898751633
+            },
+            {
+              "text": "ki",
+              "start_time": 36.04962898751633,
+              "end_time": 36.22445639329112
+            },
+            {
+              "text": "ri",
+              "start_time": 36.22445639329112,
+              "end_time": 36.39928379906591
+            }
+          ]
+        },
+        {
+          "word": "no",
+          "start_time": 36.39928379906591,
+          "end_time": 36.552628176164994,
+          "score": 1.0
+        },
+        {
+          "word": "torihiki",
+          "start_time": 36.552628176164994,
+          "end_time": 37.1593385377309,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "to",
+              "start_time": 36.552628176164994,
+              "end_time": 36.732641140585656
+            },
+            {
+              "text": "ri",
+              "start_time": 36.732641140585656,
+              "end_time": 36.87265122402394
+            },
+            {
+              "text": "hi",
+              "start_time": 36.87265122402394,
+              "end_time": 36.992659866971046
+            },
+            {
+              "text": "ki",
+              "start_time": 36.992659866971046,
+              "end_time": 37.1593385377309
+            }
+          ]
+        },
+        {
+          "word": "wa",
+          "start_time": 37.1593385377309,
+          "end_time": 37.45269299826827,
+          "score": 1.0
+        },
+        {
+          "word": "ano",
+          "start_time": 37.45269299826827,
+          "end_time": 37.79271748661839,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "a",
+              "start_time": 37.45269299826827,
+              "end_time": 37.632705962688924
+            },
+            {
+              "text": "no",
+              "start_time": 37.632705962688924,
+              "end_time": 37.79271748661839
+            }
+          ]
+        },
+        {
+          "word": "kurai",
+          "start_time": 37.79271748661839,
+          "end_time": 38.29275349889799,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "ku",
+              "start_time": 37.79271748661839,
+              "end_time": 37.95272901054786
+            },
+            {
+              "text": "ra",
+              "start_time": 37.95272901054786,
+              "end_time": 38.092739093986154
+            },
+            {
+              "text": "i",
+              "start_time": 38.092739093986154,
+              "end_time": 38.29275349889799
+            }
+          ]
+        },
+        {
+          "word": "umi",
+          "start_time": 38.29275349889799,
+          "end_time": 38.59277510626575,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "u",
+              "start_time": 38.29275349889799,
+              "end_time": 38.43276358233628
+            },
+            {
+              "text": "mi",
+              "start_time": 38.43276358233628,
+              "end_time": 38.59277510626575
+            }
+          ]
+        },
+        {
+          "word": "no",
+          "start_time": 38.59277510626575,
+          "end_time": 38.73945233653443,
+          "score": 1.0
+        },
+        {
+          "word": "soko",
+          "start_time": 38.73945233653443,
+          "end_time": 38.996141090732586,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "so",
+              "start_time": 38.73945233653443,
+              "end_time": 38.8994638604639
+            },
+            {
+              "text": "ko",
+              "start_time": 38.8994638604639,
+              "end_time": 38.996141090732586
+            }
+          ]
+        }
+      ],
+      "timing_source": "auto",
+      "anchor": false
+    },
+    {
+      "id": 6,
+      "text": "kagi kakete sutero",
+      "start_time": 39.04614109073258,
+      "end_time": 40.759599266635185,
+      "group": null,
+      "styles": {},
+      "style_mode": "global",
+      "slot": "lower",
+      "word_timings": [
+        {
+          "word": "kagi",
+          "start_time": 39.04614109073258,
+          "end_time": 39.37949843225231,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "ka",
+              "start_time": 39.04614109073258,
+              "end_time": 39.22615405515324
+            },
+            {
+              "text": "gi",
+              "start_time": 39.22615405515324,
+              "end_time": 39.37949843225231
+            }
+          ]
+        },
+        {
+          "word": "kakete",
+          "start_time": 39.37949843225231,
+          "end_time": 39.98620879381823,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "ka",
+              "start_time": 39.37949843225231,
+              "end_time": 39.53950995618178
+            },
+            {
+              "text": "ke",
+              "start_time": 39.53950995618178,
+              "end_time": 39.69952148011126
+            },
+            {
+              "text": "te",
+              "start_time": 39.69952148011126,
+              "end_time": 39.98620879381823
+            }
+          ]
+        },
+        {
+          "word": "sutero",
+          "start_time": 39.98620879381823,
+          "end_time": 40.759599266635185,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "su",
+              "start_time": 39.98620879381823,
+              "end_time": 40.1462203177477
+            },
+            {
+              "text": "te",
+              "start_time": 40.1462203177477,
+              "end_time": 40.30623184167717
+            },
+            {
+              "text": "ro",
+              "start_time": 40.30623184167717,
+              "end_time": 40.759599266635185
+            }
+          ]
+        }
+      ],
+      "timing_source": "auto",
+      "anchor": false
+    },
+    {
+      "id": 7,
+      "text": "suikonda ayashii smoke",
+      "start_time": 40.77959926663519,
+      "end_time": 42.539726029859374,
+      "group": null,
+      "styles": {},
+      "style_mode": "global",
+      "slot": "upper",
+      "word_timings": [
+        {
+          "word": "suikonda",
+          "start_time": 40.77959926663519,
+          "end_time": 41.59299117994333,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "su",
+              "start_time": 40.77959926663519,
+              "end_time": 40.982947244962226
+            },
+            {
+              "text": "i",
+              "start_time": 40.982947244962226,
+              "end_time": 41.08462123412574
+            },
+            {
+              "text": "kon",
+              "start_time": 41.08462123412574,
+              "end_time": 41.389643201616295
+            },
+            {
+              "text": "da",
+              "start_time": 41.389643201616295,
+              "end_time": 41.59299117994333
+            }
+          ]
+        },
+        {
+          "word": "ayashii",
+          "start_time": 41.59299117994333,
+          "end_time": 42.15969866052688,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "a",
+              "start_time": 41.59299117994333,
+              "end_time": 41.69299838239925
+            },
+            {
+              "text": "ya",
+              "start_time": 41.69299838239925,
+              "end_time": 41.85300990632873
+            },
+            {
+              "text": "shi",
+              "start_time": 41.85300990632873,
+              "end_time": 42.133030073205305
+            },
+            {
+              "text": "i",
+              "start_time": 42.133030073205305,
+              "end_time": 42.15969866052688
+            }
+          ]
+        },
+        {
+          "word": "smoke",
+          "start_time": 42.15969866052688,
+          "end_time": 42.539726029859374,
+          "score": 1.0
+        }
+      ],
+      "timing_source": "auto",
+      "anchor": false
+    },
+    {
+      "id": 8,
+      "text": "boku ni shika ayatsurenai \nsekai wo misete",
+      "start_time": 42.586396057672125,
+      "end_time": 45.633285760390436,
+      "group": null,
+      "styles": {},
+      "style_mode": "global",
+      "slot": "lower",
+      "word_timings": [
+        {
+          "word": "boku",
+          "start_time": 42.586396057672125,
+          "end_time": 42.86641622454871,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "bo",
+              "start_time": 42.586396057672125,
+              "end_time": 42.70640470061923
+            },
+            {
+              "text": "ku",
+              "start_time": 42.70640470061923,
+              "end_time": 42.86641622454871
+            }
+          ]
+        },
+        {
+          "word": "ni",
+          "start_time": 42.86641622454871,
+          "end_time": 42.9997591611566,
+          "score": 1.0
+        },
+        {
+          "word": "shika",
+          "start_time": 42.9997591611566,
+          "end_time": 43.39978797098028,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "shi",
+              "start_time": 42.9997591611566,
+              "end_time": 43.15977068508607
+            },
+            {
+              "text": "ka",
+              "start_time": 43.15977068508607,
+              "end_time": 43.39978797098028
+            }
+          ]
+        },
+        {
+          "word": "ayatsurenai",
+          "start_time": 43.39978797098028,
+          "end_time": 44.27985135259237,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "a",
+              "start_time": 43.39978797098028,
+              "end_time": 43.41978941147146
+            },
+            {
+              "text": "ya",
+              "start_time": 43.41978941147146,
+              "end_time": 43.61980381638329
+            },
+            {
+              "text": "tsu",
+              "start_time": 43.61980381638329,
+              "end_time": 43.779815340312766
+            },
+            {
+              "text": "re",
+              "start_time": 43.779815340312766,
+              "end_time": 43.95982830473342
+            },
+            {
+              "text": "na",
+              "start_time": 43.95982830473342,
+              "end_time": 44.099838388171705
+            },
+            {
+              "text": "i",
+              "start_time": 44.099838388171705,
+              "end_time": 44.27985135259237
+            }
+          ]
+        },
+        {
+          "word": "sekai",
+          "start_time": 44.27985135259237,
+          "end_time": 44.759885924380775,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "se",
+              "start_time": 44.27985135259237,
+              "end_time": 44.439862876521836
+            },
+            {
+              "text": "ka",
+              "start_time": 44.439862876521836,
+              "end_time": 44.599874400451306
+            },
+            {
+              "text": "i",
+              "start_time": 44.599874400451306,
+              "end_time": 44.759885924380775
+            }
+          ]
+        },
+        {
+          "word": "wo",
+          "start_time": 44.759885924380775,
+          "end_time": 45.02657179759657,
+          "score": 1.0
+        },
+        {
+          "word": "misete",
+          "start_time": 45.02657179759657,
+          "end_time": 45.633285760390436,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "mi",
+              "start_time": 45.02657179759657,
+              "end_time": 45.24658764299959
+            },
+            {
+              "text": "se",
+              "start_time": 45.24658764299959,
+              "end_time": 45.286590523981964
+            },
+            {
+              "text": "te",
+              "start_time": 45.286590523981964,
+              "end_time": 45.633285760390436
+            }
+          ]
+        }
+      ],
+      "timing_source": "auto",
+      "anchor": false
+    },
+    {
+      "id": 9,
+      "text": "mahou ga tokeru riyuu datte? nani?",
+      "start_time": 45.68328576039043,
+      "end_time": 48.196803716677174,
+      "group": null,
+      "styles": {},
+      "style_mode": "global",
+      "slot": "upper",
+      "word_timings": [
+        {
+          "word": "mahou",
+          "start_time": 45.68328576039043,
+          "end_time": 46.159986758763644,
+          "score": 0.8,
+          "syllables": [
+            {
+              "text": "ma",
+              "start_time": 45.68328576039043,
+              "end_time": 45.86329872481109
+            },
+            {
+              "text": "ho",
+              "start_time": 45.86329872481109,
+              "end_time": 46.02331024874056
+            },
+            {
+              "text": "u",
+              "start_time": 46.02331024874056,
+              "end_time": 46.159986758763644
+            }
+          ]
+        },
+        {
+          "word": "ga",
+          "start_time": 46.159986758763644,
+          "end_time": 46.31999828269312,
+          "score": 1.0
+        },
+        {
+          "word": "tokeru",
+          "start_time": 46.31999828269312,
+          "end_time": 46.773364267159955,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "to",
+              "start_time": 46.31999828269312,
+              "end_time": 46.460008366131405
+            },
+            {
+              "text": "ke",
+              "start_time": 46.460008366131405,
+              "end_time": 46.64002133055206
+            },
+            {
+              "text": "ru",
+              "start_time": 46.64002133055206,
+              "end_time": 46.773364267159955
+            }
+          ]
+        },
+        {
+          "word": "riyuu",
+          "start_time": 46.773364267159955,
+          "end_time": 47.260065985778766,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "ri",
+              "start_time": 46.773364267159955,
+              "end_time": 46.933375791089425
+            },
+            {
+              "text": "yu",
+              "start_time": 46.933375791089425,
+              "end_time": 47.15339163649245
+            },
+            {
+              "text": "u",
+              "start_time": 47.15339163649245,
+              "end_time": 47.260065985778766
+            }
+          ]
+        },
+        {
+          "word": "datte?",
+          "start_time": 47.260065985778766,
+          "end_time": 47.720099117075996,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "dat",
+              "start_time": 47.260065985778766,
+              "end_time": 47.54008615265534
+            },
+            {
+              "text": "te?",
+              "start_time": 47.54008615265534,
+              "end_time": 47.720099117075996
+            }
+          ]
+        },
+        {
+          "word": "nani?",
+          "start_time": 47.720099117075996,
+          "end_time": 48.196803716677174,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "na",
+              "start_time": 47.720099117075996,
+              "end_time": 47.940114962479015
+            },
+            {
+              "text": "ni?",
+              "start_time": 47.940114962479015,
+              "end_time": 48.196803716677174
+            }
+          ]
+        }
+      ],
+      "timing_source": "auto",
+      "anchor": false
+    },
+    {
+      "id": 10,
+      "text": "erasou ni shaberidasu yatsu bakka",
+      "start_time": 48.24680371667717,
+      "end_time": 50.57697513512805,
+      "group": null,
+      "styles": {},
+      "style_mode": "global",
+      "slot": "lower",
+      "word_timings": [
+        {
+          "word": "erasou",
+          "start_time": 48.24680371667717,
+          "end_time": 48.65349967333125,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "e",
+              "start_time": 48.24680371667717,
+              "end_time": 48.326809478641906
+            },
+            {
+              "text": "ra",
+              "start_time": 48.326809478641906,
+              "end_time": 48.4668195620802
+            },
+            {
+              "text": "so",
+              "start_time": 48.4668195620802,
+              "end_time": 48.56682676453612
+            },
+            {
+              "text": "u",
+              "start_time": 48.56682676453612,
+              "end_time": 48.65349967333125
+            }
+          ]
+        },
+        {
+          "word": "ni",
+          "start_time": 48.65349967333125,
+          "end_time": 48.80684405043032,
+          "score": 1.0
+        },
+        {
+          "word": "shaberidasu",
+          "start_time": 48.80684405043032,
+          "end_time": 49.61356881690807,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "sha",
+              "start_time": 48.80684405043032,
+              "end_time": 48.986857014850976
+            },
+            {
+              "text": "be",
+              "start_time": 48.986857014850976,
+              "end_time": 49.10686565779808
+            },
+            {
+              "text": "ri",
+              "start_time": 49.10686565779808,
+              "end_time": 49.26687718172755
+            },
+            {
+              "text": "da",
+              "start_time": 49.26687718172755,
+              "end_time": 49.42688870565702
+            },
+            {
+              "text": "su",
+              "start_time": 49.42688870565702,
+              "end_time": 49.61356881690807
+            }
+          ]
+        },
+        {
+          "word": "yatsu",
+          "start_time": 49.61356881690807,
+          "end_time": 49.93359186476701,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "ya",
+              "start_time": 49.61356881690807,
+              "end_time": 49.81358322181991
+            },
+            {
+              "text": "tsu",
+              "start_time": 49.81358322181991,
+              "end_time": 49.93359186476701
+            }
+          ]
+        },
+        {
+          "word": "bakka",
+          "start_time": 49.93359186476701,
+          "end_time": 50.57697513512805,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "bak",
+              "start_time": 49.93359186476701,
+              "end_time": 50.433627877046604
+            },
+            {
+              "text": "ka",
+              "start_time": 50.433627877046604,
+              "end_time": 50.57697513512805
+            }
+          ]
+        }
+      ],
+      "timing_source": "auto",
+      "anchor": false
+    },
+    {
+      "id": 11,
+      "text": "omoshiroi? demo shiroi kono omoi",
+      "start_time": 50.62697513512805,
+      "end_time": 53.72386843907432,
+      "group": null,
+      "styles": {},
+      "style_mode": "global",
+      "slot": "upper",
+      "word_timings": [
+        {
+          "word": "omoshiroi?",
+          "start_time": 50.62697513512805,
+          "end_time": 51.51370566357053,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "o",
+              "start_time": 50.62697513512805,
+              "end_time": 50.76698521856634
+            },
+            {
+              "text": "mo",
+              "start_time": 50.76698521856634,
+              "end_time": 50.886993861513446
+            },
+            {
+              "text": "shi",
+              "start_time": 50.886993861513446,
+              "end_time": 51.0670068259341
+            },
+            {
+              "text": "ro",
+              "start_time": 51.0670068259341,
+              "end_time": 51.22701834986357
+            },
+            {
+              "text": "i?",
+              "start_time": 51.22701834986357,
+              "end_time": 51.51370566357053
+            }
+          ]
+        },
+        {
+          "word": "demo",
+          "start_time": 51.51370566357053,
+          "end_time": 51.8070601241079,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "de",
+              "start_time": 51.51370566357053,
+              "end_time": 51.6737171875
+            },
+            {
+              "text": "mo",
+              "start_time": 51.6737171875,
+              "end_time": 51.8070601241079
+            }
+          ]
+        },
+        {
+          "word": "shiroi",
+          "start_time": 51.8070601241079,
+          "end_time": 52.46044051348657,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "shi",
+              "start_time": 51.8070601241079,
+              "end_time": 51.96707164803737
+            },
+            {
+              "text": "ro",
+              "start_time": 51.96707164803737,
+              "end_time": 52.16708605294921
+            },
+            {
+              "text": "i",
+              "start_time": 52.16708605294921,
+              "end_time": 52.46044051348657
+            }
+          ]
+        },
+        {
+          "word": "kono",
+          "start_time": 52.46044051348657,
+          "end_time": 52.82046644232788,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "ko",
+              "start_time": 52.46044051348657,
+              "end_time": 52.64045347790722
+            },
+            {
+              "text": "no",
+              "start_time": 52.64045347790722,
+              "end_time": 52.82046644232788
+            }
+          ]
+        },
+        {
+          "word": "omoi",
+          "start_time": 52.82046644232788,
+          "end_time": 53.72386843907432,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "o",
+              "start_time": 52.82046644232788,
+              "end_time": 52.96047652576617
+            },
+            {
+              "text": "mo",
+              "start_time": 52.96047652576617,
+              "end_time": 53.14048949018682
+            },
+            {
+              "text": "i",
+              "start_time": 53.14048949018682,
+              "end_time": 53.72386843907432
+            }
+          ]
+        }
+      ],
+      "timing_source": "auto",
+      "anchor": false
+    },
+    {
+      "id": 12,
+      "text": "onedan tsukerarenai",
+      "start_time": 53.77386843907432,
+      "end_time": 55.784016809666255,
+      "group": null,
+      "styles": {},
+      "style_mode": "global",
+      "slot": "lower",
+      "word_timings": [
+        {
+          "word": "onedan",
+          "start_time": 53.77386843907432,
+          "end_time": 54.34724306648824,
+          "score": 0.8,
+          "syllables": [
+            {
+              "text": "o",
+              "start_time": 53.77386843907432,
+              "end_time": 53.793869879565506
+            },
+            {
+              "text": "ne",
+              "start_time": 53.793869879565506,
+              "end_time": 53.99388428447734
+            },
+            {
+              "text": "dan",
+              "start_time": 53.99388428447734,
+              "end_time": 54.34724306648824
+            }
+          ]
+        },
+        {
+          "word": "tsukerarenai",
+          "start_time": 54.34724306648824,
+          "end_time": 55.784016809666255,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "tsu",
+              "start_time": 54.34724306648824,
+              "end_time": 54.667266114347186
+            },
+            {
+              "text": "ke",
+              "start_time": 54.667266114347186,
+              "end_time": 55.00729060269731
+            },
+            {
+              "text": "ra",
+              "start_time": 55.00729060269731,
+              "end_time": 55.127299245644416
+            },
+            {
+              "text": "re",
+              "start_time": 55.127299245644416,
+              "end_time": 55.16730212662679
+            },
+            {
+              "text": "na",
+              "start_time": 55.16730212662679,
+              "end_time": 55.54732949595928
+            },
+            {
+              "text": "i",
+              "start_time": 55.54732949595928,
+              "end_time": 55.784016809666255
+            }
+          ]
+        }
+      ],
+      "timing_source": "auto",
+      "anchor": false
+    },
+    {
+      "id": 13,
+      "text": "konagona ni naru rashinban no hari",
+      "start_time": 55.83401680966625,
+      "end_time": 58.39753836718095,
+      "group": null,
+      "styles": {},
+      "style_mode": "global",
+      "slot": "upper",
+      "word_timings": [
+        {
+          "word": "konagona",
+          "start_time": 55.83401680966625,
+          "end_time": 56.42739287757137,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "ko",
+              "start_time": 55.83401680966625,
+              "end_time": 55.93402401212217
+            },
+            {
+              "text": "na",
+              "start_time": 55.93402401212217,
+              "end_time": 56.09403553605165
+            },
+            {
+              "text": "go",
+              "start_time": 56.09403553605165,
+              "end_time": 56.25404705998112
+            },
+            {
+              "text": "na",
+              "start_time": 56.25404705998112,
+              "end_time": 56.42739287757137
+            }
+          ]
+        },
+        {
+          "word": "ni",
+          "start_time": 56.42739287757137,
+          "end_time": 56.56073581417926,
+          "score": 1.0
+        },
+        {
+          "word": "naru",
+          "start_time": 56.56073581417926,
+          "end_time": 56.87409171520781,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "na",
+              "start_time": 56.56073581417926,
+              "end_time": 56.740748778599915
+            },
+            {
+              "text": "ru",
+              "start_time": 56.740748778599915,
+              "end_time": 56.87409171520781
+            }
+          ]
+        },
+        {
+          "word": "rashinban",
+          "start_time": 56.87409171520781,
+          "end_time": 57.66748218802477,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "ra",
+              "start_time": 56.87409171520781,
+              "end_time": 57.03410323913728
+            },
+            {
+              "text": "shin",
+              "start_time": 57.03410323913728,
+              "end_time": 57.33412484650504
+            },
+            {
+              "text": "ban",
+              "start_time": 57.33412484650504,
+              "end_time": 57.66748218802477
+            }
+          ]
+        },
+        {
+          "word": "no",
+          "start_time": 57.66748218802477,
+          "end_time": 57.820826565123845,
+          "score": 1.0
+        },
+        {
+          "word": "hari",
+          "start_time": 57.820826565123845,
+          "end_time": 58.39753836718095,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "ha",
+              "start_time": 57.820826565123845,
+              "end_time": 57.96083664856213
+            },
+            {
+              "text": "ri",
+              "start_time": 57.96083664856213,
+              "end_time": 58.39753836718095
+            }
+          ]
+        }
+      ],
+      "timing_source": "auto",
+      "anchor": false
+    },
+    {
+      "id": 14,
+      "text": "kimochi ii no ga suki",
+      "start_time": 58.44753836718095,
+      "end_time": 60.93438773614611,
+      "group": null,
+      "styles": {},
+      "style_mode": "global",
+      "slot": "lower",
+      "word_timings": [
+        {
+          "word": "kimochi",
+          "start_time": 58.44753836718095,
+          "end_time": 59.40094036392738,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "ki",
+              "start_time": 58.44753836718095,
+              "end_time": 58.78756285553108
+            },
+            {
+              "text": "mo",
+              "start_time": 58.78756285553108,
+              "end_time": 59.08758446289883
+            },
+            {
+              "text": "chi",
+              "start_time": 59.08758446289883,
+              "end_time": 59.40094036392738
+            }
+          ]
+        },
+        {
+          "word": "ii",
+          "start_time": 59.40094036392738,
+          "end_time": 59.76096629276869,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "i",
+              "start_time": 59.40094036392738,
+              "end_time": 59.5009475663833
+            },
+            {
+              "text": "i",
+              "start_time": 59.5009475663833,
+              "end_time": 59.76096629276869
+            }
+          ]
+        },
+        {
+          "word": "no",
+          "start_time": 59.76096629276869,
+          "end_time": 60.08765648745803,
+          "score": 1.0
+        },
+        {
+          "word": "ga",
+          "start_time": 60.08765648745803,
+          "end_time": 60.32767377335224,
+          "score": 1.0
+        },
+        {
+          "word": "suki",
+          "start_time": 60.32767377335224,
+          "end_time": 60.93438773614611,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "su",
+              "start_time": 60.32767377335224,
+              "end_time": 60.631030754749176
+            },
+            {
+              "text": "ki",
+              "start_time": 60.631030754749176,
+              "end_time": 60.93438773614611
+            }
+          ]
+        }
+      ],
+      "timing_source": "auto",
+      "anchor": false
+    },
+    {
+      "id": 15,
+      "text": "itoshii no wa tsumi?",
+      "start_time": 60.984387736146104,
+      "end_time": 63.265,
+      "group": null,
+      "styles": {},
+      "style_mode": "global",
+      "slot": "upper",
+      "word_timings": [
+        {
+          "word": "itoshii",
+          "start_time": 60.984387736146104,
+          "end_time": 62.28781494148825,
+          "score": 0.8,
+          "syllables": [
+            {
+              "text": "i",
+              "start_time": 60.984387736146104,
+              "end_time": 61.324412224496236
+            },
+            {
+              "text": "to",
+              "start_time": 61.324412224496236,
+              "end_time": 61.58443095088162
+            },
+            {
+              "text": "shi",
+              "start_time": 61.58443095088162,
+              "end_time": 61.84444967726701
+            },
+            {
+              "text": "i",
+              "start_time": 61.84444967726701,
+              "end_time": 62.28781494148825
+            }
+          ]
+        },
+        {
+          "word": "no",
+          "start_time": 62.28781494148825,
+          "end_time": 62.6011708425168,
+          "score": 1.0
+        },
+        {
+          "word": "wa",
+          "start_time": 62.6011708425168,
+          "end_time": 62.8345209815806,
+          "score": 1.0
+        },
+        {
+          "word": "tsumi?",
+          "start_time": 62.8345209815806,
+          "end_time": 63.265,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "tsu",
+              "start_time": 62.8345209815806,
+              "end_time": 62.89452530305416
+            },
+            {
+              "text": "mi?",
+              "start_time": 62.89452530305416,
+              "end_time": 63.265
+            }
+          ]
+        }
+      ],
+      "timing_source": "auto",
+      "anchor": false
+    },
+    {
+      "id": 16,
+      "text": "zanzou no seramikku gaaru",
+      "start_time": 86.26287494358733,
+      "end_time": 87.99633311948995,
+      "group": null,
+      "styles": {},
+      "style_mode": "global",
+      "slot": "upper",
+      "word_timings": [
+        {
+          "word": "zanzou",
+          "start_time": 86.26287494358733,
+          "end_time": 86.88958674564442,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "zan",
+              "start_time": 86.26287494358733,
+              "end_time": 86.56289655095509
+            },
+            {
+              "text": "zo",
+              "start_time": 86.56289655095509,
+              "end_time": 86.74290951537574
+            },
+            {
+              "text": "u",
+              "start_time": 86.74290951537574,
+              "end_time": 86.88958674564442
+            }
+          ]
+        },
+        {
+          "word": "no",
+          "start_time": 86.88958674564442,
+          "end_time": 87.05626541640429,
+          "score": 1.0
+        },
+        {
+          "word": "seramikku",
+          "start_time": 87.05626541640429,
+          "end_time": 87.69631151212218,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "se",
+              "start_time": 87.05626541640429,
+              "end_time": 87.1762740593514
+            },
+            {
+              "text": "ra",
+              "start_time": 87.1762740593514,
+              "end_time": 87.39628990475441
+            },
+            {
+              "text": "mik",
+              "start_time": 87.39628990475441,
+              "end_time": 87.63630719064862
+            },
+            {
+              "text": "ku",
+              "start_time": 87.63630719064862,
+              "end_time": 87.69631151212218
+            }
+          ]
+        },
+        {
+          "word": "gaaru",
+          "start_time": 87.69631151212218,
+          "end_time": 87.99633311948995,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "ga",
+              "start_time": 87.69631151212218,
+              "end_time": 87.93632879801639
+            },
+            {
+              "text": "a",
+              "start_time": 87.93632879801639,
+              "end_time": 87.95633023850756
+            },
+            {
+              "text": "ru",
+              "start_time": 87.95633023850756,
+              "end_time": 87.99633311948995
+            }
+          ]
+        }
+      ],
+      "timing_source": "auto",
+      "anchor": false
+    },
+    {
+      "id": 17,
+      "text": "yurari rarirari hanikami \nshall we dance? hitori",
+      "start_time": 88.01633455998113,
+      "end_time": 91.26657224102645,
+      "group": null,
+      "styles": {},
+      "style_mode": "global",
+      "slot": "lower",
+      "word_timings": [
+        {
+          "word": "yurari",
+          "start_time": 88.01633455998113,
+          "end_time": 88.49636913176953,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "yu",
+              "start_time": 88.01633455998113,
+              "end_time": 88.1763460839106
+            },
+            {
+              "text": "ra",
+              "start_time": 88.1763460839106,
+              "end_time": 88.31635616734889
+            },
+            {
+              "text": "ri",
+              "start_time": 88.31635616734889,
+              "end_time": 88.49636913176953
+            }
+          ]
+        },
+        {
+          "word": "rarirari",
+          "start_time": 88.49636913176953,
+          "end_time": 89.09641234650503,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "ra",
+              "start_time": 88.49636913176953,
+              "end_time": 88.61637777471663
+            },
+            {
+              "text": "ri",
+              "start_time": 88.61637777471663,
+              "end_time": 88.81639217962847
+            },
+            {
+              "text": "ra",
+              "start_time": 88.81639217962847,
+              "end_time": 88.93640082257556
+            },
+            {
+              "text": "ri",
+              "start_time": 88.93640082257556,
+              "end_time": 89.09641234650503
+            }
+          ]
+        },
+        {
+          "word": "hanikami",
+          "start_time": 89.09641234650503,
+          "end_time": 89.72979129539254,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "ha",
+              "start_time": 89.09641234650503,
+              "end_time": 89.27642531092569
+            },
+            {
+              "text": "ni",
+              "start_time": 89.27642531092569,
+              "end_time": 89.41643539436397
+            },
+            {
+              "text": "ka",
+              "start_time": 89.41643539436397,
+              "end_time": 89.57644691829346
+            },
+            {
+              "text": "mi",
+              "start_time": 89.57644691829346,
+              "end_time": 89.72979129539254
+            }
+          ]
+        },
+        {
+          "word": "shall",
+          "start_time": 89.72979129539254,
+          "end_time": 90.08981722423385,
+          "score": 1.0
+        },
+        {
+          "word": "we",
+          "start_time": 90.08981722423385,
+          "end_time": 90.18982442668977,
+          "score": 1.0
+        },
+        {
+          "word": "dance?",
+          "start_time": 90.18982442668977,
+          "end_time": 90.50318032771831,
+          "score": 1.0
+        },
+        {
+          "word": "hitori",
+          "start_time": 90.50318032771831,
+          "end_time": 91.26657224102645,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "hi",
+              "start_time": 90.50318032771831,
+              "end_time": 90.75764429882102
+            },
+            {
+              "text": "to",
+              "start_time": 90.75764429882102,
+              "end_time": 91.01210826992374
+            },
+            {
+              "text": "ri",
+              "start_time": 91.01210826992374,
+              "end_time": 91.26657224102645
+            }
+          ]
+        }
+      ],
+      "timing_source": "auto",
+      "anchor": false
+    },
+    {
+      "id": 18,
+      "text": "samayotteru merii jeen",
+      "start_time": 91.31657224102645,
+      "end_time": 93.00003041692906,
+      "group": null,
+      "styles": {},
+      "style_mode": "global",
+      "slot": "upper",
+      "word_timings": [
+        {
+          "word": "samayotteru",
+          "start_time": 91.31657224102645,
+          "end_time": 92.2699742377729,
+          "score": 0.8,
+          "syllables": [
+            {
+              "text": "sa",
+              "start_time": 91.31657224102645,
+              "end_time": 91.51658664593829
+            },
+            {
+              "text": "ma",
+              "start_time": 91.51658664593829,
+              "end_time": 91.69659961035896
+            },
+            {
+              "text": "yot",
+              "start_time": 91.69659961035896,
+              "end_time": 91.95661833674434
+            },
+            {
+              "text": "te",
+              "start_time": 91.95661833674434,
+              "end_time": 92.136631301165
+            },
+            {
+              "text": "ru",
+              "start_time": 92.136631301165,
+              "end_time": 92.2699742377729
+            }
+          ]
+        },
+        {
+          "word": "merii",
+          "start_time": 92.2699742377729,
+          "end_time": 92.75000880956132,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "me",
+              "start_time": 92.2699742377729,
+              "end_time": 92.44998720219354
+            },
+            {
+              "text": "ri",
+              "start_time": 92.44998720219354,
+              "end_time": 92.52999296415828
+            },
+            {
+              "text": "i",
+              "start_time": 92.52999296415828,
+              "end_time": 92.75000880956132
+            }
+          ]
+        },
+        {
+          "word": "jeen",
+          "start_time": 92.75000880956132,
+          "end_time": 93.00003041692906,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "je",
+              "start_time": 92.75000880956132,
+              "end_time": 92.93002177398198
+            },
+            {
+              "text": "en",
+              "start_time": 92.93002177398198,
+              "end_time": 93.00003041692906
+            }
+          ]
+        }
+      ],
+      "timing_source": "auto",
+      "anchor": false
+    },
+    {
+      "id": 19,
+      "text": "sono nagai kami ga \nboku no kokyuu wo nadeta",
+      "start_time": 93.05003041692906,
+      "end_time": 96.23693020308565,
+      "group": null,
+      "styles": {},
+      "style_mode": "global",
+      "slot": "lower",
+      "word_timings": [
+        {
+          "word": "sono",
+          "start_time": 93.05003041692906,
+          "end_time": 93.40338919893998,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "so",
+              "start_time": 93.05003041692906,
+              "end_time": 93.27004626233209
+            },
+            {
+              "text": "no",
+              "start_time": 93.27004626233209,
+              "end_time": 93.40338919893998
+            }
+          ]
+        },
+        {
+          "word": "nagai",
+          "start_time": 93.40338919893998,
+          "end_time": 93.89009091755878,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "na",
+              "start_time": 93.40338919893998,
+              "end_time": 93.54339928237826
+            },
+            {
+              "text": "ga",
+              "start_time": 93.54339928237826,
+              "end_time": 93.70341080630773
+            },
+            {
+              "text": "i",
+              "start_time": 93.70341080630773,
+              "end_time": 93.89009091755878
+            }
+          ]
+        },
+        {
+          "word": "kami",
+          "start_time": 93.89009091755878,
+          "end_time": 94.21011396541773,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "ka",
+              "start_time": 93.89009091755878,
+              "end_time": 94.03010100099706
+            },
+            {
+              "text": "mi",
+              "start_time": 94.03010100099706,
+              "end_time": 94.21011396541773
+            }
+          ]
+        },
+        {
+          "word": "ga",
+          "start_time": 94.21011396541773,
+          "end_time": 94.38345978300798,
+          "score": 1.0
+        },
+        {
+          "word": "boku",
+          "start_time": 94.38345978300798,
+          "end_time": 94.65681280305415,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "bo",
+              "start_time": 94.38345978300798,
+              "end_time": 94.50346842595509
+            },
+            {
+              "text": "ku",
+              "start_time": 94.50346842595509,
+              "end_time": 94.65681280305415
+            }
+          ]
+        },
+        {
+          "word": "no",
+          "start_time": 94.65681280305415,
+          "end_time": 94.80349003332286,
+          "score": 1.0
+        },
+        {
+          "word": "kokyuu",
+          "start_time": 94.80349003332286,
+          "end_time": 95.30352604560244,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "ko",
+              "start_time": 94.80349003332286,
+              "end_time": 94.98350299774351
+            },
+            {
+              "text": "kyu",
+              "start_time": 94.98350299774351,
+              "end_time": 95.24352172412891
+            },
+            {
+              "text": "u",
+              "start_time": 95.24352172412891,
+              "end_time": 95.30352604560244
+            }
+          ]
+        },
+        {
+          "word": "wo",
+          "start_time": 95.30352604560244,
+          "end_time": 95.57021191881823,
+          "score": 1.0
+        },
+        {
+          "word": "nadeta",
+          "start_time": 95.57021191881823,
+          "end_time": 96.23693020308565,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "na",
+              "start_time": 95.57021191881823,
+              "end_time": 95.75022488323889
+            },
+            {
+              "text": "de",
+              "start_time": 95.75022488323889,
+              "end_time": 95.91023640716836
+            },
+            {
+              "text": "ta",
+              "start_time": 95.91023640716836,
+              "end_time": 96.23693020308565
+            }
+          ]
+        }
+      ],
+      "timing_source": "auto",
+      "anchor": false
+    },
+    {
+      "id": 20,
+      "text": "kawaigatteru oningyou",
+      "start_time": 96.28693020308565,
+      "end_time": 98.0970605675378,
+      "group": null,
+      "styles": {},
+      "style_mode": "global",
+      "slot": "upper",
+      "word_timings": [
+        {
+          "word": "kawaigatteru",
+          "start_time": 96.28693020308565,
+          "end_time": 97.31700438838162,
+          "score": 0.8,
+          "syllables": [
+            {
+              "text": "ka",
+              "start_time": 96.28693020308565,
+              "end_time": 96.38693740554156
+            },
+            {
+              "text": "wa",
+              "start_time": 96.38693740554156,
+              "end_time": 96.48694460799749
+            },
+            {
+              "text": "i",
+              "start_time": 96.48694460799749,
+              "end_time": 96.68695901290933
+            },
+            {
+              "text": "gat",
+              "start_time": 96.68695901290933,
+              "end_time": 96.94697773929471
+            },
+            {
+              "text": "te",
+              "start_time": 96.94697773929471,
+              "end_time": 97.14699214420655
+            },
+            {
+              "text": "ru",
+              "start_time": 97.14699214420655,
+              "end_time": 97.31700438838162
+            }
+          ]
+        },
+        {
+          "word": "oningyou",
+          "start_time": 97.31700438838162,
+          "end_time": 98.0970605675378,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "o",
+              "start_time": 97.31700438838162,
+              "end_time": 97.49701735280227
+            },
+            {
+              "text": "nin",
+              "start_time": 97.49701735280227,
+              "end_time": 97.79703896017004
+            },
+            {
+              "text": "gyo",
+              "start_time": 97.79703896017004,
+              "end_time": 98.07705912704661
+            },
+            {
+              "text": "u",
+              "start_time": 98.07705912704661,
+              "end_time": 98.0970605675378
+            }
+          ]
+        }
+      ],
+      "timing_source": "auto",
+      "anchor": false
+    },
+    {
+      "id": 21,
+      "text": "sakerarenu yokujou to gochamaze \nni oetsu",
+      "start_time": 98.11706200802898,
+      "end_time": 101.3806339827351,
+      "group": null,
+      "styles": {},
+      "style_mode": "global",
+      "slot": "lower",
+      "word_timings": [
+        {
+          "word": "sakerarenu",
+          "start_time": 98.11706200802898,
+          "end_time": 98.89711818718514,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "sa",
+              "start_time": 98.11706200802898,
+              "end_time": 98.25707209146726
+            },
+            {
+              "text": "ke",
+              "start_time": 98.25707209146726,
+              "end_time": 98.41708361539673
+            },
+            {
+              "text": "ra",
+              "start_time": 98.41708361539673,
+              "end_time": 98.5970965798174
+            },
+            {
+              "text": "re",
+              "start_time": 98.5970965798174,
+              "end_time": 98.77710954423804
+            },
+            {
+              "text": "nu",
+              "start_time": 98.77710954423804,
+              "end_time": 98.89711818718514
+            }
+          ]
+        },
+        {
+          "word": "yokujou",
+          "start_time": 98.89711818718514,
+          "end_time": 99.51049569558144,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "yo",
+              "start_time": 98.89711818718514,
+              "end_time": 99.01712683013224
+            },
+            {
+              "text": "ku",
+              "start_time": 99.01712683013224,
+              "end_time": 99.21714123504408
+            },
+            {
+              "text": "jo",
+              "start_time": 99.21714123504408,
+              "end_time": 99.39715419946475
+            },
+            {
+              "text": "u",
+              "start_time": 99.39715419946475,
+              "end_time": 99.51049569558144
+            }
+          ]
+        },
+        {
+          "word": "to",
+          "start_time": 99.51049569558144,
+          "end_time": 99.69050866000212,
+          "score": 1.0
+        },
+        {
+          "word": "gochamaze",
+          "start_time": 99.69050866000212,
+          "end_time": 100.35722334304158,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "go",
+              "start_time": 99.69050866000212,
+              "end_time": 99.79051586245805
+            },
+            {
+              "text": "cha",
+              "start_time": 99.79051586245805,
+              "end_time": 99.95052738638752
+            },
+            {
+              "text": "ma",
+              "start_time": 99.95052738638752,
+              "end_time": 100.17054323179053
+            },
+            {
+              "text": "ze",
+              "start_time": 100.17054323179053,
+              "end_time": 100.35722334304158
+            }
+          ]
+        },
+        {
+          "word": "ni",
+          "start_time": 100.35722334304158,
+          "end_time": 100.61724206942696,
+          "score": 1.0
+        },
+        {
+          "word": "oetsu",
+          "start_time": 100.61724206942696,
+          "end_time": 101.3806339827351,
+          "score": 0.8,
+          "syllables": [
+            {
+              "text": "o",
+              "start_time": 100.61724206942696,
+              "end_time": 100.7699204520886
+            },
+            {
+              "text": "e",
+              "start_time": 100.7699204520886,
+              "end_time": 100.92259883475022
+            },
+            {
+              "text": "tsu",
+              "start_time": 100.92259883475022,
+              "end_time": 101.3806339827351
+            }
+          ]
+        }
+      ],
+      "timing_source": "auto",
+      "anchor": false
+    },
+    {
+      "id": 22,
+      "text": "sessou naku chichinpui",
+      "start_time": 101.4306339827351,
+      "end_time": 103.14076074595931,
+      "group": null,
+      "styles": {},
+      "style_mode": "global",
+      "slot": "upper",
+      "word_timings": [
+        {
+          "word": "sessou",
+          "start_time": 101.4306339827351,
+          "end_time": 102.03734434430102,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "ses",
+              "start_time": 101.4306339827351,
+              "end_time": 101.73398916351806
+            },
+            {
+              "text": "so",
+              "start_time": 101.73398916351806,
+              "end_time": 101.9362259507067
+            },
+            {
+              "text": "u",
+              "start_time": 101.9362259507067,
+              "end_time": 102.03734434430102
+            }
+          ]
+        },
+        {
+          "word": "naku",
+          "start_time": 102.03734434430102,
+          "end_time": 102.35736739215996,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "na",
+              "start_time": 102.03734434430102,
+              "end_time": 102.1773544277393
+            },
+            {
+              "text": "ku",
+              "start_time": 102.1773544277393,
+              "end_time": 102.35736739215996
+            }
+          ]
+        },
+        {
+          "word": "chichinpui",
+          "start_time": 102.35736739215996,
+          "end_time": 103.14076074595931,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "chi",
+              "start_time": 102.35736739215996,
+              "end_time": 102.51737891608943
+            },
+            {
+              "text": "chin",
+              "start_time": 102.51737891608943,
+              "end_time": 102.85740340443957
+            },
+            {
+              "text": "pu",
+              "start_time": 102.85740340443957,
+              "end_time": 103.0574178093514
+            },
+            {
+              "text": "i",
+              "start_time": 103.0574178093514,
+              "end_time": 103.14076074595931
+            }
+          ]
+        }
+      ],
+      "timing_source": "auto",
+      "anchor": false
+    },
+    {
+      "id": 23,
+      "text": "tomedonaku nakunaru awa to \nnaru maameido",
+      "start_time": 103.19076074595931,
+      "end_time": 106.26098546258397,
+      "group": null,
+      "styles": {},
+      "style_mode": "global",
+      "slot": "lower",
+      "word_timings": [
+        {
+          "word": "tomedonaku",
+          "start_time": 103.19076074595931,
+          "end_time": 103.94414833779388,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "to",
+              "start_time": 103.19076074595931,
+              "end_time": 103.35077226988878
+            },
+            {
+              "text": "me",
+              "start_time": 103.35077226988878,
+              "end_time": 103.51078379381825
+            },
+            {
+              "text": "do",
+              "start_time": 103.51078379381825,
+              "end_time": 103.65079387725653
+            },
+            {
+              "text": "na",
+              "start_time": 103.65079387725653,
+              "end_time": 103.79080396069482
+            },
+            {
+              "text": "ku",
+              "start_time": 103.79080396069482,
+              "end_time": 103.94414833779388
+            }
+          ]
+        },
+        {
+          "word": "nakunaru",
+          "start_time": 103.94414833779388,
+          "end_time": 104.55752584619019,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "na",
+              "start_time": 103.94414833779388,
+              "end_time": 104.10415986172335
+            },
+            {
+              "text": "ku",
+              "start_time": 104.10415986172335,
+              "end_time": 104.26417138565282
+            },
+            {
+              "text": "na",
+              "start_time": 104.26417138565282,
+              "end_time": 104.42418290958229
+            },
+            {
+              "text": "ru",
+              "start_time": 104.42418290958229,
+              "end_time": 104.55752584619019
+            }
+          ]
+        },
+        {
+          "word": "awa",
+          "start_time": 104.55752584619019,
+          "end_time": 104.89755033454031,
+          "score": 0.8,
+          "syllables": [
+            {
+              "text": "a",
+              "start_time": 104.55752584619019,
+              "end_time": 104.71753737011966
+            },
+            {
+              "text": "wa",
+              "start_time": 104.71753737011966,
+              "end_time": 104.89755033454031
+            }
+          ]
+        },
+        {
+          "word": "to",
+          "start_time": 104.89755033454031,
+          "end_time": 105.0308932711482,
+          "score": 1.0
+        },
+        {
+          "word": "naru",
+          "start_time": 105.0308932711482,
+          "end_time": 105.34424917217676,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "na",
+              "start_time": 105.0308932711482,
+              "end_time": 105.19090479507767
+            },
+            {
+              "text": "ru",
+              "start_time": 105.19090479507767,
+              "end_time": 105.34424917217676
+            }
+          ]
+        },
+        {
+          "word": "maameido",
+          "start_time": 105.34424917217676,
+          "end_time": 106.26098546258397,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "ma",
+              "start_time": 105.34424917217676,
+              "end_time": 105.64427077954453
+            },
+            {
+              "text": "a",
+              "start_time": 105.64427077954453,
+              "end_time": 105.66427222003571
+            },
+            {
+              "text": "me",
+              "start_time": 105.66427222003571,
+              "end_time": 105.804282303474
+            },
+            {
+              "text": "i",
+              "start_time": 105.804282303474,
+              "end_time": 105.96429382740347
+            },
+            {
+              "text": "do",
+              "start_time": 105.96429382740347,
+              "end_time": 106.26098546258397
+            }
+          ]
+        }
+      ],
+      "timing_source": "auto",
+      "anchor": false
+    },
+    {
+      "id": 24,
+      "text": "mahou ga tokeru jikan datte? nani?",
+      "start_time": 106.31098546258397,
+      "end_time": 108.8411712859467,
+      "group": null,
+      "styles": {},
+      "style_mode": "global",
+      "slot": "upper",
+      "word_timings": [
+        {
+          "word": "mahou",
+          "start_time": 106.31098546258397,
+          "end_time": 106.80435432803317,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "ma",
+              "start_time": 106.31098546258397,
+              "end_time": 106.51099986749581
+            },
+            {
+              "text": "ho",
+              "start_time": 106.51099986749581,
+              "end_time": 106.63100851044291
+            },
+            {
+              "text": "u",
+              "start_time": 106.63100851044291,
+              "end_time": 106.80435432803317
+            }
+          ]
+        },
+        {
+          "word": "ga",
+          "start_time": 106.80435432803317,
+          "end_time": 106.95103155830185,
+          "score": 1.0
+        },
+        {
+          "word": "tokeru",
+          "start_time": 106.95103155830185,
+          "end_time": 107.43106613009026,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "to",
+              "start_time": 106.95103155830185,
+              "end_time": 107.11104308223132
+            },
+            {
+              "text": "ke",
+              "start_time": 107.11104308223132,
+              "end_time": 107.27105460616079
+            },
+            {
+              "text": "ru",
+              "start_time": 107.27105460616079,
+              "end_time": 107.43106613009026
+            }
+          ]
+        },
+        {
+          "word": "jikan",
+          "start_time": 107.43106613009026,
+          "end_time": 107.9044335550483,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "ji",
+              "start_time": 107.43106613009026,
+              "end_time": 107.59107765401973
+            },
+            {
+              "text": "kan",
+              "start_time": 107.59107765401973,
+              "end_time": 107.9044335550483
+            }
+          ]
+        },
+        {
+          "word": "datte?",
+          "start_time": 107.9044335550483,
+          "end_time": 108.35779953951511,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "dat",
+              "start_time": 107.9044335550483,
+              "end_time": 108.16445228143368
+            },
+            {
+              "text": "te?",
+              "start_time": 108.16445228143368,
+              "end_time": 108.35779953951511
+            }
+          ]
+        },
+        {
+          "word": "nani?",
+          "start_time": 108.35779953951511,
+          "end_time": 108.8411712859467,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "na",
+              "start_time": 108.35779953951511,
+              "end_time": 108.53781250393577
+            },
+            {
+              "text": "ni?",
+              "start_time": 108.53781250393577,
+              "end_time": 108.8411712859467
+            }
+          ]
+        }
+      ],
+      "timing_source": "auto",
+      "anchor": false
+    },
+    {
+      "id": 25,
+      "text": "erasou ni shaberidasu yatsu bakka",
+      "start_time": 108.8911712859467,
+      "end_time": 111.1880069702456,
+      "group": null,
+      "styles": {},
+      "style_mode": "global",
+      "slot": "lower",
+      "word_timings": [
+        {
+          "word": "erasou",
+          "start_time": 108.8911712859467,
+          "end_time": 109.34453727041353,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "e",
+              "start_time": 108.8911712859467,
+              "end_time": 109.01117992889381
+            },
+            {
+              "text": "ra",
+              "start_time": 109.01117992889381,
+              "end_time": 109.1511900123321
+            },
+            {
+              "text": "so",
+              "start_time": 109.1511900123321,
+              "end_time": 109.29120009577038
+            },
+            {
+              "text": "u",
+              "start_time": 109.29120009577038,
+              "end_time": 109.34453727041353
+            }
+          ]
+        },
+        {
+          "word": "ni",
+          "start_time": 109.34453727041353,
+          "end_time": 109.47121306019102,
+          "score": 1.0
+        },
+        {
+          "word": "shaberidasu",
+          "start_time": 109.47121306019102,
+          "end_time": 110.28460497349916,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "sha",
+              "start_time": 109.47121306019102,
+              "end_time": 109.65122602461169
+            },
+            {
+              "text": "be",
+              "start_time": 109.65122602461169,
+              "end_time": 109.81123754854116
+            },
+            {
+              "text": "ri",
+              "start_time": 109.81123754854116,
+              "end_time": 109.97124907247063
+            },
+            {
+              "text": "da",
+              "start_time": 109.97124907247063,
+              "end_time": 110.1312605964001
+            },
+            {
+              "text": "su",
+              "start_time": 110.1312605964001,
+              "end_time": 110.28460497349916
+            }
+          ]
+        },
+        {
+          "word": "yatsu",
+          "start_time": 110.28460497349916,
+          "end_time": 110.60462802135811,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "ya",
+              "start_time": 110.28460497349916,
+              "end_time": 110.50462081890218
+            },
+            {
+              "text": "tsu",
+              "start_time": 110.50462081890218,
+              "end_time": 110.60462802135811
+            }
+          ]
+        },
+        {
+          "word": "bakka",
+          "start_time": 110.60462802135811,
+          "end_time": 111.1880069702456,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "bak",
+              "start_time": 110.60462802135811,
+              "end_time": 111.06466115265533
+            },
+            {
+              "text": "ka",
+              "start_time": 111.06466115265533,
+              "end_time": 111.1880069702456
+            }
+          ]
+        }
+      ],
+      "timing_source": "auto",
+      "anchor": false
+    },
+    {
+      "id": 26,
+      "text": "omoshiroi? demo shiroi kono omoi",
+      "start_time": 111.23800697024559,
+      "end_time": 114.0282115199937,
+      "group": null,
+      "styles": {},
+      "style_mode": "global",
+      "slot": "upper",
+      "word_timings": [
+        {
+          "word": "omoshiroi?",
+          "start_time": 111.23800697024559,
+          "end_time": 112.15807323284007,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "o",
+              "start_time": 111.23800697024559,
+              "end_time": 111.37801705368388
+            },
+            {
+              "text": "mo",
+              "start_time": 111.37801705368388,
+              "end_time": 111.47802425613979
+            },
+            {
+              "text": "shi",
+              "start_time": 111.47802425613979,
+              "end_time": 111.65803722056044
+            },
+            {
+              "text": "ro",
+              "start_time": 111.65803722056044,
+              "end_time": 111.8380501849811
+            },
+            {
+              "text": "i?",
+              "start_time": 111.8380501849811,
+              "end_time": 112.15807323284007
+            }
+          ]
+        },
+        {
+          "word": "demo",
+          "start_time": 112.15807323284007,
+          "end_time": 112.478096280699,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "de",
+              "start_time": 112.15807323284007,
+              "end_time": 112.33808619726074
+            },
+            {
+              "text": "mo",
+              "start_time": 112.33808619726074,
+              "end_time": 112.478096280699
+            }
+          ]
+        },
+        {
+          "word": "shiroi",
+          "start_time": 112.478096280699,
+          "end_time": 113.11814237641688,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "shi",
+              "start_time": 112.478096280699,
+              "end_time": 112.6181063641373
+            },
+            {
+              "text": "ro",
+              "start_time": 112.6181063641373,
+              "end_time": 112.79811932855796
+            },
+            {
+              "text": "i",
+              "start_time": 112.79811932855796,
+              "end_time": 113.11814237641688
+            }
+          ]
+        },
+        {
+          "word": "kono",
+          "start_time": 113.11814237641688,
+          "end_time": 113.45816686476702,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "ko",
+              "start_time": 113.11814237641688,
+              "end_time": 113.25815245985518
+            },
+            {
+              "text": "no",
+              "start_time": 113.25815245985518,
+              "end_time": 113.45816686476702
+            }
+          ]
+        },
+        {
+          "word": "omoi",
+          "start_time": 113.45816686476702,
+          "end_time": 114.0282115199937,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "o",
+              "start_time": 113.45816686476702,
+              "end_time": 113.59817694820529
+            },
+            {
+              "text": "mo",
+              "start_time": 113.59817694820529,
+              "end_time": 113.77818991262596
+            },
+            {
+              "text": "i",
+              "start_time": 113.77818991262596,
+              "end_time": 114.0282115199937
+            }
+          ]
+        }
+      ],
+      "timing_source": "auto",
+      "anchor": false
+    },
+    {
+      "id": 27,
+      "text": "nannimo kaerarenai",
+      "start_time": 114.0782115199937,
+      "end_time": 116.40171579161421,
+      "group": null,
+      "styles": {},
+      "style_mode": "global",
+      "slot": "lower",
+      "word_timings": [
+        {
+          "word": "nannimo",
+          "start_time": 114.0782115199937,
+          "end_time": 114.99827778258818,
+          "score": 0.8,
+          "syllables": [
+            {
+              "text": "nan",
+              "start_time": 114.0782115199937,
+              "end_time": 114.39823456785265
+            },
+            {
+              "text": "ni",
+              "start_time": 114.39823456785265,
+              "end_time": 114.67825473472922
+            },
+            {
+              "text": "mo",
+              "start_time": 114.67825473472922,
+              "end_time": 114.99827778258818
+            }
+          ]
+        },
+        {
+          "word": "kaerarenai",
+          "start_time": 114.99827778258818,
+          "end_time": 116.40171579161421,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "ka",
+              "start_time": 114.99827778258818,
+              "end_time": 115.29829938995593
+            },
+            {
+              "text": "e",
+              "start_time": 115.29829938995593,
+              "end_time": 115.61832243781487
+            },
+            {
+              "text": "ra",
+              "start_time": 115.61832243781487,
+              "end_time": 115.75833252125317
+            },
+            {
+              "text": "re",
+              "start_time": 115.75833252125317,
+              "end_time": 115.79833540223554
+            },
+            {
+              "text": "na",
+              "start_time": 115.79833540223554,
+              "end_time": 116.17836277156802
+            },
+            {
+              "text": "i",
+              "start_time": 116.17836277156802,
+              "end_time": 116.40171579161421
+            }
+          ]
+        }
+      ],
+      "timing_source": "auto",
+      "anchor": false
+    },
+    {
+      "id": 28,
+      "text": "konagona ni naru rashinban no hari",
+      "start_time": 116.4517157916142,
+      "end_time": 119.06857452377206,
+      "group": null,
+      "styles": {},
+      "style_mode": "global",
+      "slot": "upper",
+      "word_timings": [
+        {
+          "word": "konagona",
+          "start_time": 116.4517157916142,
+          "end_time": 117.05842615318011,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "ko",
+              "start_time": 116.4517157916142,
+              "end_time": 116.55172299407012
+            },
+            {
+              "text": "na",
+              "start_time": 116.55172299407012,
+              "end_time": 116.71173451799959
+            },
+            {
+              "text": "go",
+              "start_time": 116.71173451799959,
+              "end_time": 116.87174604192906
+            },
+            {
+              "text": "na",
+              "start_time": 116.87174604192906,
+              "end_time": 117.05842615318011
+            }
+          ]
+        },
+        {
+          "word": "ni",
+          "start_time": 117.05842615318011,
+          "end_time": 117.1984362366184,
+          "score": 1.0
+        },
+        {
+          "word": "naru",
+          "start_time": 117.1984362366184,
+          "end_time": 117.51179213764694,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "na",
+              "start_time": 117.1984362366184,
+              "end_time": 117.35844776054788
+            },
+            {
+              "text": "ru",
+              "start_time": 117.35844776054788,
+              "end_time": 117.51179213764694
+            }
+          ]
+        },
+        {
+          "word": "rashinban",
+          "start_time": 117.51179213764694,
+          "end_time": 118.30518261046392,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "ra",
+              "start_time": 117.51179213764694,
+              "end_time": 117.69180510206759
+            },
+            {
+              "text": "shin",
+              "start_time": 117.69180510206759,
+              "end_time": 117.99182670943534
+            },
+            {
+              "text": "ban",
+              "start_time": 117.99182670943534,
+              "end_time": 118.30518261046392
+            }
+          ]
+        },
+        {
+          "word": "no",
+          "start_time": 118.30518261046392,
+          "end_time": 118.45852698756299,
+          "score": 1.0
+        },
+        {
+          "word": "hari",
+          "start_time": 118.45852698756299,
+          "end_time": 119.06857452377206,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "ha",
+              "start_time": 118.45852698756299,
+              "end_time": 118.61853851149246
+            },
+            {
+              "text": "ri",
+              "start_time": 118.61853851149246,
+              "end_time": 119.06857452377206
+            }
+          ]
+        }
+      ],
+      "timing_source": "auto",
+      "anchor": false
+    },
+    {
+      "id": 29,
+      "text": "kimochi ii no ga suki \nitoshii no ga tsumi?",
+      "start_time": 119.11857452377205,
+      "end_time": 124.42229342857894,
+      "group": null,
+      "styles": {},
+      "style_mode": "global",
+      "slot": "lower",
+      "word_timings": [
+        {
+          "word": "kimochi",
+          "start_time": 119.11857452377205,
+          "end_time": 120.0519750800273,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "ki",
+              "start_time": 119.11857452377205,
+              "end_time": 119.43859757163099
+            },
+            {
+              "text": "mo",
+              "start_time": 119.43859757163099,
+              "end_time": 119.71861773850758
+            },
+            {
+              "text": "chi",
+              "start_time": 119.71861773850758,
+              "end_time": 120.0519750800273
+            }
+          ]
+        },
+        {
+          "word": "ii",
+          "start_time": 120.0519750800273,
+          "end_time": 120.38533242154703,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "i",
+              "start_time": 120.0519750800273,
+              "end_time": 120.13198084199205
+            },
+            {
+              "text": "i",
+              "start_time": 120.13198084199205,
+              "end_time": 120.38533242154703
+            }
+          ]
+        },
+        {
+          "word": "no",
+          "start_time": 120.38533242154703,
+          "end_time": 120.70535546940597,
+          "score": 1.0
+        },
+        {
+          "word": "ga",
+          "start_time": 120.70535546940597,
+          "end_time": 120.97204134262175,
+          "score": 1.0
+        },
+        {
+          "word": "suki",
+          "start_time": 120.97204134262175,
+          "end_time": 121.60875386492444,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "su",
+              "start_time": 120.97204134262175,
+              "end_time": 121.2903976037731
+            },
+            {
+              "text": "ki",
+              "start_time": 121.2903976037731,
+              "end_time": 121.60875386492444
+            }
+          ]
+        },
+        {
+          "word": "itoshii",
+          "start_time": 121.60875386492444,
+          "end_time": 122.91218107026658,
+          "score": 0.8,
+          "syllables": [
+            {
+              "text": "i",
+              "start_time": 121.60875386492444,
+              "end_time": 121.94877835327456
+            },
+            {
+              "text": "to",
+              "start_time": 121.94877835327456,
+              "end_time": 122.22879852015114
+            },
+            {
+              "text": "shi",
+              "start_time": 122.22879852015114,
+              "end_time": 122.48881724653653
+            },
+            {
+              "text": "i",
+              "start_time": 122.48881724653653,
+              "end_time": 122.91218107026658
+            }
+          ]
+        },
+        {
+          "word": "no",
+          "start_time": 122.91218107026658,
+          "end_time": 123.23887126495593,
+          "score": 1.0
+        },
+        {
+          "word": "ga",
+          "start_time": 123.23887126495593,
+          "end_time": 123.48555569768054,
+          "score": 1.0
+        },
+        {
+          "word": "tsumi?",
+          "start_time": 123.48555569768054,
+          "end_time": 124.42229342857894,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "tsu",
+              "start_time": 123.48555569768054,
+              "end_time": 123.60556434062764
+            },
+            {
+              "text": "mi?",
+              "start_time": 123.60556434062764,
+              "end_time": 124.42229342857894
+            }
+          ]
+        }
+      ],
+      "timing_source": "auto",
+      "anchor": false
+    },
+    {
+      "id": 30,
+      "text": "kakeru kotoba mo",
+      "start_time": 124.47229342857894,
+      "end_time": 126.93580778363771,
+      "group": null,
+      "styles": {},
+      "style_mode": "global",
+      "slot": "upper",
+      "word_timings": [
+        {
+          "word": "kakeru",
+          "start_time": 124.47229342857894,
+          "end_time": 125.43902971898615,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "ka",
+              "start_time": 124.47229342857894,
+              "end_time": 124.81231791692906
+            },
+            {
+              "text": "ke",
+              "start_time": 124.81231791692906,
+              "end_time": 125.11233952429681
+            },
+            {
+              "text": "ru",
+              "start_time": 125.11233952429681,
+              "end_time": 125.43902971898615
+            }
+          ]
+        },
+        {
+          "word": "kotoba",
+          "start_time": 125.43902971898615,
+          "end_time": 126.3890981423174,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "ko",
+              "start_time": 125.43902971898615,
+              "end_time": 125.73905132635392
+            },
+            {
+              "text": "to",
+              "start_time": 125.73905132635392,
+              "end_time": 126.07907581470404
+            },
+            {
+              "text": "ba",
+              "start_time": 126.07907581470404,
+              "end_time": 126.3890981423174
+            }
+          ]
+        },
+        {
+          "word": "mo",
+          "start_time": 126.3890981423174,
+          "end_time": 126.93580778363771,
+          "score": 0.8
+        }
+      ],
+      "timing_source": "auto",
+      "anchor": false
+    },
+    {
+      "id": 31,
+      "text": "awaremu koe mo",
+      "start_time": 126.98580778363771,
+      "end_time": 129.46932357918766,
+      "group": null,
+      "styles": {},
+      "style_mode": "global",
+      "slot": "lower",
+      "word_timings": [
+        {
+          "word": "awaremu",
+          "start_time": 126.98580778363771,
+          "end_time": 128.29256856239505,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "a",
+              "start_time": 126.98580778363771,
+              "end_time": 127.28582939100546
+            },
+            {
+              "text": "wa",
+              "start_time": 127.28582939100546,
+              "end_time": 127.6258538793556
+            },
+            {
+              "text": "re",
+              "start_time": 127.6258538793556,
+              "end_time": 128.00588124868807
+            },
+            {
+              "text": "mu",
+              "start_time": 128.00588124868807,
+              "end_time": 128.29256856239505
+            }
+          ]
+        },
+        {
+          "word": "koe",
+          "start_time": 128.29256856239505,
+          "end_time": 128.90594607079137,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "ko",
+              "start_time": 128.29256856239505,
+              "end_time": 128.57258872927164
+            },
+            {
+              "text": "e",
+              "start_time": 128.57258872927164,
+              "end_time": 128.90594607079137
+            }
+          ]
+        },
+        {
+          "word": "mo",
+          "start_time": 128.90594607079137,
+          "end_time": 129.46932357918766,
+          "score": 1.0
+        }
+      ],
+      "timing_source": "auto",
+      "anchor": false
+    },
+    {
+      "id": 32,
+      "text": "zawameku mune mo",
+      "start_time": 129.51932357918767,
+      "end_time": 131.69948419395467,
+      "group": null,
+      "styles": {},
+      "style_mode": "global",
+      "slot": "upper",
+      "word_timings": [
+        {
+          "word": "zawameku",
+          "start_time": 129.51932357918767,
+          "end_time": 130.7294107289043,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "za",
+              "start_time": 129.51932357918767,
+              "end_time": 129.8393466270466
+            },
+            {
+              "text": "wa",
+              "start_time": 129.8393466270466,
+              "end_time": 130.19937255588792
+            },
+            {
+              "text": "me",
+              "start_time": 130.19937255588792,
+              "end_time": 130.4993941632557
+            },
+            {
+              "text": "ku",
+              "start_time": 130.4993941632557,
+              "end_time": 130.7294107289043
+            }
+          ]
+        },
+        {
+          "word": "mune",
+          "start_time": 130.8676817583025,
+          "end_time": 131.41,
+          "syllables": [
+            {
+              "text": "mu",
+              "start_time": 130.8676817583025,
+              "end_time": 131.13884087915125
+            },
+            {
+              "text": "ne",
+              "start_time": 131.13884087915125,
+              "end_time": 131.41
+            }
+          ]
+        },
+        {
+          "word": "mo",
+          "start_time": 131.41946042585016,
+          "end_time": 131.69948419395467,
+          "score": 0.8
+        }
+      ],
+      "timing_source": "auto",
+      "anchor": false
+    },
+    {
+      "id": 33,
+      "text": "nigirikaesu te mo",
+      "start_time": 131.7494841939547,
+      "end_time": 134.52968802345717,
+      "group": null,
+      "styles": {},
+      "style_mode": "global",
+      "slot": "lower",
+      "word_timings": [
+        {
+          "word": "nigirikaesu",
+          "start_time": 131.7494841939547,
+          "end_time": 133.65295461403232,
+          "score": 0.8,
+          "syllables": [
+            {
+              "text": "ni",
+              "start_time": 131.7494841939547,
+              "end_time": 132.06950724181362
+            },
+            {
+              "text": "gi",
+              "start_time": 132.06950724181362,
+              "end_time": 132.3495274086902
+            },
+            {
+              "text": "ri",
+              "start_time": 132.3495274086902,
+              "end_time": 132.66955045654913
+            },
+            {
+              "text": "ka",
+              "start_time": 132.66955045654913,
+              "end_time": 133.00957494489924
+            },
+            {
+              "text": "e",
+              "start_time": 133.00957494489924,
+              "end_time": 133.26959367128467
+            },
+            {
+              "text": "su",
+              "start_time": 133.26959367128467,
+              "end_time": 133.65295461403232
+            }
+          ]
+        },
+        {
+          "word": "te",
+          "start_time": 133.65295461403232,
+          "end_time": 133.9729776618913,
+          "score": 1.0
+        },
+        {
+          "word": "mo",
+          "start_time": 133.9729776618913,
+          "end_time": 134.52968802345717,
+          "score": 1.0
+        }
+      ],
+      "timing_source": "auto",
+      "anchor": true
+    },
+    {
+      "id": 34,
+      "text": "tachidomaru se mo",
+      "start_time": 134.57968802345718,
+      "end_time": 136.7431807711482,
+      "group": null,
+      "styles": {},
+      "style_mode": "global",
+      "slot": "upper",
+      "word_timings": [
+        {
+          "word": "tachidomaru",
+          "start_time": 134.57968802345718,
+          "end_time": 136.15313467543032,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "ta",
+              "start_time": 134.57968802345718,
+              "end_time": 134.89971107131615
+            },
+            {
+              "text": "chi",
+              "start_time": 134.89971107131615,
+              "end_time": 135.2197341191751
+            },
+            {
+              "text": "do",
+              "start_time": 135.2197341191751,
+              "end_time": 135.53975716703403
+            },
+            {
+              "text": "ma",
+              "start_time": 135.53975716703403,
+              "end_time": 135.85978021489296
+            },
+            {
+              "text": "ru",
+              "start_time": 135.85978021489296,
+              "end_time": 136.15313467543032
+            }
+          ]
+        },
+        {
+          "word": "se",
+          "start_time": 136.15313467543032,
+          "end_time": 136.46649057645888,
+          "score": 1.0
+        },
+        {
+          "word": "mo",
+          "start_time": 136.46649057645888,
+          "end_time": 136.7431807711482,
+          "score": 1.0
+        }
+      ],
+      "timing_source": "auto",
+      "anchor": false
+    },
+    {
+      "id": 35,
+      "text": "kamisama no uta mo",
+      "start_time": 136.7931807711482,
+      "end_time": 139.54004886649875,
+      "group": null,
+      "styles": {},
+      "style_mode": "global",
+      "slot": "lower",
+      "word_timings": [
+        {
+          "word": "kamisama",
+          "start_time": 136.7931807711482,
+          "end_time": 138.09327440307513,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "ka",
+              "start_time": 136.7931807711482,
+              "end_time": 137.11320381900714
+            },
+            {
+              "text": "mi",
+              "start_time": 137.11320381900714,
+              "end_time": 137.37322254539254
+            },
+            {
+              "text": "sa",
+              "start_time": 137.37322254539254,
+              "end_time": 137.71324703374265
+            },
+            {
+              "text": "ma",
+              "start_time": 137.71324703374265,
+              "end_time": 138.09327440307513
+            }
+          ]
+        },
+        {
+          "word": "no",
+          "start_time": 138.09327440307513,
+          "end_time": 138.40663030410371,
+          "score": 1.0
+        },
+        {
+          "word": "uta",
+          "start_time": 138.40663030410371,
+          "end_time": 139.01334066566963,
+          "score": 1.0,
+          "syllables": [
+            {
+              "text": "u",
+              "start_time": 138.40663030410371,
+              "end_time": 138.6866504709803
+            },
+            {
+              "text": "ta",
+              "start_time": 138.6866504709803,
+              "end_time": 139.01334066566963
+            }
+          ]
+        },
+        {
+          "word": "mo",
+          "start_time": 139.01334066566963,
+          "end_time": 139.54004886649875,
+          "score": 1.0
+        }
+      ],
+      "timing_source": "auto",
+      "anchor": false
+    },
+    {
+      "id": 36,
+      "text": "iranai yo",
+      "start_time": 139.59004886649876,
+      "end_time": 142.325,
+      "group": null,
+      "styles": {},
+      "style_mode": "global",
+      "slot": "upper",
+      "word_timings": [
+        {
+          "word": "iranai",
+          "start_time": 139.59004886649876,
+          "end_time": 141.22016626653024,
+          "score": 0.8,
+          "syllables": [
+            {
+              "text": "i",
+              "start_time": 139.59004886649876,
+              "end_time": 140.23009496221664
+            },
+            {
+              "text": "ra",
+              "start_time": 140.23009496221664,
+              "end_time": 140.57011945056675
+            },
+            {
+              "text": "na",
+              "start_time": 140.57011945056675,
+              "end_time": 140.89014249842572
+            },
+            {
+              "text": "i",
+              "start_time": 140.89014249842572,
+              "end_time": 141.22016626653024
+            }
+          ]
+        },
+        {
+          "word": "yo",
+          "start_time": 141.22016626653024,
+          "end_time": 142.325,
+          "score": 1.0
+        }
+      ],
+      "timing_source": "auto",
+      "anchor": false
+    }
+  ],
+  "global_styles": {
+    "text_color": "#3DA5FF",
+    "karaoke_secondary_color": "#DCDCDC",
+    "font_family": "Montserrat ExtraBold",
+    "font_size": 120,
+    "position": "bottom",
+    "stroke_color": "#000000",
+    "stroke_width": 15,
+    "shadow": 3,
+    "effects": {}
+  },
+  "groups": {},
+  "layout": {
+    "upper_y": 45,
+    "lower_y": 75
+  },
+  "settings": {},
+  "vocals_file": "C:/Users/glauc/OneDrive/Escritorio/1_なんちゃらバブルス (1080p_25fps_H264-128kbit_AAC)_(Vocals).wav",
+  "music_file": "C:/Users/glauc/OneDrive/Escritorio/1_なんちゃらバブルス (1080p_25fps_H264-128kbit_AAC)_(Instrumental).wav",
+  "global_color": "#4682B4",
+  "subtitle_settings": {
+    "advance_subtitles": true,
+    "uppercase_subtitles": true,
+    "fill_lead_seconds": 0.15
+  }
+}

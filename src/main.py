@@ -6,6 +6,7 @@ import sys
 import time
 from pathlib import Path
 
+from PyQt6.QtCore import QCoreApplication, Qt
 from PyQt6.QtWidgets import QApplication, QMessageBox
 
 from resources.styles import get_main_stylesheet
@@ -15,6 +16,8 @@ from src.ui.project_error_messages import format_project_error
 from src.utils.config import get_last_project
 from src.utils.fonts import register_app_fonts
 from src.utils.translator import TranslationManager
+
+translate = QCoreApplication.translate
 
 
 def main():
@@ -54,8 +57,8 @@ def main():
         ):
             reply = QMessageBox.question(
                 window,
-                window.tr("Open Last Project"),
-                f"{window.tr('Do you want to open the last project?')}\n\n{project_path}",
+                translate("Main", "Open Last Project"),
+                f"{translate('Main', 'Do you want to open the last project?')}\n\n{project_path}",
                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
                 QMessageBox.StandardButton.Yes,
             )
@@ -65,18 +68,21 @@ def main():
                     project_path
                 )
                 if success:
-                    window.refresh_project_state()
-                    QMessageBox.information(
-                        window,
-                        window.tr("Success"),
-                        f"{window.tr('Project opened successfully:')}\n{project_path}",
+                    window.project_ready.connect(
+                        lambda: QMessageBox.information(
+                            window,
+                            translate("Main", "Success"),
+                            f"{translate('Main', 'Project opened successfully:')}\n{project_path}",
+                        ),
+                        Qt.ConnectionType.SingleShotConnection,
                     )
+                    window.refresh_project_state()
                 else:
                     QMessageBox.warning(
                         window,
-                        window.tr("Error"),
-                        f"{window.tr('Failed to open the last project.')}\n\n"
-                        f"{format_project_error(window.tr, error)}",
+                        translate("Main", "Error"),
+                        f"{translate('Main', 'Failed to open the last project.')}\n\n"
+                        f"{format_project_error(error)}",
                     )
 
     sys.exit(app.exec())
