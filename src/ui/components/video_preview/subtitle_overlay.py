@@ -15,6 +15,7 @@ from PyQt6.QtGui import (
 )
 from PyQt6.QtWidgets import QGraphicsItem
 
+from src.utils.fonts import qfont_for
 from src.utils.preview_overlay import OverlayWord
 from src.utils.style_utils import position_to_pixel_coords
 
@@ -74,7 +75,7 @@ class SubtitleOverlayItem(QGraphicsItem):
         family = self._styles.get("font_family", "Arial")
         base_size = float(self._styles.get("font_size", 48) or 48)
         point_size = max(8.0, base_size * self._scale())
-        font = QFont(family)
+        font = qfont_for(family)
         font.setPointSizeF(point_size)
         return font
 

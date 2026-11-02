@@ -9,6 +9,12 @@ Planes, revisiones y bitácoras de mejora del proyecto EasyKaraoke.
 | [PLAN_UI_REDISENO.md](PLAN_UI_REDISENO.md) | Rediseño UI/UX (layout de editor de vídeo, timeline legible, es/en completo). Cerrado 2026-10-25 |
 | [PLAN_AUTO_SYNC_HIBRIDO.md](PLAN_AUTO_SYNC_HIBRIDO.md) | Motor `karaoke` híbrido (predeterminado): 3 modelos CTC sin anclas, dudosas + F8, separación integrada. Implementado; abierta solo la ampliación del set de evaluación (UltraStar) |
 
+## Ideas (sin implementar)
+
+| Documento | Descripción |
+|-----------|-------------|
+| [IDEA_EFECTOS_FONDO.md](IDEA_EFECTOS_FONDO.md) | Efectos sobre el video de fondo al exportar (oscurecer, desenfoque, espejo, zoom, B/N) vía filtros FFmpeg antes del `ass=` |
+
 ## Guías vivas (no son planes)
 
 | Documento | Descripción |

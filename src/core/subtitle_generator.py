@@ -20,7 +20,7 @@ from typing import Dict, List, Optional, Tuple
 
 from src.core.layout import compute_display_windows
 from src.models.lyrics import LyricBlock, LyricsModel
-from src.utils.fonts import DEFAULT_JAPANESE_FONT
+from src.utils.fonts import DEFAULT_JAPANESE_FONT, LATIN_ONLY_FONTS
 from src.utils.preview_overlay import effective_block_window
 from src.utils.style_utils import (
     DEFAULT_GLOBAL_STYLES,
@@ -62,8 +62,6 @@ RUBY_LINE_GAP_FACTOR = 0.3
 FURIGANA_SCALE = 0.5
 FURIGANA_GAP_FACTOR = 0.03
 FURIGANA_OVERHANG_FACTOR = 0.25
-# Bundled fonts without kana/kanji; Japanese text uses the Japanese font.
-LATIN_ONLY_FONTS = {"Montserrat ExtraBold", "Nunito Black"}
 
 
 def normalize_lyrics_display(value) -> str:

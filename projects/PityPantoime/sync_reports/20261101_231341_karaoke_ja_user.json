@@ -1,0 +1,1111 @@
+{
+  "counts": {
+    "exact": 54,
+    "partial": 6,
+    "failed": 0
+  },
+  "blocks": [
+    {
+      "block_id": 1,
+      "status": "exact",
+      "text": "kindanyaku derikeeto",
+      "start_time": 2.136745890311031,
+      "end_time": 4.260162135066717,
+      "word_confidences": [
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 2,
+      "status": "exact",
+      "text": "zennoukan tarinai no? Tell me why?",
+      "start_time": 4.310162135066717,
+      "end_time": 7.520286502200245,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 3,
+      "status": "exact",
+      "text": "seishinkai",
+      "start_time": 7.570286502200245,
+      "end_time": 8.63032884806473,
+      "word_confidences": [
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 4,
+      "status": "exact",
+      "text": "renbin pantomaimu",
+      "start_time": 8.68032884806473,
+      "end_time": 10.025,
+      "word_confidences": [
+        0.8,
+        1.0
+      ],
+      "mean_word_confidence": 0.9,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 5,
+      "status": "exact",
+      "text": "zurui cheensoo toukyou kyouhakuzai",
+      "start_time": 21.244141465371754,
+      "end_time": 23.900911389822088,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 6,
+      "status": "exact",
+      "text": "konrinzai zekkou",
+      "start_time": 23.95091138982209,
+      "end_time": 25.61097471787167,
+      "word_confidences": [
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 7,
+      "status": "exact",
+      "text": "furuutsu daifuku daiseikai",
+      "start_time": 25.637642401856407,
+      "end_time": 27.6810555946579,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 8,
+      "status": "exact",
+      "text": "We dance all night",
+      "start_time": 27.7310555946579,
+      "end_time": 29.64113036753572,
+      "word_confidences": [
+        0.8,
+        1.0,
+        0.8,
+        0.8
+      ],
+      "mean_word_confidence": 0.8500000000000001,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 9,
+      "status": "exact",
+      "text": "Oh sai Oh sai",
+      "start_time": 29.69113036753572,
+      "end_time": 31.56120361443645,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 10,
+      "status": "exact",
+      "text": "Let me know what you think",
+      "start_time": 31.61120361443645,
+      "end_time": 33.335,
+      "word_confidences": [
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8
+      ],
+      "mean_word_confidence": 0.8000000000000002,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 11,
+      "status": "exact",
+      "text": "Oh tai Oh Lie?",
+      "start_time": 33.77128601719977,
+      "end_time": 36.12137757582569,
+      "word_confidences": [
+        0.8,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 0.95,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 12,
+      "status": "exact",
+      "text": "rebechi na Sleepy Hollow",
+      "start_time": 36.17137757582569,
+      "end_time": 38.4414660824974,
+      "word_confidences": [
+        0.8,
+        1.0,
+        1.0,
+        0.8
+      ],
+      "mean_word_confidence": 0.9,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 13,
+      "status": "partial",
+      "text": "Desire mesaia Do you Know?",
+      "start_time": 38.491466082497396,
+      "end_time": 42.44828560120343,
+      "word_confidences": [
+        0.3,
+        0.8,
+        0.8,
+        0.3,
+        0.3
+      ],
+      "mean_word_confidence": 0.5,
+      "low_conf_word_indices": [
+        0,
+        3,
+        4
+      ],
+      "dubious_word_indices": [
+        0,
+        3,
+        4
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 14,
+      "status": "exact",
+      "text": "negai wa memai to shinkuro gimi",
+      "start_time": 42.49828560120343,
+      "end_time": 46.51510740887512,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        0.8
+      ],
+      "mean_word_confidence": 0.9666666666666667,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 15,
+      "status": "exact",
+      "text": "semete biinbakku dan nara ii yo?",
+      "start_time": 46.565107408875114,
+      "end_time": 48.96186741447432,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        0.8,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 0.9666666666666667,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 16,
+      "status": "exact",
+      "text": "RIOT chinatsu koso choudo",
+      "start_time": 49.01186741447432,
+      "end_time": 51.241954395168925,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 17,
+      "status": "exact",
+      "text": "narifuri wa kamawanai honnou juushi",
+      "start_time": 51.29195439516892,
+      "end_time": 55.53545151671084,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 18,
+      "status": "exact",
+      "text": "somo manzoku mada dekitenai asobanai to",
+      "start_time": 55.58545151671084,
+      "end_time": 58.992250053231764,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 19,
+      "status": "exact",
+      "text": "Rescue shingou",
+      "start_time": 59.04225005323176,
+      "end_time": 60.30230002898173,
+      "word_confidences": [
+        0.8,
+        1.0
+      ],
+      "mean_word_confidence": 0.9,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 20,
+      "status": "partial",
+      "text": "takamatte (seishinron) hame hazushita ga",
+      "start_time": 60.35230002898173,
+      "end_time": 63.92243812990915,
+      "word_confidences": [
+        0.3,
+        1.0,
+        1.0,
+        1.0,
+        0.8
+      ],
+      "mean_word_confidence": 0.82,
+      "low_conf_word_indices": [
+        0
+      ],
+      "dubious_word_indices": [
+        0
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 21,
+      "status": "exact",
+      "text": "kachi",
+      "start_time": 63.97243812990915,
+      "end_time": 64.635,
+      "word_confidences": [
+        0.8
+      ],
+      "mean_word_confidence": 0.8,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 22,
+      "status": "exact",
+      "text": "nurui reinboo sotsugyou shoukyaku kai?",
+      "start_time": 73.59280512740135,
+      "end_time": 76.2762427358364,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 23,
+      "status": "exact",
+      "text": "konrinzai kekkou",
+      "start_time": 76.3262427358364,
+      "end_time": 77.6129592510883,
+      "word_confidences": [
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 24,
+      "status": "exact",
+      "text": "guruupu kaikaku saigen nai",
+      "start_time": 77.6329592510883,
+      "end_time": 80.07305424316267,
+      "word_confidences": [
+        0.8,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 0.95,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 25,
+      "status": "partial",
+      "text": "We dance all night",
+      "start_time": 80.12305424316267,
+      "end_time": 81.97312672707486,
+      "word_confidences": [
+        0.8,
+        1.0,
+        1.0,
+        0.3
+      ],
+      "mean_word_confidence": 0.775,
+      "low_conf_word_indices": [
+        3
+      ],
+      "dubious_word_indices": [
+        3
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 26,
+      "status": "exact",
+      "text": "Oh sai Oh sai",
+      "start_time": 82.02312672707485,
+      "end_time": 83.95320111845841,
+      "word_confidences": [
+        0.8,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 0.95,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 27,
+      "status": "exact",
+      "text": "Let me know what you think",
+      "start_time": 83.9732011184584,
+      "end_time": 86.10328428421028,
+      "word_confidences": [
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8
+      ],
+      "mean_word_confidence": 0.8000000000000002,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 28,
+      "status": "exact",
+      "text": "Oh tai Oh Lie?",
+      "start_time": 86.15328428421027,
+      "end_time": 88.26336668697361,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        0.8
+      ],
+      "mean_word_confidence": 0.95,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 29,
+      "status": "exact",
+      "text": "rebechi na Sleepy Hollow",
+      "start_time": 88.31336668697361,
+      "end_time": 90.45678369471784,
+      "word_confidences": [
+        0.8,
+        1.0,
+        1.0,
+        0.8
+      ],
+      "mean_word_confidence": 0.9,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 30,
+      "status": "exact",
+      "text": "sei ka shi ka sekaikan Do you Know?",
+      "start_time": 90.50678369471784,
+      "end_time": 94.81695002622158,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        0.8,
+        0.8,
+        0.8
+      ],
+      "mean_word_confidence": 0.925,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 31,
+      "status": "exact",
+      "text": "gendaika nettaiya insomunia",
+      "start_time": 94.86695002622157,
+      "end_time": 99.35378976412416,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 32,
+      "status": "exact",
+      "text": "honki hanpa nai kara no sarinjaa",
+      "start_time": 99.40378976412416,
+      "end_time": 101.33719876048863,
+      "word_confidences": [
+        0.8,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 0.9666666666666667,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 33,
+      "status": "exact",
+      "text": "yosutebito ne",
+      "start_time": 101.38719876048863,
+      "end_time": 103.5539499917195,
+      "word_confidences": [
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 34,
+      "status": "partial",
+      "text": "nani ga, iru?",
+      "start_time": 105.73403124999999,
+      "end_time": 109.82403124999998,
+      "word_confidences": [
+        0.3,
+        0.3,
+        0.3
+      ],
+      "mean_word_confidence": 0.3,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 35,
+      "status": "exact",
+      "text": "Welcome to Discord",
+      "start_time": 126.1881448662897,
+      "end_time": 129.585,
+      "word_confidences": [
+        1.0,
+        0.8,
+        0.8
+      ],
+      "mean_word_confidence": 0.8666666666666667,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 36,
+      "status": "exact",
+      "text": "hataraite gorinjuu",
+      "start_time": 130.56164503978582,
+      "end_time": 134.095,
+      "word_confidences": [
+        1.0,
+        0.8
+      ],
+      "mean_word_confidence": 0.9,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 37,
+      "status": "exact",
+      "text": "beso kaite nesshou",
+      "start_time": 134.95514597627044,
+      "end_time": 139.23197770279327,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 38,
+      "status": "partial",
+      "text": "koukai suru to iya da ne Slave Show",
+      "start_time": 139.28197770279328,
+      "end_time": 142.52543667490772,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        0.3
+      ],
+      "mean_word_confidence": 0.9125,
+      "low_conf_word_indices": [
+        7
+      ],
+      "dubious_word_indices": [
+        7
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 39,
+      "status": "exact",
+      "text": "kimi ga kimi de aru koto",
+      "start_time": 142.57543667490773,
+      "end_time": 144.9788636015031,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        0.8,
+        1.0
+      ],
+      "mean_word_confidence": 0.9666666666666667,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 40,
+      "status": "exact",
+      "text": "wasurete naide zutto",
+      "start_time": 145.0288636015031,
+      "end_time": 147.15894676725495,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 41,
+      "status": "exact",
+      "text": "hakike suru yoake nado",
+      "start_time": 147.20894676725496,
+      "end_time": 149.34569685400302,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 42,
+      "status": "exact",
+      "text": "matanaide ii",
+      "start_time": 149.39569685400303,
+      "end_time": 151.38910623186177,
+      "word_confidences": [
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 43,
+      "status": "exact",
+      "text": "Yo boodaaresu my erishion",
+      "start_time": 152.16246906741898,
+      "end_time": 154.26588454918613,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 44,
+      "status": "exact",
+      "text": "NO! yousha nai komikaru fuu?",
+      "start_time": 154.31588454918614,
+      "end_time": 156.4593015569304,
+      "word_confidences": [
+        0.8,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 0.96,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 45,
+      "status": "exact",
+      "text": "moumoku koutei TABOO shi",
+      "start_time": 156.5093015569304,
+      "end_time": 158.35937404084254,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 46,
+      "status": "exact",
+      "text": "zenbu kanningu!?",
+      "start_time": 158.40937404084255,
+      "end_time": 159.99276968490742,
+      "word_confidences": [
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 47,
+      "status": "exact",
+      "text": "semete biinbakku dan nara ii yo?",
+      "start_time": 160.04276968490743,
+      "end_time": 162.40619508552567,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 48,
+      "status": "exact",
+      "text": "RIOT chinatsu sezu douzo",
+      "start_time": 162.45619508552568,
+      "end_time": 164.63961361924703,
+      "word_confidences": [
+        0.8,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 0.95,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 49,
+      "status": "exact",
+      "text": "narifuri wa kamawanai honnou menchi",
+      "start_time": 164.68961361924704,
+      "end_time": 168.99311302975457,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 50,
+      "status": "exact",
+      "text": "somo manzoku mada dekitenai asobanai to",
+      "start_time": 169.04311302975458,
+      "end_time": 172.47324578976213,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 51,
+      "status": "exact",
+      "text": "Rescue shingou",
+      "start_time": 172.52324578976214,
+      "end_time": 173.36661320325067,
+      "word_confidences": [
+        1.0,
+        0.8
+      ],
+      "mean_word_confidence": 0.9,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 52,
+      "status": "exact",
+      "text": "takamatte (seishinron) hame hazushita ga",
+      "start_time": 173.41661320325068,
+      "end_time": 177.30676351199486,
+      "word_confidences": [
+        0.8,
+        1.0,
+        0.8,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 0.9199999999999999,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 53,
+      "status": "exact",
+      "text": "kachi",
+      "start_time": 177.35676351199487,
+      "end_time": 178.27346705644143,
+      "word_confidences": [
+        0.8
+      ],
+      "mean_word_confidence": 0.8,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 54,
+      "status": "partial",
+      "text": "Yo ! boodaaresu my erishion",
+      "start_time": 178.32346705644144,
+      "end_time": 180.4968852086685,
+      "word_confidences": [
+        1.0,
+        0.3,
+        0.3,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 0.72,
+      "low_conf_word_indices": [
+        1,
+        2
+      ],
+      "dubious_word_indices": [
+        1,
+        2
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 55,
+      "status": "exact",
+      "text": "NO! yousha nai komikaru fuu?",
+      "start_time": 180.5468852086685,
+      "end_time": 182.67363491392226,
+      "word_confidences": [
+        0.8,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 0.96,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 56,
+      "status": "exact",
+      "text": "moumoku koutei TABOO shi",
+      "start_time": 182.72363491392227,
+      "end_time": 184.56037355584206,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 57,
+      "status": "exact",
+      "text": "zenbu kanningu!? WON’T BE LONG",
+      "start_time": 184.61037355584207,
+      "end_time": 187.0704681664222,
+      "word_confidences": [
+        1.0,
+        1.0,
+        0.8,
+        0.8,
+        0.8
+      ],
+      "mean_word_confidence": 0.8800000000000001,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 58,
+      "status": "exact",
+      "text": "kindanyaku derikeeto",
+      "start_time": 187.0904681664222,
+      "end_time": 189.18721672719312,
+      "word_confidences": [
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 59,
+      "status": "exact",
+      "text": "zennoukan iya da Motto GO NO GO NO",
+      "start_time": 189.23721672719313,
+      "end_time": 193.514048453716,
+      "word_confidences": [
+        0.8,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 0.975,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 60,
+      "status": "exact",
+      "text": "kindan in gettoo",
+      "start_time": 193.564048453716,
+      "end_time": 195.665,
+      "word_confidences": [
+        1.0,
+        0.8,
+        1.0
+      ],
+      "mean_word_confidence": 0.9333333333333332,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    }
+  ],
+  "dubious_block_ids": [
+    13,
+    20,
+    25,
+    34,
+    38,
+    54
+  ],
+  "dubious_word_targets": [
+    {
+      "block_id": 13,
+      "word_index": 0
+    },
+    {
+      "block_id": 13,
+      "word_index": 3
+    },
+    {
+      "block_id": 13,
+      "word_index": 4
+    },
+    {
+      "block_id": 20,
+      "word_index": 0
+    },
+    {
+      "block_id": 25,
+      "word_index": 3
+    },
+    {
+      "block_id": 34,
+      "word_index": 0
+    },
+    {
+      "block_id": 34,
+      "word_index": 1
+    },
+    {
+      "block_id": 34,
+      "word_index": 2
+    },
+    {
+      "block_id": 38,
+      "word_index": 7
+    },
+    {
+      "block_id": 54,
+      "word_index": 1
+    },
+    {
+      "block_id": 54,
+      "word_index": 2
+    }
+  ],
+  "positioned": 60,
+  "total_text_blocks": 60,
+  "windows_fallback": false,
+  "audio_source": "vocals",
+  "invariants_ok": true,
+  "invariant_violations": [],
+  "mean_word_confidence": 0.9258196721311476,
+  "low_conf_word_count": 11,
+  "low_confidence_threshold": 0.5,
+  "degradation_step": null,
+  "align_engine": "karaoke",
+  "dropped_anchor_ids": [],
+  "vocals_coherent": false,
+  "vocals_reject_reason": "offset_unreliable",
+  "vocal_activity_coverage_s": null,
+  "unmatched_activity_intervals": [],
+  "align_language": "ja",
+  "align_language_source": "user",
+  "align_model_id": "nextfire_mms300m_karaoke_ja+kana_ctc",
+  "opinions_used": [
+    "kana_vocals",
+    "karaoke_mix",
+    "karaoke_vocals"
+  ],
+  "onset_shift_s": 0.06,
+  "anchor_mode": "none",
+  "stem_role_used": "mix+vocals",
+  "vocals_offset_estimated_s": 0.0,
+  "vocals_offset_applied": false,
+  "mix_duration_s": 211.35,
+  "vocals_duration_s": 211.35,
+  "vocals_separated": true
+}

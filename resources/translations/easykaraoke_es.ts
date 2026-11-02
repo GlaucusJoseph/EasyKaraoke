@@ -3091,6 +3091,54 @@ El proyecto debe migrarse o actualizarse.</translation>
         <translation>Muy gruesa, de exhibición, para el máximo impacto.</translation>
     </message>
     <message>
+        <source>Windows system font.</source>
+        <translation>Fuente del sistema de Windows.</translation>
+    </message>
+    <message>
+        <source>Mincho (serif): the heaviest Yu Mincho weight.</source>
+        <translation>Mincho (con serifa): el grosor más grueso de Yu Mincho.</translation>
+    </message>
+    <message>
+        <source>Mincho (serif), regular weight; thin strokes.</source>
+        <translation>Mincho (con serifa), grosor normal; trazo fino.</translation>
+    </message>
+    <message>
+        <source>Mincho (serif), light weight; needs a thick outline.</source>
+        <translation>Mincho (con serifa), grosor ligero; necesita un contorno grueso.</translation>
+    </message>
+    <message>
+        <source>Universal-design Mincho, proportional; very legible.</source>
+        <translation>Mincho de diseño universal, proporcional; muy legible.</translation>
+    </message>
+    <message>
+        <source>Universal-design Mincho, fixed width.</source>
+        <translation>Mincho de diseño universal, de ancho fijo.</translation>
+    </message>
+    <message>
+        <source>Classic Windows Mincho, proportional.</source>
+        <translation>Mincho clásica de Windows, proporcional.</translation>
+    </message>
+    <message>
+        <source>Classic Windows Mincho, fixed width.</source>
+        <translation>Mincho clásica de Windows, de ancho fijo.</translation>
+    </message>
+    <message>
+        <source>Classic neutral sans-serif.</source>
+        <translation>Sans-serif clásica y neutra.</translation>
+    </message>
+    <message>
+        <source>Wide sans-serif, very legible on screen.</source>
+        <translation>Sans-serif ancha, muy legible en pantalla.</translation>
+    </message>
+    <message>
+        <source>The Windows sans-serif, very heavy.</source>
+        <translation>La sans-serif de Windows, muy gruesa.</translation>
+    </message>
+    <message>
+        <source>Condensed and heavy, poster style.</source>
+        <translation>Condensada y gruesa, estilo cartel.</translation>
+    </message>
+    <message>
         <location filename="..\..\..\..\..\..\..\..\..\ProgramacionPersonal\EasyKaraoke\src\ui\components\style_panel\style_form.py" line="392" />
         <source>Same as romaji</source>
         <translation>Igual que el romaji</translation>

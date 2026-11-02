@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Set, Tuple, Union
 
 from PyQt6.QtCore import QT_TRANSLATE_NOOP, QCoreApplication, Qt, pyqtSignal
-from PyQt6.QtGui import QColor, QFont
+from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import (
     QColorDialog,
     QComboBox,
@@ -34,7 +34,12 @@ from PyQt6.QtWidgets import (
 )
 
 from src.ui.components.segmented import SegmentedControl
-from src.utils.fonts import CURATED_FONTS, JAPANESE_FONTS
+from src.utils.fonts import (
+    font_choices,
+    font_display_name,
+    japanese_font_choices,
+    qfont_for,
+)
 from src.utils.style_utils import JAPANESE_STYLE_KEYS, japanese_row_styles
 from src.utils.theme import get_color
 
@@ -234,10 +239,15 @@ class _Field:
                     self.editor.setValue(self.spec.minimum)
             elif self.spec.kind == KIND_JA_FONT:
                 _fill_font_combo(
-                    self.editor, str(value), JAPANESE_FONTS, self.form.font_descriptions()
+                    self.editor,
+                    str(value),
+                    japanese_font_choices(),
+                    self.form.font_descriptions(),
                 )
             else:
-                _fill_font_combo(self.editor, str(value), CURATED_FONTS)
+                _fill_font_combo(
+                    self.editor, str(value), font_choices(), self.form.font_descriptions()
+                )
         finally:
             self.editor.blockSignals(False)
 
@@ -250,20 +260,24 @@ class _Field:
 def _fill_font_combo(
     combo: QComboBox,
     current: str,
-    families: Sequence[str],
+    groups: Sequence[Sequence[str]],
     tooltips: Optional[Dict[str, str]] = None,
 ) -> None:
-    """Curated fonts; an unknown current font (old projects) is kept as an item."""
-    families = list(families)
-    if current and current not in families:
-        families.append(current)
+    """Font groups (bundled first, then system) split by separators; an
+    unknown current font (old projects) is kept as a last item."""
+    groups = [list(group) for group in groups if group]
+    if current and not any(current in group for group in groups):
+        groups.append([current])
     combo.clear()
-    for family in families:
-        combo.addItem(family, family)
-        index = combo.count() - 1
-        combo.setItemData(index, QFont(family), Qt.ItemDataRole.FontRole)
-        if tooltips and family in tooltips:
-            combo.setItemData(index, tooltips[family], Qt.ItemDataRole.ToolTipRole)
+    for group in groups:
+        if combo.count():
+            combo.insertSeparator(combo.count())
+        for family in group:
+            combo.addItem(font_display_name(family), family)
+            index = combo.count() - 1
+            combo.setItemData(index, qfont_for(family), Qt.ItemDataRole.FontRole)
+            if tooltips and family in tooltips:
+                combo.setItemData(index, tooltips[family], Qt.ItemDataRole.ToolTipRole)
     combo.setCurrentIndex(max(0, combo.findData(current)))
 
 
@@ -347,8 +361,25 @@ class StyleForm(QWidget):
             field.update_tooltip()
 
     def font_descriptions(self) -> Dict[str, str]:
-        """Why each bundled Japanese font (item tooltips)."""
+        """Why each offered font (item tooltips)."""
+        system = self.tr("Windows system font.")
+        system_fonts = {
+            "Yu Mincho Demibold": self.tr("Mincho (serif): the heaviest Yu Mincho weight."),
+            "Yu Mincho": self.tr("Mincho (serif), regular weight; thin strokes."),
+            "Yu Mincho Light": self.tr("Mincho (serif), light weight; needs a thick outline."),
+            "BIZ UDPMincho Medium": self.tr(
+                "Universal-design Mincho, proportional; very legible."
+            ),
+            "BIZ UDMincho Medium": self.tr("Universal-design Mincho, fixed width."),
+            "MS PMincho": self.tr("Classic Windows Mincho, proportional."),
+            "MS Mincho": self.tr("Classic Windows Mincho, fixed width."),
+            "Arial Bold": self.tr("Classic neutral sans-serif."),
+            "Verdana Bold": self.tr("Wide sans-serif, very legible on screen."),
+            "Segoe UI Black": self.tr("The Windows sans-serif, very heavy."),
+            "Impact": self.tr("Condensed and heavy, poster style."),
+        }
         return {
+            **{name: f"{text} {system}" for name, text in system_fonts.items()},
             "Noto Sans JP Black": self.tr("Neutral heavy gothic with the widest kanji coverage."),
             "Rounded Mplus 1c ExtraBold": self.tr("Rounded and friendly."),
             "Zen Maru Gothic Black": self.tr("Rounded, softer and wider."),

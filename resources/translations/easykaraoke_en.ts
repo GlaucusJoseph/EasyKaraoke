@@ -3091,6 +3091,54 @@ The project needs to be migrated or updated.</translation>
         <translation>Very heavy display face for maximum impact.</translation>
     </message>
     <message>
+        <source>Windows system font.</source>
+        <translation>Windows system font.</translation>
+    </message>
+    <message>
+        <source>Mincho (serif): the heaviest Yu Mincho weight.</source>
+        <translation>Mincho (serif): the heaviest Yu Mincho weight.</translation>
+    </message>
+    <message>
+        <source>Mincho (serif), regular weight; thin strokes.</source>
+        <translation>Mincho (serif), regular weight; thin strokes.</translation>
+    </message>
+    <message>
+        <source>Mincho (serif), light weight; needs a thick outline.</source>
+        <translation>Mincho (serif), light weight; needs a thick outline.</translation>
+    </message>
+    <message>
+        <source>Universal-design Mincho, proportional; very legible.</source>
+        <translation>Universal-design Mincho, proportional; very legible.</translation>
+    </message>
+    <message>
+        <source>Universal-design Mincho, fixed width.</source>
+        <translation>Universal-design Mincho, fixed width.</translation>
+    </message>
+    <message>
+        <source>Classic Windows Mincho, proportional.</source>
+        <translation>Classic Windows Mincho, proportional.</translation>
+    </message>
+    <message>
+        <source>Classic Windows Mincho, fixed width.</source>
+        <translation>Classic Windows Mincho, fixed width.</translation>
+    </message>
+    <message>
+        <source>Classic neutral sans-serif.</source>
+        <translation>Classic neutral sans-serif.</translation>
+    </message>
+    <message>
+        <source>Wide sans-serif, very legible on screen.</source>
+        <translation>Wide sans-serif, very legible on screen.</translation>
+    </message>
+    <message>
+        <source>The Windows sans-serif, very heavy.</source>
+        <translation>The Windows sans-serif, very heavy.</translation>
+    </message>
+    <message>
+        <source>Condensed and heavy, poster style.</source>
+        <translation>Condensed and heavy, poster style.</translation>
+    </message>
+    <message>
         <location filename="..\..\..\..\..\..\..\..\..\ProgramacionPersonal\EasyKaraoke\src\ui\components\style_panel\style_form.py" line="392" />
         <source>Same as romaji</source>
         <translation>Same as romaji</translation>
