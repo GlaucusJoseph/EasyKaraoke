@@ -1,4 +1,9 @@
-"""Control panel component for the EasyKaraoke application."""
+"""Project media files: loading, state and the "Media files" dialog.
+
+Not shown as a panel any more: the main toolbar and the File menu open the
+dialog (``open_manage_files``) and the files summary is published through
+``info_changed`` (shown as the toolbar button tooltip).
+"""
 
 from pathlib import Path
 from typing import Optional
@@ -7,8 +12,6 @@ from PyQt6.QtCore import QEvent, Qt, pyqtSignal
 from PyQt6.QtWidgets import (
     QLabel,
     QMessageBox,
-    QProgressBar,
-    QPushButton,
     QVBoxLayout,
     QWidget,
 )
@@ -35,25 +38,12 @@ INFO_ERROR = "error"
 
 
 class ControlPanel(QWidget):
-    """Control panel for loading media files."""
+    """Media files of the open project (main, vocals, music)."""
 
     # Signal emitted when a file is loaded
     file_loaded = pyqtSignal(str)  # Emits file path
-
-    # Signal emitted when auto-sync (WhisperX) is requested
-    auto_sync_requested = pyqtSignal()
-
-    # Signal emitted when export video is requested
-    export_video_requested = pyqtSignal()
-
-    # Signal emitted when generate preview is requested
-    generate_preview_requested = pyqtSignal()
-
-    # Signal emitted when settings dialog is requested
-    subtitle_settings_requested = pyqtSignal()
-
-    # Signal emitted when the selected unpositioned block should be placed.
-    place_block_requested = pyqtSignal()
+    # Files summary (rich text) changed, in the current language.
+    info_changed = pyqtSignal(str)
     # Project + audio + blocks ready: the main toolbar enables its actions.
     actions_available_changed = pyqtSignal(bool)
     # Main media probe in the background: FileLoadStatus code, then finished
@@ -77,111 +67,30 @@ class ControlPanel(QWidget):
         self._main_file_meta: Optional[tuple[str, str, str]] = None
         self._has_audio = False
         self._has_blocks = False
-        self._selected_block = None
         self._file_loader_thread: Optional[FileLoaderThread] = None
         self._media_loading = False
         self._setup_ui()
 
     def _setup_ui(self):
-        """Set up the UI."""
+        """Only the files summary label (rendered, never shown in a layout)."""
         layout = QVBoxLayout()
         self.setLayout(layout)
-
-        # Manage files button
-        self.load_button = QPushButton(self.tr("Manage Files"))
-        self.load_button.clicked.connect(self._open_manage_files)
-        self.load_button.setToolTip(
-            self.tr(
-                "Manage project media files:\n"
-                "• Main file (video/audio) — preview, export; Auto-sync fallback\n"
-                "• Vocals only — optional; preferred by Auto-sync when present\n"
-                "• Music only — reserved for future use"
-            )
-        )
-        layout.addWidget(self.load_button)
-
-        # File information label
         self.info_label = QLabel()
-        self.info_label.setAlignment(Qt.AlignmentFlag.AlignLeft)
         self.info_label.setWordWrap(True)
         layout.addWidget(self.info_label)
         self._render_info_label()
 
-        # Progress bar for file loading (initially hidden)
-        self.progress_bar = QProgressBar()
-        self.progress_bar.setRange(0, 0)  # Indeterminate progress
-        self.progress_bar.setVisible(False)
-        layout.addWidget(self.progress_bar)
+    def files_summary(self) -> str:
+        """Rich-text summary of the loaded files (tooltip of the Files button)."""
+        return self.info_label.text()
 
-        # Auto-sync button (WhisperX, initially hidden)
-        self.auto_sync_button = QPushButton(self.tr("Auto-sync"))
-        self.auto_sync_button.clicked.connect(self._on_auto_sync_clicked)
-        self.auto_sync_button.setVisible(False)
-        self.auto_sync_button.setToolTip(
-            self.tr(
-                "Align your lyrics with WhisperX (speech-timeline + align).\n"
-                "Uses vocals if loaded, otherwise the main audio/video.\n"
-                "Optional: mark the first and last phrases as anchors in the "
-                "timeline to tighten intro/outro.\n"
-                "Your lyric text stays unchanged; only timings are set.\n"
-                "Cancel discards the result when alignment finishes "
-                "(cannot interrupt mid-run)."
-            )
-        )
-        layout.addWidget(self.auto_sync_button)
-
-        self.place_block_button = QPushButton(self.tr("Place Here (M)"))
-        self.place_block_button.clicked.connect(self.place_block_requested.emit)
-        self.place_block_button.setVisible(False)
-        self.place_block_button.setToolTip(
-            self.tr("Place the selected unpositioned lyric block at the playhead (M).")
-        )
-        layout.addWidget(self.place_block_button)
-
-        # Settings button (subtitle configuration)
-        self.subtitle_settings_button = QPushButton(self.tr("Settings"))
-        self.subtitle_settings_button.clicked.connect(
-            self._on_subtitle_settings_clicked
-        )
-        self.subtitle_settings_button.setVisible(False)
-        self.subtitle_settings_button.setToolTip(
-            self.tr(
-                "Subtitle settings (affects preview and export)\n"
-                "- Show earlier\n"
-                "- Convert to UPPERCASE"
-            )
-        )
-        layout.addWidget(self.subtitle_settings_button)
-
-        # Generate preview button (initially hidden)
-        self.generate_preview_button = QPushButton(self.tr("Generate Preview"))
-        self.generate_preview_button.clicked.connect(self._on_generate_preview_clicked)
-        self.generate_preview_button.setVisible(False)
-        self.generate_preview_button.setToolTip(
-            self.tr(
-                "Optional: encode a low-res preview.mp4 (FFmpeg burn).\n"
-                "Daily editing uses live ASS soft-subs in the preview panel;\n"
-                "this does not replace the live preview."
-            )
-        )
-        layout.addWidget(self.generate_preview_button)
-
-        # Export video button (initially hidden)
-        self.export_video_button = QPushButton(self.tr("Export Video"))
-        self.export_video_button.setProperty("primary", True)
-        self.export_video_button.clicked.connect(self._on_export_video_clicked)
-        self.export_video_button.setVisible(False)
-        self.export_video_button.setToolTip(
-            self.tr(
-                "Generate the final karaoke video with styled subtitles\n"
-                "You can choose resolution, quality and output format\n"
-                "The process may take several minutes depending on the video"
-            )
-        )
-        layout.addWidget(self.export_video_button)
-
-        # Add stretch to push content to top
-        layout.addStretch()
+    def open_manage_files(self):
+        """Open the Media files dialog (no-op without a project or while loading)."""
+        if not (self.project_manager and self.project_manager.is_project_open):
+            return
+        if self._media_loading:
+            return
+        self._open_manage_files()
 
     def _open_manage_files(self):
         """Open the Manage Files dialog and handle any changes."""
@@ -229,11 +138,8 @@ class ControlPanel(QWidget):
             self._file_loader_thread.cancel()
             self._file_loader_thread.wait(1000)
 
-        self.progress_bar.setVisible(True)
-        self.progress_bar.setRange(0, 0)
         self._loading_status = None
         self._set_info_state(INFO_LOADING)
-        self.load_button.setEnabled(False)
 
         thread = FileLoaderThread(file_path)
         self._file_loader_thread = thread
@@ -276,7 +182,11 @@ class ControlPanel(QWidget):
         self._render_info_label()
 
     def _render_info_label(self) -> None:
-        """Write the info label in the current language from ``_info_state``."""
+        """Write the info label in the current language and publish it."""
+        self._render_info_text()
+        self.info_changed.emit(self.info_label.text())
+
+    def _render_info_text(self) -> None:
         state = self._info_state
         if state == INFO_FILES:
             lines = []
@@ -523,9 +433,6 @@ class ControlPanel(QWidget):
         if thread is not None and thread is not self._file_loader_thread:
             return
         self._media_loading = False
-        # Hide progress bar
-        self.progress_bar.setVisible(False)
-        self.load_button.setEnabled(True)
         self.media_loading_finished.emit()
 
     def _show_file_error(self, error_message: str):
@@ -554,9 +461,7 @@ class ControlPanel(QWidget):
             self._file_loader_thread.cancel()
             self._file_loader_thread.wait(1000)
 
-        self.load_button.setEnabled(has_project)
         if not has_project:
-            self.progress_bar.setVisible(False)
             self.current_file_path = None
             self.vocals_file_path = None
             self.music_file_path = None
@@ -641,33 +546,12 @@ class ControlPanel(QWidget):
         self._has_blocks = has_blocks
         self._update_sync_action_visibility()
 
-    def set_selected_block(self, block) -> None:
-        """Update placement action visibility for the selected timeline block."""
-        self._selected_block = block
-        self._update_sync_action_visibility()
-
     def _update_sync_action_visibility(self):
-        """Update visibility of sync and export actions based on current state."""
-        # Actions require:
-        # 1. Project is open
-        # 2. Audio is loaded
-        # 3. Blocks have been parsed
+        """Toolbar actions need an open project, audio and parsed blocks."""
         has_project = self.project_manager and self.project_manager.is_project_open
-        should_show = bool(has_project and self._has_audio and self._has_blocks)
-        self.actions_available_changed.emit(should_show)
-        # Auto-sync, preview render and export live in the main toolbar.
-        if hasattr(self, "auto_sync_button"):
-            self.auto_sync_button.setVisible(False)
-        self.generate_preview_button.setVisible(False)
-        if hasattr(self, "subtitle_settings_button"):
-            self.subtitle_settings_button.setVisible(should_show)
-        if hasattr(self, "place_block_button"):
-            self.place_block_button.setVisible(
-                should_show
-                and self._selected_block is not None
-                and not self._selected_block.is_positioned()
-            )
-        self.export_video_button.setVisible(False)
+        self.actions_available_changed.emit(
+            bool(has_project and self._has_audio and self._has_blocks)
+        )
 
     def changeEvent(self, event: QEvent):
         """Handle language change events."""
@@ -676,80 +560,5 @@ class ControlPanel(QWidget):
         super().changeEvent(event)
 
     def _retranslate_ui(self):
-        """Retranslate UI elements when language changes."""
-        # Update buttons
-        self.load_button.setText(self.tr("Manage Files"))
-        self.load_button.setToolTip(
-            self.tr(
-                "Manage project media files:\n"
-                "• Main file (video/audio) — preview, export; Auto-sync fallback\n"
-                "• Vocals only — optional; preferred by Auto-sync when present\n"
-                "• Music only — reserved for future use"
-            )
-        )
-        if hasattr(self, "auto_sync_button"):
-            self.auto_sync_button.setText(self.tr("Auto-sync"))
-            self.auto_sync_button.setToolTip(
-                self.tr(
-                    "Align your lyrics with WhisperX (speech-timeline + align).\n"
-                    "Uses vocals if loaded, otherwise the main audio/video.\n"
-                    "Optional: mark the first and last phrases as anchors in the "
-                    "timeline to tighten intro/outro.\n"
-                    "Your lyric text stays unchanged; only timings are set.\n"
-                    "Cancel discards the result when alignment finishes "
-                    "(cannot interrupt mid-run)."
-                )
-            )
-        if hasattr(self, "place_block_button"):
-            self.place_block_button.setText(self.tr("Place Here (M)"))
-            self.place_block_button.setToolTip(
-                self.tr(
-                    "Place the selected unpositioned lyric block at the playhead (M)."
-                )
-            )
-        if hasattr(self, "generate_preview_button"):
-            self.generate_preview_button.setText(self.tr("Generate Preview"))
-            self.generate_preview_button.setToolTip(
-                self.tr(
-                    "Optional: encode a low-res preview.mp4 (FFmpeg burn).\n"
-                    "Daily editing uses live ASS soft-subs in the preview panel;\n"
-                    "this does not replace the live preview."
-                )
-            )
-        if hasattr(self, "subtitle_settings_button"):
-            self.subtitle_settings_button.setText(self.tr("Settings"))
-            self.subtitle_settings_button.setToolTip(
-                self.tr(
-                    "Subtitle settings (affects preview and export)\n"
-                    "- Show earlier\n"
-                    "- Convert to UPPERCASE"
-                )
-            )
-        if hasattr(self, "export_video_button"):
-            self.export_video_button.setText(self.tr("Export Video"))
-            self.export_video_button.setToolTip(
-                self.tr(
-                    "Generate the final karaoke video with styled subtitles\n"
-                    "You can choose resolution, quality and output format\n"
-                    "The process may take several minutes depending on the video"
-                )
-            )
+        """Rebuild the files summary in the current language."""
         self._render_info_label()
-
-    def _on_auto_sync_clicked(self):
-        """Handle auto-sync button click; emit signal for main window to run WhisperX."""
-        self.auto_sync_requested.emit()
-
-    def _on_generate_preview_clicked(self):
-        """Handle generate preview button click."""
-        # Emit signal to request preview generation
-        self.generate_preview_requested.emit()
-
-    def _on_subtitle_settings_clicked(self):
-        """Open subtitle settings dialog (handled by MainWindow)."""
-        self.subtitle_settings_requested.emit()
-
-    def _on_export_video_clicked(self):
-        """Handle export video button click."""
-        # Emit signal to request video export
-        self.export_video_requested.emit()

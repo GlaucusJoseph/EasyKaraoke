@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Dict, Iterable, Tuple
+from typing import Dict, Iterable, Mapping, Optional, Tuple
 
 from src.models.lyrics import LyricBlock, LyricsModel
 from src.utils.layout import SLOT_LOWER, SLOT_UPPER
@@ -26,17 +26,32 @@ class SlotAssignment:
 
 
 def assign_slots(
-    blocks: Iterable[LyricBlock], timing_offset_seconds: float = 0.0
+    blocks: Iterable[LyricBlock],
+    timing_offset_seconds: float = 0.0,
+    fixed: Optional[Mapping[int, str]] = None,
 ) -> SlotAssignment:
     """Assign upper/lower slots to positioned blocks.
 
     Blocks are visited by on-screen start time (pre-roll included). A block
     that overlaps the previous one takes the other slot; otherwise it starts
-    a new chain in the upper slot. Unpositioned blocks are left out.
+    a new chain in the upper slot. If that slot is still busy when the block
+    starts being sung (e.g. a long phrase spanning the next two) and the
+    other slot is already free by then, the block takes the free one instead
+    of cutting the long phrase. Unpositioned blocks are left out.
+
+    ``fixed`` (block id → slot) keeps those blocks where they are; the rest
+    are placed around them.
     """
+    fixed = fixed or {}
+    # Legacy positive offsets shift singing too; pre-roll (negative) does not.
+    sing_shift = max(0.0, float(timing_offset_seconds or 0.0))
     windows = sorted(
         (
-            (*effective_block_window(b, timing_offset_seconds), b.id)
+            (
+                *effective_block_window(b, timing_offset_seconds),
+                b.id,
+                b.start_time + sing_shift,
+            )
             for b in blocks
             if b.is_positioned()
         ),
@@ -49,18 +64,43 @@ def assign_slots(
     prev_end = float("-inf")
     conflicts = 0
 
-    for start, end, block_id in windows:
+    for start, end, block_id, sung_start in windows:
         if prev_slot is not None and prev_end > start:
             slot = SLOT_LOWER if prev_slot == SLOT_UPPER else SLOT_UPPER
-            if slot_end[slot] > start:
-                conflicts += 1
         else:
             slot = SLOT_UPPER
+        other = SLOT_LOWER if slot == SLOT_UPPER else SLOT_UPPER
+        if block_id in fixed:
+            slot = fixed[block_id]
+        elif slot_end[slot] > sung_start and slot_end[other] <= sung_start:
+            slot = other
+        if prev_slot is not None and slot_end[slot] > start:
+            conflicts += 1
         slots[block_id] = slot
         slot_end[slot] = end
         prev_slot, prev_end = slot, end
 
     return SlotAssignment(slots=slots, conflicts=conflicts)
+
+
+def fill_missing_slots(
+    blocks: Iterable[LyricBlock], timing_offset_seconds: float = 0.0
+) -> int:
+    """Give a slot to synced blocks that have none, keeping the others.
+
+    Returns how many blocks got a slot.
+    """
+    positioned = [b for b in blocks if b.is_positioned()]
+    missing = [
+        b for b in positioned if b.slot is None and "position" not in (b.styles or {})
+    ]
+    if not missing:
+        return 0
+    fixed = {b.id: b.slot for b in positioned if b.slot is not None}
+    result = assign_slots(positioned, timing_offset_seconds, fixed=fixed)
+    for block in missing:
+        block.slot = result.slots.get(block.id, block.slot)
+    return len(missing)
 
 
 def compute_display_windows(

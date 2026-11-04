@@ -1,9 +1,9 @@
-"""Plan 3.1/3.2 — official path is live ASS; QPainter is degrade-only; burn optional."""
+"""Plan 3.1 — official path is live ASS; QPainter is degrade-only."""
 
 from __future__ import annotations
 
 import unittest
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
 
 class TestPreviewOfficialPath(unittest.TestCase):
@@ -35,38 +35,6 @@ class TestPreviewOfficialPath(unittest.TestCase):
             origin_y=20.0,
             scene=preview.graphics_view.scene,
         )
-
-    def test_t3_2_generate_preview_finished_keeps_live(self) -> None:
-        from src.ui.main_window_preview import PreviewGenerationMixin
-
-        class Stub(PreviewGenerationMixin):
-            def __init__(self):
-                self.preview = MagicMock()
-                self.control_panel = MagicMock()
-                self.control_panel.get_current_file_path.return_value = "/m.mp4"
-                self._preview_progress_dialog = None
-                self._preview_progress_manager = None
-                self._preview_worker = None
-
-            def tr(self, s):
-                return s
-
-            def _sync_preview_overlay(self):
-                pass
-
-            def _refresh_ass_live(self, *, force=False):
-                self._refreshed = force
-
-            def _release_preview_worker(self):
-                pass
-
-        stub = Stub()
-        with patch("src.ui.main_window_preview.logger"), patch(
-            "src.ui.main_window_preview.QMessageBox"
-        ):
-            Stub._on_preview_finished(stub, True, "ok")
-        stub.preview.load_live_media.assert_called_with("/m.mp4")
-        self.assertTrue(getattr(stub, "_refreshed", False))
 
 
 if __name__ == "__main__":

@@ -42,10 +42,13 @@ def _action_button(icon_name: str, *, primary: bool = False) -> QToolButton:
 
 
 class MainToolbar(QToolBar):
-    """Project title + save state on the left, primary actions on the right."""
+    """Project title + save state on the left, project actions on the right.
 
+    Actions follow the workflow: media files → auto-sync → export.
+    """
+
+    files_clicked = pyqtSignal()
     auto_sync_clicked = pyqtSignal()
-    preview_clicked = pyqtSignal()
     export_clicked = pyqtSignal()
     undo_clicked = pyqtSignal()
     redo_clicked = pyqtSignal()
@@ -71,12 +74,13 @@ class MainToolbar(QToolBar):
         spacer.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         spacer.setStyleSheet("background: transparent;")
 
+        self.files_button = _action_button("folder")
         self.auto_sync_button = _action_button("sparkles", primary=True)
-        self.preview_button = _action_button("eye")
         self.export_button = _action_button("export")
+        self.files_button.clicked.connect(self.files_clicked.emit)
         self.auto_sync_button.clicked.connect(self.auto_sync_clicked.emit)
-        self.preview_button.clicked.connect(self.preview_clicked.emit)
         self.export_button.clicked.connect(self.export_clicked.emit)
+        self._files_summary = ""
 
         lead = QWidget()
         lead.setFixedWidth(6)
@@ -88,8 +92,9 @@ class MainToolbar(QToolBar):
         self.addWidget(self.undo_button)
         self.addWidget(self.redo_button)
         self.addWidget(spacer)
-        for widget in (self.auto_sync_button, self.preview_button, self.export_button):
+        for widget in (self.files_button, self.auto_sync_button, self.export_button):
             self.addWidget(widget)
+        self.set_files_enabled(False)
         self.set_actions_enabled(False)
         self.retranslate()
 
@@ -105,10 +110,8 @@ class MainToolbar(QToolBar):
         self.auto_sync_button.setToolTip(
             self.tr("Align your lyrics to the audio automatically (no anchors needed).")
         )
-        self.preview_button.setText(self.tr("Render preview"))
-        self.preview_button.setToolTip(
-            self.tr("Optional low-res preview.mp4; the live preview needs no render.")
-        )
+        self.files_button.setText(self.tr("Media files"))
+        self._render_files_tooltip()
         self.export_button.setText(self.tr("Export video"))
         self.export_button.setToolTip(self.tr("Render the final karaoke video."))
         self._render_project_title()
@@ -123,8 +126,22 @@ class MainToolbar(QToolBar):
         color = get_color("alert_warning") if unsaved else get_color("text_tertiary")
         self.save_status.setStyleSheet(f"color: {color};")
 
+    def set_files_summary(self, summary: str) -> None:
+        """Loaded files (rich text from the media controller) for the tooltip."""
+        self._files_summary = summary or ""
+        self._render_files_tooltip()
+
+    def _render_files_tooltip(self) -> None:
+        hint = self.tr("Main audio/video, vocals and music of the project.")
+        if self._files_summary:
+            hint = f"{hint}<br><br>{self._files_summary}"
+        self.files_button.setToolTip(hint)
+
+    def set_files_enabled(self, enabled: bool) -> None:
+        self.files_button.setEnabled(enabled)
+
     def set_actions_enabled(self, enabled: bool) -> None:
-        for button in (self.auto_sync_button, self.preview_button, self.export_button):
+        for button in (self.auto_sync_button, self.export_button):
             button.setEnabled(enabled)
 
     def set_undo_state(self, can_undo: bool, can_redo: bool) -> None:
@@ -182,15 +199,14 @@ def panel(widget: QWidget, margins: int = 8) -> QWidget:
 
 
 class InspectorTabs(QTabWidget):
-    """Right-hand inspector: one task at a time (lyrics / style / project)."""
+    """Right-hand inspector: what is sung (lyrics) and how it looks (style)."""
 
-    def __init__(self, lyrics: QWidget, style: QWidget, project: QWidget, parent=None):
+    def __init__(self, lyrics: QWidget, style: QWidget, parent=None):
         super().__init__(parent)
         self.setDocumentMode(True)
         self.setIconSize(QSize(16, 16))
         self.addTab(lyrics, icon("text", get_color("text_secondary")), "")
         self.addTab(style, icon("palette", get_color("text_secondary")), "")
-        self.addTab(project, icon("folder", get_color("text_secondary")), "")
         self.retranslate()
 
     def changeEvent(self, event) -> None:  # noqa: N802 - Qt API
@@ -199,5 +215,5 @@ class InspectorTabs(QTabWidget):
         super().changeEvent(event)
 
     def retranslate(self) -> None:
-        for index, label in enumerate((self.tr("Lyrics"), self.tr("Style"), self.tr("Project"))):
+        for index, label in enumerate((self.tr("Lyrics"), self.tr("Style"))):
             self.setTabText(index, label)

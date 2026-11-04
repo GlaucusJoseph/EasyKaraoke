@@ -16,6 +16,6 @@ def ass_live_unavailable_body() -> str:
         "AssLiveMessages",
         "Native ASS rendering (libass) could not be loaded. "
         "The approximate on-screen overlay will be used instead. "
-        "For a faithful preview, use Generate Preview, or check that "
+        "For a faithful result, export the video, or check that "
         "libasslite is installed (see docs/procesos/ASS_LIVE_DEV.md)."
     )

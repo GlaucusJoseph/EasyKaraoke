@@ -1,4 +1,7 @@
-"""Blocks mode of the lyrics tab: select phrases and assign group / position."""
+"""Blocks mode of the lyrics tab: select phrases and assign group / position.
+
+Automatic position assignment lives in Style → Global → Positions.
+"""
 
 from __future__ import annotations
 
@@ -13,7 +16,6 @@ from PyQt6.QtWidgets import (
     QHeaderView,
     QInputDialog,
     QLabel,
-    QMessageBox,
     QPushButton,
     QTableWidget,
     QTableWidgetItem,
@@ -43,8 +45,8 @@ class BlocksView(QWidget):
     blocks_changed = pyqtSignal()
     # A single phrase was selected (sync the timeline)
     block_activated = pyqtSignal(int)
-    # Run overlap-based slot assignment on all synced phrases
-    auto_assign_requested = pyqtSignal()
+    # Place this unsynced phrase at the playhead
+    place_requested = pyqtSignal(int)
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -100,9 +102,9 @@ class BlocksView(QWidget):
         slot_row.addStretch()
         layout.addLayout(slot_row)
 
-        self.auto_assign_button = QPushButton()
-        self.auto_assign_button.clicked.connect(self._on_auto_assign_clicked)
-        layout.addWidget(self.auto_assign_button)
+        self.place_button = QPushButton()
+        self.place_button.clicked.connect(self._on_place_clicked)
+        layout.addWidget(self.place_button)
 
         # Keyboard shortcuts while the table has focus
         for key, slot in (("1", SLOT_UPPER), ("2", SLOT_LOWER), ("0", None)):
@@ -137,12 +139,9 @@ class BlocksView(QWidget):
         self.default_slot_button.setToolTip(
             self.tr("Use the default position (lower slot)")
         )
-        self.auto_assign_button.setText(self.tr("Auto-assign positions"))
-        self.auto_assign_button.setToolTip(
-            self.tr(
-                "Alternate upper/lower for phrases that are on screen at the "
-                "same time. Only positions change."
-            )
+        self.place_button.setText(self.tr("Place Here (M)"))
+        self.place_button.setToolTip(
+            self.tr("Place the selected unsynced phrase at the playhead (M).")
         )
         self._update_selection_label()
         self.refresh()
@@ -278,8 +277,14 @@ class BlocksView(QWidget):
             self.default_slot_button,
         ):
             button.setEnabled(has_selection)
-        has_synced = bool(self._model and self._model.get_positioned_blocks())
-        self.auto_assign_button.setEnabled(has_synced)
+        self.place_button.setVisible(self._unsynced_selection() is not None)
+
+    def _unsynced_selection(self) -> Optional[LyricBlock]:
+        """The single selected phrase, when it has no timing yet."""
+        blocks = self._selected_blocks()
+        if len(blocks) == 1 and not blocks[0].is_positioned():
+            return blocks[0]
+        return None
 
     # ------------------------------------------------------------- actions
 
@@ -324,18 +329,10 @@ class BlocksView(QWidget):
             block.styles.pop("position", None)
         self._after_change()
 
-    def _on_auto_assign_clicked(self) -> None:
-        if self._model and any(b.slot for b in self._model.get_blocks()):
-            reply = QMessageBox.question(
-                self,
-                self.tr("Auto-assign positions"),
-                self.tr("This replaces the positions of all synced phrases. Continue?"),
-                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-                QMessageBox.StandardButton.Yes,
-            )
-            if reply != QMessageBox.StandardButton.Yes:
-                return
-        self.auto_assign_requested.emit()
+    def _on_place_clicked(self) -> None:
+        block = self._unsynced_selection()
+        if block is not None:
+            self.place_requested.emit(block.id)
 
     def _after_change(self) -> None:
         self.refresh()

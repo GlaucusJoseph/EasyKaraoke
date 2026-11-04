@@ -1,6 +1,7 @@
 """Export video dialog for EasyKaraoke application."""
 
 import logging
+import re
 from pathlib import Path
 from typing import Optional
 
@@ -49,6 +50,24 @@ from src.workers.video_export_worker import (
 )
 
 logger = logging.getLogger(__name__)
+
+# Characters Windows (and most file systems) refuse in a file name.
+_INVALID_FILENAME_CHARS = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
+
+
+def safe_file_stem(text: str, fallback: str = "karaoke") -> str:
+    """``text`` made usable as a file name (no extension)."""
+    cleaned = _INVALID_FILENAME_CHARS.sub("", text or "").strip().rstrip(". ")
+    return cleaned or fallback
+
+
+def unique_file_stem(folder: Path, stem: str, ext: str) -> str:
+    """``stem``, or ``stem (2)``, ``stem (3)``... so no existing file is reused."""
+    candidate, number = stem, 2
+    while (folder / f"{candidate}{ext}").exists():
+        candidate = f"{stem} ({number})"
+        number += 1
+    return candidate
 
 
 def _translate_option(key: str) -> str:
@@ -270,7 +289,7 @@ class ExportVideoDialog(QDialog):
         else:
             self.audio_combo.model().item(1).setEnabled(False)
             self.audio_combo.setToolTip(
-                self.tr("Load a music-only track in Project → Manage Files to use it here.")
+                self.tr("Load a music-only track in Media Files to use it here.")
             )
         form_layout.addRow(self.tr("Audio:"), self.audio_combo)
 
@@ -305,6 +324,7 @@ class ExportVideoDialog(QDialog):
             self.lyrics_display_combo.setToolTip(
                 self.tr("Only for lyrics written as Japanese/romaji line pairs.")
             )
+        self.lyrics_display_combo.currentIndexChanged.connect(self._refresh_auto_name)
         form_layout.addRow(self.tr("Lyrics:"), self.lyrics_display_combo)
 
         # Quality profile (video mode only)
@@ -313,20 +333,6 @@ class ExportVideoDialog(QDialog):
         self._select_key(self.profile_combo, self.PROFILE_CUSTOM)
         self.profile_combo.currentIndexChanged.connect(self._on_quality_profile_changed)
         form_layout.addRow(self.tr("Quality profile:"), self.profile_combo)
-
-        # Output file selection
-        output_layout = QHBoxLayout()
-        self.output_path_edit = QLineEdit()
-        self.output_path_edit.setPlaceholderText(
-            self.tr("Select output location for video...")
-        )
-        output_layout.addWidget(self.output_path_edit)
-
-        browse_button = QPushButton(self.tr("Browse..."))
-        browse_button.clicked.connect(self._browse_output_path)
-        output_layout.addWidget(browse_button)
-
-        form_layout.addRow(self.tr("Output file:"), output_layout)
 
         # Video size selection
         self.size_combo = QComboBox()
@@ -369,6 +375,26 @@ class ExportVideoDialog(QDialog):
         self._select_key(self.preset_combo, "Medium (medium) - Recommended balance")
         self.preset_combo.currentIndexChanged.connect(self._mark_profile_custom)
         form_layout.addRow(self.tr("Encoding preset:"), self.preset_combo)
+
+        # Output: folder and file name apart. The name follows the project
+        # (and the lyrics version) until the user types their own.
+        folder_layout = QHBoxLayout()
+        self.output_dir_edit = QLineEdit()
+        folder_layout.addWidget(self.output_dir_edit)
+        self.browse_button = QPushButton(self.tr("Browse..."))
+        self.browse_button.clicked.connect(self._browse_output_dir)
+        folder_layout.addWidget(self.browse_button)
+        form_layout.addRow(self.tr("Folder:"), folder_layout)
+
+        name_layout = QHBoxLayout()
+        self.output_name_edit = QLineEdit()
+        self.output_name_edit.textEdited.connect(self._on_name_edited)
+        name_layout.addWidget(self.output_name_edit)
+        self.output_ext_label = QLabel()
+        self.output_ext_label.setProperty("muted", True)
+        name_layout.addWidget(self.output_ext_label)
+        form_layout.addRow(self.tr("File name:"), name_layout)
+        self._name_is_auto = True
 
         layout.addLayout(form_layout)
 
@@ -437,6 +463,7 @@ class ExportVideoDialog(QDialog):
         self._apply_saved_defaults(has_video)
         self._set_default_output_path()
         self._apply_mode_ui_state()
+        self._retranslate_output_hints()
 
     def _option_combos(self) -> dict[str, QComboBox]:
         """Remembered options (config key → combo holding the option key as data)."""
@@ -506,25 +533,89 @@ class ExportVideoDialog(QDialog):
             widget.setEnabled(is_video)
         mode = self.current_export_mode()
         self.audio_combo.setEnabled(mode != EXPORT_MODE_ASS)
-        if mode == EXPORT_MODE_ASS:
-            self.output_path_edit.setPlaceholderText(
-                self.tr("Select output location for ASS subtitles...")
-            )
-        else:
-            self.output_path_edit.setPlaceholderText(
-                self.tr("Select output location for video...")
-            )
 
     def _retarget_output_extension(self):
-        """Swap default/output extension when the export mode changes."""
-        current = self.output_path_edit.text().strip()
-        new_ext = self._extension_for_mode()
-        if not current:
-            self._set_default_output_path()
+        """Show the extension of the current mode (the name has none)."""
+        self.output_ext_label.setText(self._extension_for_mode())
+        self._refresh_auto_name()
+
+    # --- Output folder + name -------------------------------------------------
+
+    def _lyrics_name_suffix(self) -> Optional[str]:
+        """Lyrics version for the file name; None when there is no Japanese."""
+        if not self.lyrics_display_combo.isEnabled():
+            return None
+        return {
+            LYRICS_DISPLAY_PRIMARY: self.tr("Romaji"),
+            LYRICS_DISPLAY_ALT: self.tr("Japanese"),
+            _BOTH_ALT_TOP: self.tr("Japanese + Romaji"),
+            _BOTH_PRIMARY_TOP: self.tr("Romaji + Japanese"),
+            LYRICS_DISPLAY_FURIGANA: self.tr("Furigana"),
+        }.get(self.lyrics_display_combo.currentData())
+
+    def suggested_file_stem(self) -> str:
+        """Project name, plus the lyrics version for Japanese projects."""
+        name = None
+        if self.project_manager and self.project_manager.is_project_open:
+            name = self.project_manager.get_project_name()
+        stem = str(name or "karaoke")
+        suffix = self._lyrics_name_suffix()
+        if suffix:
+            stem = f"{stem} - {suffix}"
+        return safe_file_stem(stem)
+
+    def _refresh_auto_name(self, *_args) -> None:
+        """Rebuild the automatic file name (kept if the user typed one)."""
+        if not self._name_is_auto or not hasattr(self, "output_ext_label"):
             return
-        path = Path(current)
-        if path.suffix.lower() != new_ext:
-            self.output_path_edit.setText(str(path.with_suffix(new_ext)))
+        stem = self.suggested_file_stem()
+        folder = self.output_dir_edit.text().strip()
+        if folder:
+            stem = unique_file_stem(Path(folder), stem, self._extension_for_mode())
+        self.output_name_edit.setText(stem)
+
+    def _on_name_edited(self, text: str) -> None:
+        # Emptying the name brings the automatic one back on the next change.
+        self._name_is_auto = not text.strip()
+
+    def output_path(self) -> str:
+        """Full output path (folder / name + extension), or "" if incomplete."""
+        folder = self.output_dir_edit.text().strip()
+        name = self.output_name_edit.text().strip()
+        ext = self._extension_for_mode()
+        if name.lower().endswith(ext):
+            name = name[: -len(ext)].rstrip()
+        if not folder or not name:
+            return ""
+        return str(Path(folder) / f"{name}{ext}")
+
+    def set_output_path(self, path: str) -> None:
+        """Split ``path`` into folder and name (a chosen name is kept as is)."""
+        if not path:
+            self.output_dir_edit.clear()
+            self.output_name_edit.clear()
+            return
+        target = Path(path)
+        self.output_dir_edit.setText(str(target.parent))
+        stem = target.name
+        if stem.lower().endswith(self._extension_for_mode()):
+            stem = target.stem
+        self.output_name_edit.setText(stem)
+        self._name_is_auto = False
+
+    def _set_output_enabled(self, enabled: bool) -> None:
+        for widget in (self.output_dir_edit, self.output_name_edit, self.browse_button):
+            widget.setEnabled(enabled)
+
+    def _retranslate_output_hints(self) -> None:
+        self.output_dir_edit.setPlaceholderText(self.tr("Folder where the file is saved"))
+        self.output_name_edit.setPlaceholderText(self.suggested_file_stem())
+        self.output_name_edit.setToolTip(
+            self.tr(
+                "Named after the project (and the lyrics version for Japanese "
+                "projects). Type your own name to keep it."
+            )
+        )
 
     def _fill_combo(self, combo: QComboBox, options) -> None:
         """Add one item per option key: translated label, key as item data."""
@@ -578,9 +669,7 @@ class ExportVideoDialog(QDialog):
     def _retranslate_ui(self):
         """Retranslate UI elements when language changes."""
         self.setWindowTitle(self.tr("Export Karaoke Video"))
-        self.output_path_edit.setPlaceholderText(
-            self.tr("Select output location for video...")
-        )
+        self._retranslate_output_hints()
         self.progress_label.setText(self.tr("Preparing export..."))
         if hasattr(self, "export_button"):
             self.export_button.setText(self.tr("Export"))
@@ -588,66 +677,36 @@ class ExportVideoDialog(QDialog):
             self.cancel_button.setText(self.tr("Cancel"))
 
     def _set_default_output_path(self):
-        """Set default output path based on project."""
+        """Project ``output`` folder + automatic name (created on export)."""
         if self.project_manager and self.project_manager.is_project_open:
             project_path = self.project_manager.get_project_path()
             if project_path:
-                # Create output directory in project folder
-                output_dir = project_path / "output"
-                try:
-                    output_dir.mkdir(exist_ok=True, parents=True)
-                    logger.info(f"Output directory created/verified: {output_dir}")
-                except Exception as e:
-                    logger.warning(f"Could not create output directory: {e}")
-                    # Use project directory as fallback
-                    output_dir = project_path
+                self.output_dir_edit.setText(str(Path(project_path) / "output"))
+        self._name_is_auto = True
+        self._retarget_output_extension()
 
-                # Generate filename with timestamp to avoid overwriting
-                from datetime import datetime
-
-                project_name = self.project_manager.get_project_name() or "karaoke"
-                timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-                ext = self._extension_for_mode()
-                output_file = output_dir / f"{project_name}_{timestamp}{ext}"
-
-                self.output_path_edit.setText(str(output_file))
-                logger.debug(f"Default output path set to: {output_file}")
-
-    def _browse_output_path(self):
-        """Open file dialog to select output path."""
-        mode = self.current_export_mode()
-        if mode == EXPORT_MODE_ASS:
-            title = self.tr("Save ASS Subtitles")
-            file_filter = self.tr("ASS Subtitles") + " (*.ass);;" + self.tr("All Files") + " (*.*)"
-            default_ext = ".ass"
-        else:
-            title = self.tr("Save Karaoke Video")
-            file_filter = self.tr("Video Files") + " (*.mp4);;" + self.tr("All Files") + " (*.*)"
-            default_ext = ".mp4"
-
-        file_path, _ = QFileDialog.getSaveFileName(
+    def _browse_output_dir(self):
+        """Pick the output folder."""
+        folder = QFileDialog.getExistingDirectory(
             self,
-            title,
-            self.output_path_edit.text() or "",
-            file_filter,
+            self.tr("Select output folder"),
+            self.output_dir_edit.text().strip(),
         )
-
-        if file_path:
-            if not file_path.lower().endswith(default_ext):
-                file_path += default_ext
-            self.output_path_edit.setText(file_path)
+        if folder:
+            self.output_dir_edit.setText(folder)
+            self._refresh_auto_name()
 
     def _start_export(self):
         """Start export process for the selected mode."""
         export_mode = self.current_export_mode()
 
         # Validate inputs
-        output_path = self.output_path_edit.text().strip()
+        output_path = self.output_path()
         if not output_path:
             QMessageBox.warning(
                 self,
                 self.tr("Validation Error"),
-                self.tr("Please select an output location for the export file."),
+                self.tr("Please choose an output folder and file name."),
             )
             return
 
@@ -709,11 +768,18 @@ class ExportVideoDialog(QDialog):
             if result != QMessageBox.StandardButton.Yes:
                 return
 
-        # Ensure correct extension
-        expected_ext = self._extension_for_mode(export_mode)
-        if not output_path.lower().endswith(expected_ext):
-            output_path += expected_ext
-            self.output_path_edit.setText(output_path)
+        if Path(output_path).exists():
+            answer = QMessageBox.question(
+                self,
+                self.tr("File already exists"),
+                self.tr("%1 already exists. Replace it?").replace(
+                    "%1", Path(output_path).name
+                ),
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No,
+            )
+            if answer != QMessageBox.StandardButton.Yes:
+                return
 
         # Ensure output directory exists
         output_file_path = Path(output_path)
@@ -764,7 +830,7 @@ class ExportVideoDialog(QDialog):
         self.audio_combo.setEnabled(False)
         for widget in self._video_setting_widgets:
             widget.setEnabled(False)
-        self.output_path_edit.setEnabled(False)
+        self._set_output_enabled(False)
 
         # Create video generator
         try:
@@ -976,7 +1042,7 @@ class ExportVideoDialog(QDialog):
         self._stop_pulse_animation()
 
         if success:
-            output_path = self.output_path_edit.text()
+            output_path = self.output_path()
             output_file = Path(output_path)
 
             # Verify file was actually created
@@ -1035,7 +1101,7 @@ class ExportVideoDialog(QDialog):
         self.progress_widget.setVisible(False)
         self.export_button.setEnabled(True)
         self.mode_combo.setEnabled(True)
-        self.output_path_edit.setEnabled(True)
+        self._set_output_enabled(True)
         self._apply_mode_ui_state()
         self.progress_bar.setValue(0)
         self.progress_label.setText(self.tr("Preparing export..."))

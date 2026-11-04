@@ -20,7 +20,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from src.core.layout import assign_slots
+from src.core.layout import assign_slots, fill_missing_slots
 from src.core.project_manager import ProjectManager
 from src.core.timing_ops import clear_timing
 from src.services.subtitles import (
@@ -41,7 +41,6 @@ from src.ui.components import (
     VideoPreview,
     WordTimingsPanel,
 )
-from src.ui.components.progress_manager import ProgressManager
 from src.ui.core_error_messages import core_error_text
 from src.ui.dialogs.export_video_dialog import ExportVideoDialog
 from src.ui.dialogs.project_loading_dialog import (
@@ -49,9 +48,7 @@ from src.ui.dialogs.project_loading_dialog import (
     STEP_WAVEFORM,
     ProjectLoadingDialog,
 )
-from src.ui.dialogs.subtitle_settings_dialog import SubtitleSettingsDialog
 from src.ui.main_window_layout import CollapsiblePanel, InspectorTabs, MainToolbar, panel
-from src.ui.main_window_preview import PreviewGenerationMixin
 from src.ui.playback_coordinator import PlaybackCoordinator
 from src.ui.project_error_messages import format_project_error
 from src.ui.undo_commands import SetBlockTimingCommand, SetWordTimingsCommand
@@ -63,13 +60,13 @@ from src.utils.config import (
 )
 from src.utils.layout import SLOT_LOWER, SLOT_UPPER
 from src.utils.translator import TranslationManager
-from src.workers import AutoSyncWorker, PreviewGenerationWorker
+from src.workers import AutoSyncWorker
 from src.workers.auto_sync_status import AutoSyncStatus
 
 logger = logging.getLogger(__name__)
 
 
-class MainWindow(PreviewGenerationMixin, QMainWindow):
+class MainWindow(QMainWindow):
     """Main application window."""
 
     # A just-opened project finished loading its media (or had none to load).
@@ -80,9 +77,6 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         super().__init__()
         self.project_manager = ProjectManager()
         self.translation_manager = translation_manager
-        self._preview_worker: Optional[PreviewGenerationWorker] = None
-        self._preview_progress_dialog: Optional[QProgressDialog] = None
-        self._preview_progress_manager: Optional[ProgressManager] = None
         self._auto_sync_worker: Optional[AutoSyncWorker] = None
         self._auto_sync_progress_dialog: Optional[QProgressDialog] = None
         self._ass_live_degrade_notified = False
@@ -109,24 +103,9 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         # Connect MenuBar export_video_requested signal
         self.menu_bar.export_video_requested.connect(self._on_export_video_requested)
 
-        # Connect ControlPanel export_video_requested signal
-        self.control_panel.export_video_requested.connect(
-            self._on_export_video_requested
-        )
-        # Connect ControlPanel generate_preview_requested signal
-        self.control_panel.generate_preview_requested.connect(
-            self._on_generate_preview_requested
-        )
-        # Connect ControlPanel auto_sync_requested signal
-        self.control_panel.auto_sync_requested.connect(self._on_auto_sync_requested)
-        # Connect ControlPanel subtitle_settings_requested signal
-        self.control_panel.subtitle_settings_requested.connect(
-            self._on_subtitle_settings_requested
-        )
-        # Connect ControlPanel placement request to the timeline action.
-        self.control_panel.place_block_requested.connect(
-            self._on_place_block_requested
-        )
+        # File > Media files... and the toolbar button open the same dialog
+        self.menu_bar.manage_files_requested.connect(self.control_panel.open_manage_files)
+        self.control_panel.info_changed.connect(self.main_toolbar.set_files_summary)
         # Connect ControlPanel file_loaded signal to waveform and preview loading.
         self.control_panel.file_loaded.connect(
             self.timeline_widget.load_waveform_for_file
@@ -189,18 +168,21 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         # Blocks mode (lyrics tab): bulk group / position edits
         blocks_view = self.lyrics_editor.blocks_view
         blocks_view.blocks_changed.connect(self._on_blocks_view_changed)
-        blocks_view.auto_assign_requested.connect(self._on_calibrate_positions_requested)
+        blocks_view.place_requested.connect(self._on_timeline_place_requested)
         blocks_view.block_activated.connect(
             lambda block_id: self.timeline_widget.select_block(block_id)
         )
         self.timeline_widget.block_selected.connect(blocks_view.select_block)
         # Connect TimelineWidget block_selected signal to StylePanel
         self.timeline_widget.block_selected.connect(self.style_panel.set_selected_block)
-        self.timeline_widget.block_selected.connect(
-            self.control_panel.set_selected_block
-        )
         # Connect StylePanel style_changed signal to save styles
         self.style_panel.style_changed.connect(self._on_style_changed)
+        self.style_panel.subtitle_settings_changed.connect(
+            self._on_subtitle_settings_changed
+        )
+        self.style_panel.auto_assign_requested.connect(
+            self._on_calibrate_positions_requested
+        )
 
     def _setup_ui(self):
         """Set up the user interface."""
@@ -219,7 +201,9 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         self.setMenuBar(self.menu_bar)
 
         self.preview = VideoPreview()
-        self.control_panel = ControlPanel(project_manager=self.project_manager)
+        # Media files controller: opened from the toolbar / File menu, never shown.
+        self.control_panel = ControlPanel(parent=self, project_manager=self.project_manager)
+        self.control_panel.hide()
         self.lyrics_editor = LyricsEditor(project_manager=self.project_manager)
         self.timeline_widget = TimelineWidget(
             project_manager=self.project_manager,
@@ -229,11 +213,9 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
 
         self.main_toolbar = MainToolbar(self)
         self.addToolBar(Qt.ToolBarArea.TopToolBarArea, self.main_toolbar)
-        self.main_toolbar.auto_sync_clicked.connect(self.control_panel._on_auto_sync_clicked)
-        self.main_toolbar.preview_clicked.connect(
-            self.control_panel._on_generate_preview_clicked
-        )
-        self.main_toolbar.export_clicked.connect(self.control_panel._on_export_video_clicked)
+        self.main_toolbar.files_clicked.connect(self.control_panel.open_manage_files)
+        self.main_toolbar.auto_sync_clicked.connect(self._on_auto_sync_requested)
+        self.main_toolbar.export_clicked.connect(self._on_export_video_requested)
         self.main_toolbar.undo_clicked.connect(self.undo_stack.undo)
         self.main_toolbar.redo_clicked.connect(self.undo_stack.redo)
         self.undo_stack.canUndoChanged.connect(self._sync_undo_buttons)
@@ -244,9 +226,7 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         self._sync_undo_buttons()
 
         # Video (left) | inspector tabs (right); timeline + word detail below.
-        self.inspector_tabs = InspectorTabs(
-            self.lyrics_editor, self.style_panel, self.control_panel
-        )
+        self.inspector_tabs = InspectorTabs(self.lyrics_editor, self.style_panel)
         self.top_splitter = QSplitter(Qt.Orientation.Horizontal)
         self.top_splitter.addWidget(panel(self.preview, margins=0))
         self.top_splitter.addWidget(panel(self.inspector_tabs, margins=0))
@@ -350,6 +330,10 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         self.lyrics_editor.set_project_state(has_project)
         self.timeline_widget.set_project_state(has_project)
         self.style_panel.set_project_state(has_project)
+        self.main_toolbar.set_files_enabled(bool(has_project))
+        if has_project:
+            project_data = self.project_manager.get_project_data() or {}
+            self.style_panel.set_subtitle_settings(project_data.get("subtitle_settings"))
 
         if has_project:
             self._start_project_loading()
@@ -857,6 +841,11 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
                 # Apply synced timings only on the GUI thread (never from QThread).
                 blocks_model.from_dict_list(blocks_data)
                 self._mark_auto_sync_provenance(blocks_model)
+                # New phrases get a line; positions chosen before are kept.
+                fill_missing_slots(
+                    blocks_model.get_blocks(),
+                    self._get_subtitle_settings()["timing_offset_seconds"],
+                )
                 blocks_data_saved = blocks_model.to_dict_list()
                 self.project_manager.update_project_data({"blocks": blocks_data_saved})
                 from src.core.lyrics_hydrate import apply_project_styles_to_lyrics_model
@@ -1084,7 +1073,6 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         if selected_id is not None:
             selected_block = blocks_model.get_block(selected_id)
             self.style_panel.set_selected_block(selected_block)
-            self.control_panel.set_selected_block(selected_block)
         self._refresh_open_word_timings_panel(block_id)
         self._sync_preview_overlay()
 
@@ -1176,32 +1164,12 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
         """Get subtitle settings from project data with safe defaults."""
         return subtitle_settings_from_project(self.project_manager.get_project_data())
 
-    def _on_subtitle_settings_requested(self):
-        """Open subtitle settings dialog and persist changes."""
-        current = self._get_subtitle_settings()
-        blocks_model = self.timeline_widget.get_blocks_model()
-        dialog = SubtitleSettingsDialog(
-            parent=self,
-            advance_subtitles=current["advance_subtitles"],
-            uppercase_subtitles=current["uppercase_subtitles"],
-            fill_lead_seconds=current["fill_lead_seconds"],
-            lyrics_display=current["lyrics_display"],
-            alt_on_top=current["alt_on_top"],
-            has_japanese=bool(blocks_model and blocks_model.has_alt_text()),
-        )
-        if dialog.exec() != dialog.DialogCode.Accepted:
-            return
-
-        new_cfg = dialog.get_settings()
-        update = {
-            "subtitle_settings": {
-                "advance_subtitles": bool(new_cfg.get("advance_subtitles", False)),
-                "uppercase_subtitles": bool(new_cfg.get("uppercase_subtitles", False)),
-                "fill_lead_seconds": new_cfg["fill_lead_seconds"],
-                "lyrics_display": new_cfg["lyrics_display"],
-                "alt_on_top": new_cfg["alt_on_top"],
-            }
-        }
+    def _on_subtitle_settings_changed(self, settings: dict) -> None:
+        """Persist Style → Global subtitle settings and refresh the preview."""
+        project_data = self.project_manager.get_project_data() or {}
+        stored = dict(project_data.get("subtitle_settings") or {})
+        stored.update(settings)
+        update = {"subtitle_settings": stored}
         self.project_manager.update_project_data(update)
 
         # Regenerate ASS if we have a model loaded (affects preview/export)
@@ -1218,6 +1186,7 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
             except Exception as e:
                 logger.warning(f"Could not regenerate ASS after settings change: {e}")
 
+        self._update_save_status(self.tr("Unsaved changes"))
         self._apply_overlay_settings_from_project()
         self._refresh_ass_live(force=True)
         self._sync_preview_overlay()
@@ -1420,10 +1389,6 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
     def _toggle_playback(self):
         """Toggle between play and pause."""
         self.playback.toggle()
-
-    def _on_place_block_requested(self):
-        """Place the selected unpositioned block at the current playhead."""
-        self.timeline_widget.place_selected_block_at()
 
     def _on_timeline_place_requested(self, block_id: int) -> None:
         """Place a context-menu target at the current playhead."""
@@ -1628,26 +1593,6 @@ class MainWindow(PreviewGenerationMixin, QMainWindow):
             )
             event.ignore()
             return
-
-        # Cancel + wait preview worker (ordered shutdown)
-        if self._preview_worker and self._preview_worker.isRunning():
-            if self._preview_progress_dialog is not None:
-                try:
-                    self._preview_progress_dialog.close()
-                except (AttributeError, RuntimeError):
-                    pass
-                self._preview_progress_dialog = None
-            if not self._shutdown_preview_worker(timeout_ms=8000):
-                QMessageBox.warning(
-                    self,
-                    self.tr("Preview in progress"),
-                    self.tr(
-                        "Preview generation didn't finish in time. Wait a moment and try closing "
-                        "again."
-                    ),
-                )
-                event.ignore()
-                return
 
         # Check for unsaved changes
         if self.project_manager.has_unsaved_changes():

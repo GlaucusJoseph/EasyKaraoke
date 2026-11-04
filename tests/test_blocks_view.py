@@ -90,17 +90,17 @@ class TestBlocksView(unittest.TestCase):
     def test_actions_disabled_without_selection(self):
         self.view.table.clearSelection()
         self.assertFalse(self.view.assign_group_button.isEnabled())
-        self.assertTrue(self.view.auto_assign_button.isEnabled())
+        self.assertTrue(self.view.place_button.isHidden())
 
-    def test_auto_assign_asks_before_overwriting(self):
-        requested = []
-        self.view.auto_assign_requested.connect(lambda: requested.append(True))
-        self.view.auto_assign_button.click()
-        self.assertEqual(requested, [True])
-        self.model.get_block(1).slot = "lower"
-        with patch.object(QMessageBox, "question", return_value=QMessageBox.StandardButton.No):
-            self.view.auto_assign_button.click()
-        self.assertEqual(requested, [True])
+    def test_place_button_only_for_one_unsynced_phrase(self):
+        placed = []
+        self.view.place_requested.connect(placed.append)
+        self._select_rows(0)
+        self.assertTrue(self.view.place_button.isHidden())
+        self._select_rows(2)
+        self.assertFalse(self.view.place_button.isHidden())
+        self.view.place_button.click()
+        self.assertEqual(placed, [3])
 
 
 class TestLyricsEditorModes(unittest.TestCase):

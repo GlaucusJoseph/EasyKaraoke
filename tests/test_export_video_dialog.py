@@ -65,7 +65,7 @@ class TestExportVideoDialog(unittest.TestCase):
                 media_file_path="/test/media.mp4",
             )
 
-            output_path = dialog.output_path_edit.text()
+            output_path = dialog.output_path()
 
             # Should contain project name
             self.assertIn("test_project", output_path)
@@ -117,7 +117,7 @@ class TestExportVideoDialog(unittest.TestCase):
         )
 
         # Clear output path
-        dialog.output_path_edit.setText("")
+        dialog.set_output_path("")
 
         # Mock QMessageBox to avoid showing actual dialog
         with patch(
@@ -134,7 +134,7 @@ class TestExportVideoDialog(unittest.TestCase):
             media_file_path=None,  # No media file
         )
 
-        dialog.output_path_edit.setText("/test/output.mp4")
+        dialog.set_output_path("/test/output.mp4")
 
         with patch(
             "src.ui.dialogs.export_video_dialog.QMessageBox.warning"
@@ -194,7 +194,7 @@ class TestExportVideoDialog(unittest.TestCase):
         self.assertEqual(dialog.current_export_mode(), "ass")
         self.assertFalse(dialog.size_combo.isEnabled())
         self.assertFalse(dialog.profile_combo.isEnabled())
-        self.assertTrue(dialog.output_path_edit.text().endswith(".ass"))
+        self.assertTrue(dialog.output_path().endswith(".ass"))
 
     def test_quality_profile_applies_web_settings(self):
         dialog = ExportVideoDialog(

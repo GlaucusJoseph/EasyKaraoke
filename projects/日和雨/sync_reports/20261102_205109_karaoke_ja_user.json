@@ -1,0 +1,975 @@
+{
+  "counts": {
+    "exact": 33,
+    "partial": 12,
+    "failed": 0
+  },
+  "blocks": [
+    {
+      "block_id": 1,
+      "status": "partial",
+      "text": "Hi there!",
+      "start_time": 16.111337611467622,
+      "end_time": 16.85140345028752,
+      "word_confidences": [
+        0.3,
+        0.8
+      ],
+      "mean_word_confidence": 0.55,
+      "low_conf_word_indices": [
+        0
+      ],
+      "dubious_word_indices": [
+        0
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 2,
+      "status": "exact",
+      "text": "issho ni kanashimi wo owarasou",
+      "start_time": 16.90140345028752,
+      "end_time": 20.451703475289605,
+      "word_confidences": [
+        0.8,
+        1.0,
+        1.0,
+        0.8,
+        0.8
+      ],
+      "mean_word_confidence": 0.8800000000000001,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 3,
+      "status": "exact",
+      "text": "arata na saigo wo koko de",
+      "start_time": 20.501703475289606,
+      "end_time": 24.662054337861488,
+      "word_confidences": [
+        0.8,
+        0.8,
+        0.8,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 0.9,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 4,
+      "status": "partial",
+      "text": "Let's do this!",
+      "start_time": 24.71205433786149,
+      "end_time": 27.35227435619635,
+      "word_confidences": [
+        0.3,
+        0.3,
+        0.3
+      ],
+      "mean_word_confidence": 0.3,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 5,
+      "status": "exact",
+      "text": "kasanariatta saiaku×saiyaku",
+      "start_time": 40.60004500375032,
+      "end_time": 43.816983915326276,
+      "word_confidences": [
+        1.0,
+        0.8
+      ],
+      "mean_word_confidence": 0.9,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 6,
+      "status": "exact",
+      "text": "noutenkitachi kata wo tataku",
+      "start_time": 43.86698391532627,
+      "end_time": 47.15059504958747,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 7,
+      "status": "exact",
+      "text": "kikitorenakatta chiisana koe wa",
+      "start_time": 47.20059504958747,
+      "end_time": 50.45087007250605,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 8,
+      "status": "exact",
+      "text": "subete ga yaiba kizamarete iku",
+      "start_time": 50.500870072506046,
+      "end_time": 55.86465455454622,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 9,
+      "status": "exact",
+      "text": "amagumo sae mabushii",
+      "start_time": 55.91465455454622,
+      "end_time": 58.634882906908906,
+      "word_confidences": [
+        0.8,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 0.9333333333333332,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 10,
+      "status": "exact",
+      "text": "(Sunshine rainy)",
+      "start_time": 58.65488290690891,
+      "end_time": 59.821646803900336,
+      "word_confidences": [
+        0.8,
+        1.0
+      ],
+      "mean_word_confidence": 0.9,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 11,
+      "status": "exact",
+      "text": "demo kono tobira kugureta ima wa",
+      "start_time": 59.85498291524294,
+      "end_time": 63.07858904908743,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 12,
+      "status": "exact",
+      "text": "shiawase ni mukaete iru",
+      "start_time": 63.128589049087424,
+      "end_time": 66.745,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        0.8
+      ],
+      "mean_word_confidence": 0.95,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 13,
+      "status": "exact",
+      "text": "hibiite RESONICA",
+      "start_time": 70.33585632136011,
+      "end_time": 76.93307692307692,
+      "word_confidences": [
+        0.8,
+        1.0
+      ],
+      "mean_word_confidence": 0.9,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 14,
+      "status": "exact",
+      "text": "muri wa shinakute ii kedo",
+      "start_time": 76.98307692307692,
+      "end_time": 83.92699308275691,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        0.8,
+        1.0
+      ],
+      "mean_word_confidence": 0.96,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 15,
+      "status": "partial",
+      "text": "Hi there!",
+      "start_time": 83.9769930827569,
+      "end_time": 84.72705975497959,
+      "word_confidences": [
+        0.3,
+        0.8
+      ],
+      "mean_word_confidence": 0.55,
+      "low_conf_word_indices": [
+        0
+      ],
+      "dubious_word_indices": [
+        0
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 16,
+      "status": "exact",
+      "text": "issho ni kanashimi wo owarasou",
+      "start_time": 84.77705975497959,
+      "end_time": 88.24735311275941,
+      "word_confidences": [
+        0.8,
+        1.0,
+        1.0,
+        1.0,
+        0.8
+      ],
+      "mean_word_confidence": 0.9199999999999999,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 17,
+      "status": "exact",
+      "text": "arata na saigo wo koko de",
+      "start_time": 88.29735311275941,
+      "end_time": 91.1175922993583,
+      "word_confidences": [
+        1.0,
+        1.0,
+        0.8,
+        0.8,
+        0.8,
+        1.0
+      ],
+      "mean_word_confidence": 0.9,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 18,
+      "status": "partial",
+      "text": "Let's do this!",
+      "start_time": 92.69771980998416,
+      "end_time": 94.945,
+      "word_confidences": [
+        0.3,
+        0.3,
+        0.3
+      ],
+      "mean_word_confidence": 0.3,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 19,
+      "status": "exact",
+      "text": "kyozetsu bakka de ashige ni sare",
+      "start_time": 108.27901825152095,
+      "end_time": 111.56929660805068,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 20,
+      "status": "partial",
+      "text": "\"ichi\" sae ushinatte shimatta",
+      "start_time": 111.61929660805067,
+      "end_time": 115.02958496541379,
+      "word_confidences": [
+        0.3,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 0.825,
+      "low_conf_word_indices": [
+        0
+      ],
+      "dubious_word_indices": [
+        0
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 21,
+      "status": "exact",
+      "text": "houteishiki mo michisuji sae",
+      "start_time": 115.07958496541379,
+      "end_time": 118.34319443286941,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 22,
+      "status": "exact",
+      "text": "dareka no me ga zutto",
+      "start_time": 118.39319443286941,
+      "end_time": 119.56996333027753,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 23,
+      "status": "exact",
+      "text": "boku wo mite iru",
+      "start_time": 119.61996333027753,
+      "end_time": 123.6769722476873,
+      "word_confidences": [
+        1.0,
+        0.8,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 0.95,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 24,
+      "status": "partial",
+      "text": "hiyoriame ukete (Sunny shower)",
+      "start_time": 123.7269722476873,
+      "end_time": 127.65730394199517,
+      "word_confidences": [
+        1.0,
+        0.8,
+        0.3,
+        0.3
+      ],
+      "mean_word_confidence": 0.6,
+      "low_conf_word_indices": [
+        2,
+        3
+      ],
+      "dubious_word_indices": [
+        2,
+        3
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 25,
+      "status": "exact",
+      "text": "bokura no \"ichi\" wo",
+      "start_time": 127.70730394199516,
+      "end_time": 128.84406950579213,
+      "word_confidences": [
+        1.0,
+        1.0,
+        0.8,
+        1.0
+      ],
+      "mean_word_confidence": 0.95,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 26,
+      "status": "exact",
+      "text": "ichi kara tsukureba",
+      "start_time": 128.89406950579215,
+      "end_time": 130.96424618718228,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 27,
+      "status": "exact",
+      "text": "ame datte kagayakeru",
+      "start_time": 131.0142461871823,
+      "end_time": 136.4913734477873,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 28,
+      "status": "exact",
+      "text": "hibiite RESONICA",
+      "start_time": 136.54137344778732,
+      "end_time": 143.13859404950412,
+      "word_confidences": [
+        0.8,
+        1.0
+      ],
+      "mean_word_confidence": 0.9,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 29,
+      "status": "exact",
+      "text": "umi mo koete todorokase",
+      "start_time": 143.18859404950413,
+      "end_time": 150.1325102091841,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 30,
+      "status": "partial",
+      "text": "Hi there!",
+      "start_time": 150.1825102091841,
+      "end_time": 150.96257938161511,
+      "word_confidences": [
+        0.3,
+        0.8
+      ],
+      "mean_word_confidence": 0.55,
+      "low_conf_word_indices": [
+        0
+      ],
+      "dubious_word_indices": [
+        0
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 31,
+      "status": "exact",
+      "text": "issho ni kanashimi wo owarasou",
+      "start_time": 151.01257938161513,
+      "end_time": 154.52287607300607,
+      "word_confidences": [
+        0.8,
+        1.0,
+        1.0,
+        0.8,
+        0.8
+      ],
+      "mean_word_confidence": 0.8800000000000001,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 32,
+      "status": "exact",
+      "text": "arata na saigo wo koko de",
+      "start_time": 154.57287607300609,
+      "end_time": 159.87332194349528,
+      "word_confidences": [
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8
+      ],
+      "mean_word_confidence": 0.8000000000000002,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 33,
+      "status": "partial",
+      "text": "Let's do this!",
+      "start_time": 159.9233219434953,
+      "end_time": 164.64338194849572,
+      "word_confidences": [
+        0.3,
+        0.3,
+        0.3
+      ],
+      "mean_word_confidence": 0.3,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 34,
+      "status": "exact",
+      "text": "kikoeru? RESONICA",
+      "start_time": 176.2746845570464,
+      "end_time": 182.8752387698975,
+      "word_confidences": [
+        0.8,
+        0.8
+      ],
+      "mean_word_confidence": 0.8,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 35,
+      "status": "exact",
+      "text": "kyoumei de yuuutsu kakikesou",
+      "start_time": 182.9252387698975,
+      "end_time": 189.48245603800316,
+      "word_confidences": [
+        1.0,
+        1.0,
+        0.8,
+        1.0
+      ],
+      "mean_word_confidence": 0.95,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 36,
+      "status": "exact",
+      "text": "ima ga shiawase de afureru you ni",
+      "start_time": 189.53245603800318,
+      "end_time": 194.07617218101507,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 37,
+      "status": "exact",
+      "text": "mae e ude wo sora e agero",
+      "start_time": 194.12617218101508,
+      "end_time": 202.72689307442286,
+      "word_confidences": [
+        1.0,
+        1.0,
+        0.8,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 0.9714285714285714,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 38,
+      "status": "exact",
+      "text": "hibiite RESONICA",
+      "start_time": 202.77689307442287,
+      "end_time": 209.36744645387114,
+      "word_confidences": [
+        0.8,
+        1.0
+      ],
+      "mean_word_confidence": 0.9,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 39,
+      "status": "exact",
+      "text": "doko ni ite mo kikoeru you ni",
+      "start_time": 209.41744645387115,
+      "end_time": 216.35802900241686,
+      "word_confidences": [
+        0.8,
+        0.8,
+        0.8,
+        1.0,
+        1.0,
+        1.0,
+        0.8
+      ],
+      "mean_word_confidence": 0.8857142857142858,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 40,
+      "status": "partial",
+      "text": "Hi there!",
+      "start_time": 216.40802900241687,
+      "end_time": 217.15809567463955,
+      "word_confidences": [
+        0.3,
+        0.8
+      ],
+      "mean_word_confidence": 0.55,
+      "low_conf_word_indices": [
+        0
+      ],
+      "dubious_word_indices": [
+        0
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 41,
+      "status": "exact",
+      "text": "issho ni kanashimi wo owarasou",
+      "start_time": 217.20809567463957,
+      "end_time": 220.71839236603049,
+      "word_confidences": [
+        0.8,
+        1.0,
+        1.0,
+        1.0,
+        0.8
+      ],
+      "mean_word_confidence": 0.9199999999999999,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 42,
+      "status": "exact",
+      "text": "arata na saigo wo koko de",
+      "start_time": 220.7683923660305,
+      "end_time": 226.49887407283939,
+      "word_confidences": [
+        0.8,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 0.9666666666666667,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 43,
+      "status": "partial",
+      "text": "Let's do this!",
+      "start_time": 226.5488740728394,
+      "end_time": 226.98891490957578,
+      "word_confidences": [
+        0.3,
+        0.3,
+        0.3
+      ],
+      "mean_word_confidence": 0.3,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 44,
+      "status": "partial",
+      "text": "mada kowai kai? daijoubu",
+      "start_time": 227.0389149095758,
+      "end_time": 228.58904408700727,
+      "word_confidences": [
+        0.8,
+        0.8,
+        0.8,
+        0.3
+      ],
+      "mean_word_confidence": 0.675,
+      "low_conf_word_indices": [
+        3
+      ],
+      "dubious_word_indices": [
+        3
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 45,
+      "status": "partial",
+      "text": "Let's do this!",
+      "start_time": 228.62904742061838,
+      "end_time": 232.88906908909075,
+      "word_confidences": [
+        0.3,
+        0.3,
+        0.3
+      ],
+      "mean_word_confidence": 0.3,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    }
+  ],
+  "dubious_block_ids": [
+    1,
+    4,
+    15,
+    18,
+    20,
+    24,
+    30,
+    33,
+    40,
+    43,
+    44,
+    45
+  ],
+  "dubious_word_targets": [
+    {
+      "block_id": 1,
+      "word_index": 0
+    },
+    {
+      "block_id": 4,
+      "word_index": 0
+    },
+    {
+      "block_id": 4,
+      "word_index": 1
+    },
+    {
+      "block_id": 4,
+      "word_index": 2
+    },
+    {
+      "block_id": 15,
+      "word_index": 0
+    },
+    {
+      "block_id": 18,
+      "word_index": 0
+    },
+    {
+      "block_id": 18,
+      "word_index": 1
+    },
+    {
+      "block_id": 18,
+      "word_index": 2
+    },
+    {
+      "block_id": 20,
+      "word_index": 0
+    },
+    {
+      "block_id": 24,
+      "word_index": 2
+    },
+    {
+      "block_id": 24,
+      "word_index": 3
+    },
+    {
+      "block_id": 30,
+      "word_index": 0
+    },
+    {
+      "block_id": 33,
+      "word_index": 0
+    },
+    {
+      "block_id": 33,
+      "word_index": 1
+    },
+    {
+      "block_id": 33,
+      "word_index": 2
+    },
+    {
+      "block_id": 40,
+      "word_index": 0
+    },
+    {
+      "block_id": 43,
+      "word_index": 0
+    },
+    {
+      "block_id": 43,
+      "word_index": 1
+    },
+    {
+      "block_id": 43,
+      "word_index": 2
+    },
+    {
+      "block_id": 44,
+      "word_index": 3
+    },
+    {
+      "block_id": 45,
+      "word_index": 0
+    },
+    {
+      "block_id": 45,
+      "word_index": 1
+    },
+    {
+      "block_id": 45,
+      "word_index": 2
+    }
+  ],
+  "positioned": 45,
+  "total_text_blocks": 45,
+  "windows_fallback": false,
+  "audio_source": "vocals",
+  "invariants_ok": true,
+  "invariant_violations": [],
+  "mean_word_confidence": 0.856111111111111,
+  "low_conf_word_count": 23,
+  "low_confidence_threshold": 0.5,
+  "degradation_step": null,
+  "align_engine": "karaoke",
+  "dropped_anchor_ids": [],
+  "vocals_coherent": true,
+  "vocals_reject_reason": null,
+  "vocal_activity_coverage_s": null,
+  "unmatched_activity_intervals": [],
+  "align_language": "ja",
+  "align_language_source": "user",
+  "align_model_id": "nextfire_mms300m_karaoke_ja+kana_ctc",
+  "opinions_used": [
+    "kana_vocals",
+    "karaoke_mix",
+    "karaoke_vocals"
+  ],
+  "onset_shift_s": 0.06,
+  "anchor_mode": "none",
+  "stem_role_used": "mix+vocals",
+  "vocals_offset_estimated_s": 0.0,
+  "vocals_offset_applied": false,
+  "mix_duration_s": 252.0,
+  "vocals_duration_s": 252.02,
+  "vocals_separated": false
+}

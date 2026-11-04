@@ -2,7 +2,7 @@
 
 import unittest
 
-from src.core.layout import assign_slots, compute_display_windows
+from src.core.layout import assign_slots, compute_display_windows, fill_missing_slots
 from src.core.lyrics_hydrate import lyrics_model_from_project_data
 from src.models import LyricsModel
 from src.models.lyrics import LyricBlock
@@ -64,6 +64,35 @@ class TestAssignSlots(unittest.TestCase):
         result = assign_slots(blocks)
         self.assertEqual(result.conflicts, 1)
         self.assertEqual(result.count(SLOT_UPPER), 2)
+
+    def test_long_phrase_spanning_two_keeps_its_line(self):
+        # A spans B and C; C must not take A's line and cut it
+        blocks = [_block(1, 0, 10), _block(2, 1, 4), _block(3, 5, 8)]
+        result = assign_slots(blocks)
+        self.assertEqual(
+            [result.slots[i] for i in (1, 2, 3)],
+            [SLOT_UPPER, SLOT_LOWER, SLOT_LOWER],
+        )
+        self.assertEqual(result.conflicts, 0)
+
+    def test_long_phrase_with_preroll_shares_lower_line(self):
+        # With pre-roll C overlaps B on screen, but B is done before C is sung
+        blocks = [_block(1, 0, 10), _block(2, 1, 4), _block(3, 4.5, 8)]
+        result = assign_slots(blocks, timing_offset_seconds=-1.5)
+        self.assertEqual(result.slots[3], SLOT_LOWER)
+        self.assertEqual(result.conflicts, 1)  # appears with less anticipation
+
+    def test_fixed_slots_are_kept(self):
+        blocks = [_block(1, 0, 4), _block(2, 3, 7), _block(3, 6, 10)]
+        slots = assign_slots(blocks, fixed={1: SLOT_LOWER}).slots
+        self.assertEqual([slots[i] for i in (1, 2, 3)], [SLOT_LOWER, SLOT_UPPER, SLOT_LOWER])
+
+    def test_fill_missing_slots_only_touches_unassigned(self):
+        blocks = [_block(1, 0, 4), _block(2, 3, 7), _block(3, 6, 10), _block(4, 0, 0)]
+        blocks[0].slot = SLOT_LOWER
+        self.assertEqual(fill_missing_slots(blocks), 2)
+        self.assertEqual([b.slot for b in blocks], [SLOT_LOWER, SLOT_UPPER, SLOT_LOWER, None])
+        self.assertEqual(fill_missing_slots(blocks), 0)
 
     def test_unpositioned_and_document_order(self):
         blocks = [_block(2, 3, 7), _block(1, 0, 4), _block(3, 0, 0)]

@@ -72,7 +72,7 @@ class TestExportDefaults(unittest.TestCase):
 
     def test_invalid_export_saves_nothing(self):
         dialog = self._dialog()
-        dialog.output_path_edit.setText("")
+        dialog.set_output_path("")
         with patch("src.ui.dialogs.export_video_dialog.QMessageBox.warning"):
             dialog._start_export()
         self.assertEqual(get_export_defaults(), {})
@@ -93,13 +93,13 @@ class TestExportDefaults(unittest.TestCase):
         save_export_defaults({"mode": EXPORT_MODE_ASS})
         dialog = self._dialog()
         self.assertEqual(dialog.current_export_mode(), EXPORT_MODE_ASS)
-        self.assertTrue(dialog.output_path_edit.text().endswith(".ass"))
+        self.assertTrue(dialog.output_path().endswith(".ass"))
 
     def test_saved_audio_only_mode_from_older_versions_falls_back_to_video(self):
         save_export_defaults({"mode": "audio"})
         dialog = self._dialog()
         self.assertEqual(dialog.current_export_mode(), EXPORT_MODE_VIDEO)
-        self.assertTrue(dialog.output_path_edit.text().endswith(".mp4"))
+        self.assertTrue(dialog.output_path().endswith(".mp4"))
 
     def test_music_only_falls_back_when_project_has_no_music(self):
         save_export_defaults({"audio": AUDIO_SOURCE_MUSIC})
@@ -121,6 +121,66 @@ class TestExportDefaults(unittest.TestCase):
         dialog = self._dialog()
         self.assertEqual(dialog.size_combo.currentData(), "1080p (1920x1080)")
         self.assertEqual(dialog.preset_combo.currentData(), "Slow (slow) - Higher quality")
+
+
+
+class TestExportOutputName(unittest.TestCase):
+    """Folder and file name are separate; the name follows the project."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.app = QApplication.instance() or QApplication([])
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.project = Mock()
+        self.project.is_project_open = True
+        self.project.get_project_path.return_value = Path(self.tmp.name)
+        self.project.get_project_name.return_value = "Hiwa Ame"
+        self.project.get_project_data.return_value = {}
+        patcher = patch("src.ui.dialogs.export_video_dialog.get_export_defaults", return_value={})
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def _dialog(self, japanese: bool):
+        lyrics = LyricsModel()
+        lyrics.add_block("hi wa", 0.0, 2.0, alt_text="日和" if japanese else None)
+        return ExportVideoDialog(lyrics_model=lyrics, project_manager=self.project)
+
+    def test_plain_project_uses_project_name_in_output_folder(self):
+        dialog = self._dialog(japanese=False)
+        self.assertEqual(dialog.output_dir_edit.text(), str(Path(self.tmp.name) / "output"))
+        self.assertEqual(dialog.output_name_edit.text(), "Hiwa Ame")
+        self.assertEqual(dialog.output_ext_label.text(), ".mp4")
+
+    def test_japanese_project_adds_lyrics_version_and_follows_the_combo(self):
+        dialog = self._dialog(japanese=True)
+        combo = dialog.lyrics_display_combo
+        combo.setCurrentIndex(combo.findData("primary"))
+        self.assertEqual(dialog.output_name_edit.text(), "Hiwa Ame - Romaji")
+        combo.setCurrentIndex(combo.findData("furigana"))
+        self.assertEqual(dialog.output_name_edit.text(), "Hiwa Ame - Furigana")
+
+    def test_typed_name_is_kept(self):
+        dialog = self._dialog(japanese=True)
+        dialog.output_name_edit.setText("mine")
+        dialog._on_name_edited("mine")
+        combo = dialog.lyrics_display_combo
+        combo.setCurrentIndex(combo.findData("alt"))
+        self.assertEqual(dialog.output_path(), str(Path(self.tmp.name) / "output" / "mine.mp4"))
+
+    def test_existing_file_gets_a_numbered_name(self):
+        out = Path(self.tmp.name) / "output"
+        out.mkdir()
+        (out / "Hiwa Ame.mp4").write_bytes(b"x")
+        dialog = self._dialog(japanese=False)
+        self.assertEqual(dialog.output_name_edit.text(), "Hiwa Ame (2)")
+
+    def test_mode_change_swaps_extension(self):
+        dialog = self._dialog(japanese=False)
+        dialog.mode_combo.setCurrentIndex(dialog.mode_combo.findData(EXPORT_MODE_ASS))
+        self.assertTrue(dialog.output_path().endswith("Hiwa Ame.ass"))
 
 
 if __name__ == "__main__":

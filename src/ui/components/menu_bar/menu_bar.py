@@ -32,6 +32,7 @@ class MenuBar(QMenuBar):
 
     project_state_changed = pyqtSignal()
     export_video_requested = pyqtSignal()  # Signal for export video action
+    manage_files_requested = pyqtSignal()  # File > Media files...
     project_saved = pyqtSignal()  # Emitted after a successful Save (no full reload)
 
     def __init__(
@@ -73,6 +74,9 @@ class MenuBar(QMenuBar):
         self.save_action = self.file_menu.addAction("")
         self.save_action.setShortcut("Ctrl+S")
         self.save_action.triggered.connect(self._save_project)
+
+        self.manage_files_action = self.file_menu.addAction("")
+        self.manage_files_action.triggered.connect(self.manage_files_requested.emit)
 
         self.file_menu.addSeparator()
 
@@ -314,6 +318,8 @@ class MenuBar(QMenuBar):
             self.save_action.setEnabled(has_project)
         if hasattr(self, "export_video_action"):
             self.export_video_action.setEnabled(has_project)
+        if hasattr(self, "manage_files_action"):
+            self.manage_files_action.setEnabled(has_project)
 
     def _show_preferences(self):
         """Show preferences dialog."""
@@ -393,6 +399,10 @@ class MenuBar(QMenuBar):
         self.open_action.setToolTip(self.tr("Open an existing project (Ctrl+O)"))
         self.save_action.setText(self.tr("Save Project"))
         self.save_action.setToolTip(self.tr("Save the current project (Ctrl+S)"))
+        self.manage_files_action.setText(self.tr("Media Files..."))
+        self.manage_files_action.setToolTip(
+            self.tr("Main audio/video, vocals and music of the project")
+        )
         self.export_video_action.setText(self.tr("Export Video..."))
         self.export_video_action.setToolTip(
             self.tr("Export the final karaoke video (Ctrl+E)")

@@ -1,13 +1,13 @@
-"""Style panel: Project / Groups / Phrase sections with a live karaoke swatch.
+"""Style panel: Global / Groups / Phrase sections with a live karaoke swatch.
 
-Appearance always inherits Project (global) → Group → Phrase overrides.
-Positions are not styles: they are slots assigned in Lyrics → Blocks, with
-their heights configured in the Project section.
+Appearance always inherits Global → Group → Phrase overrides. The Global
+section also holds what is shown (lyrics version, uppercase), the line
+positions with their automatic assignment, and on-screen timing.
 """
 
 from __future__ import annotations
 
-from typing import Optional
+from typing import Any, Dict, Optional
 
 from PyQt6.QtCore import QEvent, QTimer, pyqtSignal
 from PyQt6.QtWidgets import QFrame, QScrollArea, QStackedWidget, QVBoxLayout, QWidget
@@ -35,6 +35,10 @@ class StylePanel(QWidget):
 
     # Styles changed (-1: not tied to one block). Debounced.
     style_changed = pyqtSignal(int)
+    # Project subtitle settings edited in Global. Debounced.
+    subtitle_settings_changed = pyqtSignal(dict)
+    # Global → Positions → "Auto-assign positions" (already confirmed).
+    auto_assign_requested = pyqtSignal()
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -45,6 +49,11 @@ class StylePanel(QWidget):
         self._save_timer.setSingleShot(True)
         self._save_timer.setInterval(SAVE_DEBOUNCE_MS)
         self._save_timer.timeout.connect(lambda: self.style_changed.emit(-1))
+        self._pending_settings: Optional[Dict[str, Any]] = None
+        self._settings_timer = QTimer(self)
+        self._settings_timer.setSingleShot(True)
+        self._settings_timer.setInterval(SAVE_DEBOUNCE_MS)
+        self._settings_timer.timeout.connect(self._emit_subtitle_settings)
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(5, 5, 5, 5)
@@ -71,6 +80,8 @@ class StylePanel(QWidget):
             scroll.setWidget(section)
             self.pages.addWidget(scroll)
         layout.addWidget(self.pages)
+        self.project_section.subtitle_settings_changed.connect(self._on_settings_edited)
+        self.project_section.auto_assign_requested.connect(self.auto_assign_requested)
 
         self._retranslate_ui()
         self.set_project_state(False)
@@ -82,7 +93,7 @@ class StylePanel(QWidget):
 
     def _retranslate_ui(self) -> None:
         for key, label in zip(
-            SECTIONS, (self.tr("Project"), self.tr("Groups"), self.tr("Phrase"))
+            SECTIONS, (self.tr("Global"), self.tr("Groups"), self.tr("Phrase"))
         ):
             self.section_switch.set_label(key, label)
 
@@ -99,6 +110,12 @@ class StylePanel(QWidget):
             self.section_switch.set_current(SECTION_PROJECT)
             self.pages.setCurrentIndex(0)
             self.refresh()
+
+    def set_subtitle_settings(self, settings: Optional[Dict[str, Any]]) -> None:
+        """Show the project's subtitle settings in Global (no signal)."""
+        self._settings_timer.stop()
+        self._pending_settings = None
+        self.project_section.set_subtitle_settings(settings)
 
     def set_blocks_model(self, model: Optional[LyricsModel]) -> None:
         self._model = model
@@ -125,6 +142,15 @@ class StylePanel(QWidget):
         if key == SECTION_GROUPS:
             self.groups_section.load(self._model)
         self._update_swatch()
+
+    def _on_settings_edited(self, settings: Dict[str, Any]) -> None:
+        self._pending_settings = settings
+        self._settings_timer.start()
+
+    def _emit_subtitle_settings(self) -> None:
+        settings, self._pending_settings = self._pending_settings, None
+        if settings is not None:
+            self.subtitle_settings_changed.emit(settings)
 
     def _on_section_edited(self) -> None:
         self._update_swatch()

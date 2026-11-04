@@ -1,0 +1,918 @@
+{
+  "counts": {
+    "exact": 54,
+    "partial": 0,
+    "failed": 0
+  },
+  "blocks": [
+    {
+      "block_id": 1,
+      "status": "exact",
+      "text": "laaa laaaa laaaaaa",
+      "start_time": 2.1901775147928997,
+      "end_time": 4.560379198266522,
+      "word_confidences": [
+        0.8,
+        0.8,
+        0.8
+      ],
+      "mean_word_confidence": 0.8000000000000002,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 2,
+      "status": "exact",
+      "text": "laaa laaa laaaa laaaa laaaa",
+      "start_time": 4.610379198266521,
+      "end_time": 10.415,
+      "word_confidences": [
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8
+      ],
+      "mean_word_confidence": 0.8,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 3,
+      "status": "exact",
+      "text": "laaa laaaa laaaaaa",
+      "start_time": 11.87098424868739,
+      "end_time": 14.221184265355445,
+      "word_confidences": [
+        0.8,
+        0.8,
+        0.8
+      ],
+      "mean_word_confidence": 0.8000000000000002,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 4,
+      "status": "exact",
+      "text": "laaa laaa laaaa laaaa laaaa",
+      "start_time": 14.271184265355446,
+      "end_time": 18.671550962580216,
+      "word_confidences": [
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8
+      ],
+      "mean_word_confidence": 0.8,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 5,
+      "status": "exact",
+      "text": "kokoro wo ugatsu",
+      "start_time": 20.418363196933075,
+      "end_time": 23.06858821568464,
+      "word_confidences": [
+        1.0,
+        0.8,
+        1.0
+      ],
+      "mean_word_confidence": 0.9333333333333332,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 6,
+      "status": "exact",
+      "text": "meisaku wo kono te wa",
+      "start_time": 23.11858821568464,
+      "end_time": 26.048836569714144,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 7,
+      "status": "exact",
+      "text": "tsukuridaseru no darou ka",
+      "start_time": 26.098836569714145,
+      "end_time": 29.912487707308944,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 8,
+      "status": "exact",
+      "text": "tsutaetai daiji na kotoba wa",
+      "start_time": 29.952491040920076,
+      "end_time": 34.469538294857905,
+      "word_confidences": [
+        0.8,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 0.96,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 9,
+      "status": "exact",
+      "text": "sude ni dareka ga utatteta",
+      "start_time": 34.5195382948579,
+      "end_time": 39.355,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 10,
+      "status": "exact",
+      "text": "katadoori ano hito no mane wo",
+      "start_time": 39.753307775647976,
+      "end_time": 46.37719726643888,
+      "word_confidences": [
+        0.8,
+        1.0,
+        1.0,
+        1.0,
+        0.8,
+        0.8
+      ],
+      "mean_word_confidence": 0.9,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 11,
+      "status": "exact",
+      "text": "shiteru dake nan daro",
+      "start_time": 46.427197266438874,
+      "end_time": 51.46428785732145,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 12,
+      "status": "exact",
+      "text": "soredemo hito wa nokoshi tsuzukeru",
+      "start_time": 51.51428785732145,
+      "end_time": 55.50462455204601,
+      "word_confidences": [
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        1.0
+      ],
+      "mean_word_confidence": 0.8400000000000001,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 13,
+      "status": "exact",
+      "text": "omoi wo idaita",
+      "start_time": 55.55462455204601,
+      "end_time": 56.63138511542629,
+      "word_confidences": [
+        0.8,
+        0.8,
+        1.0
+      ],
+      "mean_word_confidence": 0.8666666666666667,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 14,
+      "status": "exact",
+      "text": "sonzai no shoumei wo",
+      "start_time": 56.68138511542629,
+      "end_time": 59.925,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 15,
+      "status": "exact",
+      "text": "shiawase nozomu no wa",
+      "start_time": 61.45511625968831,
+      "end_time": 64.24535294607884,
+      "word_confidences": [
+        0.8,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 0.95,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 16,
+      "status": "exact",
+      "text": "oroka desu ka?",
+      "start_time": 64.29535294607884,
+      "end_time": 66.35886240520043,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 17,
+      "status": "exact",
+      "text": "hitori de wa urasabishii deshou",
+      "start_time": 66.40886240520042,
+      "end_time": 71.21926743895325,
+      "word_confidences": [
+        1.0,
+        0.8,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 0.96,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 18,
+      "status": "exact",
+      "text": "ashita, boku wo tomete shimatte mo",
+      "start_time": 71.26926743895325,
+      "end_time": 76.35969580798401,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 19,
+      "status": "exact",
+      "text": "kienai kizu no you ni",
+      "start_time": 76.40969580798401,
+      "end_time": 79.55329527460623,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 20,
+      "status": "exact",
+      "text": "kyoumei yo, nari tsuzukete",
+      "start_time": 79.60329527460623,
+      "end_time": 84.52704308692391,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 21,
+      "status": "exact",
+      "text": "laaa laaaa laaaaaa",
+      "start_time": 84.57704308692391,
+      "end_time": 85.5571247603967,
+      "word_confidences": [
+        0.8,
+        0.8,
+        0.8
+      ],
+      "mean_word_confidence": 0.8000000000000002,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 22,
+      "status": "exact",
+      "text": "laaa laaa laaaa laaaa laaaa",
+      "start_time": 85.57712642720227,
+      "end_time": 88.95740811734312,
+      "word_confidences": [
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8
+      ],
+      "mean_word_confidence": 0.8,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 23,
+      "status": "exact",
+      "text": "laaa laaaa laaaaaa",
+      "start_time": 91.85764980415034,
+      "end_time": 94.20784982081841,
+      "word_confidences": [
+        0.8,
+        0.8,
+        0.8
+      ],
+      "mean_word_confidence": 0.8000000000000002,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 24,
+      "status": "exact",
+      "text": "laaa laaa laaaa laaaa laaaa",
+      "start_time": 94.25784982081841,
+      "end_time": 100.9584082006834,
+      "word_confidences": [
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8
+      ],
+      "mean_word_confidence": 0.8,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 25,
+      "status": "exact",
+      "text": "aa tachidomaru to",
+      "start_time": 100.97840986748896,
+      "end_time": 105.1420943411951,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 26,
+      "status": "exact",
+      "text": "iroaseta sekai ga hirogatteta",
+      "start_time": 105.1920943411951,
+      "end_time": 109.88248937411453,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 27,
+      "status": "exact",
+      "text": "hitotsu no takaramono ni sae",
+      "start_time": 109.93248937411452,
+      "end_time": 114.66288774064506,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 28,
+      "status": "exact",
+      "text": "narenai kuuso na shippaisaku",
+      "start_time": 114.71288774064506,
+      "end_time": 120.3100250020835,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 29,
+      "status": "exact",
+      "text": "owari mo jiyuu nara",
+      "start_time": 120.3600250020835,
+      "end_time": 124.875,
+      "word_confidences": [
+        0.8,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 0.95,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 30,
+      "status": "exact",
+      "text": "ima no \"suki\" de arukou yo",
+      "start_time": 125.54045670472539,
+      "end_time": 129.6541328444037,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 31,
+      "status": "exact",
+      "text": "kazahana ni hoshi suzushi",
+      "start_time": 130.12083840320025,
+      "end_time": 131.8376523043587,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 32,
+      "status": "exact",
+      "text": "fuyudonari oborozuki",
+      "start_time": 131.8876523043587,
+      "end_time": 133.74447787315611,
+      "word_confidences": [
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 33,
+      "status": "exact",
+      "text": "megurikuru hibi ni namae wo kubari",
+      "start_time": 133.79447787315613,
+      "end_time": 138.955,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 34,
+      "status": "exact",
+      "text": "osorete sukumu no wa",
+      "start_time": 140.66838403200265,
+      "end_time": 143.35194516209683,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 35,
+      "status": "exact",
+      "text": "mijuku desu ka",
+      "start_time": 143.40194516209684,
+      "end_time": 145.8121501791816,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 36,
+      "status": "exact",
+      "text": "uragirareta koto mo arun deshou",
+      "start_time": 145.8621501791816,
+      "end_time": 150.31919243270272,
+      "word_confidences": [
+        0.8,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 0.96,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 37,
+      "status": "exact",
+      "text": "ashita, boku wo tomete mo ii you ni",
+      "start_time": 150.36919243270273,
+      "end_time": 155.47295524627052,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 38,
+      "status": "exact",
+      "text": "zankyou itsu made mo",
+      "start_time": 155.52295524627053,
+      "end_time": 158.6332186015501,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 39,
+      "status": "exact",
+      "text": "kurikaeshi, nari tsuzukete",
+      "start_time": 158.68321860155012,
+      "end_time": 164.05367030585882,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 40,
+      "status": "exact",
+      "text": "laaa laaaa laaaaaa",
+      "start_time": 164.10367030585883,
+      "end_time": 164.90373697808153,
+      "word_confidences": [
+        0.8,
+        0.8,
+        0.8
+      ],
+      "mean_word_confidence": 0.8000000000000002,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 41,
+      "status": "exact",
+      "text": "laaa laaa laaaa laaaa laaaa",
+      "start_time": 164.92373864488707,
+      "end_time": 179.49828819068253,
+      "word_confidences": [
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8
+      ],
+      "mean_word_confidence": 0.8,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 42,
+      "status": "exact",
+      "text": "ashita, boku wo tomete shimatte mo",
+      "start_time": 179.51828819068254,
+      "end_time": 188.8654004500375,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        0.8
+      ],
+      "mean_word_confidence": 0.9666666666666667,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 43,
+      "status": "exact",
+      "text": "kono koe ga",
+      "start_time": 189.13908992416037,
+      "end_time": 190.73589382448537,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 44,
+      "status": "exact",
+      "text": "hibiki tsuzukemasu you ni",
+      "start_time": 190.78589382448538,
+      "end_time": 198.65954996249687,
+      "word_confidences": [
+        1.0,
+        0.8,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 0.95,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 45,
+      "status": "exact",
+      "text": "nakiwameki sakebeba todokimasu ka?",
+      "start_time": 198.85323276939747,
+      "end_time": 203.66363780315024,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 46,
+      "status": "exact",
+      "text": "umareta kimochi",
+      "start_time": 203.71363780315025,
+      "end_time": 205.79714892907745,
+      "word_confidences": [
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 47,
+      "status": "exact",
+      "text": "yurushite agemashou",
+      "start_time": 205.84714892907746,
+      "end_time": 208.48403950329194,
+      "word_confidences": [
+        1.0,
+        0.8
+      ],
+      "mean_word_confidence": 0.9,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 48,
+      "status": "exact",
+      "text": "ashita, boku wo tomete shimatte mo",
+      "start_time": 208.53403950329195,
+      "end_time": 213.65113676139677,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 49,
+      "status": "exact",
+      "text": "kienai kizu ni nare",
+      "start_time": 213.70113676139678,
+      "end_time": 216.81806733894487,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 50,
+      "status": "exact",
+      "text": "kyoumei yo, nari tsuzukete",
+      "start_time": 216.86806733894488,
+      "end_time": 222.1785140428369,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 51,
+      "status": "exact",
+      "text": "laaa laaaa laaaaaa",
+      "start_time": 222.2285140428369,
+      "end_time": 227.745,
+      "word_confidences": [
+        0.8,
+        0.8,
+        1.0
+      ],
+      "mean_word_confidence": 0.8666666666666667,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 52,
+      "status": "exact",
+      "text": "laaa laaa laaaa laaaa laaaa",
+      "start_time": 229.14909075756313,
+      "end_time": 230.8092291024252,
+      "word_confidences": [
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8
+      ],
+      "mean_word_confidence": 0.8,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 53,
+      "status": "exact",
+      "text": "laaa laaaa laaaaaa",
+      "start_time": 230.82923076923078,
+      "end_time": 231.51929244103675,
+      "word_confidences": [
+        0.8,
+        0.8,
+        0.8
+      ],
+      "mean_word_confidence": 0.8000000000000002,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 54,
+      "status": "exact",
+      "text": "laaa laaa laaaa laaaa laaaa",
+      "start_time": 231.56929244103677,
+      "end_time": 235.865,
+      "word_confidences": [
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8
+      ],
+      "mean_word_confidence": 0.8,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    }
+  ],
+  "dubious_block_ids": [],
+  "dubious_word_targets": [],
+  "positioned": 54,
+  "total_text_blocks": 54,
+  "windows_fallback": false,
+  "audio_source": "vocals",
+  "invariants_ok": true,
+  "invariant_violations": [],
+  "mean_word_confidence": 0.9356828193832599,
+  "low_conf_word_count": 0,
+  "low_confidence_threshold": 0.5,
+  "degradation_step": null,
+  "align_engine": "karaoke",
+  "dropped_anchor_ids": [],
+  "vocals_coherent": true,
+  "vocals_reject_reason": null,
+  "vocal_activity_coverage_s": null,
+  "unmatched_activity_intervals": [],
+  "align_language": "ja",
+  "align_language_source": "user",
+  "align_model_id": "nextfire_mms300m_karaoke_ja+kana_ctc",
+  "opinions_used": [
+    "kana_vocals",
+    "karaoke_mix",
+    "karaoke_vocals"
+  ],
+  "onset_shift_s": 0.06,
+  "anchor_mode": "none",
+  "stem_role_used": "mix+vocals",
+  "vocals_offset_estimated_s": 0.0,
+  "vocals_offset_applied": false,
+  "mix_duration_s": 242.0,
+  "vocals_duration_s": 242.01,
+  "vocals_separated": false
+}
