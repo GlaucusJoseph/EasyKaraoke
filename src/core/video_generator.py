@@ -17,6 +17,7 @@ from copy import deepcopy
 from pathlib import Path
 from typing import TYPE_CHECKING, Callable, Optional
 
+from src.core.background_effects import BackgroundEffects
 from src.core.encode_status import EncodeStatus
 from src.core.user_errors import QT_TRANSLATE_NOOP, UserFacingError
 from src.utils.fonts import fonts_dir
@@ -155,6 +156,7 @@ class VideoGenerator:
         project_dir: Optional[Path] = None,
         ass_file_path: Optional[str] = None,
         audio_file_path: Optional[str] = None,
+        background_effects: Optional[BackgroundEffects] = None,
     ) -> None:
         """Generate karaoke video via one-pass FFmpeg (preview and export).
 
@@ -172,6 +174,8 @@ class VideoGenerator:
             ass_file_path: Optional ASS path burned in the same FFmpeg pass
             audio_file_path: Optional audio track replacing the media's audio
                 (e.g. the music-only stem for an instrumental karaoke)
+            background_effects: Optional look of the background video (export
+                only; ignored for audio-only media)
 
         Raises:
             VideoGenerationError: If video generation fails
@@ -206,6 +210,7 @@ class VideoGenerator:
                 is_preview=is_preview,
                 progress_callback=progress_callback,
                 audio_file_path=audio_file_path,
+                background_effects=background_effects,
             )
         except VideoGenerationError:
             raise
@@ -229,6 +234,7 @@ class VideoGenerator:
         is_preview: bool,
         progress_callback: Optional[Callable[[float, str], None]],
         audio_file_path: Optional[str] = None,
+        background_effects: Optional[BackgroundEffects] = None,
     ) -> None:
         """One-pass FFmpeg encode for export (and preview without ASS)."""
         media_file = Path(media_file_path)
@@ -308,6 +314,19 @@ class VideoGenerator:
                     else (probed.get("fps") or self.DEFAULT_FPS)
                 )
                 do_scale = video_size is not None
+                if (
+                    background_effects is not None
+                    and background_effects.needs_scale
+                    and not do_scale
+                ):
+                    # Zoom crops the frame: scale back to the source size.
+                    if "size" not in probed:
+                        logger.warning(
+                            "Zoom with original size but the source size is "
+                            "unknown; scaling to %s",
+                            size,
+                        )
+                    do_scale = True
                 if video_bitrate:
                     bitrate = video_bitrate
                 else:
@@ -320,15 +339,21 @@ class VideoGenerator:
                     size, output_fps
                 )
 
+        effects = (
+            background_effects
+            if is_video and background_effects is not None and background_effects.is_active
+            else None
+        )
         logger.info(
             "FFmpeg export settings: size=%s fps=%s bitrate=%s preset=%s "
-            "scale=%s ass=%s",
+            "scale=%s ass=%s effects=%s",
             size,
             output_fps,
             bitrate,
             preset,
             do_scale,
             burn_ass,
+            effects,
         )
 
         encode_end = (
@@ -357,6 +382,7 @@ class VideoGenerator:
             ass_file_path=ass_file_path if burn_ass else None,
             scale=do_scale if is_video else True,
             audio_file_path=audio_file_path,
+            background_effects=effects,
         )
         logger.info("One-pass FFmpeg video encode (no MoviePy)")
         logger.debug("Running FFmpeg command: %s", " ".join(cmd))
@@ -480,20 +506,32 @@ class VideoGenerator:
         ass_file_path: Optional[str],
         scale: bool,
         audio_file_path: Optional[str] = None,
+        background_effects: Optional[BackgroundEffects] = None,
     ) -> list[str]:
         """Build one-pass FFmpeg argv for export/preview encode.
 
         ``audio_file_path`` replaces the media's own audio (video sources keep
         their picture; audio-only sources are replaced entirely).
+        ``background_effects`` apply to the source video only, before ``ass=``
+        (audio-only media has a plain black background and ignores them).
         """
         width, height = size
         media_abs = str(Path(media_file_path).absolute())
         audio_abs = str(Path(audio_file_path).absolute()) if audio_file_path else None
         output_abs = str(Path(output_path).absolute())
 
+        effects = (
+            background_effects
+            if is_video and background_effects is not None and background_effects.is_active
+            else None
+        )
         vf_parts: list[str] = []
+        if effects:
+            vf_parts.extend(effects.pre_scale_filters())
         if is_video and scale:
             vf_parts.append(f"scale={width}:{height}")
+        if effects:
+            vf_parts.extend(effects.post_scale_filters(height))
         if ass_file_path:
             vf_parts.append(self._ass_vf_filter(ass_file_path))
 

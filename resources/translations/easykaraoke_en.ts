@@ -1,4 +1,5 @@
-<?xml version='1.0' encoding='utf-8'?>
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE TS>
 <TS version="2.1" language="en">
 <context>
     <name>AssLiveMessages</name>
@@ -192,6 +193,16 @@
         <translation>Use the default position (lower slot)</translation>
     </message>
     <message>
+        <location filename="..\..\src\ui\components\lyrics_editor\blocks_view.py" line="142" />
+        <source>Place Here (M)</source>
+        <translation>Place Here (M)</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\components\lyrics_editor\blocks_view.py" line="144" />
+        <source>Place the selected unsynced phrase at the playhead (M).</source>
+        <translation>Place the selected unsynced phrase at the playhead (M).</translation>
+    </message>
+    <message>
         <location filename="..\..\src\ui\components\lyrics_editor\blocks_view.py" line="201" />
         <source>Upper</source>
         <translation>Upper</translation>
@@ -236,85 +247,75 @@
         <source>Group name:</source>
         <translation>Group name:</translation>
     </message>
-    <message>
-        <location filename="..\..\src\ui\components\lyrics_editor\blocks_view.py" line="142" />
-        <source>Place Here (M)</source>
-        <translation>Place Here (M)</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\lyrics_editor\blocks_view.py" line="144" />
-        <source>Place the selected unsynced phrase at the playhead (M).</source>
-        <translation>Place the selected unsynced phrase at the playhead (M).</translation>
-    </message>
 </context><context>
     <name>ControlPanel</name>
     <message>
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="129" />
+        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="116" />
         <source>Validation Error</source>
         <translation>Validation Error</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="130" />
+        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="117" />
         <source>Cannot load file:</source>
         <translation>Cannot load file:</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="196" />
+        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="218" />
         <source>File:</source>
         <translation>File:</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="197" />
+        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="219" />
         <source>Duration:</source>
         <translation>Duration:</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="198" />
+        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="220" />
         <source>Size:</source>
         <translation>Size:</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="202" />
+        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="224" />
         <source>Vocals:</source>
         <translation>Vocals:</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="205" />
+        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="227" />
         <source>Music:</source>
         <translation>Music:</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="212" />
+        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="234" />
         <source>Loading file...</source>
         <translation>Loading file...</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="220" />
+        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="242" />
         <source>Error</source>
         <translation>Error</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="225" />
+        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="247" />
         <source>Open a project to begin</source>
         <translation>Open a project to begin</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="228" />
+        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="250" />
         <source>No file loaded</source>
         <translation>No file loaded</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="233" />
+        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="255" />
         <source>Getting file information...</source>
         <translation>Getting file information...</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="235" />
+        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="257" />
         <source>Analyzing file duration...</source>
         <translation>Analyzing file duration...</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="243" />
+        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="265" />
         <source>File not found:
 %1
 
@@ -325,7 +326,7 @@ The file may have been moved or deleted.</source>
 The file may have been moved or deleted.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="247" />
+        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="269" />
         <source>You don't have permission to access the file:
 %1
 
@@ -336,7 +337,7 @@ Check the file permissions or run the application as administrator.</source>
 Check the file permissions or run the application as administrator.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="254" />
+        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="276" />
         <source>Unexpected error loading the file:
 %1
 
@@ -351,52 +352,52 @@ File: %2
 Make sure the file is not corrupted and is a valid audio or video format.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="280" />
+        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="302" />
         <source>File not found:</source>
         <translation>File not found:</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="284" />
+        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="306" />
         <source>The path is not a file:</source>
         <translation>The path is not a file:</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="292" />
+        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="314" />
         <source>File too large (%1 MB). Maximum size is 2 GB.</source>
         <translation>File too large (%1 MB). Maximum size is 2 GB.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="296" />
+        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="318" />
         <source>File is empty (0 bytes).</source>
         <translation>File is empty (0 bytes).</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="298" />
+        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="320" />
         <source>Cannot access file:</source>
         <translation>Cannot access file:</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="319" />
+        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="341" />
         <source>Unsupported format: %1</source>
         <translation>Unsupported format: %1</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="321" />
+        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="343" />
         <source>Supported: Audio: MP3, WAV, M4A, AAC, OGG, FLAC. Video: MP4, AVI, MKV, MOV, WMV, FLV, WEBM</source>
         <translation>Supported: Audio: MP3, WAV, M4A, AAC, OGG, FLAC. Video: MP4, AVI, MKV, MOV, WMV, FLV, WEBM</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="331" />
+        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="353" />
         <source>No permission to read file:</source>
         <translation>No permission to read file:</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="333" />
+        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="355" />
         <source>Error reading file:</source>
         <translation>Error reading file:</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="443" />
+        <location filename="..\..\src\ui\components\control_panel\control_panel.py" line="465" />
         <source>Error Loading File</source>
         <translation>Error Loading File</translation>
     </message>
@@ -469,7 +470,7 @@ Make sure the file is not corrupted and is a valid audio or video format.</trans
         <translation>There is no global alignment backend for the interior.</translation>
     </message>
     <message>
-        <location filename="..\..\src\core\video_generator.py" line="242" />
+        <location filename="..\..\src\core\video_generator.py" line="248" />
         <location filename="..\..\src\core\stems.py" line="285" />
         <location filename="..\..\src\core\auto_sync.py" line="1478" />
         <source>Audio file not found: {path}</source>
@@ -517,6 +518,21 @@ Make sure the file is not corrupted and is a valid audio or video format.</trans
         <translation>No block could be aligned to the audio.</translation>
     </message>
     <message>
+        <location filename="..\..\src\core\project_media.py" line="146" />
+        <source>File not found: {path}</source>
+        <translation>File not found: {path}</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\core\project_media.py" line="165" />
+        <source>Not enough disk space to copy the media into the project ({needed} MB needed, {free} MB free).</source>
+        <translation>Not enough disk space to copy the media into the project ({needed} MB needed, {free} MB free).</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\core\project_media.py" line="189" />
+        <source>Could not copy {path} into the project: {error}</source>
+        <translation>Could not copy {path} into the project: {error}</translation>
+    </message>
+    <message>
         <location filename="..\..\src\core\separation.py" line="66" />
         <source>audio-separator is not installed.</source>
         <translation>audio-separator is not installed.</translation>
@@ -542,106 +558,106 @@ Make sure the file is not corrupted and is a valid audio or video format.</trans
         <translation>The IPA phonetic engine ('phoneme_ipa') requires a consistent vocals track, but it was rejected: {reason}</translation>
     </message>
     <message>
-        <location filename="..\..\src\core\video_generator.py" line="119" />
+        <location filename="..\..\src\core\video_generator.py" line="120" />
         <source>Video generation cancelled</source>
         <translation>Video generation cancelled</translation>
     </message>
     <message>
-        <location filename="..\..\src\core\video_generator.py" line="215" />
+        <location filename="..\..\src\core\video_generator.py" line="220" />
         <source>Failed to generate the video: {error}</source>
         <translation>Failed to generate the video: {error}</translation>
     </message>
     <message>
-        <location filename="..\..\src\core\video_generator.py" line="754" />
-        <location filename="..\..\src\core\video_generator.py" line="237" />
+        <location filename="..\..\src\core\video_generator.py" line="792" />
+        <location filename="..\..\src\core\video_generator.py" line="243" />
         <source>Media file not found: {path}</source>
         <translation>Media file not found: {path}</translation>
     </message>
     <message>
-        <location filename="..\..\src\core\video_generator.py" line="1198" />
-        <location filename="..\..\src\core\video_generator.py" line="761" />
-        <location filename="..\..\src\core\video_generator.py" line="251" />
+        <location filename="..\..\src\core\video_generator.py" line="1236" />
+        <location filename="..\..\src\core\video_generator.py" line="799" />
+        <location filename="..\..\src\core\video_generator.py" line="257" />
         <source>ASS subtitle file not found: {path}</source>
         <translation>ASS subtitle file not found: {path}</translation>
     </message>
     <message>
-        <location filename="..\..\src\core\video_generator.py" line="262" />
+        <location filename="..\..\src\core\video_generator.py" line="268" />
         <source>FFmpeg is not available. Please install FFmpeg to generate videos.
 Download from: https://ffmpeg.org/download.html</source>
         <translation>FFmpeg is not available. Please install FFmpeg to generate videos.
 Download from: https://ffmpeg.org/download.html</translation>
     </message>
     <message>
-        <location filename="..\..\src\core\video_generator.py" line="1206" />
-        <location filename="..\..\src\core\video_generator.py" line="777" />
-        <location filename="..\..\src\core\video_generator.py" line="271" />
+        <location filename="..\..\src\core\video_generator.py" line="1244" />
+        <location filename="..\..\src\core\video_generator.py" line="815" />
+        <location filename="..\..\src\core\video_generator.py" line="277" />
         <source>Could not find the FFmpeg executable</source>
         <translation>Could not find the FFmpeg executable</translation>
     </message>
     <message>
-        <location filename="..\..\src\core\video_generator.py" line="552" />
-        <location filename="..\..\src\core\video_generator.py" line="286" />
+        <location filename="..\..\src\core\video_generator.py" line="590" />
+        <location filename="..\..\src\core\video_generator.py" line="292" />
         <source>Could not determine the audio duration for the video export.</source>
         <translation>Could not determine the audio duration for the video export.</translation>
     </message>
     <message>
-        <location filename="..\..\src\core\video_generator.py" line="792" />
-        <location filename="..\..\src\core\video_generator.py" line="720" />
+        <location filename="..\..\src\core\video_generator.py" line="830" />
+        <location filename="..\..\src\core\video_generator.py" line="758" />
         <source>Could not determine the audio duration for the preview.</source>
         <translation>Could not determine the audio duration for the preview.</translation>
     </message>
     <message>
-        <location filename="..\..\src\core\video_generator.py" line="767" />
+        <location filename="..\..\src\core\video_generator.py" line="805" />
         <source>FFmpeg is not available. Please install FFmpeg to generate the preview.
 Download from: https://ffmpeg.org/download.html</source>
         <translation>FFmpeg is not available. Please install FFmpeg to generate the preview.
 Download from: https://ffmpeg.org/download.html</translation>
     </message>
     <message>
-        <location filename="..\..\src\core\video_generator.py" line="1008" />
+        <location filename="..\..\src\core\video_generator.py" line="1046" />
         <source>FFmpeg finished but the output file was not created: {path}
 Return code: {code}</source>
         <translation>FFmpeg finished but the output file was not created: {path}
 Return code: {code}</translation>
     </message>
     <message>
-        <location filename="..\..\src\core\video_generator.py" line="1019" />
+        <location filename="..\..\src\core\video_generator.py" line="1057" />
         <source>FFmpeg finished but the output file is empty: {path}
 Return code: {code}</source>
         <translation>FFmpeg finished but the output file is empty: {path}
 Return code: {code}</translation>
     </message>
     <message>
-        <location filename="..\..\src\core\video_generator.py" line="1114" />
+        <location filename="..\..\src\core\video_generator.py" line="1152" />
         <source>FFmpeg failed with return code {code}.
 {output}</source>
         <translation>FFmpeg failed with return code {code}.
 {output}</translation>
     </message>
     <message>
-        <location filename="..\..\src\core\video_generator.py" line="1136" />
+        <location filename="..\..\src\core\video_generator.py" line="1174" />
         <source>The FFmpeg process timed out</source>
         <translation>The FFmpeg process timed out</translation>
     </message>
     <message>
-        <location filename="..\..\src\core\video_generator.py" line="1140" />
+        <location filename="..\..\src\core\video_generator.py" line="1178" />
         <source>FFmpeg executable not found at: {path}</source>
         <translation>FFmpeg executable not found at: {path}</translation>
     </message>
     <message>
-        <location filename="..\..\src\core\video_generator.py" line="1146" />
+        <location filename="..\..\src\core\video_generator.py" line="1184" />
         <source>Failed to run FFmpeg: {error}</source>
         <translation>Failed to run FFmpeg: {error}</translation>
     </message>
     <message>
-        <location filename="..\..\src\core\video_generator.py" line="1179" />
+        <location filename="..\..\src\core\video_generator.py" line="1217" />
         <source>FFmpeg is not available. Please install FFmpeg to insert subtitles.
 Download from: https://ffmpeg.org/download.html</source>
         <translation>FFmpeg is not available. Please install FFmpeg to insert subtitles.
 Download from: https://ffmpeg.org/download.html</translation>
     </message>
     <message>
-        <location filename="..\..\src\core\video_generator.py" line="1192" />
+        <location filename="..\..\src\core\video_generator.py" line="1230" />
         <source>Video file not found: {path}</source>
         <translation>Video file not found: {path}</translation>
     </message>
@@ -755,12 +771,12 @@ Download from: https://ffmpeg.org/download.html</translation>
         <translation>Could not compute the CTC emission: {error}</translation>
     </message>
     <message>
-        <location filename="..\..\src\workers\video_export_worker.py" line="175" />
+        <location filename="..\..\src\workers\video_export_worker.py" line="180" />
         <source>Cannot generate the ASS file: the lyrics or the project folder are missing.</source>
         <translation>Cannot generate the ASS file: the lyrics or the project folder are missing.</translation>
     </message>
     <message>
-        <location filename="..\..\src\workers\video_export_worker.py" line="196" />
+        <location filename="..\..\src\workers\video_export_worker.py" line="201" />
         <source>Failed to generate the ASS subtitle file.</source>
         <translation>Failed to generate the ASS subtitle file.</translation>
     </message>
@@ -768,420 +784,501 @@ Download from: https://ffmpeg.org/download.html</translation>
     <name>ExportVideoDialog</name>
     <message>
         <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="93" />
-        <source>Video + separate subtitles (MP4 + ASS)</source>
-        <translation>Video + separate subtitles (MP4 + ASS)</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="91" />
         <source>Karaoke video (MP4)</source>
         <translation>Karaoke video (MP4)</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="92" />
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="94" />
         <source>ASS subtitles</source>
         <translation>ASS subtitles</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="98" />
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="95" />
+        <source>Video + separate subtitles (MP4 + ASS)</source>
+        <translation>Video + separate subtitles (MP4 + ASS)</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="100" />
         <source>Custom</source>
         <translation>Custom</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="99" />
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="101" />
         <source>Original</source>
         <translation>Original</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="104" />
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="106" />
         <source>Draft (fast)</source>
         <translation>Draft (fast)</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="110" />
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="112" />
         <source>Web</source>
         <translation>Web</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="116" />
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="118" />
         <source>High quality</source>
         <translation>High quality</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="135" />
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="137" />
         <source>24 fps (Cinema)</source>
         <translation>24 fps (Cinema)</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="145" />
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="147" />
         <source>High (8000k) - Best quality</source>
         <translation>High (8000k) - Best quality</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="146" />
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="148" />
         <source>Medium (5000k) - Recommended</source>
         <translation>Medium (5000k) - Recommended</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="147" />
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="149" />
         <source>Low (3000k) - Smaller file</source>
         <translation>Low (3000k) - Smaller file</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="148" />
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="150" />
         <source>Very low (2000k) - Small file</source>
         <translation>Very low (2000k) - Small file</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="153" />
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="155" />
         <source>Very fast (ultrafast) - Lower quality</source>
         <translation>Very fast (ultrafast) - Lower quality</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="154" />
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="156" />
         <source>Fast (veryfast) - Medium quality</source>
         <translation>Fast (veryfast) - Medium quality</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="155" />
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="157" />
         <source>Medium (medium) - Recommended balance</source>
         <translation>Medium (medium) - Recommended balance</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="156" />
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="158" />
         <source>Slow (slow) - Higher quality</source>
         <translation>Slow (slow) - Higher quality</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="157" />
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="159" />
         <source>Very slow (veryslow) - Maximum quality</source>
         <translation>Very slow (veryslow) - Maximum quality</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="671" />
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="201" />
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="187" />
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="163" />
+        <source>Off</source>
+        <translation>Off</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="166" />
+        <source>Light (20%)</source>
+        <translation>Light (20%)</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="167" />
+        <source>Medium (40%)</source>
+        <translation>Medium (40%)</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="168" />
+        <source>Strong (60%)</source>
+        <translation>Strong (60%)</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="173" />
+        <source>Light</source>
+        <translation>Light</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="174" />
+        <source>Strong</source>
+        <translation>Strong</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="178" />
+        <source>Horizontal mirror</source>
+        <translation>Horizontal mirror</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="182" />
+        <source>Black and white</source>
+        <translation>Black and white</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="755" />
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="231" />
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="217" />
         <source>Export Karaoke Video</source>
         <translation>Export Karaoke Video</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="203" />
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="233" />
         <source>Export a karaoke video, ASS subtitles, or audio from the loaded media.</source>
         <translation>Export a karaoke video, ASS subtitles, or audio from the loaded media.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="220" />
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="250" />
         <source>Total blocks:</source>
         <translation>Total blocks:</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="221" />
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="251" />
         <source>Synced blocks:</source>
         <translation>Synced blocks:</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="228" />
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="258" />
         <source>NO SYNCED BLOCKS</source>
         <translation>NO SYNCED BLOCKS</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="230" />
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="260" />
         <source>Video will be generated without subtitles. Use Manual Sync to sync lyrics.</source>
         <translation>Video will be generated without subtitles. Use Manual Sync to sync lyrics.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="240" />
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="270" />
         <source>%1 blocks ready to export</source>
         <translation>%1 blocks ready to export</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="249" />
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="279" />
         <source>First blocks:</source>
         <translation>First blocks:</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="259" />
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="289" />
         <source>and %1 more</source>
         <translation>and %1 more</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="281" />
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="311" />
         <source>Export type:</source>
         <translation>Export type:</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="285" />
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="315" />
         <source>Original (with vocals)</source>
         <translation>Original (with vocals)</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="286" />
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="316" />
         <source>Music only (karaoke)</source>
         <translation>Music only (karaoke)</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="294" />
-        <source>Audio:</source>
-        <translation>Audio:</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="335" />
-        <source>Quality profile:</source>
-        <translation>Quality profile:</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="384" />
-        <source>Browse...</source>
-        <translation>Browse...</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="342" />
-        <source>Resolution:</source>
-        <translation>Resolution:</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="360" />
-        <source>Frames per second:</source>
-        <translation>Frames per second:</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="370" />
-        <source>Video quality:</source>
-        <translation>Video quality:</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="377" />
-        <source>Encoding preset:</source>
-        <translation>Encoding preset:</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="1107" />
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="673" />
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="415" />
-        <source>Preparing export...</source>
-        <translation>Preparing export...</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="675" />
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="449" />
-        <source>Export</source>
-        <translation>Export</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="677" />
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="454" />
-        <source>Cancel</source>
-        <translation>Cancel</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="764" />
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="757" />
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="746" />
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="736" />
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="726" />
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="716" />
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="708" />
-        <source>Validation Error</source>
-        <translation>Validation Error</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="717" />
-        <source>No media file loaded. Please load an audio or video file.</source>
-        <translation>No media file loaded. Please load an audio or video file.</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="727" />
-        <source>Media file does not exist:</source>
-        <translation>Media file does not exist:</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="737" />
-        <source>No lyrics model available.</source>
-        <translation>No lyrics model available.</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="747" />
-        <source>No synced blocks. Sync lyrics before exporting ASS subtitles.</source>
-        <translation>No synced blocks. Sync lyrics before exporting ASS subtitles.</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="758" />
-        <source>Open a project before exporting ASS subtitles.</source>
-        <translation>Open a project before exporting ASS subtitles.</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="765" />
-        <source>No synced blocks. Generate video without subtitles?</source>
-        <translation>No synced blocks. Generate video without subtitles?</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="1081" />
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="1071" />
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="906" />
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="793" />
-        <source>Export Error</source>
-        <translation>Export Error</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="794" />
-        <source>Could not create output directory:</source>
-        <translation>Could not create output directory:</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="796" />
-        <source>Error:</source>
-        <translation>Error:</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="907" />
-        <source>Could not start export:</source>
-        <translation>Could not start export:</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="913" />
-        <source>Unexpected Error</source>
-        <translation>Unexpected Error</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="914" />
-        <source>An unexpected error occurred:</source>
-        <translation>An unexpected error occurred:</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="1058" />
-        <source>Export successful</source>
-        <translation>Export successful</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="1060" />
-        <source>File saved at:</source>
-        <translation>File saved at:</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="1062" />
-        <source>Size:</source>
-        <translation>Size:</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="1072" />
-        <source>Export completed but file not found at:</source>
-        <translation>Export completed but file not found at:</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="1115" />
-        <source>Cancel Export</source>
-        <translation>Cancel Export</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="1116" />
-        <source>Are you sure you want to cancel the export in progress?</source>
-        <translation>Are you sure you want to cancel the export in progress?</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="1137" />
-        <source>Export in progress</source>
-        <translation>Export in progress</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="1138" />
-        <source>Export is in progress. Do you want to cancel?</source>
-        <translation>Export is in progress. Do you want to cancel?</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="549" />
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="304" />
-        <source>Romaji</source>
-        <translation>Romaji</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="550" />
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="305" />
-        <source>Japanese</source>
-        <translation>Japanese</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="307" />
-        <source>Both (Japanese on top)</source>
-        <translation>Both (Japanese on top)</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="310" />
-        <source>Both (romaji on top)</source>
-        <translation>Both (romaji on top)</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="313" />
-        <source>Japanese with furigana</source>
-        <translation>Japanese with furigana</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="325" />
-        <source>Only for lyrics written as Japanese/romaji line pairs.</source>
-        <translation>Only for lyrics written as Japanese/romaji line pairs.</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="328" />
-        <source>Lyrics:</source>
-        <translation>Lyrics:</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="292" />
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="322" />
         <source>Load a music-only track in Media Files to use it here.</source>
         <translation>Load a music-only track in Media Files to use it here.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="387" />
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="324" />
+        <source>Audio:</source>
+        <translation>Audio:</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="633" />
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="334" />
+        <source>Romaji</source>
+        <translation>Romaji</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="634" />
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="335" />
+        <source>Japanese</source>
+        <translation>Japanese</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="337" />
+        <source>Both (Japanese on top)</source>
+        <translation>Both (Japanese on top)</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="340" />
+        <source>Both (romaji on top)</source>
+        <translation>Both (romaji on top)</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="343" />
+        <source>Japanese with furigana</source>
+        <translation>Japanese with furigana</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="355" />
+        <source>Only for lyrics written as Japanese/romaji line pairs.</source>
+        <translation>Only for lyrics written as Japanese/romaji line pairs.</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="358" />
+        <source>Lyrics:</source>
+        <translation>Lyrics:</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="365" />
+        <source>Quality profile:</source>
+        <translation>Quality profile:</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="372" />
+        <source>Resolution:</source>
+        <translation>Resolution:</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="390" />
+        <source>Frames per second:</source>
+        <translation>Frames per second:</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="400" />
+        <source>Video quality:</source>
+        <translation>Video quality:</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="407" />
+        <source>Encoding preset:</source>
+        <translation>Encoding preset:</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="414" />
+        <source>Browse...</source>
+        <translation>Browse...</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="417" />
         <source>Folder:</source>
         <translation>Folder:</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="396" />
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="426" />
         <source>File name:</source>
         <translation>File name:</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="551" />
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="579" />
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="433" />
+        <source>Background</source>
+        <translation>Background</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="438" />
+        <source>Darken:</source>
+        <translation>Darken:</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="441" />
+        <source>Blur:</source>
+        <translation>Blur:</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="444" />
+        <source>Flip:</source>
+        <translation>Flip:</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="447" />
+        <source>Color:</source>
+        <translation>Color:</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="450" />
+        <source>Zoom:</source>
+        <translation>Zoom:</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="1197" />
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="758" />
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="468" />
+        <source>Preparing export...</source>
+        <translation>Preparing export...</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="760" />
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="502" />
+        <source>Export</source>
+        <translation>Export</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="762" />
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="507" />
+        <source>Cancel</source>
+        <translation>Cancel</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="581" />
+        <source>Only for video files: audio files get a black background.</source>
+        <translation>Only for video files: audio files get a black background.</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="583" />
+        <source>Applied to the background video only; the lyrics stay sharp. Not shown in the live preview.</source>
+        <translation>Applied to the background video only; the lyrics stay sharp. Not shown in the live preview.</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="635" />
         <source>Japanese + Romaji</source>
         <translation>Japanese + Romaji</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="552" />
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="636" />
         <source>Romaji + Japanese</source>
         <translation>Romaji + Japanese</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="553" />
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="637" />
         <source>Furigana</source>
         <translation>Furigana</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="611" />
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="695" />
         <source>Folder where the file is saved</source>
         <translation>Folder where the file is saved</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="614" />
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="698" />
         <source>Named after the project (and the lyrics version for Japanese projects). Type your own name to keep it.</source>
         <translation>Named after the project (and the lyrics version for Japanese projects). Type your own name to keep it.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="692" />
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="777" />
         <source>Select output folder</source>
         <translation>Select output folder</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="709" />
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="849" />
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="842" />
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="831" />
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="821" />
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="811" />
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="801" />
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="793" />
+        <source>Validation Error</source>
+        <translation>Validation Error</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="794" />
         <source>Please choose an output folder and file name.</source>
         <translation>Please choose an output folder and file name.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="774" />
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="802" />
+        <source>No media file loaded. Please load an audio or video file.</source>
+        <translation>No media file loaded. Please load an audio or video file.</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="812" />
+        <source>Media file does not exist:</source>
+        <translation>Media file does not exist:</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="822" />
+        <source>No lyrics model available.</source>
+        <translation>No lyrics model available.</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="832" />
+        <source>No synced blocks. Sync lyrics before exporting ASS subtitles.</source>
+        <translation>No synced blocks. Sync lyrics before exporting ASS subtitles.</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="843" />
+        <source>Open a project before exporting ASS subtitles.</source>
+        <translation>Open a project before exporting ASS subtitles.</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="850" />
+        <source>No synced blocks. Generate video without subtitles?</source>
+        <translation>No synced blocks. Generate video without subtitles?</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="859" />
         <source>File already exists</source>
         <translation>File already exists</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="775" />
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="860" />
         <source>%1 already exists. Replace it?</source>
         <translation>%1 already exists. Replace it?</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="1171" />
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="1161" />
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="996" />
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="878" />
+        <source>Export Error</source>
+        <translation>Export Error</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="879" />
+        <source>Could not create output directory:</source>
+        <translation>Could not create output directory:</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="881" />
+        <source>Error:</source>
+        <translation>Error:</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="997" />
+        <source>Could not start export:</source>
+        <translation>Could not start export:</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="1003" />
+        <source>Unexpected Error</source>
+        <translation>Unexpected Error</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="1004" />
+        <source>An unexpected error occurred:</source>
+        <translation>An unexpected error occurred:</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="1148" />
+        <source>Export successful</source>
+        <translation>Export successful</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="1150" />
+        <source>File saved at:</source>
+        <translation>File saved at:</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="1152" />
+        <source>Size:</source>
+        <translation>Size:</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="1162" />
+        <source>Export completed but file not found at:</source>
+        <translation>Export completed but file not found at:</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="1205" />
+        <source>Cancel Export</source>
+        <translation>Cancel Export</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="1206" />
+        <source>Are you sure you want to cancel the export in progress?</source>
+        <translation>Are you sure you want to cancel the export in progress?</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="1227" />
+        <source>Export in progress</source>
+        <translation>Export in progress</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="1228" />
+        <source>Export is in progress. Do you want to cancel?</source>
+        <translation>Export is in progress. Do you want to cancel?</translation>
     </message>
 </context><context>
     <name>FileFilters</name>
@@ -1294,16 +1391,6 @@ Download from: https://ffmpeg.org/download.html</translation>
 </context><context>
     <name>JobStatusMessages</name>
     <message>
-        <location filename="..\..\src\ui\job_status_messages.py" line="56" />
-        <source>Video and subtitles exported successfully!</source>
-        <translation>Video and subtitles exported successfully!</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\job_status_messages.py" line="30" />
-        <source>Generating video...</source>
-        <translation>Generating video...</translation>
-    </message>
-    <message>
         <location filename="..\..\src\ui\job_status_messages.py" line="18" />
         <source>Loading media file...</source>
         <translation>Loading media file...</translation>
@@ -1364,6 +1451,11 @@ Download from: https://ffmpeg.org/download.html</translation>
         <translation>Generating video with subtitles...</translation>
     </message>
     <message>
+        <location filename="..\..\src\ui\job_status_messages.py" line="30" />
+        <source>Generating video...</source>
+        <translation>Generating video...</translation>
+    </message>
+    <message>
         <location filename="..\..\src\ui\job_status_messages.py" line="38" />
         <source>Generation cancelled</source>
         <translation>Generation cancelled</translation>
@@ -1397,6 +1489,11 @@ Download from: https://ffmpeg.org/download.html</translation>
         <location filename="..\..\src\ui\job_status_messages.py" line="55" />
         <source>ASS subtitles exported successfully!</source>
         <translation>ASS subtitles exported successfully!</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\job_status_messages.py" line="56" />
+        <source>Video and subtitles exported successfully!</source>
+        <translation>Video and subtitles exported successfully!</translation>
     </message>
     <message>
         <location filename="..\..\src\ui\job_status_messages.py" line="64" />
@@ -1579,6 +1676,11 @@ Download from: https://ffmpeg.org/download.html</translation>
         <translation>Align your lyrics to the audio automatically (no anchors needed).</translation>
     </message>
     <message>
+        <location filename="..\..\src\ui\main_window_layout.py" line="113" />
+        <source>Media files</source>
+        <translation>Media files</translation>
+    </message>
+    <message>
         <location filename="..\..\src\ui\main_window_layout.py" line="115" />
         <source>Export video</source>
         <translation>Export video</translation>
@@ -1592,11 +1694,6 @@ Download from: https://ffmpeg.org/download.html</translation>
         <location filename="..\..\src\ui\main_window_layout.py" line="120" />
         <source>No project</source>
         <translation>No project</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\main_window_layout.py" line="113" />
-        <source>Media files</source>
-        <translation>Media files</translation>
     </message>
     <message>
         <location filename="..\..\src\ui\main_window_layout.py" line="135" />
@@ -1622,7 +1719,6 @@ Download from: https://ffmpeg.org/download.html</translation>
     </message>
     <message>
         <location filename="..\..\src\ui\main_window.py" line="1655" />
-        <location filename="..\..\src\ui\main_window.py" line="1467" />
         <location filename="..\..\src\ui\main_window.py" line="276" />
         <source>Word detail</source>
         <translation>Word detail</translation>
@@ -1890,7 +1986,6 @@ Note: the aligner cannot be cancelled mid-run; the result is only discarded when
         <translation>Positions assigned</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="1621" />
         <location filename="..\..\src\ui\main_window.py" line="1243" />
         <source>Error</source>
         <translation>Error</translation>
@@ -1936,9 +2031,7 @@ Please load a media file before exporting.</translation>
         <translation>This block has karaoke word timings. Do you want to clear them?</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="1655" />
         <location filename="..\..\src\ui\main_window.py" line="1467" />
-        <location filename="..\..\src\ui\main_window.py" line="276" />
         <source>Word detail</source>
         <translation>Word detail</translation>
     </message>
@@ -1984,7 +2077,6 @@ Please load a media file before exporting.</translation>
     </message>
     <message>
         <location filename="..\..\src\ui\main_window.py" line="1621" />
-        <location filename="..\..\src\ui\main_window.py" line="1243" />
         <source>Error</source>
         <translation>Error</translation>
     </message>
@@ -2136,60 +2228,83 @@ Please load a media file before exporting.</translation>
         <translation>Select music-only file</translation>
     </message>
 </context><context>
+    <name>MediaImport</name>
+    <message>
+        <location filename="..\..\src\ui\components\control_panel\media_import.py" line="72" />
+        <source>Copying media files into the project...</source>
+        <translation>Copying media files into the project...</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\components\control_panel\media_import.py" line="73" />
+        <source>Cancel</source>
+        <translation>Cancel</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\components\control_panel\media_import.py" line="99" />
+        <location filename="..\..\src\ui\components\control_panel\media_import.py" line="78" />
+        <source>Media files</source>
+        <translation>Media files</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\components\control_panel\media_import.py" line="100" />
+        <source>Could not copy the media files into the project.</source>
+        <translation>Could not copy the media files into the project.</translation>
+    </message>
+</context><context>
     <name>MenuBar</name>
     <message>
-        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="119" />
+        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="122" />
         <source>Undo</source>
         <translation>Undo</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="121" />
+        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="124" />
         <source>Redo</source>
         <translation>Redo</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="358" />
-        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="189" />
-        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="132" />
+        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="370" />
+        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="201" />
+        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="135" />
         <source>Unsaved Changes</source>
         <translation>Unsaved Changes</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="133" />
+        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="136" />
         <source>You have unsaved changes. Do you want to save before creating a new project?</source>
         <translation>You have unsaved changes. Do you want to save before creating a new project?</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="373" />
-        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="204" />
-        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="147" />
+        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="385" />
+        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="216" />
+        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="150" />
         <source>Error</source>
         <translation>Error</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="148" />
+        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="151" />
         <source>Failed to save project. Cannot create new project.</source>
         <translation>Failed to save project. Cannot create new project.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="307" />
-        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="167" />
+        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="319" />
+        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="170" />
         <source>Save Error</source>
         <translation>Save Error</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="308" />
-        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="168" />
+        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="320" />
+        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="171" />
         <source>Failed to save the project.</source>
         <translation>Failed to save the project.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="176" />
+        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="179" />
         <source>Cannot Create Project</source>
         <translation>Cannot Create Project</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="177" />
+        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="180" />
         <source>Failed to create project in:
 %1
 
@@ -2202,37 +2317,37 @@ The directory may already contain a project file (project.json).
 Please choose a different directory or remove the existing project file.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="190" />
+        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="202" />
         <source>You have unsaved changes. Do you want to save before opening another project?</source>
         <translation>You have unsaved changes. Do you want to save before opening another project?</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="205" />
+        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="217" />
         <source>Failed to save project. Cannot open another project.</source>
         <translation>Failed to save project. Cannot open another project.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="218" />
+        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="230" />
         <source>Select Project Directory</source>
         <translation>Select Project Directory</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="231" />
+        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="243" />
         <source>No recent projects</source>
         <translation>No recent projects</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="246" />
+        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="258" />
         <source>Clear Recent Projects</source>
         <translation>Clear Recent Projects</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="255" />
+        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="267" />
         <source>Project Not Found</source>
         <translation>Project Not Found</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="256" />
+        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="268" />
         <source>The project no longer exists at:
 %1
 
@@ -2243,26 +2358,26 @@ Remove it from the recent projects list?</source>
 Remove it from the recent projects list?</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="281" />
+        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="293" />
         <source>Cannot Open Project</source>
         <translation>Cannot Open Project</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="282" />
+        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="294" />
         <source>Failed to open project from:
 %1</source>
         <translation>Failed to open project from:
 %1</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="340" />
-        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="292" />
+        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="352" />
+        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="304" />
         <source>No Project Open</source>
         <translation>No Project Open</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="341" />
-        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="293" />
+        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="353" />
+        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="305" />
         <source>No project is currently open.
 
 Please create a new project or open an existing one.</source>
@@ -2271,109 +2386,109 @@ Please create a new project or open an existing one.</source>
 Please create a new project or open an existing one.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="359" />
+        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="371" />
         <source>You have unsaved changes. Do you want to save before exiting?</source>
         <translation>You have unsaved changes. Do you want to save before exiting?</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="374" />
+        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="386" />
         <source>Failed to save project. Cannot exit.</source>
         <translation>Failed to save project. Cannot exit.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="390" />
+        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="402" />
         <source>File</source>
         <translation>File</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="391" />
+        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="403" />
         <source>Edit</source>
         <translation>Edit</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="392" />
+        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="404" />
         <source>Help</source>
         <translation>Help</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="394" />
+        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="406" />
         <source>Recent Projects</source>
         <translation>Recent Projects</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="396" />
+        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="408" />
         <source>New Project</source>
         <translation>New Project</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="397" />
+        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="409" />
         <source>Create a new karaoke project (Ctrl+N)</source>
         <translation>Create a new karaoke project (Ctrl+N)</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="398" />
+        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="410" />
         <source>Open Project</source>
         <translation>Open Project</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="399" />
+        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="411" />
         <source>Open an existing project (Ctrl+O)</source>
         <translation>Open an existing project (Ctrl+O)</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="400" />
+        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="412" />
         <source>Save Project</source>
         <translation>Save Project</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="401" />
+        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="413" />
         <source>Save the current project (Ctrl+S)</source>
         <translation>Save the current project (Ctrl+S)</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="406" />
-        <source>Export Video...</source>
-        <translation>Export Video...</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="408" />
-        <source>Export the final karaoke video (Ctrl+E)</source>
-        <translation>Export the final karaoke video (Ctrl+E)</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="410" />
-        <source>Exit</source>
-        <translation>Exit</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="411" />
-        <source>Exit the application (Ctrl+Q)</source>
-        <translation>Exit the application (Ctrl+Q)</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="412" />
-        <source>Preferences...</source>
-        <translation>Preferences...</translation>
-    </message>
-    <message>
         <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="414" />
-        <source>Configure application preferences</source>
-        <translation>Configure application preferences</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="416" />
-        <source>About</source>
-        <translation>About</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="402" />
         <source>Media Files...</source>
         <translation>Media Files...</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="404" />
+        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="416" />
         <source>Main audio/video, vocals and music of the project</source>
         <translation>Main audio/video, vocals and music of the project</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="418" />
+        <source>Export Video...</source>
+        <translation>Export Video...</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="420" />
+        <source>Export the final karaoke video (Ctrl+E)</source>
+        <translation>Export the final karaoke video (Ctrl+E)</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="422" />
+        <source>Exit</source>
+        <translation>Exit</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="423" />
+        <source>Exit the application (Ctrl+Q)</source>
+        <translation>Exit the application (Ctrl+Q)</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="424" />
+        <source>Preferences...</source>
+        <translation>Preferences...</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="426" />
+        <source>Configure application preferences</source>
+        <translation>Configure application preferences</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\components\menu_bar\menu_bar.py" line="428" />
+        <source>About</source>
+        <translation>About</translation>
     </message>
 </context><context>
     <name>NewProjectWizard</name>
@@ -2428,7 +2543,6 @@ Please create a new project or open an existing one.</translation>
         <translation>Select the user interface language</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\menu_bar\preferences_dialog.py" line="282" />
         <location filename="..\..\src\ui\components\menu_bar\preferences_dialog.py" line="91" />
         <source>Language:</source>
         <translation>Language:</translation>
@@ -2510,7 +2624,6 @@ Please create a new project or open an existing one.</translation>
     </message>
     <message>
         <location filename="..\..\src\ui\components\menu_bar\preferences_dialog.py" line="282" />
-        <location filename="..\..\src\ui\components\menu_bar\preferences_dialog.py" line="91" />
         <source>Language:</source>
         <translation>Language:</translation>
     </message>
@@ -2789,26 +2902,6 @@ The project needs to be migrated or updated.</translation>
         <translation>Applies to every phrase. Groups and phrases can override it.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\style_panel\section_project.py" line="185" />
-        <source>Appearance</source>
-        <translation>Appearance</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\style_panel\section_project.py" line="187" />
-        <source>Positions</source>
-        <translation>Positions</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\style_panel\section_project.py" line="188" />
-        <source>Upper line:</source>
-        <translation>Upper line:</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\style_panel\section_project.py" line="189" />
-        <source>Lower line:</source>
-        <translation>Lower line:</translation>
-    </message>
-    <message>
         <location filename="..\..\src\ui\components\style_panel\section_project.py" line="168" />
         <source>Lyrics shown</source>
         <translation>Lyrics shown</translation>
@@ -2852,6 +2945,26 @@ The project needs to be migrated or updated.</translation>
         <location filename="..\..\src\ui\components\style_panel\section_project.py" line="183" />
         <source>Convert lyrics to UPPERCASE</source>
         <translation>Convert lyrics to UPPERCASE</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\components\style_panel\section_project.py" line="185" />
+        <source>Appearance</source>
+        <translation>Appearance</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\components\style_panel\section_project.py" line="187" />
+        <source>Positions</source>
+        <translation>Positions</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\components\style_panel\section_project.py" line="188" />
+        <source>Upper line:</source>
+        <translation>Upper line:</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\components\style_panel\section_project.py" line="189" />
+        <source>Lower line:</source>
+        <translation>Lower line:</translation>
     </message>
     <message>
         <location filename="..\..\src\ui\components\style_panel\section_project.py" line="310" />
@@ -2977,11 +3090,6 @@ The project needs to be migrated or updated.</translation>
         <translation>Shadow:</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\style_panel\style_form.py" line="360" />
-        <source>Use the inherited value</source>
-        <translation>Use the inherited value</translation>
-    </message>
-    <message>
         <location filename="..\..\src\ui\components\style_panel\style_form.py" line="149" />
         <location filename="..\..\src\ui\components\style_panel\style_form.py" line="143" />
         <source>Colors:</source>
@@ -2998,34 +3106,9 @@ The project needs to be migrated or updated.</translation>
         <translation>Japanese</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\style_panel\style_form.py" line="383" />
-        <source>Neutral heavy gothic with the widest kanji coverage.</source>
-        <translation>Neutral heavy gothic with the widest kanji coverage.</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\style_panel\style_form.py" line="384" />
-        <source>Rounded and friendly.</source>
-        <translation>Rounded and friendly.</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\style_panel\style_form.py" line="385" />
-        <source>Rounded, softer and wider.</source>
-        <translation>Rounded, softer and wider.</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\style_panel\style_form.py" line="386" />
-        <source>Geometric gothic; pairs well with Montserrat.</source>
-        <translation>Geometric gothic; pairs well with Montserrat.</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\style_panel\style_form.py" line="387" />
-        <source>Universal design: the easiest to read at a glance; thinner strokes.</source>
-        <translation>Universal design: the easiest to read at a glance; thinner strokes.</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\style_panel\style_form.py" line="390" />
-        <source>Very heavy display face for maximum impact.</source>
-        <translation>Very heavy display face for maximum impact.</translation>
+        <location filename="..\..\src\ui\components\style_panel\style_form.py" line="360" />
+        <source>Use the inherited value</source>
+        <translation>Use the inherited value</translation>
     </message>
     <message>
         <location filename="..\..\src\ui\components\style_panel\style_form.py" line="365" />
@@ -3088,12 +3171,47 @@ The project needs to be migrated or updated.</translation>
         <translation>Condensed and heavy, poster style.</translation>
     </message>
     <message>
+        <location filename="..\..\src\ui\components\style_panel\style_form.py" line="383" />
+        <source>Neutral heavy gothic with the widest kanji coverage.</source>
+        <translation>Neutral heavy gothic with the widest kanji coverage.</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\components\style_panel\style_form.py" line="384" />
+        <source>Rounded and friendly.</source>
+        <translation>Rounded and friendly.</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\components\style_panel\style_form.py" line="385" />
+        <source>Rounded, softer and wider.</source>
+        <translation>Rounded, softer and wider.</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\components\style_panel\style_form.py" line="386" />
+        <source>Geometric gothic; pairs well with Montserrat.</source>
+        <translation>Geometric gothic; pairs well with Montserrat.</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\components\style_panel\style_form.py" line="387" />
+        <source>Universal design: the easiest to read at a glance; thinner strokes.</source>
+        <translation>Universal design: the easiest to read at a glance; thinner strokes.</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\components\style_panel\style_form.py" line="390" />
+        <source>Very heavy display face for maximum impact.</source>
+        <translation>Very heavy display face for maximum impact.</translation>
+    </message>
+    <message>
         <location filename="..\..\src\ui\components\style_panel\style_form.py" line="447" />
         <source>Same as romaji</source>
         <translation>Same as romaji</translation>
     </message>
 </context><context>
     <name>StylePanel</name>
+    <message>
+        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="96" />
+        <source>Global</source>
+        <translation>Global</translation>
+    </message>
     <message>
         <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="96" />
         <source>Groups</source>
@@ -3103,11 +3221,6 @@ The project needs to be migrated or updated.</translation>
         <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="96" />
         <source>Phrase</source>
         <translation>Phrase</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\style_panel\style_panel.py" line="96" />
-        <source>Global</source>
-        <translation>Global</translation>
     </message>
 </context><context>
     <name>TimelineDrawingWidget</name>

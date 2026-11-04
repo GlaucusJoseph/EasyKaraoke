@@ -17,6 +17,7 @@ from PyQt6.QtWidgets import (
 )
 
 from src.ui.components.control_panel.manage_files_dialog import ManageFilesDialog
+from src.ui.components.control_panel.media_import import import_into_project
 from src.ui.core_error_messages import core_error_text
 from src.utils.theme import get_color
 from src.utils.time_format import format_time
@@ -107,6 +108,35 @@ class ControlPanel(QWidget):
         new_vocals = dialog.get_vocals_file()
         new_music = dialog.get_music_file()
 
+        if new_main and new_main != self.current_file_path:
+            validation_error = self._validate_file(new_main)
+            if validation_error:
+                QMessageBox.warning(
+                    self,
+                    self.tr("Validation Error"),
+                    self.tr("Cannot load file:") + "\n\n" + validation_error,
+                )
+                return
+
+        # Copy the added files into <project>/media/ so the project owns them.
+        project_path = self.project_manager.get_project_path()
+        if project_path:
+            added = {
+                role: path
+                for role, path, old in (
+                    ("mix", new_main, self.current_file_path),
+                    ("vocals", new_vocals, self.vocals_file_path),
+                    ("music", new_music, self.music_file_path),
+                )
+                if path and path != old
+            }
+            copied = import_into_project(self, Path(project_path), added)
+            if copied is None:
+                return  # cancelled or failed: keep the previous files
+            new_main = copied.get("mix", new_main)
+            new_vocals = copied.get("vocals", new_vocals)
+            new_music = copied.get("music", new_music)
+
         # Handle vocals / music changes (simple path storage, no heavy load needed)
         extra_changed = False
         if new_vocals != self.vocals_file_path:
@@ -122,14 +152,6 @@ class ControlPanel(QWidget):
         # Handle main file change (needs FileLoaderThread for duration/size)
         main_changed = new_main != self.current_file_path
         if main_changed and new_main:
-            validation_error = self._validate_file(new_main)
-            if validation_error:
-                QMessageBox.warning(
-                    self,
-                    self.tr("Validation Error"),
-                    self.tr("Cannot load file:") + "\n\n" + validation_error,
-                )
-                return
             self._start_loading_file(new_main)
 
     def _start_loading_file(self, file_path: str):

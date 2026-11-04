@@ -25,6 +25,11 @@ CUSTOM_OPTIONS = {
     "fps": "60 fps (HD/Web)",
     "bitrate": "Low (3000k) - Smaller file",
     "preset": "Slow (slow) - Higher quality",
+    "bg_dim": "Medium (40%)",
+    "bg_blur": "Light",
+    "bg_flip": "Horizontal mirror",
+    "bg_color": "Black and white",
+    "bg_zoom": "110%",
 }
 
 
@@ -122,6 +127,34 @@ class TestExportDefaults(unittest.TestCase):
         self.assertEqual(dialog.size_combo.currentData(), "1080p (1920x1080)")
         self.assertEqual(dialog.preset_combo.currentData(), "Slow (slow) - Higher quality")
 
+
+    def test_saved_background_effects_reach_the_worker(self):
+        save_export_defaults(CUSTOM_OPTIONS)
+        dialog = self._dialog()
+        effects = dialog.current_background_effects()
+        self.assertEqual(
+            (effects.dim, effects.blur, effects.flip, effects.grayscale, effects.zoom),
+            (0.4, 6.0, True, True, 1.1),
+        )
+        with patch("src.ui.dialogs.export_video_dialog.VideoExportWorker") as worker, patch(
+            "src.ui.dialogs.export_video_dialog.ProgressManager"
+        ):
+            dialog._start_export()
+        self.assertEqual(worker.call_args.kwargs["background_effects"], effects)
+
+    def test_background_effects_default_to_none(self):
+        self.assertIsNone(self._dialog().current_background_effects())
+
+    def test_background_disabled_for_ass_mode_and_audio_only_media(self):
+        save_export_defaults(CUSTOM_OPTIONS)
+        dialog = self._dialog()
+        self.assertTrue(dialog.background_group.isEnabled())
+        dialog.mode_combo.setCurrentIndex(dialog.mode_combo.findData(EXPORT_MODE_ASS))
+        self.assertFalse(dialog.background_group.isEnabled())
+        self.assertIsNone(dialog.current_background_effects())
+        audio_only = self._dialog(has_video=False)
+        self.assertFalse(audio_only.background_group.isEnabled())
+        self.assertIsNone(audio_only.current_background_effects())
 
 
 class TestExportOutputName(unittest.TestCase):

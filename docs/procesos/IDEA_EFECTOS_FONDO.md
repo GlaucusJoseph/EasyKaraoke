@@ -1,6 +1,18 @@
 # Idea — Efectos sobre el video de fondo
 
-Estado: **propuesta, sin implementar** (2026-11-01).
+Estado: **implementado solo en el export** (2026-11-04). Propuesta original
+del 2026-11-01.
+
+Decisiones tomadas:
+
+- **Vista previa:** opción a). Los efectos solo se ven en el video exportado
+  y el diálogo lo indica en el tooltip del grupo "Fondo". El `preview.mp4` ya
+  no se usa: `PreviewWorker` no se instancia en ningún lado.
+- **Por export, no por proyecto:** se recuerda la última elección, igual que
+  el resto de opciones de export (claves `bg_*` en `EXPORT_DEFAULT_KEYS`).
+- **Controles:** todos son combos, también espejo y color, así se guardan
+  como string igual que las demás opciones.
+- **Sin presets** por ahora.
 
 ## Objetivo
 

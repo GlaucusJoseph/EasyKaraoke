@@ -9,6 +9,7 @@ from typing import Any, Optional
 
 from PyQt6.QtCore import QThread, pyqtSignal
 
+from src.core.background_effects import BackgroundEffects
 from src.core.user_errors import QT_TRANSLATE_NOOP
 from src.core.video_generator import (
     VideoGenerationCancelled,
@@ -58,6 +59,7 @@ class VideoExportWorker(QThread):
         audio_file_path: Optional[str] = None,
         subtitle_lyrics_display: str = "primary",
         subtitle_alt_on_top: bool = True,
+        background_effects: Optional[BackgroundEffects] = None,
     ):
         """Initialize export worker.
 
@@ -82,6 +84,8 @@ class VideoExportWorker(QThread):
             subtitle_lyrics_display: Bilingual lyrics shown in this export
                 (``primary`` romaji, ``alt`` Japanese or ``both``)
             subtitle_alt_on_top: In ``both`` mode, Japanese row above romaji
+            background_effects: Look of the background video (both video
+                modes; the subtitles are never affected)
         """
         super().__init__()
         self.video_generator = video_generator
@@ -103,6 +107,7 @@ class VideoExportWorker(QThread):
         self.subtitle_alt_on_top = bool(subtitle_alt_on_top)
         self.export_mode = export_mode or EXPORT_MODE_VIDEO
         self.audio_file_path = audio_file_path or None
+        self.background_effects = background_effects
         self._cancelled = False
 
     def cancel(self):
@@ -230,6 +235,7 @@ class VideoExportWorker(QThread):
             encoding_preset=self.encoding_preset,
             progress_callback=self._on_progress_with_offset,
             audio_file_path=self.audio_file_path,
+            background_effects=self.background_effects,
         )
 
     def _export_video(self) -> None:
@@ -252,6 +258,7 @@ class VideoExportWorker(QThread):
                 ass_file_path=ass_file_path,
                 progress_callback=self._on_progress_with_offset,
                 audio_file_path=self.audio_file_path,
+                background_effects=self.background_effects,
             )
         else:
             logger.warning(
@@ -266,6 +273,7 @@ class VideoExportWorker(QThread):
                 encoding_preset=self.encoding_preset,
                 progress_callback=self._on_progress,
                 audio_file_path=self.audio_file_path,
+                background_effects=self.background_effects,
             )
 
     def _on_progress_with_offset(self, progress: float, status: str):

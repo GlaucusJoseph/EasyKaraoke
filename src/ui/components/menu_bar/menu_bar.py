@@ -14,6 +14,9 @@ from PyQt6.QtWidgets import (
 )
 
 from src.core.project_manager import ProjectManager
+from src.core.project_media import to_project_relative
+from src.core.stems import StemSet
+from src.ui.components.control_panel.media_import import import_into_project
 from src.ui.components.menu_bar.preferences_dialog import PreferencesDialog
 from src.ui.dialogs.new_project_wizard import NewProjectWizard
 from src.ui.project_error_messages import format_project_error
@@ -158,7 +161,7 @@ class MenuBar(QMenuBar):
         project_path = wizard.project_dir()
 
         if self.project_manager.create_new_project(project_path):
-            self.project_manager.set_stems(wizard.stem_set())
+            self.project_manager.set_stems(self._import_wizard_stems(wizard, project_path))
             self.project_manager.update_project_data({"lyrics_text": wizard.lyrics_text()})
             success, error = self.project_manager.save_project()
             if not success:
@@ -180,6 +183,15 @@ class MenuBar(QMenuBar):
                     "Please choose a different directory or remove the existing project file."
                 ).replace("%1", str(project_path)),
             )
+
+    def _import_wizard_stems(self, wizard: NewProjectWizard, project_path: Path) -> StemSet:
+        """Copy the wizard's files into <project>/media/ (originals if cancelled)."""
+        stems = wizard.stem_set()
+        copied = import_into_project(self, Path(project_path), stems.to_dict())
+        paths = copied if copied is not None else stems.to_dict()
+        return StemSet.from_dict(
+            {role: to_project_relative(path, project_path) for role, path in paths.items()}
+        )
 
     def _resolve_unsaved_before_open(self) -> bool:
         """Offer to save pending changes; False means the user cancelled."""

@@ -257,7 +257,21 @@ def save_auto_sync_align_engine(engine: str) -> None:
     save_config(config)
 
 
-EXPORT_DEFAULT_KEYS = ("mode", "audio", "profile", "size", "fps", "bitrate", "preset")
+EXPORT_DEFAULT_KEYS = (
+    "mode",
+    "audio",
+    "profile",
+    "size",
+    "fps",
+    "bitrate",
+    "preset",
+    # Background video effects
+    "bg_dim",
+    "bg_blur",
+    "bg_flip",
+    "bg_color",
+    "bg_zoom",
+)
 
 
 def get_export_defaults() -> dict[str, str]:

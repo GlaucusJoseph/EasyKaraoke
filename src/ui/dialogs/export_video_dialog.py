@@ -12,6 +12,7 @@ from PyQt6.QtWidgets import (
     QDialogButtonBox,
     QFileDialog,
     QFormLayout,
+    QGroupBox,
     QHBoxLayout,
     QLabel,
     QLineEdit,
@@ -22,6 +23,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+from src.core.background_effects import BackgroundEffects
 from src.core.video_generator import VideoGenerationError, VideoGenerator
 from src.core.subtitle_generator import (
     LYRICS_DISPLAY_ALT,
@@ -155,6 +157,34 @@ class ExportVideoDialog(QDialog):
         QT_TRANSLATE_NOOP("ExportVideoDialog", "Medium (medium) - Recommended balance"): "medium",
         QT_TRANSLATE_NOOP("ExportVideoDialog", "Slow (slow) - Higher quality"): "slow",
         QT_TRANSLATE_NOOP("ExportVideoDialog", "Very slow (veryslow) - Maximum quality"): "veryslow",
+    }
+
+    # Background video effects (the lyrics are never affected)
+    OFF = QT_TRANSLATE_NOOP("ExportVideoDialog", "Off")
+    BG_DIM_PRESETS = {
+        OFF: 0.0,
+        QT_TRANSLATE_NOOP("ExportVideoDialog", "Light (20%)"): 0.2,
+        QT_TRANSLATE_NOOP("ExportVideoDialog", "Medium (40%)"): 0.4,
+        QT_TRANSLATE_NOOP("ExportVideoDialog", "Strong (60%)"): 0.6,
+    }
+    # Gaussian sigma at 1080p (scaled with the output height)
+    BG_BLUR_PRESETS = {
+        OFF: 0.0,
+        QT_TRANSLATE_NOOP("ExportVideoDialog", "Light"): 6.0,
+        QT_TRANSLATE_NOOP("ExportVideoDialog", "Strong"): 14.0,
+    }
+    BG_FLIP_PRESETS = {
+        OFF: False,
+        QT_TRANSLATE_NOOP("ExportVideoDialog", "Horizontal mirror"): True,
+    }
+    BG_COLOR_PRESETS = {
+        ORIGINAL: False,
+        QT_TRANSLATE_NOOP("ExportVideoDialog", "Black and white"): True,
+    }
+    BG_ZOOM_PRESETS = {
+        OFF: 1.0,
+        "110%": 1.1,
+        "120%": 1.2,
     }
 
     def __init__(
@@ -398,6 +428,29 @@ class ExportVideoDialog(QDialog):
 
         layout.addLayout(form_layout)
 
+        # Background video effects (video modes with a video source only)
+        self._has_video = has_video
+        self.background_group = QGroupBox(self.tr("Background"))
+        background_form = QFormLayout()
+        self.background_group.setLayout(background_form)
+        self.bg_dim_combo = QComboBox()
+        self._fill_combo(self.bg_dim_combo, self.BG_DIM_PRESETS)
+        background_form.addRow(self.tr("Darken:"), self.bg_dim_combo)
+        self.bg_blur_combo = QComboBox()
+        self._fill_combo(self.bg_blur_combo, self.BG_BLUR_PRESETS)
+        background_form.addRow(self.tr("Blur:"), self.bg_blur_combo)
+        self.bg_flip_combo = QComboBox()
+        self._fill_combo(self.bg_flip_combo, self.BG_FLIP_PRESETS)
+        background_form.addRow(self.tr("Flip:"), self.bg_flip_combo)
+        self.bg_color_combo = QComboBox()
+        self._fill_combo(self.bg_color_combo, self.BG_COLOR_PRESETS)
+        background_form.addRow(self.tr("Color:"), self.bg_color_combo)
+        self.bg_zoom_combo = QComboBox()
+        self._fill_combo(self.bg_zoom_combo, self.BG_ZOOM_PRESETS)
+        background_form.addRow(self.tr("Zoom:"), self.bg_zoom_combo)
+        layout.addWidget(self.background_group)
+        self._retranslate_background_hint()
+
         # Track video-setting widgets for enable/disable by mode
         self._video_setting_widgets = [
             self.profile_combo,
@@ -475,6 +528,11 @@ class ExportVideoDialog(QDialog):
             "fps": self.fps_combo,
             "bitrate": self.bitrate_combo,
             "preset": self.preset_combo,
+            "bg_dim": self.bg_dim_combo,
+            "bg_blur": self.bg_blur_combo,
+            "bg_flip": self.bg_flip_combo,
+            "bg_color": self.bg_color_combo,
+            "bg_zoom": self.bg_zoom_combo,
         }
 
     def _apply_saved_defaults(self, has_video: bool) -> None:
@@ -503,6 +561,30 @@ class ExportVideoDialog(QDialog):
             save_export_defaults(options)
         except OSError:
             logger.warning("Could not save export defaults", exc_info=True)
+
+    def current_background_effects(self) -> Optional[BackgroundEffects]:
+        """Effects for the background video, or None when none apply."""
+        if not self.background_group.isEnabled():
+            return None
+        effects = BackgroundEffects(
+            dim=self.BG_DIM_PRESETS.get(self.bg_dim_combo.currentData(), 0.0),
+            blur=self.BG_BLUR_PRESETS.get(self.bg_blur_combo.currentData(), 0.0),
+            flip=self.BG_FLIP_PRESETS.get(self.bg_flip_combo.currentData(), False),
+            grayscale=self.BG_COLOR_PRESETS.get(self.bg_color_combo.currentData(), False),
+            zoom=self.BG_ZOOM_PRESETS.get(self.bg_zoom_combo.currentData(), 1.0),
+        )
+        return effects if effects.is_active else None
+
+    def _retranslate_background_hint(self) -> None:
+        self.background_group.setTitle(self.tr("Background"))
+        if not self._has_video:
+            hint = self.tr("Only for video files: audio files get a black background.")
+        else:
+            hint = self.tr(
+                "Applied to the background video only; the lyrics stay sharp. "
+                "Not shown in the live preview."
+            )
+        self.background_group.setToolTip(hint)
 
     def current_audio_file(self) -> Optional[str]:
         """Audio replacing the media's own track, or None for the original."""
@@ -533,6 +615,8 @@ class ExportVideoDialog(QDialog):
             widget.setEnabled(is_video)
         mode = self.current_export_mode()
         self.audio_combo.setEnabled(mode != EXPORT_MODE_ASS)
+        if hasattr(self, "background_group"):
+            self.background_group.setEnabled(is_video and self._has_video)
 
     def _retarget_output_extension(self):
         """Show the extension of the current mode (the name has none)."""
@@ -670,6 +754,7 @@ class ExportVideoDialog(QDialog):
         """Retranslate UI elements when language changes."""
         self.setWindowTitle(self.tr("Export Karaoke Video"))
         self._retranslate_output_hints()
+        self._retranslate_background_hint()
         self.progress_label.setText(self.tr("Preparing export..."))
         if hasattr(self, "export_button"):
             self.export_button.setText(self.tr("Export"))
@@ -828,8 +913,10 @@ class ExportVideoDialog(QDialog):
         self.export_button.setEnabled(False)
         self.mode_combo.setEnabled(False)
         self.audio_combo.setEnabled(False)
+        background_effects = self.current_background_effects()
         for widget in self._video_setting_widgets:
             widget.setEnabled(False)
+        self.background_group.setEnabled(False)
         self._set_output_enabled(False)
 
         # Create video generator
@@ -843,6 +930,7 @@ class ExportVideoDialog(QDialog):
             logger.info(f"FPS: {fps}")
             logger.info(f"Video bitrate: {video_bitrate}")
             logger.info(f"Encoding preset: {encoding_preset}")
+            logger.info(f"Background effects: {background_effects}")
             logger.info(f"Total blocks: {self.lyrics_model.count()}")
             logger.info(f"Positioned blocks: {len(positioned_blocks)}")
             logger.info("=" * 60)
@@ -871,8 +959,10 @@ class ExportVideoDialog(QDialog):
                 subtitle_uppercase=subtitle_settings["uppercase_subtitles"],
                 subtitle_fill_lead_seconds=subtitle_settings["fill_lead_seconds"],
                 subtitle_lyrics_display=lyrics_display,
-                subtitle_alt_on_top=alt_on_top,                export_mode=export_mode,
+                subtitle_alt_on_top=alt_on_top,
+                export_mode=export_mode,
                 audio_file_path=self.current_audio_file(),
+                background_effects=background_effects,
             )
 
             estimated_duration = None

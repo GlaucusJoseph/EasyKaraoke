@@ -51,7 +51,7 @@ class TestMediaHasVideoTrack(unittest.TestCase):
     @patch("os.path.exists", return_value=True)
     def test_true_when_clip_has_video(self, _exists):
         mock_clip = MagicMock()
-        mock_clip.video = object()
+        mock_clip.reader.infos = {"video_found": True, "audio_found": True}
         fake_editor = types.ModuleType("moviepy.editor")
         fake_editor.VideoFileClip = MagicMock(return_value=mock_clip)
         with patch.dict(
@@ -64,7 +64,7 @@ class TestMediaHasVideoTrack(unittest.TestCase):
     @patch("os.path.exists", return_value=True)
     def test_false_when_audio_only(self, _exists):
         mock_clip = MagicMock()
-        mock_clip.video = None
+        mock_clip.reader.infos = {"video_found": False, "audio_found": True}
         fake_editor = types.ModuleType("moviepy.editor")
         fake_editor.VideoFileClip = MagicMock(return_value=mock_clip)
         with patch.dict(
@@ -72,3 +72,25 @@ class TestMediaHasVideoTrack(unittest.TestCase):
             {"moviepy.editor": fake_editor, "moviepy": types.ModuleType("moviepy")},
         ):
             self.assertFalse(media_has_video_track("a.mp3"))
+
+
+class TestMediaHasVideoTrackReal(unittest.TestCase):
+    """Real MoviePy on a tiny generated file (mocks hid an API mismatch)."""
+
+    def test_real_mp4_has_video(self):
+        import shutil
+        import subprocess
+        import tempfile
+
+        ffmpeg = Path(__file__).resolve().parents[1] / "ffmpeg" / "ffmpeg.exe"
+        exe = str(ffmpeg) if ffmpeg.exists() else shutil.which("ffmpeg")
+        if not exe:
+            self.skipTest("FFmpeg not available")
+        with tempfile.TemporaryDirectory() as tmp:
+            video = Path(tmp, "v.mp4")
+            subprocess.run(
+                [exe, "-loglevel", "error", "-y", "-f", "lavfi", "-i",
+                 "color=c=black:s=64x64:r=10:d=1", "-pix_fmt", "yuv420p", str(video)],
+                check=True,
+            )
+            self.assertTrue(media_has_video_track(video))

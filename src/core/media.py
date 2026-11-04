@@ -51,12 +51,30 @@ def media_has_video_track(path: PathLike) -> Optional[bool]:
 
     try:
         clip = VideoFileClip(file_path)
-        has_video = clip.video is not None
-        clip.close()
-        return bool(has_video)
+        try:
+            return _clip_has_video(clip)
+        finally:
+            clip.close()
     except Exception as e:
         logger.debug("Video track probe failed for %s: %s", file_path, e)
         return None
+
+
+def _clip_has_video(clip) -> bool:
+    """Whether an opened ``VideoFileClip`` really holds a picture.
+
+    MoviePy 2 has no ``clip.video``; the reader reports ``video_found`` and
+    the clip a non-zero ``size``.
+    """
+    infos = getattr(getattr(clip, "reader", None), "infos", None)
+    if isinstance(infos, dict) and "video_found" in infos:
+        return bool(infos["video_found"])
+    size = getattr(clip, "size", None)
+    try:
+        width, height = size
+        return width > 0 and height > 0
+    except (TypeError, ValueError):
+        return False
 
 
 def _duration_via_moviepy_video(file_path: str) -> Optional[float]:
