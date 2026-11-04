@@ -54,12 +54,7 @@ class TestNewProjectWizard(unittest.TestCase):
         self.assertEqual(self.wizard.stem_set().vocals, "/media/vocals.wav")
         self.assertIsNone(self.wizard.stem_set().music)
 
-    def test_menu_creates_project_from_wizard(self):
-        self.wizard.name_page.name_edit.setText("Song")
-        self.wizard.files_page.main_row._set("/media/song.mp4")
-        self.wizard.lyrics_page.text_edit.setPlainText("Line one\n\nLine two\n")
-
-        pm = ProjectManager()
+    def _run_menu_new_project(self, pm: ProjectManager) -> None:
         menu_bar = MenuBar(project_manager=pm)
         with patch(
             "src.ui.components.menu_bar.menu_bar.NewProjectWizard",
@@ -67,11 +62,41 @@ class TestNewProjectWizard(unittest.TestCase):
         ), patch.object(self.wizard, "exec", return_value=QDialog.DialogCode.Accepted):
             menu_bar._new_project()
 
-        data = json.loads((self.location / "Song" / "project.json").read_text(encoding="utf-8"))
-        self.assertEqual(data["media_file"], "/media/song.mp4")
-        self.assertEqual(data["stems"]["mix"], "/media/song.mp4")
+    def test_menu_creates_project_and_copies_media_into_it(self):
+        source_dir = Path(tempfile.mkdtemp())
+        song = source_dir / "song.mp4"
+        song.write_bytes(b"fake video bytes")
+        self.wizard.name_page.name_edit.setText("Song")
+        self.wizard.files_page.main_row._set(str(song))
+        self.wizard.lyrics_page.text_edit.setPlainText("Line one\n\nLine two\n")
+
+        pm = ProjectManager()
+        self._run_menu_new_project(pm)
+
+        project_dir = self.location / "Song"
+        data = json.loads((project_dir / "project.json").read_text(encoding="utf-8"))
+        expected = str(Path("media") / "song.mp4")
+        self.assertEqual(data["media_file"], expected)
+        self.assertEqual(data["stems"]["mix"], expected)
+        self.assertEqual((project_dir / "media" / "song.mp4").read_bytes(), b"fake video bytes")
+        self.assertTrue(song.exists())  # the original is copied, not moved
         self.assertEqual(data["lyrics_text"], "Line one\n\nLine two")
         self.assertTrue(pm.is_project_open)
+
+    def test_failed_copy_shows_error_and_keeps_original_paths(self):
+        missing = str(Path(tempfile.mkdtemp()) / "missing.mp4")
+        self.wizard.name_page.name_edit.setText("Song")
+        self.wizard.files_page.main_row._set(missing)
+
+        pm = ProjectManager()
+        with patch(
+            "src.ui.components.control_panel.media_import.QMessageBox.critical"
+        ) as critical:
+            self._run_menu_new_project(pm)
+
+        critical.assert_called_once()
+        data = json.loads((self.location / "Song" / "project.json").read_text(encoding="utf-8"))
+        self.assertEqual(data["media_file"], missing)
 
     def test_spanish_catalog_translates_wizard(self):
         translator = QTranslator()
