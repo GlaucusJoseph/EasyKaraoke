@@ -2,10 +2,10 @@
   "version": "1.0",
   "name": "RESISTANCE",
   "created": "2026-11-06T23:35:45.012262",
-  "modified": "2026-11-06T23:50:23.068268",
-  "media_file": "media\\RESISTANCE Resonica VIDEO.mp4",
+  "modified": "2026-11-07T00:22:30.458750",
+  "media_file": "media\\RESISTANCE Resonica No Video.mp4",
   "stems": {
-    "mix": "media\\RESISTANCE Resonica VIDEO.mp4",
+    "mix": "media\\RESISTANCE Resonica No Video.mp4",
     "vocals": "media\\1_RESISTANCE (1080p_25fps_H264-128kbit_AAC)_(Vocals).wav",
     "music": "media\\1_RESISTANCE (1080p_25fps_H264-128kbit_AAC)_(Instrumental).wav"
   },
@@ -4693,48 +4693,48 @@
         {
           "word": "de",
           "start_time": 150.8382407104985,
-          "end_time": 153.75
+          "end_time": 153.69
         },
         {
           "word": "naguri",
-          "start_time": 153.7556205298175,
+          "start_time": 153.70000000000002,
           "end_time": 154.70000000000002,
           "syllables": [
             {
               "text": "na",
-              "start_time": 153.7556205298175,
-              "end_time": 154.025443235584
+              "start_time": 153.70000000000002,
+              "end_time": 153.98571428571438
             },
             {
               "text": "gu",
-              "start_time": 154.025443235584,
-              "end_time": 154.29526594135032
+              "start_time": 153.98571428571438,
+              "end_time": 154.27142857142854
             },
             {
               "text": "ri",
-              "start_time": 154.29526594135032,
+              "start_time": 154.27142857142854,
               "end_time": 154.70000000000002
             }
           ]
         },
         {
           "word": "utae",
-          "start_time": 154.70000000000002,
+          "start_time": 154.71,
           "end_time": 156.40665912564248,
           "syllables": [
             {
               "text": "u",
-              "start_time": 154.70000000000002,
-              "end_time": 154.72002207711446
+              "start_time": 154.71,
+              "end_time": 154.86
             },
             {
               "text": "ta",
-              "start_time": 154.72002207711446,
-              "end_time": 154.7600662313433
+              "start_time": 154.86,
+              "end_time": 155.01000000000002
             },
             {
               "text": "e",
-              "start_time": 154.7600662313433,
+              "start_time": 155.01000000000002,
               "end_time": 156.40665912564248
             }
           ]
@@ -5472,7 +5472,7 @@
       "id": 64,
       "text": "ima kono shunkan hanasanai",
       "start_time": 177.95894913542304,
-      "end_time": 187.785,
+      "end_time": 187.58,
       "group": null,
       "styles": {},
       "style_mode": "global",
@@ -5535,7 +5535,7 @@
         {
           "word": "hanasanai",
           "start_time": 180.7703205135065,
-          "end_time": 187.785,
+          "end_time": 187.58,
           "score": 1.0,
           "syllables": [
             {
@@ -5556,17 +5556,17 @@
             {
               "text": "na",
               "start_time": 181.77040925005187,
-              "end_time": 186.0307872677351
+              "end_time": 185.8257872677351
             },
             {
               "text": "i",
-              "start_time": 186.0307872677351,
-              "end_time": 187.785
+              "start_time": 185.8257872677351,
+              "end_time": 187.58
             }
           ]
         }
       ],
-      "timing_source": "auto",
+      "timing_source": "manual",
       "anchor": false,
       "alt_text": "今この瞬間 離さない",
       "reading_text": "いまこのしゅんかん はなさない"
@@ -5574,8 +5574,8 @@
     {
       "id": 65,
       "text": "(hey!hey!)",
-      "start_time": 188.386709978857,
-      "end_time": 189.18678096809327,
+      "start_time": 186.90603700113132,
+      "end_time": 187.7061079903676,
       "group": null,
       "styles": {},
       "style_mode": "global",
@@ -5583,12 +5583,12 @@
       "word_timings": [
         {
           "word": "(hey!hey!)",
-          "start_time": 188.386709978857,
-          "end_time": 189.18678096809327,
-          "score": 0.3
+          "start_time": 186.90603700113132,
+          "end_time": 187.7061079903676,
+          "score": 1.0
         }
       ],
-      "timing_source": "auto",
+      "timing_source": "manual",
       "anchor": false
     }
   ],
@@ -5603,7 +5603,7 @@
     "shadow": 2,
     "effects": {},
     "ja_font_family": "Yu Mincho",
-    "ja_font_size": 150,
+    "ja_font_size": 160,
     "ja_text_color": null,
     "ja_karaoke_secondary_color": null,
     "ja_stroke_color": null,
@@ -5623,7 +5623,7 @@
     "advance_subtitles": true,
     "uppercase_subtitles": true,
     "fill_lead_seconds": 0.15,
-    "lyrics_display": "primary",
+    "lyrics_display": "furigana",
     "alt_on_top": true
   }
 }

@@ -69,6 +69,9 @@ class TimelineWidget(TimelinePaintMixin, QWidget):
     anchor_toggle_requested = pyqtSignal(int)
     word_detail_requested = pyqtSignal(int)
     resync_requested = pyqtSignal(int)
+    # Word sync mode (word detail panel): word block id.
+    word_syllables_resync_requested = pyqtSignal(int)
+    word_syllables_even_requested = pyqtSignal(int)
     select_next_unpositioned_requested = pyqtSignal()
 
     def __init__(
@@ -1536,6 +1539,11 @@ class TimelineWidget(TimelinePaintMixin, QWidget):
         menu = QMenu(self)
         menu.setToolTipsVisible(True)
 
+        if self._is_word_sync_mode:
+            if block_info is not None and self._add_word_syllable_actions(menu, block_info[0]):
+                menu.exec(event.globalPos())
+            return
+
         if block_info is not None:
             block_id = block_info[0].id
             place_action = menu.addAction(self.tr("Place at playhead"))
@@ -1590,6 +1598,29 @@ class TimelineWidget(TimelinePaintMixin, QWidget):
             )
 
         menu.exec(event.globalPos())
+
+    def _add_word_syllable_actions(self, menu, word_block) -> bool:
+        """Syllable actions for one word of the word detail panel."""
+        from src.core.alignment.align_text import mora_display_syllables
+
+        enabled = word_block.is_positioned() and len(
+            mora_display_syllables((word_block.text or "").strip())
+        ) > 1
+        word_id = word_block.id
+        resync_action = menu.addAction(self.tr("Re-sync this word's syllables"))
+        resync_action.setToolTip(
+            self.tr("Auto-Sync only the syllables of this word, keeping its start and end.")
+        )
+        resync_action.setEnabled(enabled)
+        resync_action.triggered.connect(
+            lambda _checked=False, wid=word_id: self.word_syllables_resync_requested.emit(wid)
+        )
+        even_action = menu.addAction(self.tr("Distribute syllables evenly"))
+        even_action.setEnabled(enabled)
+        even_action.triggered.connect(
+            lambda _checked=False, wid=word_id: self.word_syllables_even_requested.emit(wid)
+        )
+        return True
 
     def cancel_active_edit(self) -> bool:
         """Restore the timing captured when the current gesture started."""

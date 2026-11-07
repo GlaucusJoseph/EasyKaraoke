@@ -81,3 +81,50 @@ def test_worker_works_on_a_copy_of_the_block():
     worker = BlockResyncWorker(block, "song.mp4")
     block.text = "changed"
     assert worker._block.text == "kono keshiki"
+
+
+def test_word_panel_even_syllables_emits_the_new_timings():
+    from unittest.mock import MagicMock
+
+    from tests.test_word_timings_panel import _panel
+
+    block = LyricBlock(id=7, text="utae kokoro", start_time=0.0, end_time=2.0)
+    block.word_timings = [
+        WordTiming("utae", 0.0, 1.5, syllables=[SyllableTiming("u", 0.0, 0.02),
+                                                SyllableTiming("ta", 0.02, 0.04),
+                                                SyllableTiming("e", 0.04, 1.5)]),
+        WordTiming("kokoro", 1.5, 2.0),
+    ]
+    panel = _panel(block)
+    word_model = MagicMock()
+    word_model.get_blocks.return_value = [MagicMock(id=101), MagicMock(id=102)]
+    panel.timeline_widget.get_blocks_model.return_value = word_model
+    emitted = []
+    panel.word_timings_committed = MagicMock()
+    panel.word_timings_committed.emit.side_effect = lambda bid, t: emitted.append((bid, t))
+    panel.word_syllables_resync_requested = MagicMock()
+
+    panel._on_word_syllables_even_requested(101)
+    bid, timings = emitted[-1]
+    assert bid == 7
+    assert [round(s.end_time - s.start_time, 3) for s in timings[0].syllables] == [0.5, 0.5, 0.5]
+    assert timings[1] == block.word_timings[1]
+
+    panel._on_word_syllables_resync_requested(102)
+    panel.word_syllables_resync_requested.emit.assert_called_once_with(7, 1)
+
+
+def test_worker_passes_the_word_index(monkeypatch):
+    from src.core import auto_sync
+
+    seen = {}
+
+    def fake(*_a, **k):
+        seen.update(k)
+        return _new_timings()
+
+    _model_, block = _model()
+    monkeypatch.setattr(auto_sync, "resync_block_to_audio", fake)
+    worker = BlockResyncWorker(block, "song.mp4", word_index=1)
+    worker.run()
+    assert seen["word_index"] == 1

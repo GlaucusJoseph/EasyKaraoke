@@ -673,17 +673,31 @@ class VideoGenerator:
     def _ass_vf_filter(self, ass_file_path: str) -> str:
         """Build FFmpeg ``ass=`` filter using PlayRes 1920x1080.
 
-        Paths use forward slashes; colons are escaped so they are not treated
-        as filter-parameter separators (critical on Windows).
+        Paths are escaped with :meth:`_escape_filter_path` so drive colons,
+        apostrophes (e.g. ``I Love You'26``), commas and brackets survive.
         """
-        ass_abs = str(Path(ass_file_path).absolute()).replace("\\", "/")
-        ass_escaped = ass_abs.replace(":", "\\:")
-        vf = f"ass='{ass_escaped}':original_size={self.ASS_PLAYRES}"
+        ass_escaped = self._escape_filter_path(Path(ass_file_path).absolute())
+        vf = f"ass={ass_escaped}:original_size={self.ASS_PLAYRES}"
         fonts = fonts_dir()
         if fonts.is_dir():
-            fonts_escaped = str(fonts.absolute()).replace("\\", "/").replace(":", "\\:")
-            vf += f":fontsdir='{fonts_escaped}'"
+            vf += f":fontsdir={self._escape_filter_path(fonts.absolute())}"
         return vf
+
+    @staticmethod
+    def _escape_filter_path(path: Path | str) -> str:
+        """Escape a file path for use as an unquoted FFmpeg filter option value.
+
+        FFmpeg unescapes twice: once when splitting the filtergraph
+        (special: ``\\ ' [ ] , ;``) and once when parsing ``key=value``
+        options (special: ``\\ ' :``). Quoting with ``'...'`` breaks as soon
+        as the path itself contains an apostrophe, so escape both levels.
+        """
+        s = str(path).replace("\\", "/")
+        for ch in ("\\", "'", ":"):
+            s = s.replace(ch, "\\" + ch)
+        for ch in ("\\", "'", "[", "]", ",", ";"):
+            s = s.replace(ch, "\\" + ch)
+        return s
 
     def _build_fast_preview_command(
         self,

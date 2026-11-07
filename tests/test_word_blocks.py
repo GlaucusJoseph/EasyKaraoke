@@ -182,3 +182,50 @@ class TestMoveBlockKeepsSyllables(unittest.TestCase):
         self.assertAlmostEqual(syllables[0].start_time, 1.5)
         self.assertAlmostEqual(syllables[1].start_time, 1.9)
         self.assertAlmostEqual(syllables[1].end_time, 2.5)
+
+
+class TestCompressedSyllablesAreSpread(unittest.TestCase):
+    def _syllables(self, bounds, texts):
+        from src.models import SyllableTiming
+
+        return [SyllableTiming(texts[i], bounds[i], bounds[i + 1]) for i in range(len(texts))]
+
+    def test_squeezed_syllables_before_a_held_note_get_a_singable_length(self) -> None:
+        from src.core.timing_ops import SPREAD_SYLLABLE_S, _rescale_syllables
+
+        # RESISTANCE "utae": the aligner gave u:0.02 ta:0.04 e:1.65.
+        syl = self._syllables([154.70, 154.72, 154.76, 156.41], ["u", "ta", "e"])
+        out = _rescale_syllables(syl, 154.70, 156.41)
+        self.assertAlmostEqual(out[0].end_time - out[0].start_time, SPREAD_SYLLABLE_S)
+        self.assertAlmostEqual(out[1].end_time - out[1].start_time, SPREAD_SYLLABLE_S)
+        self.assertAlmostEqual(out[2].start_time, 154.70 + 2 * SPREAD_SYLLABLE_S)
+        self.assertAlmostEqual(out[2].end_time, 156.41)
+
+    def test_a_short_word_is_shared_evenly_instead(self) -> None:
+        from src.core.timing_ops import _rescale_syllables
+
+        syl = self._syllables([1.0, 1.04, 1.28], ["ko", "no"])
+        out = _rescale_syllables(syl, 1.0, 1.28)
+        for s in out:
+            self.assertAlmostEqual(s.end_time - s.start_time, 0.14)
+
+    def test_singable_syllables_are_left_alone(self) -> None:
+        from src.core.timing_ops import _rescale_syllables
+
+        syl = self._syllables([0.0, 0.08, 0.2, 0.9], ["ka", "mi", "sa"])
+        out = _rescale_syllables(syl, 0.0, 0.9)
+        for got, want in zip(out, syl):
+            self.assertAlmostEqual(got.start_time, want.start_time)
+            self.assertAlmostEqual(got.end_time, want.end_time)
+
+    def test_auto_sync_output_is_spread_too(self) -> None:
+        from src.core.timing_ops import fit_word_timings
+
+        word = WordTiming(
+            "utae", 0.0, 1.71,
+            syllables=self._syllables([0.0, 0.02, 0.06, 1.71], ["u", "ta", "e"]),
+        )
+        (fitted,) = fit_word_timings((word,), start=0.0, end=1.71)
+        self.assertGreaterEqual(
+            min(s.end_time - s.start_time for s in fitted.syllables), 0.149
+        )

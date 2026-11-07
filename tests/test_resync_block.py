@@ -106,3 +106,76 @@ def test_resync_block_to_audio_uses_the_hybrid_audio_inputs(monkeypatch, tmp_pat
     )
     assert captured["mix"] == "song.mp4" and captured["vocals"] == "v.wav"
     assert captured["vocals_offset_s"] == 0.2 and captured["language"] == "ja"
+
+
+def _block_with_words():
+    from src.models import SyllableTiming
+
+    block = LyricBlock(id=55, text="naguri utae", start_time=10.0, end_time=13.0)
+    block.word_timings = [
+        WordTiming("naguri", 10.0, 11.0, score=None,
+                   syllables=[SyllableTiming("na", 10.0, 10.3), SyllableTiming("gu", 10.3, 10.6),
+                              SyllableTiming("ri", 10.6, 11.0)]),
+        WordTiming("utae", 11.0, 13.0, score=None,
+                   syllables=[SyllableTiming("u", 11.0, 11.02), SyllableTiming("ta", 11.02, 11.06),
+                              SyllableTiming("e", 11.06, 13.0)]),
+    ]
+    return block
+
+
+def test_word_resync_only_aligns_that_word_and_keeps_its_edges():
+    from src.core.hybrid_sync import resync_word_syllables
+
+    block = _block_with_words()
+    aligners = _aligners()
+    timings = resync_word_syllables(
+        block, 1, "mix.wav", "vocals.wav", aligners=aligners, audio_loader=_loader
+    )
+    lines, window = aligners["romaji"].calls[0]
+    assert lines == [["utae"]]
+    assert window == pytest.approx((RESYNC_CONTEXT_S, RESYNC_CONTEXT_S + 2.0))
+    utae = timings[1]
+    assert (utae.start_time, utae.end_time) == (11.0, 13.0)
+    assert [s.text for s in utae.syllables] == ["u", "ta", "e"]
+    assert utae.syllables[0].start_time == pytest.approx(11.0)
+    assert utae.syllables[-1].end_time == pytest.approx(13.0)
+    assert utae.syllables != block.word_timings[1].syllables
+    # The other word is untouched.
+    assert timings[0] == block.word_timings[0]
+
+
+def test_word_resync_refuses_single_syllable_words():
+    from src.core.hybrid_sync import resync_word_syllables
+
+    block = LyricBlock(id=1, text="no", start_time=1.0, end_time=2.0)
+    block.word_timings = [WordTiming("no", 1.0, 2.0)]
+    with pytest.raises(AutoSyncError):
+        resync_word_syllables(block, 0, "mix.wav", None, aligners=_aligners(), audio_loader=_loader)
+
+
+def test_word_resync_refuses_a_bad_index():
+    from src.core.hybrid_sync import resync_word_syllables
+
+    with pytest.raises(AutoSyncError):
+        resync_word_syllables(
+            _block_with_words(), 5, "mix.wav", None, aligners=_aligners(), audio_loader=_loader
+        )
+
+
+def test_distribute_syllables_evenly():
+    from src.core.timing_ops import distribute_syllables_evenly
+
+    utae = _block_with_words().word_timings[1]
+    even = distribute_syllables_evenly(utae)
+    assert [s.text for s in even.syllables] == ["u", "ta", "e"]
+    for s in even.syllables:
+        assert s.end_time - s.start_time == pytest.approx(2.0 / 3)
+    assert (even.start_time, even.end_time) == (11.0, 13.0)
+
+
+def test_distribute_syllables_evenly_without_syllables_uses_the_morae():
+    from src.core.timing_ops import distribute_syllables_evenly
+
+    even = distribute_syllables_evenly(WordTiming("kokoro", 0.0, 0.9))
+    assert [s.text for s in even.syllables] == ["ko", "ko", "ro"]
+    assert even.syllables[1].start_time == pytest.approx(0.3)

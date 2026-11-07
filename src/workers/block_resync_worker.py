@@ -15,7 +15,7 @@ logger = logging.getLogger(__name__)
 
 
 class BlockResyncWorker(QThread):
-    """Re-sync one phrase off the GUI thread (``resync_block_to_audio``).
+    """Re-sync one phrase, or one word's syllables, off the GUI thread.
 
     Works on a copy of the block; the GUI applies the returned word timings
     as one undoable command. Messages are AutoSyncStatus codes.
@@ -33,6 +33,7 @@ class BlockResyncWorker(QThread):
         language: Optional[str] = None,
         audio_source: Optional[str] = None,
         audio_meta: Optional[dict] = None,
+        word_index: Optional[int] = None,
     ):
         super().__init__()
         # Snapshot on the GUI thread before start(); never touch the UI model.
@@ -41,6 +42,8 @@ class BlockResyncWorker(QThread):
         self.language = language
         self.audio_source = audio_source
         self.audio_meta = audio_meta
+        # Set: only that word's syllables are re-synced.
+        self.word_index = word_index
         self._cancelled = False
 
     @property
@@ -72,6 +75,7 @@ class BlockResyncWorker(QThread):
                 audio_source=self.audio_source,
                 audio_meta=self.audio_meta,
                 progress_callback=on_progress,
+                word_index=self.word_index,
             )
             if self._cancelled:
                 self.resync_finished.emit(False, AutoSyncStatus.CANCELLED, block_id, None)

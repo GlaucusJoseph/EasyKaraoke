@@ -55,6 +55,7 @@ def _rail_widget() -> tuple[TimelineWidget, LyricsModel]:
     widget._current_position = 0.0
     widget._blocks_model = model
     widget._selected_block_id = None
+    widget._is_word_sync_mode = False
     widget._top_margin = 10
     widget._timeline_height = 60
     widget._block_spacing = 5
@@ -228,6 +229,51 @@ class TestTimelineRailInteraction(unittest.TestCase):
         committed.emit.assert_called_once_with(
             block.id, block.start_time, block.end_time
         )
+
+    def test_context_menu_in_word_mode_offers_syllable_actions(self) -> None:
+        widget, model = _rail_widget()
+        word = model.add_block("utae", start_time=1.0, end_time=2.0)
+        widget._is_word_sync_mode = True
+        widget.tr = lambda text: text
+        widget.find_block_at_position = MagicMock(return_value=(word, 0, 10.0, 20.0))
+        widget.find_rail_chip_at = MagicMock(return_value=None)
+        menu = MagicMock()
+        actions = [MagicMock() for _ in range(2)]
+        menu.addAction.side_effect = actions
+
+        with patch(
+            "src.ui.components.timeline_widget.timeline_widget.QMenu",
+            return_value=menu,
+        ):
+            widget._handle_drawing_widget_context_menu(FakeMouseEvent(10, 120))
+
+        self.assertEqual(
+            [call.args[0] for call in menu.addAction.call_args_list],
+            ["Re-sync this word's syllables", "Distribute syllables evenly"],
+        )
+        for action in actions:
+            action.setEnabled.assert_called_once_with(True)
+        menu.exec.assert_called_once()
+
+    def test_word_mode_disables_syllable_actions_for_one_syllable(self) -> None:
+        widget, model = _rail_widget()
+        word = model.add_block("no", start_time=1.0, end_time=2.0)
+        widget._is_word_sync_mode = True
+        widget.tr = lambda text: text
+        widget.find_block_at_position = MagicMock(return_value=(word, 0, 10.0, 20.0))
+        widget.find_rail_chip_at = MagicMock(return_value=None)
+        menu = MagicMock()
+        actions = [MagicMock() for _ in range(2)]
+        menu.addAction.side_effect = actions
+
+        with patch(
+            "src.ui.components.timeline_widget.timeline_widget.QMenu",
+            return_value=menu,
+        ):
+            widget._handle_drawing_widget_context_menu(FakeMouseEvent(10, 120))
+
+        for action in actions:
+            action.setEnabled.assert_called_once_with(False)
 
     def test_context_menu_for_positioned_block_has_expected_actions(self) -> None:
         widget, model = _rail_widget()

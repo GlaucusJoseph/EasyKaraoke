@@ -1417,13 +1417,16 @@ def resync_block_to_audio(
     audio_source: Optional[str] = None,
     audio_meta: Optional[dict] = None,
     progress_callback: Optional[Callable[[str], None]] = None,
+    word_index: Optional[int] = None,
 ) -> Tuple[WordTiming, ...]:
     """Re-sync one phrase with the hybrid engine, keeping its start and end.
 
-    Uses the same audio as a full Auto-Sync (mix + vocals, separated vocals
-    from the project cache). Returns the new word timings.
+    With ``word_index``, only that word's syllables are re-synced (the word
+    keeps its start and end). Uses the same audio as a full Auto-Sync (mix +
+    vocals, separated vocals from the project cache). Returns the block's
+    new word timings.
     """
-    from src.core.hybrid_sync import resync_block
+    from src.core.hybrid_sync import resync_block, resync_word_syllables
 
     mix, vocals, offset, _separated, lang = _hybrid_audio_inputs(
         audio_path,
@@ -1432,6 +1435,16 @@ def resync_block_to_audio(
         meta=audio_meta or {},
         progress_callback=progress_callback,
     )
+    if word_index is not None:
+        return resync_word_syllables(
+            block,
+            word_index,
+            mix,
+            vocals,
+            vocals_offset_s=offset,
+            language=lang,
+            progress_callback=progress_callback,
+        )
     return resync_block(
         block,
         mix,

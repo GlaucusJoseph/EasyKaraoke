@@ -472,29 +472,29 @@ Asegúrate de que el archivo no esté corrupto y que sea un formato de audio o v
     <message>
         <location filename="..\..\src\core\video_generator.py" line="248" />
         <location filename="..\..\src\core\stems.py" line="285" />
-        <location filename="..\..\src\core\auto_sync.py" line="1530" />
+        <location filename="..\..\src\core\auto_sync.py" line="1543" />
         <source>Audio file not found: {path}</source>
         <translation>No se encontró el archivo de audio: {path}</translation>
     </message>
     <message>
-        <location filename="..\..\src\core\hybrid_sync.py" line="400" />
+        <location filename="..\..\src\core\hybrid_sync.py" line="486" />
         <location filename="..\..\src\core\hybrid_sync.py" line="271" />
-        <location filename="..\..\src\core\auto_sync.py" line="1537" />
+        <location filename="..\..\src\core\auto_sync.py" line="1550" />
         <source>There are no lyric blocks to align.</source>
         <translation>No hay bloques de letra para alinear.</translation>
     </message>
     <message>
-        <location filename="..\..\src\core\auto_sync.py" line="1557" />
+        <location filename="..\..\src\core\auto_sync.py" line="1570" />
         <source>The IPA phonetic engine ('phoneme_ipa') requires the vocals track, not the mix. Provide the separated vocals track (UVR) to use this engine.</source>
         <translation>El motor fonético IPA ('phoneme_ipa') exige la pista de voz, no la mezcla. Proporciona la pista de voz separada (UVR) para usar este motor.</translation>
     </message>
     <message>
-        <location filename="..\..\src\core\auto_sync.py" line="1585" />
+        <location filename="..\..\src\core\auto_sync.py" line="1598" />
         <source>Could not get the audio duration: {error}</source>
         <translation>No se pudo obtener la duración del audio: {error}</translation>
     </message>
     <message>
-        <location filename="..\..\src\core\auto_sync.py" line="1899" />
+        <location filename="..\..\src\core\auto_sync.py" line="1912" />
         <source>No block could be aligned to the audio. Check the language, the main file and that the lyrics match.</source>
         <translation>Ningún bloque pudo alinearse al audio. Comprueba el idioma, el archivo principal y que la letra coincida.</translation>
     </message>
@@ -504,28 +504,38 @@ Asegúrate de que el archivo no esté corrupto y que sea un formato de audio o v
         <translation>No se pudo cargar el audio {path}: {error}</translation>
     </message>
     <message>
-        <location filename="..\..\src\core\hybrid_sync.py" line="389" />
+        <location filename="..\..\src\core\hybrid_sync.py" line="480" />
         <location filename="..\..\src\core\hybrid_sync.py" line="265" />
         <source>There is no audio to sync.</source>
         <translation>No hay audio para sincronizar.</translation>
     </message>
     <message>
-        <location filename="..\..\src\core\hybrid_sync.py" line="457" />
+        <location filename="..\..\src\core\hybrid_sync.py" line="542" />
         <location filename="..\..\src\core\hybrid_sync.py" line="327" />
         <source>No alignment model could process the audio.</source>
         <translation>Ningún modelo de alineación pudo procesar el audio.</translation>
     </message>
     <message>
-        <location filename="..\..\src\core\hybrid_sync.py" line="465" />
-        <location filename="..\..\src\core\hybrid_sync.py" line="415" />
+        <location filename="..\..\src\core\hybrid_sync.py" line="550" />
+        <location filename="..\..\src\core\hybrid_sync.py" line="500" />
         <location filename="..\..\src\core\hybrid_sync.py" line="354" />
         <source>No block could be aligned to the audio.</source>
         <translation>Ningún bloque pudo alinearse al audio.</translation>
     </message>
     <message>
-        <location filename="..\..\src\core\hybrid_sync.py" line="393" />
+        <location filename="..\..\src\core\hybrid_sync.py" line="384" />
         <source>The phrase must have timings before it can be re-synced.</source>
         <translation>La frase debe tener tiempos antes de poder re-sincronizarla.</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\core\hybrid_sync.py" line="426" />
+        <source>The word must have timings before it can be re-synced.</source>
+        <translation>La palabra debe tener tiempos antes de poder re-sincronizarla.</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\core\hybrid_sync.py" line="433" />
+        <source>This word has a single syllable.</source>
+        <translation>Esta palabra tiene una sola sílaba.</translation>
     </message>
     <message>
         <location filename="..\..\src\core\project_media.py" line="146" />
@@ -1713,101 +1723,101 @@ Descárgalo desde: https://ffmpeg.org/download.html</translation>
 </context><context>
     <name>MainWindow</name>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="1800" />
-        <location filename="..\..\src\ui\main_window.py" line="1798" />
-        <location filename="..\..\src\ui\main_window.py" line="1796" />
-        <location filename="..\..\src\ui\main_window.py" line="442" />
+        <location filename="..\..\src\ui\main_window.py" line="1829" />
+        <location filename="..\..\src\ui\main_window.py" line="1827" />
+        <location filename="..\..\src\ui\main_window.py" line="1825" />
+        <location filename="..\..\src\ui\main_window.py" line="445" />
+        <location filename="..\..\src\ui\main_window.py" line="443" />
         <location filename="..\..\src\ui\main_window.py" line="440" />
         <location filename="..\..\src\ui\main_window.py" line="437" />
-        <location filename="..\..\src\ui\main_window.py" line="434" />
-        <location filename="..\..\src\ui\main_window.py" line="311" />
-        <location filename="..\..\src\ui\main_window.py" line="309" />
-        <location filename="..\..\src\ui\main_window.py" line="307" />
-        <location filename="..\..\src\ui\main_window.py" line="196" />
+        <location filename="..\..\src\ui\main_window.py" line="314" />
+        <location filename="..\..\src\ui\main_window.py" line="312" />
+        <location filename="..\..\src\ui\main_window.py" line="310" />
+        <location filename="..\..\src\ui\main_window.py" line="199" />
         <source>EasyKaraoke</source>
         <translation>EasyKaraoke</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="1808" />
-        <location filename="..\..\src\ui\main_window.py" line="283" />
+        <location filename="..\..\src\ui\main_window.py" line="1837" />
+        <location filename="..\..\src\ui\main_window.py" line="286" />
         <source>Word detail</source>
         <translation>Detalle de palabras</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="1804" />
-        <location filename="..\..\src\ui\main_window.py" line="1675" />
-        <location filename="..\..\src\ui\main_window.py" line="1456" />
-        <location filename="..\..\src\ui\main_window.py" line="1200" />
-        <location filename="..\..\src\ui\main_window.py" line="1079" />
-        <location filename="..\..\src\ui\main_window.py" line="425" />
-        <location filename="..\..\src\ui\main_window.py" line="407" />
-        <location filename="..\..\src\ui\main_window.py" line="316" />
+        <location filename="..\..\src\ui\main_window.py" line="1833" />
+        <location filename="..\..\src\ui\main_window.py" line="1704" />
+        <location filename="..\..\src\ui\main_window.py" line="1459" />
+        <location filename="..\..\src\ui\main_window.py" line="1203" />
+        <location filename="..\..\src\ui\main_window.py" line="1082" />
+        <location filename="..\..\src\ui\main_window.py" line="428" />
+        <location filename="..\..\src\ui\main_window.py" line="410" />
+        <location filename="..\..\src\ui\main_window.py" line="319" />
         <source>Unsaved changes</source>
         <translation>Cambios sin guardar</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="1806" />
-        <location filename="..\..\src\ui\main_window.py" line="409" />
-        <location filename="..\..\src\ui\main_window.py" line="318" />
+        <location filename="..\..\src\ui\main_window.py" line="1835" />
+        <location filename="..\..\src\ui\main_window.py" line="412" />
+        <location filename="..\..\src\ui\main_window.py" line="321" />
         <source>Saved</source>
         <translation>Guardado</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="888" />
-        <location filename="..\..\src\ui\main_window.py" line="875" />
-        <location filename="..\..\src\ui\main_window.py" line="774" />
-        <location filename="..\..\src\ui\main_window.py" line="752" />
-        <location filename="..\..\src\ui\main_window.py" line="535" />
-        <location filename="..\..\src\ui\main_window.py" line="481" />
-        <location filename="..\..\src\ui\main_window.py" line="473" />
-        <location filename="..\..\src\ui\main_window.py" line="465" />
-        <location filename="..\..\src\ui\main_window.py" line="458" />
-        <location filename="..\..\src\ui\main_window.py" line="450" />
+        <location filename="..\..\src\ui\main_window.py" line="891" />
+        <location filename="..\..\src\ui\main_window.py" line="878" />
+        <location filename="..\..\src\ui\main_window.py" line="777" />
+        <location filename="..\..\src\ui\main_window.py" line="755" />
+        <location filename="..\..\src\ui\main_window.py" line="538" />
+        <location filename="..\..\src\ui\main_window.py" line="484" />
+        <location filename="..\..\src\ui\main_window.py" line="476" />
+        <location filename="..\..\src\ui\main_window.py" line="468" />
+        <location filename="..\..\src\ui\main_window.py" line="461" />
+        <location filename="..\..\src\ui\main_window.py" line="453" />
         <source>Auto-sync</source>
         <translation>Auto-sync</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="459" />
-        <location filename="..\..\src\ui\main_window.py" line="451" />
+        <location filename="..\..\src\ui\main_window.py" line="462" />
+        <location filename="..\..\src\ui\main_window.py" line="454" />
         <source>There are no lyric blocks. Parse the lyrics first.</source>
         <translation>No hay bloques de letra. Parsea la letra primero.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="466" />
+        <location filename="..\..\src\ui\main_window.py" line="469" />
         <source>The blocks have no text. Add the lyrics to the blocks.</source>
         <translation>Los bloques no tienen texto. Añade la letra a los bloques.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="1510" />
-        <location filename="..\..\src\ui\main_window.py" line="474" />
+        <location filename="..\..\src\ui\main_window.py" line="1525" />
+        <location filename="..\..\src\ui\main_window.py" line="477" />
         <source>No audio or video file loaded.</source>
         <translation>No hay archivo de audio o video cargado.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="1513" />
-        <location filename="..\..\src\ui\main_window.py" line="482" />
+        <location filename="..\..\src\ui\main_window.py" line="1528" />
+        <location filename="..\..\src\ui\main_window.py" line="485" />
         <source>A sync is already in progress.</source>
         <translation>Ya hay una sincronización en curso.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="1548" />
-        <location filename="..\..\src\ui\main_window.py" line="486" />
+        <location filename="..\..\src\ui\main_window.py" line="1563" />
+        <location filename="..\..\src\ui\main_window.py" line="489" />
         <source>Preparing Auto-sync...</source>
         <translation>Preparando Auto-sync...</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="1548" />
-        <location filename="..\..\src\ui\main_window.py" line="490" />
+        <location filename="..\..\src\ui\main_window.py" line="1563" />
+        <location filename="..\..\src\ui\main_window.py" line="493" />
         <source>Discard when done</source>
         <translation>Descartar al terminar</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="517" />
+        <location filename="..\..\src\ui\main_window.py" line="520" />
         <source>Vocals track not found</source>
         <translation>Stem de voz no encontrado</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="518" />
+        <location filename="..\..\src\ui\main_window.py" line="521" />
         <source>The IPA phonetic engine requires a separate vocals track.
 
 Do you want to continue syncing using the mix with the fallback graphemic engine?</source>
@@ -1816,46 +1826,46 @@ Do you want to continue syncing using the mix with the fallback graphemic engine
 ¿Deseas continuar la sincronización usando la mezcla con el motor grafémico de reserva?</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="1536" />
-        <location filename="..\..\src\ui\main_window.py" line="536" />
+        <location filename="..\..\src\ui\main_window.py" line="1551" />
+        <location filename="..\..\src\ui\main_window.py" line="539" />
         <source>Could not resolve the sync audio: {err}</source>
         <translation>No se pudo resolver el audio de sync: {err}</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="619" />
-        <location filename="..\..\src\ui\main_window.py" line="611" />
+        <location filename="..\..\src\ui\main_window.py" line="622" />
+        <location filename="..\..\src\ui\main_window.py" line="614" />
         <source>Loading alignment models...</source>
         <translation>Cargando modelos de alineación...</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="612" />
+        <location filename="..\..\src\ui\main_window.py" line="615" />
         <source>Separating vocals from the mix...</source>
         <translation>Separando la voz de la mezcla...</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="613" />
+        <location filename="..\..\src\ui\main_window.py" line="616" />
         <source>Estimating vocal timeline...</source>
         <translation>Estimando línea temporal de voz...</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="620" />
-        <location filename="..\..\src\ui\main_window.py" line="616" />
+        <location filename="..\..\src\ui\main_window.py" line="623" />
+        <location filename="..\..\src\ui\main_window.py" line="619" />
         <source>Aligning lyrics to audio...</source>
         <translation>Alineando letra al audio...</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="617" />
+        <location filename="..\..\src\ui\main_window.py" line="620" />
         <source>Applying timings to blocks...</source>
         <translation>Aplicando tiempos a los bloques...</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="1581" />
-        <location filename="..\..\src\ui\main_window.py" line="638" />
+        <location filename="..\..\src\ui\main_window.py" line="1597" />
+        <location filename="..\..\src\ui\main_window.py" line="641" />
         <source>Discarding result… the aligner cannot be interrupted; when it finishes, no changes will be applied.</source>
         <translation>Descartando resultado… el alineador no se puede interrumpir; cuando termine, no se aplicarán cambios.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="653" />
+        <location filename="..\..\src\ui\main_window.py" line="656" />
         <source>Alignment complete.
 
 Exact: {exact}
@@ -1878,72 +1888,72 @@ Audio usado: {audio_source}
 Puedes refinar arrastrando las frases en el timeline.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="666" />
+        <location filename="..\..\src\ui\main_window.py" line="669" />
         <source>Tip: review the dubious words. If you pin a phrase as an anchor and run Auto-sync again, the rest is realigned around it.</source>
         <translation>Consejo: revisa las palabras dudosas. Si fijas una frase como ancla y repites el Auto-sync, el resto se realinea respetándola.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="672" />
+        <location filename="..\..\src\ui\main_window.py" line="675" />
         <source>Tip: a vocals track and manually marking the 1st and last phrase usually improve the intro/outro.</source>
         <translation>Consejo: una pista de vocales y marcar a mano la 1ª y última frase suelen mejorar intro/outro.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="695" />
+        <location filename="..\..\src\ui\main_window.py" line="698" />
         <source>The vocals were automatically separated from the mix (saved in files-used/autosync_stems for next time).</source>
         <translation>La voz se separó automáticamente de la mezcla (se guarda en files-used/autosync_stems para la próxima vez).</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="700" />
+        <location filename="..\..\src\ui\main_window.py" line="703" />
         <source>Warning: fallback equal-split was used (no clear vocal intervals). Review the dubious blocks.</source>
         <translation>Aviso: se usó equal-split de respaldo (sin intervalos de voz claros). Revisa los bloques dudosos.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="707" />
+        <location filename="..\..\src\ui\main_window.py" line="710" />
         <source>Warning: there were no 1st/last phrase anchors; the window fallback was used and the result is dubious. Mark those phrases for a guaranteed order.</source>
         <translation>Aviso: no había anclas de 1ª/última frase; se usó el respaldo de ventanas y el resultado queda dudoso. Marca esas frases para un orden garantizado.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="712" />
+        <location filename="..\..\src\ui\main_window.py" line="715" />
         <source>Warning: a global alignment segment failed and fell back to windows. Review the dubious blocks.</source>
         <translation>Aviso: un tramo de alineación global falló y se degradó a ventanas. Revisa los bloques dudosos.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="717" />
+        <location filename="..\..\src\ui\main_window.py" line="720" />
         <source>Warning: the phonetic aligner failed or was unavailable; fell back to the usual graphemic aligner.</source>
         <translation>Aviso: el alineador fonético falló o no estuvo disponible; se degradó al alineador grafémico habitual.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="725" />
+        <location filename="..\..\src\ui\main_window.py" line="728" />
         <source>Warning: the vocals track was discarded because its duration doesn't match the mix. Aligned against the mix.</source>
         <translation>Aviso: el stem de vocales se descartó porque su duración no coincide con la mezcla. Se alineó contra la mezcla.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="734" />
+        <location filename="..\..\src\ui\main_window.py" line="737" />
         <source>Warning: the vocals track offset ({offset:.3f} s) was corrected automatically and the timings are on the mix clock.</source>
         <translation>Aviso: se corrigió automáticamente el desfase del stem de vocales ({offset:.3f} s) y los tiempos quedaron en el reloj de la mezcla.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="745" />
+        <location filename="..\..\src\ui\main_window.py" line="748" />
         <source>Warning: the vocals track was discarded because its offset couldn't be reliably validated. Aligned against the mix.</source>
         <translation>Aviso: el stem de vocales se descartó porque su desfase no pudo validarse con seguridad. Se alineó contra la mezcla.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="761" />
+        <location filename="..\..\src\ui\main_window.py" line="764" />
         <source>Go to first dubious word</source>
         <translation>Ir a la primera palabra dudosa</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="763" />
+        <location filename="..\..\src\ui\main_window.py" line="766" />
         <source>Go to first dubious block</source>
         <translation>Ir al primer bloque dudoso</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="800" />
+        <location filename="..\..\src\ui\main_window.py" line="803" />
         <source>No dubious words left</source>
         <translation>No quedan palabras dudosas</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="876" />
+        <location filename="..\..\src\ui\main_window.py" line="879" />
         <source>Sync cancelled. No changes were applied.
 
 Note: the aligner cannot be cancelled mid-run; the result is only discarded when it finishes.</source>
@@ -1952,73 +1962,73 @@ Note: the aligner cannot be cancelled mid-run; the result is only discarded when
 Nota: el alineador no permite cancelar a mitad del proceso; solo se descarta el resultado al terminar.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="1609" />
-        <location filename="..\..\src\ui\main_window.py" line="889" />
+        <location filename="..\..\src\ui\main_window.py" line="1626" />
+        <location filename="..\..\src\ui\main_window.py" line="892" />
         <source>Sync error: </source>
         <translation>Error al sincronizar: </translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="1016" />
+        <location filename="..\..\src\ui\main_window.py" line="1019" />
         <source>Sync workflow</source>
         <translation>Flujo de sincronización</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="1019" />
+        <location filename="..\..\src\ui\main_window.py" line="1022" />
         <source>Set the first and last phrase as anchors → run Auto-sync → refine by dragging on the timeline → edit words with right-click.</source>
         <translation>Coloca la primera y la última frase como anclas → ejecuta Auto-sync → refina arrastrando en el timeline → edita las palabras con click derecho.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="1024" />
+        <location filename="..\..\src\ui\main_window.py" line="1027" />
         <source>Don't show again</source>
         <translation>No mostrar de nuevo</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="1114" />
+        <location filename="..\..\src\ui\main_window.py" line="1117" />
         <source>Move phrase</source>
         <translation>Mover frase</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="1212" />
+        <location filename="..\..\src\ui\main_window.py" line="1215" />
         <source>No synced phrases</source>
         <translation>No hay frases sincronizadas</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="1213" />
+        <location filename="..\..\src\ui\main_window.py" line="1216" />
         <source>Sync the lyrics first: positions depend on phrase timings.</source>
         <translation>Sincroniza la letra primero: las posiciones dependen de los tiempos de las frases.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="1228" />
+        <location filename="..\..\src\ui\main_window.py" line="1231" />
         <source>Upper: %1 phrases · Lower: %2 phrases</source>
         <translation>Arriba: %1 frases · Abajo: %2 frases</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="1233" />
+        <location filename="..\..\src\ui\main_window.py" line="1236" />
         <source>%1 phrases come while both lines are busy: they will appear as soon as their line is free, with less anticipation.</source>
         <translation>%1 frases llegan con ambas líneas ocupadas: aparecerán en cuanto su línea quede libre, con menos anticipación.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="1237" />
+        <location filename="..\..\src\ui\main_window.py" line="1240" />
         <source>Positions assigned</source>
         <translation>Posiciones asignadas</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="1254" />
+        <location filename="..\..\src\ui\main_window.py" line="1257" />
         <source>Error</source>
         <translation>Error</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="1255" />
+        <location filename="..\..\src\ui\main_window.py" line="1258" />
         <source>No project data available.</source>
         <translation>No hay datos de proyecto disponibles.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="1264" />
+        <location filename="..\..\src\ui\main_window.py" line="1267" />
         <source>No media file</source>
         <translation>No hay archivo de media</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="1265" />
+        <location filename="..\..\src\ui\main_window.py" line="1268" />
         <source>No audio or video file loaded.
 
 Please load a media file before exporting.</source>
@@ -2027,94 +2037,98 @@ Please load a media file before exporting.</source>
 Por favor carga un archivo de media antes de exportar.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="1329" />
+        <location filename="..\..\src\ui\main_window.py" line="1332" />
         <source>Save Error</source>
         <translation>Error al Guardar</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="1330" />
+        <location filename="..\..\src\ui\main_window.py" line="1333" />
         <source>Could not save the project.</source>
         <translation>No se pudo guardar el proyecto.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="1442" />
-        <location filename="..\..\src\ui\main_window.py" line="1418" />
+        <location filename="..\..\src\ui\main_window.py" line="1445" />
+        <location filename="..\..\src\ui\main_window.py" line="1421" />
         <source>Clear timings</source>
         <translation>Borrar tiempos</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="1419" />
+        <location filename="..\..\src\ui\main_window.py" line="1422" />
         <source>This block has karaoke word timings. Do you want to clear them?</source>
         <translation>Este bloque tiene tiempos de karaoke por palabra. ¿Quieres borrarlos?</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="1478" />
+        <location filename="..\..\src\ui\main_window.py" line="1481" />
         <source>Word detail</source>
         <translation>Detalle de palabras</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="1479" />
+        <location filename="..\..\src\ui\main_window.py" line="1482" />
         <source>The block must have timings before you edit its words.</source>
         <translation>El bloque debe tener tiempos antes de editar sus palabras.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="1603" />
-        <location filename="..\..\src\ui\main_window.py" line="1496" />
+        <location filename="..\..\src\ui\main_window.py" line="1507" />
         <source>Re-sync phrase</source>
         <translation>Re-sincronizar frase</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="1505" />
+        <location filename="..\..\src\ui\main_window.py" line="1508" />
+        <source>Re-sync word syllables</source>
+        <translation>Re-sincronizar sílabas de la palabra</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\main_window.py" line="1520" />
         <source>The phrase must have timings before it can be re-synced.</source>
         <translation>La frase debe tener tiempos antes de poder re-sincronizarla.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="1524" />
+        <location filename="..\..\src\ui\main_window.py" line="1539" />
         <source>Re-syncing a single phrase needs the karaoke Auto-Sync engine. Choose it in Preferences to use this option.</source>
         <translation>Para re-sincronizar una sola frase se necesita el motor de Auto-sync karaoke. Elígelo en Preferencias para usar esta opción.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="1647" />
+        <location filename="..\..\src\ui\main_window.py" line="1676" />
         <source>Clear word timings</source>
         <translation>Borrar timings de palabras</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="1648" />
+        <location filename="..\..\src\ui\main_window.py" line="1677" />
         <source>Clear the word timings? Karaoke will revert to per-phrase highlighting.</source>
         <translation>¿Borrar los timings de palabras? El karaoke volverá al resaltado por frase.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="1663" />
+        <location filename="..\..\src\ui\main_window.py" line="1692" />
         <source>Edit word timings</source>
         <translation>Editar timings de palabras</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="1741" />
+        <location filename="..\..\src\ui\main_window.py" line="1770" />
         <source>Auto-sync in progress</source>
         <translation>Auto-sync en curso</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="1742" />
+        <location filename="..\..\src\ui\main_window.py" line="1771" />
         <source>Automatic sync is still in progress. Please wait for it to finish before closing.</source>
         <translation>La sincronización automática sigue en curso. Por favor espere a que termine antes de cerrar.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="1754" />
+        <location filename="..\..\src\ui\main_window.py" line="1783" />
         <source>Unsaved Changes</source>
         <translation>Cambios sin guardar</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="1755" />
+        <location filename="..\..\src\ui\main_window.py" line="1784" />
         <source>You have unsaved changes. Do you want to save before exiting?</source>
         <translation>Tienes cambios sin guardar. ¿Quieres guardar antes de salir?</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="1774" />
+        <location filename="..\..\src\ui\main_window.py" line="1803" />
         <source>Error</source>
         <translation>Error</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\main_window.py" line="1775" />
+        <location filename="..\..\src\ui\main_window.py" line="1804" />
         <source>Failed to save project. Cannot exit.</source>
         <translation>No se pudo guardar el proyecto. No se puede salir.</translation>
     </message>
@@ -3306,103 +3320,118 @@ Solapa con la frase anterior/siguiente</translation>
 </context><context>
     <name>TimelineWidget</name>
     <message>
-        <location filename="..\..\src\ui\components\timeline_widget\timeline_widget.py" line="758" />
-        <location filename="..\..\src\ui\components\timeline_widget\timeline_widget.py" line="749" />
-        <location filename="..\..\src\ui\components\timeline_widget\timeline_widget.py" line="742" />
-        <location filename="..\..\src\ui\components\timeline_widget\timeline_widget.py" line="299" />
-        <location filename="..\..\src\ui\components\timeline_widget\timeline_widget.py" line="216" />
+        <location filename="..\..\src\ui\components\timeline_widget\timeline_widget.py" line="761" />
+        <location filename="..\..\src\ui\components\timeline_widget\timeline_widget.py" line="752" />
+        <location filename="..\..\src\ui\components\timeline_widget\timeline_widget.py" line="745" />
+        <location filename="..\..\src\ui\components\timeline_widget\timeline_widget.py" line="302" />
+        <location filename="..\..\src\ui\components\timeline_widget\timeline_widget.py" line="219" />
         <source>Play</source>
         <translation>Reproducir</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\timeline_widget\timeline_widget.py" line="302" />
-        <location filename="..\..\src\ui\components\timeline_widget\timeline_widget.py" line="218" />
+        <location filename="..\..\src\ui\components\timeline_widget\timeline_widget.py" line="305" />
+        <location filename="..\..\src\ui\components\timeline_widget\timeline_widget.py" line="221" />
         <source>Play/Pause (Space)</source>
         <translation>Reproducir/Pausar (Espacio)</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\timeline_widget\timeline_widget.py" line="304" />
-        <location filename="..\..\src\ui\components\timeline_widget\timeline_widget.py" line="222" />
+        <location filename="..\..\src\ui\components\timeline_widget\timeline_widget.py" line="307" />
+        <location filename="..\..\src\ui\components\timeline_widget\timeline_widget.py" line="225" />
         <source>Stop</source>
         <translation>Detener</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\timeline_widget\timeline_widget.py" line="305" />
-        <location filename="..\..\src\ui\components\timeline_widget\timeline_widget.py" line="224" />
+        <location filename="..\..\src\ui\components\timeline_widget\timeline_widget.py" line="308" />
+        <location filename="..\..\src\ui\components\timeline_widget\timeline_widget.py" line="227" />
         <source>Stop playback</source>
         <translation>Detener reproducción</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\timeline_widget\timeline_widget.py" line="307" />
-        <location filename="..\..\src\ui\components\timeline_widget\timeline_widget.py" line="231" />
+        <location filename="..\..\src\ui\components\timeline_widget\timeline_widget.py" line="310" />
+        <location filename="..\..\src\ui\components\timeline_widget\timeline_widget.py" line="234" />
         <source>Decrease playback speed</source>
         <translation>Reducir velocidad de reproducción</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\timeline_widget\timeline_widget.py" line="311" />
-        <location filename="..\..\src\ui\components\timeline_widget\timeline_widget.py" line="242" />
+        <location filename="..\..\src\ui\components\timeline_widget\timeline_widget.py" line="314" />
+        <location filename="..\..\src\ui\components\timeline_widget\timeline_widget.py" line="245" />
         <source>Current playback speed</source>
         <translation>Velocidad de reproducción actual</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\timeline_widget\timeline_widget.py" line="309" />
-        <location filename="..\..\src\ui\components\timeline_widget\timeline_widget.py" line="249" />
+        <location filename="..\..\src\ui\components\timeline_widget\timeline_widget.py" line="312" />
+        <location filename="..\..\src\ui\components\timeline_widget\timeline_widget.py" line="252" />
         <source>Increase playback speed</source>
         <translation>Aumentar velocidad de reproducción</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\timeline_widget\timeline_widget.py" line="313" />
-        <location filename="..\..\src\ui\components\timeline_widget\timeline_widget.py" line="262" />
+        <location filename="..\..\src\ui\components\timeline_widget\timeline_widget.py" line="316" />
+        <location filename="..\..\src\ui\components\timeline_widget\timeline_widget.py" line="265" />
         <source>Current time / Total duration</source>
         <translation>Tiempo actual / Duración total</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\timeline_widget\timeline_widget.py" line="762" />
-        <location filename="..\..\src\ui\components\timeline_widget\timeline_widget.py" line="735" />
-        <location filename="..\..\src\ui\components\timeline_widget\timeline_widget.py" line="297" />
+        <location filename="..\..\src\ui\components\timeline_widget\timeline_widget.py" line="765" />
+        <location filename="..\..\src\ui\components\timeline_widget\timeline_widget.py" line="738" />
+        <location filename="..\..\src\ui\components\timeline_widget\timeline_widget.py" line="300" />
         <source>Pause</source>
         <translation>Pausar</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\timeline_widget\timeline_widget.py" line="1580" />
-        <location filename="..\..\src\ui\components\timeline_widget\timeline_widget.py" line="1541" />
+        <location filename="..\..\src\ui\components\timeline_widget\timeline_widget.py" line="1588" />
+        <location filename="..\..\src\ui\components\timeline_widget\timeline_widget.py" line="1549" />
         <source>Place at playhead</source>
         <translation>Colocar en el cabezal</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\timeline_widget\timeline_widget.py" line="1545" />
+        <location filename="..\..\src\ui\components\timeline_widget\timeline_widget.py" line="1553" />
         <source>Clear timings</source>
         <translation>Borrar tiempos</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\timeline_widget\timeline_widget.py" line="1553" />
+        <location filename="..\..\src\ui\components\timeline_widget\timeline_widget.py" line="1561" />
         <source>Remove anchor</source>
         <translation>Quitar ancla</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\timeline_widget\timeline_widget.py" line="1555" />
+        <location filename="..\..\src\ui\components\timeline_widget\timeline_widget.py" line="1563" />
         <source>Mark as anchor</source>
         <translation>Marcar como ancla</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\timeline_widget\timeline_widget.py" line="1564" />
+        <location filename="..\..\src\ui\components\timeline_widget\timeline_widget.py" line="1572" />
         <source>Word details…</source>
         <translation>Detalle de palabras…</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\timeline_widget\timeline_widget.py" line="1571" />
+        <location filename="..\..\src\ui\components\timeline_widget\timeline_widget.py" line="1579" />
         <source>Re-sync this phrase</source>
         <translation>Re-sincronizar esta frase</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\timeline_widget\timeline_widget.py" line="1574" />
+        <location filename="..\..\src\ui\components\timeline_widget\timeline_widget.py" line="1582" />
         <source>Auto-Sync only this phrase, keeping its start and end.</source>
         <translation>Auto-sincroniza solo esta frase, manteniendo su inicio y su final.</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\timeline_widget\timeline_widget.py" line="1587" />
+        <location filename="..\..\src\ui\components\timeline_widget\timeline_widget.py" line="1595" />
         <source>Select next unpositioned</source>
         <translation>Seleccionar siguiente sin colocar</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\components\timeline_widget\timeline_widget.py" line="1610" />
+        <source>Re-sync this word's syllables</source>
+        <translation>Re-sincronizar sílabas de esta palabra</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\components\timeline_widget\timeline_widget.py" line="1612" />
+        <source>Auto-Sync only the syllables of this word, keeping its start and end.</source>
+        <translation>Auto-sincroniza solo las sílabas de esta palabra, manteniendo su inicio y su final.</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\components\timeline_widget\timeline_widget.py" line="1618" />
+        <source>Distribute syllables evenly</source>
+        <translation>Repartir sílabas por igual</translation>
     </message>
 </context><context>
     <name>VideoPreview</name>
@@ -3484,54 +3513,54 @@ Solapa con la frase anterior/siguiente</translation>
 </context><context>
     <name>WordTimingsPanel</name>
     <message>
-        <location filename="..\..\src\ui\components\word_timings_panel\word_timings_panel.py" line="168" />
-        <location filename="..\..\src\ui\components\word_timings_panel\word_timings_panel.py" line="127" />
+        <location filename="..\..\src\ui\components\word_timings_panel\word_timings_panel.py" line="176" />
+        <location filename="..\..\src\ui\components\word_timings_panel\word_timings_panel.py" line="129" />
         <source>Close</source>
         <translation>Cerrar</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\word_timings_panel\word_timings_panel.py" line="173" />
-        <location filename="..\..\src\ui\components\word_timings_panel\word_timings_panel.py" line="135" />
+        <location filename="..\..\src\ui\components\word_timings_panel\word_timings_panel.py" line="181" />
+        <location filename="..\..\src\ui\components\word_timings_panel\word_timings_panel.py" line="137" />
         <source>Play phrase</source>
         <translation>Reproducir frase</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\word_timings_panel\word_timings_panel.py" line="163" />
-        <location filename="..\..\src\ui\components\word_timings_panel\word_timings_panel.py" line="136" />
+        <location filename="..\..\src\ui\components\word_timings_panel\word_timings_panel.py" line="171" />
+        <location filename="..\..\src\ui\components\word_timings_panel\word_timings_panel.py" line="138" />
         <source>Next dubious word (F8)</source>
         <translation>Siguiente palabra dudosa (F8)</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\word_timings_panel\word_timings_panel.py" line="164" />
-        <location filename="..\..\src\ui\components\word_timings_panel\word_timings_panel.py" line="137" />
+        <location filename="..\..\src\ui\components\word_timings_panel\word_timings_panel.py" line="172" />
+        <location filename="..\..\src\ui\components\word_timings_panel\word_timings_panel.py" line="139" />
         <source>Accept word</source>
         <translation>Aceptar palabra</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\word_timings_panel\word_timings_panel.py" line="165" />
-        <location filename="..\..\src\ui\components\word_timings_panel\word_timings_panel.py" line="138" />
+        <location filename="..\..\src\ui\components\word_timings_panel\word_timings_panel.py" line="173" />
+        <location filename="..\..\src\ui\components\word_timings_panel\word_timings_panel.py" line="140" />
         <source>Distribute evenly</source>
         <translation>Distribuir uniformemente</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\word_timings_panel\word_timings_panel.py" line="166" />
-        <location filename="..\..\src\ui\components\word_timings_panel\word_timings_panel.py" line="139" />
+        <location filename="..\..\src\ui\components\word_timings_panel\word_timings_panel.py" line="174" />
+        <location filename="..\..\src\ui\components\word_timings_panel\word_timings_panel.py" line="141" />
         <source>Restore (Auto-sync)</source>
         <translation>Restablecer (Auto-sync)</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\word_timings_panel\word_timings_panel.py" line="167" />
-        <location filename="..\..\src\ui\components\word_timings_panel\word_timings_panel.py" line="140" />
+        <location filename="..\..\src\ui\components\word_timings_panel\word_timings_panel.py" line="175" />
+        <location filename="..\..\src\ui\components\word_timings_panel\word_timings_panel.py" line="142" />
         <source>Clear word timings</source>
         <translation>Borrar tiempos de palabras</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\word_timings_panel\word_timings_panel.py" line="243" />
+        <location filename="..\..\src\ui\components\word_timings_panel\word_timings_panel.py" line="251" />
         <source>Words: %1/%2</source>
         <translation>Palabras: %1/%2</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\word_timings_panel\word_timings_panel.py" line="251" />
+        <location filename="..\..\src\ui\components\word_timings_panel\word_timings_panel.py" line="259" />
         <source>The text and word timings do not match. Use “Distribute evenly” to repair them.</source>
         <translation>El texto y los tiempos de palabras no coinciden. Usa «Distribuir uniformemente» para repararlos.</translation>
     </message>

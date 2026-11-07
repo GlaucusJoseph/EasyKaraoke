@@ -379,6 +379,97 @@ def resync_block(
     one ends at the block end. Returns the new word timings; ``block`` is
     not modified.
     """
+    if not block.is_positioned():
+        raise AutoSyncError(
+            QT_TRANSLATE_NOOP(
+                "CoreErrors", "The phrase must have timings before it can be re-synced."
+            ),
+        )
+    return _align_span(
+        block.id,
+        block.text,
+        float(block.start_time),
+        float(block.end_time),
+        mix_path,
+        vocals_path,
+        vocals_offset_s=vocals_offset_s,
+        language=language,
+        progress_callback=progress_callback,
+        aligners=aligners,
+        audio_loader=audio_loader,
+    )
+
+
+def resync_word_syllables(
+    block: LyricBlock,
+    word_index: int,
+    mix_path: Optional[str],
+    vocals_path: Optional[str] = None,
+    *,
+    vocals_offset_s: float = 0.0,
+    language: str = "ja",
+    progress_callback: Optional[Callable[[str], None]] = None,
+    aligners: Optional[dict[str, CharCTCAligner]] = None,
+    audio_loader: Callable[[str], object] = load_audio_16k,
+) -> tuple[WordTiming, ...]:
+    """Re-align the syllables of one word, keeping the word's start and end.
+
+    Only the word's own span is aligned, so the models cannot drift to
+    another part of the song. Returns the block's word timings with that
+    word's syllables replaced; every other word is untouched.
+    """
+    timings = list(block.word_timings)
+    if not 0 <= word_index < len(timings) or not (
+        0.0 <= timings[word_index].start_time < timings[word_index].end_time
+    ):
+        raise AutoSyncError(
+            QT_TRANSLATE_NOOP(
+                "CoreErrors", "The word must have timings before it can be re-synced."
+            ),
+        )
+    word = timings[word_index]
+    if len(mora_display_syllables(word.word)) <= 1:
+        raise AutoSyncError(
+            QT_TRANSLATE_NOOP("CoreErrors", "This word has a single syllable."),
+        )
+    (aligned,) = _align_span(
+        block.id,
+        word.word,
+        float(word.start_time),
+        float(word.end_time),
+        mix_path,
+        vocals_path,
+        vocals_offset_s=vocals_offset_s,
+        language=language,
+        progress_callback=progress_callback,
+        aligners=aligners,
+        audio_loader=audio_loader,
+    )
+    timings[word_index] = WordTiming(
+        word=word.word,
+        start_time=word.start_time,
+        end_time=word.end_time,
+        score=word.score,
+        syllables=aligned.syllables,
+    )
+    return tuple(timings)
+
+
+def _align_span(
+    block_id: int,
+    text: str,
+    start: float,
+    end: float,
+    mix_path: Optional[str],
+    vocals_path: Optional[str],
+    *,
+    vocals_offset_s: float,
+    language: str,
+    progress_callback: Optional[Callable[[str], None]],
+    aligners: Optional[dict[str, CharCTCAligner]],
+    audio_loader: Callable[[str], object],
+) -> tuple[WordTiming, ...]:
+    """Align ``text`` inside ``[start, end]`` (song clock), pinned to those edges."""
 
     def progress(code: str) -> None:
         if progress_callback is not None:
@@ -388,18 +479,12 @@ def resync_block(
         raise AutoSyncError(
             QT_TRANSLATE_NOOP("CoreErrors", "There is no audio to sync."),
         )
-    if not block.is_positioned():
-        raise AutoSyncError(
-            QT_TRANSLATE_NOOP(
-                "CoreErrors", "The phrase must have timings before it can be re-synced."
-            ),
-        )
-    words = block.get_words()
-    if not words:
+    scratch = LyricBlock(id=block_id, text=text)
+    words = scratch.get_words()
+    if not words or end <= start:
         raise AutoSyncError(
             QT_TRANSLATE_NOOP("CoreErrors", "There are no lyric blocks to align."),
         )
-    start, end = float(block.start_time), float(block.end_time)
 
     progress("loading_model")
     mix = audio_loader(mix_path) if mix_path else None
@@ -428,7 +513,7 @@ def resync_block(
         try:
             vocal_intervals = detect_vocal_activity(vocals, SAMPLE_RATE)
         except Exception as exc:  # noqa: BLE001
-            logger.warning("Phrase re-sync: vocal activity failed: %s", exc)
+            logger.warning("Re-sync: vocal activity failed: %s", exc)
 
     get = (lambda kind: aligners[kind]) if aligners is not None else _aligner
     sources: list[tuple[str, object, str]] = []
@@ -451,14 +536,14 @@ def resync_block(
             )
             opinions.append(_Opinion(name, result))
         except Exception as exc:  # noqa: BLE001
-            logger.warning("Phrase re-sync: opinion %s failed: %s", name, exc)
+            logger.warning("Re-sync: opinion %s failed: %s", name, exc)
     if not opinions:
         raise AutoSyncError(
             QT_TRANSLATE_NOOP("CoreErrors", "No alignment model could process the audio."),
         )
 
     progress("mapping")
-    scratch = LyricBlock(id=block.id, text=block.text, start_time=window[0], end_time=window[1])
+    scratch.start_time, scratch.end_time = window
     _apply_window([scratch], opinions, vocal_intervals, window[1])
     if not scratch.word_timings:
         raise AutoSyncError(

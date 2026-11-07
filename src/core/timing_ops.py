@@ -76,8 +76,10 @@ def _rescale_syllables(
     old_end = syllables[-1].end_time
     old_dur = max(0.0001, old_end - old_start)
     new_dur = max(0.0, new_end - new_start)
-    durations = _fitted_syllable_durations(
-        [max(0.0, s.end_time - s.start_time) for s in syllables], old_dur, new_dur
+    durations = _spread_compressed_syllables(
+        _fitted_syllable_durations(
+            [max(0.0, s.end_time - s.start_time) for s in syllables], old_dur, new_dur
+        )
     )
     rescaled: list[SyllableTiming] = []
     prev = new_start
@@ -131,6 +133,41 @@ def _fitted_syllable_durations(
             old_dur += absorbed
     scale = new_dur / old_dur if old_dur > 0 else 0.0
     return [d * scale for d in durations]
+
+
+# Nobody sings a syllable in under ~0.1 s: shorter ones are alignment artefacts
+# (the CTC model squeezes "u-ta" into 1-2 frames before a held "e~~~").
+COMPRESSED_SYLLABLE_S = 0.06
+# Duration such a syllable is given back, taken from the word's longest ones.
+SPREAD_SYLLABLE_S = 0.15
+
+
+def _spread_compressed_syllables(durations: list[float]) -> list[float]:
+    """Give squeezed syllables a singable length, taken from the longest ones."""
+    count = len(durations)
+    total = sum(durations)
+    if count < 2 or total <= 0.0:
+        return durations
+    short = [i for i, d in enumerate(durations) if d < COMPRESSED_SYLLABLE_S]
+    if not short:
+        return durations
+    target = min(SPREAD_SYLLABLE_S, total / count)
+    need = sum(max(0.0, target - durations[i]) for i in short)
+    excess = {
+        i: d - target
+        for i, d in enumerate(durations)
+        if i not in short and d > target
+    }
+    available = sum(excess.values())
+    if need <= 0.0 or available <= 0.0:
+        return durations
+    taken = min(need, available)
+    out = list(durations)
+    for i in short:
+        out[i] += max(0.0, target - out[i]) * taken / need
+    for i, e in excess.items():
+        out[i] -= taken * e / available
+    return out
 
 
 def _clamp(value: float, lower: float, upper: float | None = None) -> float:
@@ -359,6 +396,35 @@ def fit_word_timings(
             )
 
     return tuple(repaired)
+
+
+def distribute_syllables_evenly(word_timing: WordTiming) -> WordTiming:
+    """The same word with its syllables (or its morae) given equal lengths."""
+    if word_timing.syllables:
+        texts = [s.text for s in word_timing.syllables]
+    else:
+        from src.core.alignment.align_text import mora_display_syllables
+
+        texts = mora_display_syllables(word_timing.word)
+    start, end = float(word_timing.start_time), float(word_timing.end_time)
+    if len(texts) <= 1 or end <= start:
+        return word_timing
+    step = (end - start) / len(texts)
+    syllables = [
+        SyllableTiming(
+            text=text,
+            start_time=start + i * step,
+            end_time=end if i == len(texts) - 1 else start + (i + 1) * step,
+        )
+        for i, text in enumerate(texts)
+    ]
+    return WordTiming(
+        word=word_timing.word,
+        start_time=start,
+        end_time=end,
+        score=word_timing.score,
+        syllables=syllables,
+    )
 
 
 def distribute_words_evenly(

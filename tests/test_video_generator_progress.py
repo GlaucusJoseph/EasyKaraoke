@@ -25,15 +25,24 @@ class TestAssVfFilter(unittest.TestCase):
     def setUp(self):
         self.gen = VideoGenerator(LyricsModel())
 
-    def test_quotes_path_and_sets_playres(self):
+    def test_escapes_path_and_sets_playres(self):
         filt = self.gen._ass_vf_filter("subs.ass")
-        self.assertTrue(filt.startswith("ass='"))
-        self.assertIn("original_size=1920x1080", filt)
+        self.assertTrue(filt.startswith("ass="))
+        self.assertIn("subs.ass:original_size=1920x1080", filt)
 
     def test_points_libass_at_bundled_fonts(self):
         filt = self.gen._ass_vf_filter("subs.ass")
-        self.assertIn(":fontsdir='", filt)
-        self.assertIn("resources/fonts'", filt)
+        self.assertIn(":fontsdir=", filt)
+        self.assertTrue(filt.endswith("resources/fonts"))
+
+    def test_escapes_drive_colon_and_apostrophe(self):
+        # Regression: "I Love Yoooooou'26" broke the old '...'-quoted filter.
+        esc = VideoGenerator._escape_filter_path("C:\\proj\\I Love You'26\\subs.ass")
+        self.assertEqual(esc, "C\\\\:/proj/I Love You\\\\\\'26/subs.ass")
+
+    def test_escapes_filtergraph_separators(self):
+        esc = VideoGenerator._escape_filter_path("a,b;c[d]")
+        self.assertEqual(esc, "a\\,b\\;c\\[d\\]")
 
 
 class TestExportAudioTrack(unittest.TestCase):

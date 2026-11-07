@@ -167,6 +167,9 @@ class MainWindow(QMainWindow):
         self.word_timings_panel.word_timings_committed.connect(
             self._on_word_timings_committed
         )
+        self.word_timings_panel.word_syllables_resync_requested.connect(
+            self._on_word_syllables_resync_requested
+        )
         self.word_timings_panel.next_dubious_requested.connect(self._jump_to_next_dubious)
         QShortcut(QKeySequence("F8"), self, activated=self._jump_to_next_dubious)
         self.timeline_widget.select_next_unpositioned_requested.connect(
@@ -1493,7 +1496,19 @@ class MainWindow(QMainWindow):
 
     def _on_block_resync_requested(self, block_id: int) -> None:
         """Auto-Sync one phrase inside its current start/end (undoable)."""
-        title = self.tr("Re-sync phrase")
+        self._start_resync(block_id)
+
+    def _on_word_syllables_resync_requested(self, block_id: int, word_index: int) -> None:
+        """Auto-Sync one word's syllables inside its current start/end (undoable)."""
+        self._start_resync(block_id, word_index)
+
+    def _resync_title(self, word_index: Optional[int]) -> str:
+        if word_index is None:
+            return self.tr("Re-sync phrase")
+        return self.tr("Re-sync word syllables")
+
+    def _start_resync(self, block_id: int, word_index: Optional[int] = None) -> None:
+        title = self._resync_title(word_index)
         blocks_model = self.timeline_widget.get_blocks_model()
         block = blocks_model.get_block(block_id) if blocks_model else None
         if block is None or not (block.text or "").strip():
@@ -1561,6 +1576,7 @@ class MainWindow(QMainWindow):
             language=language,
             audio_source=choice.audio_source,
             audio_meta=audio_meta,
+            word_index=word_index,
         )
         self._block_resync_worker = worker
         worker.progress_updated.connect(
@@ -1591,6 +1607,7 @@ class MainWindow(QMainWindow):
         """Apply a phrase re-sync as one undo step (GUI thread)."""
         worker = self._block_resync_worker
         discarded = bool(worker is not None and worker.was_cancelled)
+        word_index = worker.word_index if worker is not None else None
         self._block_resync_worker = None
         dialog = self._block_resync_dialog
         self._block_resync_dialog = None
@@ -1600,7 +1617,7 @@ class MainWindow(QMainWindow):
             except (AttributeError, RuntimeError):
                 pass
 
-        title = self.tr("Re-sync phrase")
+        title = self._resync_title(word_index)
         if discarded or message == AutoSyncStatus.CANCELLED:
             return
         if not success or not isinstance(word_timings, tuple) or not word_timings:
@@ -1612,6 +1629,18 @@ class MainWindow(QMainWindow):
         blocks_model = self.timeline_widget.get_blocks_model()
         block = blocks_model.get_block(block_id) if blocks_model else None
         if block is None or not block.is_positioned():
+            return
+        if word_index is not None:
+            self.undo_stack.push(
+                SetWordTimingsCommand(
+                    model=blocks_model,
+                    block_id=block_id,
+                    before=tuple(block.word_timings),
+                    after=word_timings,
+                    on_applied=lambda: self._on_word_timing_command_applied(block_id),
+                    text=title,
+                )
+            )
             return
         before = timing_from_block(block)
         after = BlockTiming(block.start_time, block.end_time, word_timings)

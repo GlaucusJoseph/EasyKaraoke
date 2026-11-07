@@ -1,0 +1,1330 @@
+{
+  "counts": {
+    "exact": 32,
+    "partial": 19,
+    "failed": 0
+  },
+  "blocks": [
+    {
+      "block_id": 1,
+      "status": "partial",
+      "text": "Bear the burden of guilt",
+      "start_time": 7.730611423981571,
+      "end_time": 11.985,
+      "word_confidences": [
+        0.3,
+        0.3,
+        0.3,
+        0.3,
+        0.8
+      ],
+      "mean_word_confidence": 0.4,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 2,
+      "status": "exact",
+      "text": "nageki tsukareta sekai no sumi de",
+      "start_time": 18.30420591557549,
+      "end_time": 23.64112926264953,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        0.8
+      ],
+      "mean_word_confidence": 0.9666666666666667,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 3,
+      "status": "exact",
+      "text": "owari matte ita",
+      "start_time": 23.691129262649532,
+      "end_time": 26.361470047284186,
+      "word_confidences": [
+        1.0,
+        1.0,
+        0.8
+      ],
+      "mean_word_confidence": 0.9333333333333332,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 4,
+      "status": "exact",
+      "text": "aragaenu jijitsu",
+      "start_time": 26.411470047284187,
+      "end_time": 28.14801119362269,
+      "word_confidences": [
+        0.8,
+        1.0
+      ],
+      "mean_word_confidence": 0.9,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 5,
+      "status": "exact",
+      "text": "sukuenai jikan wo naderu",
+      "start_time": 28.19801119362269,
+      "end_time": 30.86147430185095,
+      "word_confidences": [
+        1.0,
+        0.8,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 0.95,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 6,
+      "status": "exact",
+      "text": "tsume mo hagare yuku",
+      "start_time": 30.91147430185095,
+      "end_time": 35.705,
+      "word_confidences": [
+        1.0,
+        1.0,
+        0.8,
+        1.0
+      ],
+      "mean_word_confidence": 0.95,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 7,
+      "status": "exact",
+      "text": "ataeta hazu no ai mo",
+      "start_time": 36.158391916222115,
+      "end_time": 38.221826989371166,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 8,
+      "status": "exact",
+      "text": "mukachi no zanshi ka",
+      "start_time": 38.271826989371164,
+      "end_time": 40.4219314874313,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 9,
+      "status": "exact",
+      "text": "shinkou ni junjite",
+      "start_time": 40.4719314874313,
+      "end_time": 42.648704458656645,
+      "word_confidences": [
+        1.0,
+        0.8,
+        1.0
+      ],
+      "mean_word_confidence": 0.9333333333333332,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 10,
+      "status": "exact",
+      "text": "kyokou no koufuku negai",
+      "start_time": 42.69870445865664,
+      "end_time": 45.21549399753476,
+      "word_confidences": [
+        1.0,
+        0.8,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 0.95,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 11,
+      "status": "exact",
+      "text": "kurikaesu itami ni",
+      "start_time": 45.265493997534755,
+      "end_time": 47.11558415878598,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 12,
+      "status": "exact",
+      "text": "shuushifu wo ugatsu kotae",
+      "start_time": 47.165584158785975,
+      "end_time": 51.352864006425804,
+      "word_confidences": [
+        1.0,
+        0.8,
+        0.8,
+        1.0
+      ],
+      "mean_word_confidence": 0.9,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 13,
+      "status": "partial",
+      "text": "mou doko ni mo nai",
+      "start_time": 51.4028640064258,
+      "end_time": 54.233024148278375,
+      "word_confidences": [
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.3
+      ],
+      "mean_word_confidence": 0.7,
+      "low_conf_word_indices": [
+        4
+      ],
+      "dubious_word_indices": [
+        4
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 14,
+      "status": "exact",
+      "text": "Prove your existence",
+      "start_time": 54.28302414827837,
+      "end_time": 56.17601681114614,
+      "word_confidences": [
+        0.8,
+        0.8,
+        0.8
+      ],
+      "mean_word_confidence": 0.8000000000000002,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 15,
+      "status": "exact",
+      "text": "tada… ikite ireba ii nado",
+      "start_time": 56.22601681114614,
+      "end_time": 58.22944869766409,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 16,
+      "status": "exact",
+      "text": "keigaika shita kyuusai wa iranai",
+      "start_time": 58.27944869766409,
+      "end_time": 62.87350648945199,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 17,
+      "status": "exact",
+      "text": "Prove it—Let's just sing.",
+      "start_time": 62.92350648945199,
+      "end_time": 65.12977844426933,
+      "word_confidences": [
+        0.8,
+        0.8,
+        0.8,
+        0.8
+      ],
+      "mean_word_confidence": 0.8,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 18,
+      "status": "exact",
+      "text": "shuuen wa tomo ni aru",
+      "start_time": 65.17977844426933,
+      "end_time": 67.08320523258163,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 19,
+      "status": "exact",
+      "text": "nao mada sukui wo motomeru no nara",
+      "start_time": 67.13320523258163,
+      "end_time": 69.46331865199645,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        0.8,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 0.9714285714285714,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 20,
+      "status": "exact",
+      "text": "koe wo agero",
+      "start_time": 69.51331865199644,
+      "end_time": 72.11677921213223,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 21,
+      "status": "exact",
+      "text": "shiawase ni shite agerareru nante",
+      "start_time": 72.16677921213223,
+      "end_time": 74.40355473145004,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 22,
+      "status": "exact",
+      "text": "ah yakusoku dekinai kedo",
+      "start_time": 74.45355473145004,
+      "end_time": 76.61699394499676,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 23,
+      "status": "exact",
+      "text": "issho ni ikitai to",
+      "start_time": 76.66699394499676,
+      "end_time": 79.82381406906725,
+      "word_confidences": [
+        1.0,
+        1.0,
+        0.8,
+        1.0
+      ],
+      "mean_word_confidence": 0.95,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 24,
+      "status": "exact",
+      "text": "negatte shimatta",
+      "start_time": 79.87381406906725,
+      "end_time": 84.375,
+      "word_confidences": [
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 25,
+      "status": "partial",
+      "text": "dasei no kokyuu wo",
+      "start_time": 91.71730599842387,
+      "end_time": 93.2552003364452,
+      "word_confidences": [
+        0.3,
+        0.3,
+        0.3,
+        0.3
+      ],
+      "mean_word_confidence": 0.3,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 26,
+      "status": "partial",
+      "text": "gaenjiru koto naku",
+      "start_time": 93.3052003364452,
+      "end_time": 98.78787357844327,
+      "word_confidences": [
+        0.8,
+        0.8,
+        0.3
+      ],
+      "mean_word_confidence": 0.6333333333333334,
+      "low_conf_word_indices": [
+        2
+      ],
+      "dubious_word_indices": [
+        2
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 27,
+      "status": "partial",
+      "text": "isso danzetsu wo",
+      "start_time": 98.83787357844326,
+      "end_time": 101.73810475569836,
+      "word_confidences": [
+        0.3,
+        0.3,
+        0.3
+      ],
+      "mean_word_confidence": 0.3,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 28,
+      "status": "partial",
+      "text": "Balancing love against a life",
+      "start_time": 101.77810794435015,
+      "end_time": 103.93828013154705,
+      "word_confidences": [
+        0.3,
+        0.3,
+        0.3,
+        0.3,
+        0.3
+      ],
+      "mean_word_confidence": 0.3,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 29,
+      "status": "partial",
+      "text": "gambling it all without mercy—",
+      "start_time": 103.95828172587295,
+      "end_time": 104.76835028188654,
+      "word_confidences": [
+        0.3,
+        0.3,
+        0.3,
+        0.3,
+        0.3
+      ],
+      "mean_word_confidence": 0.3,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 30,
+      "status": "partial",
+      "text": "every choice I make",
+      "start_time": 104.81835028188654,
+      "end_time": 105.44840448896703,
+      "word_confidences": [
+        0.3,
+        0.3,
+        0.3,
+        0.3
+      ],
+      "mean_word_confidence": 0.3,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 31,
+      "status": "partial",
+      "text": "drags its consequences onto me.",
+      "start_time": 105.49840448896703,
+      "end_time": 106.3884794222842,
+      "word_confidences": [
+        0.3,
+        0.3,
+        0.8,
+        0.3,
+        0.3
+      ],
+      "mean_word_confidence": 0.4,
+      "low_conf_word_indices": [
+        0,
+        1,
+        3,
+        4
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        3,
+        4
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 32,
+      "status": "partial",
+      "text": "This weight… it's breaking me.",
+      "start_time": 106.4384794222842,
+      "end_time": 107.0785304407129,
+      "word_confidences": [
+        0.3,
+        0.3,
+        0.3,
+        0.3,
+        0.3
+      ],
+      "mean_word_confidence": 0.3,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 33,
+      "status": "partial",
+      "text": "Prove your existence",
+      "start_time": 107.11853362936469,
+      "end_time": 108.595,
+      "word_confidences": [
+        0.3,
+        0.3,
+        0.3
+      ],
+      "mean_word_confidence": 0.3,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 34,
+      "status": "exact",
+      "text": "tada… ikite ireba ii nado",
+      "start_time": 114.48638156825898,
+      "end_time": 116.52928774551408,
+      "word_confidences": [
+        0.8,
+        0.8,
+        0.8,
+        0.8,
+        0.8
+      ],
+      "mean_word_confidence": 0.8,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 35,
+      "status": "partial",
+      "text": "keigaika shita kyuusai wa iranai",
+      "start_time": 116.57928774551408,
+      "end_time": 121.20966081777402,
+      "word_confidences": [
+        0.3,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 0.86,
+      "low_conf_word_indices": [
+        0
+      ],
+      "dubious_word_indices": [
+        0
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 36,
+      "status": "partial",
+      "text": "Prove it—Let's just sing.",
+      "start_time": 121.25966081777402,
+      "end_time": 123.43923144297607,
+      "word_confidences": [
+        0.3,
+        0.8,
+        0.8,
+        0.8
+      ],
+      "mean_word_confidence": 0.675,
+      "low_conf_word_indices": [
+        0
+      ],
+      "dubious_word_indices": [
+        0
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 37,
+      "status": "exact",
+      "text": "shuuen wa tomo ni aru",
+      "start_time": 123.48923144297606,
+      "end_time": 125.43266141994019,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 38,
+      "status": "exact",
+      "text": "nao mada sukui wo motomeru no nara",
+      "start_time": 125.48266141994019,
+      "end_time": 127.74610381607664,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        0.8,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 0.9714285714285714,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 39,
+      "status": "exact",
+      "text": "koe wo agero",
+      "start_time": 127.79610381607664,
+      "end_time": 130.34726960475268,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 40,
+      "status": "exact",
+      "text": "watashi ga tsukutta nakigao ga atta",
+      "start_time": 130.3972696047527,
+      "end_time": 132.55421724963625,
+      "word_confidences": [
+        0.8,
+        1.0,
+        1.0,
+        1.0,
+        0.8,
+        0.8
+      ],
+      "mean_word_confidence": 0.9,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 41,
+      "status": "exact",
+      "text": "aa kegareta tsumibito ga",
+      "start_time": 132.57421724963626,
+      "end_time": 134.90644630718558,
+      "word_confidences": [
+        0.8,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 0.95,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 42,
+      "status": "exact",
+      "text": "issho ni ikitai to",
+      "start_time": 134.9564463071856,
+      "end_time": 138.1399339466133,
+      "word_confidences": [
+        1.0,
+        0.8,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 0.95,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 43,
+      "status": "exact",
+      "text": "negai tsuzukete",
+      "start_time": 138.1899339466133,
+      "end_time": 146.10354922506465,
+      "word_confidences": [
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 44,
+      "status": "partial",
+      "text": "naki kimi e todoku tame no mahou wo",
+      "start_time": 147.0836923931054,
+      "end_time": 157.23253219871486,
+      "word_confidences": [
+        1.0,
+        1.0,
+        0.8,
+        1.0,
+        1.0,
+        1.0,
+        0.8,
+        0.3
+      ],
+      "mean_word_confidence": 0.8625,
+      "low_conf_word_indices": [
+        7
+      ],
+      "dubious_word_indices": [
+        7
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 45,
+      "status": "partial",
+      "text": "aishiteru yo, aishiteru",
+      "start_time": 157.28253219871488,
+      "end_time": 161.61439043909635,
+      "word_confidences": [
+        0.3,
+        1.0,
+        0.8
+      ],
+      "mean_word_confidence": 0.7000000000000001,
+      "low_conf_word_indices": [
+        0
+      ],
+      "dubious_word_indices": [
+        0
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 46,
+      "status": "exact",
+      "text": "renbin no kotoba wa iranai",
+      "start_time": 161.66439043909637,
+      "end_time": 166.11460261780633,
+      "word_confidences": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean_word_confidence": 1.0,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 47,
+      "status": "exact",
+      "text": "Prove it…just sing.",
+      "start_time": 166.16460261780634,
+      "end_time": 168.0993732874636,
+      "word_confidences": [
+        1.0,
+        0.8,
+        0.8
+      ],
+      "mean_word_confidence": 0.8666666666666667,
+      "low_conf_word_indices": [],
+      "dubious_word_indices": []
+    },
+    {
+      "block_id": 48,
+      "status": "partial",
+      "text": "can you hear me?",
+      "start_time": 168.14937328746362,
+      "end_time": 170.4235796708293,
+      "word_confidences": [
+        0.8,
+        0.3,
+        0.8,
+        0.3
+      ],
+      "mean_word_confidence": 0.55,
+      "low_conf_word_indices": [
+        1,
+        3
+      ],
+      "dubious_word_indices": [
+        1,
+        3
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 49,
+      "status": "partial",
+      "text": "eien ni…",
+      "start_time": 175.96402129910282,
+      "end_time": 184.89473715143066,
+      "word_confidences": [
+        0.3,
+        0.3
+      ],
+      "mean_word_confidence": 0.3,
+      "low_conf_word_indices": [
+        0,
+        1
+      ],
+      "dubious_word_indices": [
+        0,
+        1
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 50,
+      "status": "partial",
+      "text": "I'll regret this forever.",
+      "start_time": 184.94473715143067,
+      "end_time": 188.7550448563288,
+      "word_confidences": [
+        0.3,
+        0.3,
+        0.3,
+        0.3
+      ],
+      "mean_word_confidence": 0.3,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    },
+    {
+      "block_id": 51,
+      "status": "partial",
+      "text": "And I don't want it to fade.",
+      "start_time": 188.8050448563288,
+      "end_time": 194.905212260548,
+      "word_confidences": [
+        0.3,
+        0.3,
+        0.3,
+        0.3,
+        0.3,
+        0.8,
+        0.3
+      ],
+      "mean_word_confidence": 0.37142857142857144,
+      "low_conf_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        6
+      ],
+      "dubious_word_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        6
+      ],
+      "reasons": [
+        "low_word_confidence"
+      ]
+    }
+  ],
+  "dubious_block_ids": [
+    1,
+    13,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    35,
+    36,
+    44,
+    45,
+    48,
+    49,
+    50,
+    51
+  ],
+  "dubious_word_targets": [
+    {
+      "block_id": 1,
+      "word_index": 0
+    },
+    {
+      "block_id": 1,
+      "word_index": 1
+    },
+    {
+      "block_id": 1,
+      "word_index": 2
+    },
+    {
+      "block_id": 1,
+      "word_index": 3
+    },
+    {
+      "block_id": 13,
+      "word_index": 4
+    },
+    {
+      "block_id": 25,
+      "word_index": 0
+    },
+    {
+      "block_id": 25,
+      "word_index": 1
+    },
+    {
+      "block_id": 25,
+      "word_index": 2
+    },
+    {
+      "block_id": 25,
+      "word_index": 3
+    },
+    {
+      "block_id": 26,
+      "word_index": 2
+    },
+    {
+      "block_id": 27,
+      "word_index": 0
+    },
+    {
+      "block_id": 27,
+      "word_index": 1
+    },
+    {
+      "block_id": 27,
+      "word_index": 2
+    },
+    {
+      "block_id": 28,
+      "word_index": 0
+    },
+    {
+      "block_id": 28,
+      "word_index": 1
+    },
+    {
+      "block_id": 28,
+      "word_index": 2
+    },
+    {
+      "block_id": 28,
+      "word_index": 3
+    },
+    {
+      "block_id": 28,
+      "word_index": 4
+    },
+    {
+      "block_id": 29,
+      "word_index": 0
+    },
+    {
+      "block_id": 29,
+      "word_index": 1
+    },
+    {
+      "block_id": 29,
+      "word_index": 2
+    },
+    {
+      "block_id": 29,
+      "word_index": 3
+    },
+    {
+      "block_id": 29,
+      "word_index": 4
+    },
+    {
+      "block_id": 30,
+      "word_index": 0
+    },
+    {
+      "block_id": 30,
+      "word_index": 1
+    },
+    {
+      "block_id": 30,
+      "word_index": 2
+    },
+    {
+      "block_id": 30,
+      "word_index": 3
+    },
+    {
+      "block_id": 31,
+      "word_index": 0
+    },
+    {
+      "block_id": 31,
+      "word_index": 1
+    },
+    {
+      "block_id": 31,
+      "word_index": 3
+    },
+    {
+      "block_id": 31,
+      "word_index": 4
+    },
+    {
+      "block_id": 32,
+      "word_index": 0
+    },
+    {
+      "block_id": 32,
+      "word_index": 1
+    },
+    {
+      "block_id": 32,
+      "word_index": 2
+    },
+    {
+      "block_id": 32,
+      "word_index": 3
+    },
+    {
+      "block_id": 32,
+      "word_index": 4
+    },
+    {
+      "block_id": 33,
+      "word_index": 0
+    },
+    {
+      "block_id": 33,
+      "word_index": 1
+    },
+    {
+      "block_id": 33,
+      "word_index": 2
+    },
+    {
+      "block_id": 35,
+      "word_index": 0
+    },
+    {
+      "block_id": 36,
+      "word_index": 0
+    },
+    {
+      "block_id": 44,
+      "word_index": 7
+    },
+    {
+      "block_id": 45,
+      "word_index": 0
+    },
+    {
+      "block_id": 48,
+      "word_index": 1
+    },
+    {
+      "block_id": 48,
+      "word_index": 3
+    },
+    {
+      "block_id": 49,
+      "word_index": 0
+    },
+    {
+      "block_id": 49,
+      "word_index": 1
+    },
+    {
+      "block_id": 50,
+      "word_index": 0
+    },
+    {
+      "block_id": 50,
+      "word_index": 1
+    },
+    {
+      "block_id": 50,
+      "word_index": 2
+    },
+    {
+      "block_id": 50,
+      "word_index": 3
+    },
+    {
+      "block_id": 51,
+      "word_index": 0
+    },
+    {
+      "block_id": 51,
+      "word_index": 1
+    },
+    {
+      "block_id": 51,
+      "word_index": 2
+    },
+    {
+      "block_id": 51,
+      "word_index": 3
+    },
+    {
+      "block_id": 51,
+      "word_index": 4
+    },
+    {
+      "block_id": 51,
+      "word_index": 6
+    }
+  ],
+  "positioned": 51,
+  "total_text_blocks": 51,
+  "windows_fallback": false,
+  "audio_source": "vocals",
+  "invariants_ok": true,
+  "invariant_violations": [],
+  "mean_word_confidence": 0.771889400921659,
+  "low_conf_word_count": 57,
+  "low_confidence_threshold": 0.5,
+  "degradation_step": null,
+  "align_engine": "karaoke",
+  "dropped_anchor_ids": [],
+  "vocals_coherent": true,
+  "vocals_reject_reason": null,
+  "vocal_activity_coverage_s": null,
+  "unmatched_activity_intervals": [],
+  "align_language": "ja",
+  "align_language_source": "user",
+  "align_model_id": "nextfire_mms300m_karaoke_ja+kana_ctc",
+  "opinions_used": [
+    "kana_vocals",
+    "karaoke_mix",
+    "karaoke_vocals"
+  ],
+  "onset_shift_s": 0.06,
+  "anchor_mode": "none",
+  "stem_role_used": "mix+vocals",
+  "vocals_offset_estimated_s": 0.02,
+  "vocals_offset_applied": true,
+  "mix_duration_s": 206.22,
+  "vocals_duration_s": 206.23,
+  "vocals_separated": false
+}

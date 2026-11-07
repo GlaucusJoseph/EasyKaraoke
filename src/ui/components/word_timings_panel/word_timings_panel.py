@@ -16,7 +16,7 @@ from PyQt6.QtWidgets import (
 )
 
 from src.core.review import accept_word, is_dubious
-from src.core.timing_ops import distribute_words_evenly
+from src.core.timing_ops import distribute_syllables_evenly, distribute_words_evenly
 from src.core.word_blocks import (
     build_word_blocks_model,
     word_timings_from_block_model,
@@ -76,6 +76,8 @@ class WordTimingsPanel(QWidget):
     """
 
     word_timings_committed = pyqtSignal(int, object)
+    # block id, word index: Auto-Sync that word's syllables.
+    word_syllables_resync_requested = pyqtSignal(int, int)
     next_dubious_requested = pyqtSignal()
     closed = pyqtSignal()
 
@@ -150,6 +152,12 @@ class WordTimingsPanel(QWidget):
         self.close_button.clicked.connect(self._close_requested)
         self.timeline_widget.block_timing_committed.connect(
             self._on_timeline_timing_committed
+        )
+        self.timeline_widget.word_syllables_resync_requested.connect(
+            self._on_word_syllables_resync_requested
+        )
+        self.timeline_widget.word_syllables_even_requested.connect(
+            self._on_word_syllables_even_requested
         )
 
     def changeEvent(self, event: QEvent) -> None:
@@ -352,6 +360,30 @@ class WordTimingsPanel(QWidget):
             if index < len(timings):
                 timings = accept_word(timings, index)
         self._emit_timings(timings)
+
+    def _word_index(self, word_block_id: int) -> Optional[int]:
+        """Index in the block of the word drawn as ``word_block_id``."""
+        if self._block is None:
+            return None
+        word_model = self.timeline_widget.get_blocks_model()
+        word_ids = [b.id for b in word_model.get_blocks()] if word_model else []
+        if word_block_id not in word_ids:
+            return None
+        index = word_ids.index(word_block_id)
+        return index if index < len(self._block.word_timings) else None
+
+    def _on_word_syllables_resync_requested(self, word_block_id: int) -> None:
+        index = self._word_index(word_block_id)
+        if index is not None:
+            self.word_syllables_resync_requested.emit(self._block.id, index)
+
+    def _on_word_syllables_even_requested(self, word_block_id: int) -> None:
+        index = self._word_index(word_block_id)
+        if index is None:
+            return
+        timings = list(self._block.word_timings)
+        timings[index] = distribute_syllables_evenly(timings[index])
+        self._emit_timings(tuple(timings))
 
     def _distribute_words(self) -> None:
         if self._block is None:

@@ -14,6 +14,7 @@ Planes, revisiones y bitácoras de mejora del proyecto EasyKaraoke.
 | Documento | Descripción |
 |-----------|-------------|
 | [IDEA_EFECTOS_FONDO.md](IDEA_EFECTOS_FONDO.md) | Efectos sobre el video de fondo al exportar (oscurecer, desenfoque, espejo, zoom, B/N) vía filtros FFmpeg antes del `ass=` |
+| [IDEA_EDICION_SILABAS.md](IDEA_EDICION_SILABAS.md) | Arrastrar a mano los bordes de cada sílaba en el detalle de palabras (y la variante "alargar la última sílaba") |
 
 ## Guías vivas (no son planes)
 

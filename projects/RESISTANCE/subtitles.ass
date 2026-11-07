@@ -12,68 +12,347 @@ Style: Default,Montserrat ExtraBold,120,&H00FFA53D&,&H00FFFFFF&,&H00000000&,&H80
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
-Dialogue: 0,0:00:00.00,0:00:05.98,Default,,0,0,0,,{\q2\an5\pos(960,270)}{\k102} {\kf32}KA{\kf32}MI{\kf48}TSU{\kf32}KU {\kf20}YO{\kf18}U {\kf31}NA {\kf38}SHI{\kf70}SEN {\kf14}DE {\k1} {\kf32}KI{\kf26}ME{\kf87}TE
+Dialogue: 0,0:00:00.00,0:00:05.98,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(243,314)}{\fs151}{\k102}{\kf32}噛
+Dialogue: 0,0:00:00.00,0:00:05.98,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(243,201)}{\fs75}{\k102}{\kf32}か
+Dialogue: 0,0:00:00.00,0:00:05.98,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(652,314)}{\fs151}{\k134}{\kf32}み{\kf48}つ{\kf32}く{\kf20}よ{\kf18}う{\kf31}な
+Dialogue: 0,0:00:00.00,0:00:05.98,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1150,314)}{\fs151}{\k315}{\kf108}視線
+Dialogue: 0,0:00:00.00,0:00:05.98,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1150,201)}{\fs75}{\k315}{\kf38}し{\kf35}せ{\kf35}ん
+Dialogue: 0,0:00:00.00,0:00:05.98,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1502,314)}{\fs151}{\k423}{\kf15}で{\kf32}キ{\kf26}メ{\kf87}て
 Dialogue: 0,0:00:04.53,0:00:06.76,Default,,0,0,0,,{\q2\an5\pos(960,810)}{\k134} {\kf38}(HEY! {\k1} {\kf35}HEY!)
-Dialogue: 0,0:00:05.98,0:00:12.44,Default,,0,0,0,,{\q2\an5\pos(960,270)}{\k68} {\kf34}"KA{\kf34}KU{\kf40}SE{\kf32}NA{\kf34}I {\kf38}KI{\kf34}ZU {\kf34}MI{\kf34}SE{\kf22}TE {\kf34}MI{\kf33}NA {\kf160}YO?"
-Dialogue: 0,0:00:16.05,0:00:20.50,Default,,0,0,0,,{\q2\an5\pos(960,270)}{\k135} {\kf20}TSU{\kf21}ME {\kf14}WO {\kf54}KAN{\kf20}DE{\kf30}TA {\kf20}KI{\kf16}NO{\kf18}U {\kf17}NO {\kf16}WA{\kf16}TA{\kf32}SHI
-Dialogue: 0,0:00:19.05,0:00:23.13,Default,,0,0,0,,{\q2\an5\pos(960,810)}{\k135} {\kf20}KA{\kf16}GA{\kf20}MI {\kf16}NO {\kf16}NA{\kf18}KA {\kf16}DE {\kf18}FU{\kf20}RU{\kf34}E{\kf18}TE{\kf45}TA
-Dialogue: 0,0:00:21.68,0:00:26.16,Default,,0,0,0,,{\q2\an5\pos(960,270)}{\k135} {\kf18}DA{\kf22}KE{\kf18}DO {\kf32}I{\kf20}MA {\kf20}NA{\kf30}RA {\kf18}WA{\kf16}RA{\kf20}E{\kf18}RU {\kf18}KA{\kf18}MO {\kf29}NE
-Dialogue: 0,0:00:24.71,0:00:29.34,Default,,0,0,0,,{\q2\an5\pos(960,810)}{\k135} {\kf20}NA{\kf18}KI{\kf16}GA{\kf20}O {\kf14}NO {\kf18}MA{\kf17}MA {\k1} {\kf20}KI{\kf13}BA {\kf32}TA{\kf24}TE{\kf99}RU
-Dialogue: 0,0:00:27.89,0:00:32.11,Default,,0,0,0,,{\q2\an5\pos(960,270)}{\k135} {\kf4}GU{\kf6}SHA{\kf4}GU{\kf23}SHA {\kf17}NO {\kf20}ME{\kf2}I{\kf28}KU {\kf18}FU{\kf18}KI{\kf34}TO{\kf36}RA{\kf36}NA{\kf25}I
-Dialogue: 0,0:00:30.66,0:00:34.98,Default,,0,0,0,,{\q2\an5\pos(960,810)}{\k135} {\kf24}SHI{\kf20}MI{\kf34}KON{\kf16}DA {\kf16}I{\kf20}TA{\kf18}MI {\kf36}GA {\kf33}DO{\kf33}RE{\kf31}SU
-Dialogue: 0,0:00:33.53,0:00:37.41,Default,,0,0,0,,{\q2\an5\pos(960,270)}{\k135} {\kf16}"KI{\kf22}RE{\kf12}I?" {\kf18}TTE {\k1} {\kf20}KI{\kf36}KU {\kf18}SO{\kf17}NO {\kf16}KO{\kf18}E {\k1} {\kf12}GO{\kf30}TO
-Dialogue: 0,0:00:35.92,0:00:41.82,Default,,0,0,0,,{\q2\an5\pos(960,810)}{\k135} {\kf9}EN{\kf42}JO{\kf62}U {\kf36}SA{\kf38}SE{\kf68}RU {\kf70}KA{\kf114}RA
+Dialogue: 0,0:00:05.98,0:00:12.44,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(141,314)}{\fs151}{\k68}{\kf0}「
+Dialogue: 0,0:00:05.98,0:00:12.44,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(258,314)}{\fs151}{\k68}{\kf68}隠
+Dialogue: 0,0:00:05.98,0:00:12.44,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(258,199)}{\fs75}{\k68}{\kf34}か{\kf34}く
+Dialogue: 0,0:00:05.98,0:00:12.44,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(492,314)}{\fs151}{\k136}{\kf40}せ{\kf32}な{\kf34}い
+Dialogue: 0,0:00:05.98,0:00:12.44,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(726,314)}{\fs151}{\k242}{\kf72}傷
+Dialogue: 0,0:00:05.98,0:00:12.44,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(726,199)}{\fs75}{\k242}{\kf38}き{\kf34}ず
+Dialogue: 0,0:00:05.98,0:00:12.44,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(960,314)}{\fs151}{\k314}{\kf34}見
+Dialogue: 0,0:00:05.98,0:00:12.44,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(960,199)}{\fs75}{\k314}{\kf34}み
+Dialogue: 0,0:00:05.98,0:00:12.44,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1428,314)}{\fs151}{\k348}{\kf34}せ{\kf22}て{\kf34}み{\kf33}な{\kf160}よ{\kf0}？{\kf0}」
+Dialogue: 0,0:00:16.05,0:00:20.50,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(418,314)}{\fs151}{\k135}{\kf41}爪
+Dialogue: 0,0:00:16.05,0:00:20.50,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(418,201)}{\fs75}{\k135}{\kf20}つ{\kf21}め
+Dialogue: 0,0:00:16.05,0:00:20.50,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(536,314)}{\fs151}{\k176}{\kf14}を
+Dialogue: 0,0:00:16.05,0:00:20.50,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(652,314)}{\fs151}{\k190}{\kf27}噛
+Dialogue: 0,0:00:16.05,0:00:20.50,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(652,201)}{\fs75}{\k190}{\kf27}か
+Dialogue: 0,0:00:16.05,0:00:20.50,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(886,314)}{\fs151}{\k217}{\kf27}ん{\kf20}で{\kf30}た
+Dialogue: 0,0:00:16.05,0:00:20.50,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1209,314)}{\fs151}{\k294}{\kf54}昨日
+Dialogue: 0,0:00:16.05,0:00:20.50,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1209,201)}{\fs75}{\k294}{\kf20}き{\kf16}の{\kf18}う
+Dialogue: 0,0:00:16.05,0:00:20.50,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1384,314)}{\fs151}{\k348}{\kf17}の
+Dialogue: 0,0:00:16.05,0:00:20.50,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1502,314)}{\fs151}{\k365}{\kf64}私
+Dialogue: 0,0:00:16.05,0:00:20.50,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1502,201)}{\fs75}{\k365}{\kf16}わ{\kf16}た{\kf32}し
+Dialogue: 0,0:00:19.05,0:00:23.13,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(536,853)}{\fs151}{\k135}{\kf56}鏡
+Dialogue: 0,0:00:19.05,0:00:23.13,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(536,741)}{\fs75}{\k135}{\kf20}か{\kf16}が{\kf20}み
+Dialogue: 0,0:00:19.05,0:00:23.13,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(652,853)}{\fs151}{\k191}{\kf17}の
+Dialogue: 0,0:00:19.05,0:00:23.13,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(770,853)}{\fs151}{\k207}{\kf34}中
+Dialogue: 0,0:00:19.05,0:00:23.13,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(770,741)}{\fs75}{\k207}{\kf16}な{\kf18}か
+Dialogue: 0,0:00:19.05,0:00:23.13,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(886,853)}{\fs151}{\k241}{\kf16}で
+Dialogue: 0,0:00:19.05,0:00:23.13,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1034,853)}{\fs151}{\k257}{\kf38}震
+Dialogue: 0,0:00:19.05,0:00:23.13,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1034,741)}{\fs75}{\k257}{\kf18}ふ{\kf20}る
+Dialogue: 0,0:00:19.05,0:00:23.13,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1268,853)}{\fs151}{\k295}{\kf34}え{\kf18}て{\kf45}た
+Dialogue: 0,0:00:21.68,0:00:26.16,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(418,314)}{\fs151}{\k135}{\kf18}だ{\kf22}け{\kf19}ど
+Dialogue: 0,0:00:21.68,0:00:26.16,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(652,314)}{\fs151}{\k193}{\kf52}今
+Dialogue: 0,0:00:21.68,0:00:26.16,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(652,201)}{\fs75}{\k193}{\kf32}い{\kf20}ま
+Dialogue: 0,0:00:21.68,0:00:26.16,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(828,314)}{\fs151}{\k245}{\kf20}な{\kf30}ら
+Dialogue: 0,0:00:21.68,0:00:26.16,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1034,314)}{\fs151}{\k295}{\kf34}笑
+Dialogue: 0,0:00:21.68,0:00:26.16,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1034,201)}{\fs75}{\k295}{\kf18}わ{\kf16}ら
+Dialogue: 0,0:00:21.68,0:00:26.16,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1384,314)}{\fs151}{\k329}{\kf20}え{\kf18}る{\kf18}か{\kf18}も{\kf29}ね
+Dialogue: 0,0:00:24.71,0:00:29.34,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(418,853)}{\fs151}{\k135}{\kf20}泣
+Dialogue: 0,0:00:24.71,0:00:29.34,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(418,741)}{\fs75}{\k135}{\kf20}な
+Dialogue: 0,0:00:24.71,0:00:29.34,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(536,853)}{\fs151}{\k155}{\kf18}き
+Dialogue: 0,0:00:24.71,0:00:29.34,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(652,853)}{\fs151}{\k173}{\kf36}顔
+Dialogue: 0,0:00:24.71,0:00:29.34,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(652,741)}{\fs75}{\k173}{\kf16}が{\kf20}お
+Dialogue: 0,0:00:24.71,0:00:29.34,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(886,853)}{\fs151}{\k209}{\kf15}の{\kf18}ま{\kf17}ま
+Dialogue: 0,0:00:24.71,0:00:29.34,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1150,853)}{\fs151}{\k259}{\kf33}牙
+Dialogue: 0,0:00:24.71,0:00:29.34,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1150,741)}{\fs75}{\k259}{\kf20}き{\kf13}ば
+Dialogue: 0,0:00:24.71,0:00:29.34,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1268,853)}{\fs151}{\k292}{\kf32}立
+Dialogue: 0,0:00:24.71,0:00:29.34,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1268,741)}{\fs75}{\k292}{\kf32}た
+Dialogue: 0,0:00:24.71,0:00:29.34,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1443,853)}{\fs151}{\k324}{\kf24}て{\kf100}る
+Dialogue: 0,0:00:27.89,0:00:32.11,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(594,314)}{\fs151}{\k135}{\kf4}ぐ{\kf6}しゃ{\kf4}ぐ{\kf23}しゃ{\kf17}の{\kf20}メ{\kf2}イ{\kf28}ク
+Dialogue: 0,0:00:27.89,0:00:32.11,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1268,314)}{\fs151}{\k239}{\kf18}拭
+Dialogue: 0,0:00:27.89,0:00:32.11,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1268,202)}{\fs75}{\k239}{\kf18}ふ
+Dialogue: 0,0:00:27.89,0:00:32.11,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1384,314)}{\fs151}{\k257}{\kf18}き
+Dialogue: 0,0:00:27.89,0:00:32.11,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1502,314)}{\fs151}{\k275}{\kf34}取
+Dialogue: 0,0:00:27.89,0:00:32.11,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1502,202)}{\fs75}{\k275}{\kf34}と
+Dialogue: 0,0:00:27.89,0:00:32.11,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1736,314)}{\fs151}{\k309}{\kf36}ら{\kf36}な{\kf25}い
+Dialogue: 0,0:00:30.66,0:00:34.98,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(594,854)}{\fs151}{\k135}{\kf24}し{\kf20}み{\kf17}こ{\kf17}ん{\kf17}だ
+Dialogue: 0,0:00:30.66,0:00:34.98,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(975,854)}{\fs151}{\k229}{\kf36}痛
+Dialogue: 0,0:00:30.66,0:00:34.98,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(975,741)}{\fs75}{\k229}{\kf16}い{\kf20}た
+Dialogue: 0,0:00:30.66,0:00:34.98,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1326,854)}{\fs151}{\k265}{\kf18}み{\kf36}が{\kf33}ド{\kf33}レ{\kf33}ス
+Dialogue: 0,0:00:33.53,0:00:37.41,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(536,314)}{\fs151}{\k135}{\kf0}「{\kf16}き{\kf22}れ{\kf13}い{\kf0}？{\kf0}」{\kf9}っ{\kf9}て
+Dialogue: 0,0:00:33.53,0:00:37.41,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1062,314)}{\fs151}{\k204}{\kf20}聞
+Dialogue: 0,0:00:33.53,0:00:37.41,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1062,199)}{\fs75}{\k204}{\kf20}き
+Dialogue: 0,0:00:33.53,0:00:37.41,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1179,314)}{\fs151}{\k224}{\kf36}く
+Dialogue: 0,0:00:33.53,0:00:37.41,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1384,314)}{\fs151}{\k260}{\kf18}そ{\kf17}の
+Dialogue: 0,0:00:33.53,0:00:37.41,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1560,314)}{\fs151}{\k295}{\kf35}声
+Dialogue: 0,0:00:33.53,0:00:37.41,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1560,199)}{\fs75}{\k295}{\kf16}こ{\kf19}え
+Dialogue: 0,0:00:33.53,0:00:37.41,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1736,314)}{\fs151}{\k330}{\kf12}ご{\kf30}と
+Dialogue: 0,0:00:35.92,0:00:41.82,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(668,853)}{\fs151}{\k135}{\kf113}炎上
+Dialogue: 0,0:00:35.92,0:00:41.82,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(668,742)}{\fs75}{\k135}{\kf5}え{\kf5}ん{\kf42}じょ{\kf62}う
+Dialogue: 0,0:00:35.92,0:00:41.82,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1077,853)}{\fs151}{\k248}{\kf36}さ{\kf38}せ{\kf68}る{\kf70}か{\kf114}ら
 Dialogue: 0,0:00:39.55,0:00:42.17,Default,,0,0,0,,{\q2\an5\pos(960,270)}{\k135} {\kf9}(L{\kf9}E{\kf8}T {\k2} {\kf7}ME {\k1} {\kf75}SCREAM!)
 Dialogue: 0,0:00:41.82,0:00:43.78,Default,,0,0,0,,{\q2\an5\pos(960,810)}{\k11} {\kf25}I {\k1} {\kf30}DON'T {\kf9}C{\kf9}A{\kf9}R{\kf9}E! {\kf7}I {\k1} {\kf13}DON'T {\kf14}C{\kf14}A{\kf14}R{\kf14}E!
 Dialogue: 0,0:00:42.37,0:00:44.92,Default,,0,0,0,,{\q2\an5\pos(960,270)}{\k135} {\kf7}(L{\kf7}E{\kf5}T {\kf12}ME {\k1} {\kf71}SCREAM!)
 Dialogue: 0,0:00:43.78,0:00:46.49,Default,,0,0,0,,{\q2\an5\pos(960,810)}{\k102} {\kf12}BREAK {\kf7}I{\kf7}T {\kf10}D{\kf10}O{\kf10}W{\kf10}N {\kf4}IN{\kf4}SI{\kf10}DE {\kf6}MY {\kf16}H{\kf16}E{\kf16}A{\kf15}D!
-Dialogue: 0,0:00:45.04,0:00:49.87,Default,,0,0,0,,{\q2\an5\pos(960,270)}{\k135} {\kf22}KI{\kf29}BA {\kf16}NO {\k1} {\kf16}RE{\kf14}JI{\kf16}SU{\kf26}TAN{\kf15}SU {\kf20}NO{\kf16}DO {\kf14}DE {\k1} {\kf16}SA{\kf20}KE{\kf90}BE
+Dialogue: 0,0:00:45.04,0:00:49.87,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(302,314)}{\fs151}{\k135}{\kf52}牙
+Dialogue: 0,0:00:45.04,0:00:49.87,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(302,202)}{\fs75}{\k135}{\kf22}き{\kf30}ば
+Dialogue: 0,0:00:45.04,0:00:49.87,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(770,314)}{\fs151}{\k186}{\kf17}の{\kf16}レ{\kf14}ジ{\kf16}ス{\kf13}タ{\kf13}ン{\kf15}ス
+Dialogue: 0,0:00:45.04,0:00:49.87,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1268,314)}{\fs151}{\k290}{\kf36}喉
+Dialogue: 0,0:00:45.04,0:00:49.87,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1268,202)}{\fs75}{\k290}{\kf20}の{\kf16}ど
+Dialogue: 0,0:00:45.04,0:00:49.87,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1384,314)}{\fs151}{\k326}{\kf15}で
+Dialogue: 0,0:00:45.04,0:00:49.87,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1502,314)}{\fs151}{\k341}{\kf36}叫
+Dialogue: 0,0:00:45.04,0:00:49.87,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1502,202)}{\fs75}{\k341}{\kf16}さ{\kf20}け
+Dialogue: 0,0:00:45.04,0:00:49.87,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1618,314)}{\fs151}{\k377}{\kf91}べ
 Dialogue: 0,0:00:48.42,0:00:50.14,Default,,0,0,0,,{\q2\an5\pos(960,810)}{\k135} {\kf22}(AH-AH)
-Dialogue: 0,0:00:49.87,0:00:51.99,Default,,0,0,0,,{\q2\an5\pos(960,270)}{\k17} {\kf18}KO{\kf38}KO{\kf17}RO {\kf16}MU{\kf18}KI{\kf14}DA{\kf21}SHI {\k1} {\kf36}DE
-Dialogue: 0,0:00:50.54,0:00:54.70,Default,,0,0,0,,{\q2\an5\pos(960,810)}{\k135} {\kf12}MI{\kf34}GI! {\kf18}HI{\kf36}DA{\kf17}RI! {\k1} {\kf30}KO{\kf22}BU{\kf15}SHI {\kf20}A{\kf26}GE{\kf34}RO
+Dialogue: 0,0:00:49.87,0:00:51.99,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(668,314)}{\fs151}{\k17}{\kf73}心
+Dialogue: 0,0:00:49.87,0:00:51.99,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(668,202)}{\fs75}{\k17}{\kf18}こ{\kf38}こ{\kf17}ろ
+Dialogue: 0,0:00:49.87,0:00:51.99,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(843,314)}{\fs151}{\k90}{\kf16}む{\kf18}き
+Dialogue: 0,0:00:49.87,0:00:51.99,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1018,314)}{\fs151}{\k124}{\kf14}出
+Dialogue: 0,0:00:49.87,0:00:51.99,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1018,202)}{\fs75}{\k124}{\kf14}だ
+Dialogue: 0,0:00:49.87,0:00:51.99,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1194,314)}{\fs151}{\k138}{\kf22}し{\kf37}で
+Dialogue: 0,0:00:50.54,0:00:54.70,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(550,855)}{\fs151}{\k135}{\kf47}右
+Dialogue: 0,0:00:50.54,0:00:54.70,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(550,740)}{\fs75}{\k135}{\kf12}み{\kf35}ぎ
+Dialogue: 0,0:00:50.54,0:00:54.70,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(668,855)}{\fs151}{\k181}{\kf0}！
+Dialogue: 0,0:00:50.54,0:00:54.70,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(784,855)}{\fs151}{\k181}{\kf71}左
+Dialogue: 0,0:00:50.54,0:00:54.70,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(784,740)}{\fs75}{\k181}{\kf18}ひ{\kf36}だ{\kf17}り
+Dialogue: 0,0:00:50.54,0:00:54.70,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(902,855)}{\fs151}{\k253}{\kf0}！
+Dialogue: 0,0:00:50.54,0:00:54.70,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1018,855)}{\fs151}{\k253}{\kf67}拳
+Dialogue: 0,0:00:50.54,0:00:54.70,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1018,740)}{\fs75}{\k253}{\kf30}こ{\kf22}ぶ{\kf15}し
+Dialogue: 0,0:00:50.54,0:00:54.70,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1252,855)}{\fs151}{\k320}{\kf20}あ{\kf26}げ{\kf35}ろ
 Dialogue: 0,0:00:53.25,0:00:55.42,Default,,0,0,0,,{\q2\an5\pos(960,270)}{\k135} {\kf35}(HEY! {\kf32}HEY!)
-Dialogue: 0,0:00:54.70,0:00:58.27,Default,,0,0,0,,{\q2\an5\pos(960,810)}{\k62} {\kf22}KA{\kf20}MI{\kf16}CHI{\kf48}GI{\kf39}RE {\kf24}RU{\kf2}U{\kf108}RU
-Dialogue: 0,0:00:56.82,0:01:00.22,Default,,0,0,0,,{\q2\an5\pos(960,270)}{\k135} {\kf6}NE{\kf31}E {\kf18}MA{\kf16}DA {\k1} {\kf16}O{\kf20}WA{\kf34}RE{\kf20}NA{\kf27}I
-Dialogue: 0,0:00:58.77,0:01:03.22,Default,,0,0,0,,{\q2\an5\pos(960,810)}{\k135} {\kf20}KO{\kf20}WA{\kf16}RE{\kf18}TA{\kf15}I {\kf20}KU{\kf22}RA{\kf10}I {\kf32}I{\kf20}KI{\kf17}TE {\kf20}I{\kf34}TA{\kf30}I
-Dialogue: 0,0:01:01.77,0:01:08.00,Default,,0,0,0,,{\q2\an5\pos(960,270)}{\k135} {\kf18}KI{\kf19}BA {\kf15}NO {\kf28}RE{\kf30}JI{\kf26}SU{\kf24}TAN{\kf14}SU {\k1} {\kf18}KO{\kf18}E {\k1} {\kf16}WO {\kf18}KA{\kf22}SA{\kf205}NE
-Dialogue: 0,0:01:06.55,0:01:10.78,Default,,0,0,0,,{\q2\an5\pos(960,810)}{\k134} {\kf46}I{\kf20}KI{\kf114}TA{\kf92}I
+Dialogue: 0,0:00:54.70,0:00:58.27,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(550,855)}{\fs151}{\k62}{\kf22}噛
+Dialogue: 0,0:00:54.70,0:00:58.27,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(550,741)}{\fs75}{\k62}{\kf22}か
+Dialogue: 0,0:00:54.70,0:00:58.27,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1018,855)}{\fs151}{\k84}{\kf20}み{\kf16}ち{\kf48}ぎ{\kf39}れ{\kf24}ル{\kf2}ー{\kf109}ル
+Dialogue: 0,0:00:56.82,0:01:00.22,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(520,314)}{\fs151}{\k135}{\kf37}ねぇ
+Dialogue: 0,0:00:56.82,0:01:00.22,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(784,314)}{\fs151}{\k172}{\kf18}ま{\kf17}だ
+Dialogue: 0,0:00:56.82,0:01:00.22,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(990,314)}{\fs151}{\k207}{\kf16}終
+Dialogue: 0,0:00:56.82,0:01:00.22,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(990,201)}{\fs75}{\k207}{\kf16}お
+Dialogue: 0,0:00:56.82,0:01:00.22,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1282,314)}{\fs151}{\k223}{\kf20}わ{\kf34}れ{\kf20}な{\kf28}い
+Dialogue: 0,0:00:58.77,0:01:03.22,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(243,853)}{\fs151}{\k135}{\kf40}壊
+Dialogue: 0,0:00:58.77,0:01:03.22,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(243,741)}{\fs75}{\k135}{\kf20}こ{\kf20}わ
+Dialogue: 0,0:00:58.77,0:01:03.22,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(652,853)}{\fs151}{\k175}{\kf16}れ{\kf18}た{\kf15}い{\kf20}く{\kf22}ら{\kf10}い
+Dialogue: 0,0:00:58.77,0:01:03.22,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1092,853)}{\fs151}{\k276}{\kf32}生
+Dialogue: 0,0:00:58.77,0:01:03.22,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1092,741)}{\fs75}{\k276}{\kf32}い
+Dialogue: 0,0:00:58.77,0:01:03.22,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1443,853)}{\fs151}{\k308}{\kf20}き{\kf17}て{\kf20}い{\kf34}た{\kf30}い
+Dialogue: 0,0:01:01.77,0:01:08.00,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(302,314)}{\fs151}{\k135}{\kf37}牙
+Dialogue: 0,0:01:01.77,0:01:08.00,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(302,201)}{\fs75}{\k135}{\kf18}き{\kf19}ば
+Dialogue: 0,0:01:01.77,0:01:08.00,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(770,314)}{\fs151}{\k172}{\kf15}の{\kf28}レ{\kf30}ジ{\kf26}ス{\kf12}タ{\kf12}ン{\kf15}ス
+Dialogue: 0,0:01:01.77,0:01:08.00,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1268,314)}{\fs151}{\k310}{\kf37}声
+Dialogue: 0,0:01:01.77,0:01:08.00,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1268,201)}{\fs75}{\k310}{\kf18}こ{\kf19}え
+Dialogue: 0,0:01:01.77,0:01:08.00,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1384,314)}{\fs151}{\k347}{\kf16}を
+Dialogue: 0,0:01:01.77,0:01:08.00,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1502,314)}{\fs151}{\k363}{\kf40}重
+Dialogue: 0,0:01:01.77,0:01:08.00,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1502,201)}{\fs75}{\k363}{\kf18}か{\kf22}さ
+Dialogue: 0,0:01:01.77,0:01:08.00,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1618,314)}{\fs151}{\k403}{\kf206}ね
+Dialogue: 0,0:01:06.55,0:01:10.78,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(784,855)}{\fs151}{\k134}{\kf46}生
+Dialogue: 0,0:01:06.55,0:01:10.78,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(784,744)}{\fs75}{\k134}{\kf46}い
+Dialogue: 0,0:01:06.55,0:01:10.78,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1018,855)}{\fs151}{\k181}{\kf20}き{\kf114}た{\kf93}い
 Dialogue: 0,0:01:09.33,0:01:11.72,Default,,0,0,0,,{\q2\an5\pos(960,270)}{\k134} {\kf21}IT'S {\k1} {\kf68}ALRIGHT
-Dialogue: 0,0:01:10.78,0:01:14.22,Default,,0,0,0,,{\q2\an5\pos(960,810)}{\k84} {\kf28}KAN{\kf14}PE{\kf23}KI {\kf20}JA {\k1} {\kf18}NA{\kf14}I {\kf16}SU{\kf16}TE{\kf8}E{\kf15}JI {\kf15}NO {\kf20}SU{\kf20}MI {\k1} {\kf15}DE
-Dialogue: 0,0:01:12.77,0:01:16.95,Default,,0,0,0,,{\q2\an5\pos(960,270)}{\k134} {\kf23}KO{\kf34}RON{\kf22}DA {\k1} {\kf2}A{\kf20}TO {\k1} {\kf16}GA {\kf30}HI{\kf30}KA{\kf30}RI{\kf30}DA{\kf30}SU
-Dialogue: 0,0:01:15.50,0:01:19.81,Default,,0,0,0,,{\q2\an5\pos(960,810)}{\k134} {\kf42}SHIP{\kf20}PA{\kf15}I {\k1} {\kf34}DAT{\kf38}TE {\k1} {\kf14}NE{\kf21}TA {\kf12}NI {\k1} {\kf16}SHI{\kf20}CHA{\kf20}E{\kf27}BA
-Dialogue: 0,0:01:18.36,0:01:21.41,Default,,0,0,0,,{\q2\an5\pos(960,270)}{\k134} {\kf22}SA{\kf18}I{\kf18}KYO{\kf16}U {\k1} {\kf16}NO {\kf18}FU{\kf32}RE{\kf2}E{\kf12}ZU
-Dialogue: 0,0:01:19.96,0:01:22.62,Default,,0,0,0,,{\q2\an5\pos(960,810)}{\k134} {\kf16}TSU{\kf20}KU{\kf18}RE{\kf17}RU {\k1} {\kf18}DE{\kf26}SHO
-Dialogue: 0,0:01:21.41,0:01:24.23,Default,,0,0,0,,{\q2\an5\pos(960,270)}{\k111} {\kf26}"DA{\kf8}I{\kf22}JO{\kf16}U{\kf16}BU {\kf18}DA {\kf30}YO" {\k1} {\kf19}TTE
-Dialogue: 0,0:01:22.78,0:01:25.37,Default,,0,0,0,,{\q2\an5\pos(960,810)}{\k134} {\kf16}KI{\kf24}KI{\kf12}A{\kf18}KI{\kf15}TA {\k1} {\kf23}SHI
-Dialogue: 0,0:01:24.23,0:01:28.83,Default,,0,0,0,,{\q2\an5\pos(960,270)}{\k103} {\kf22}YA{\kf16}SA{\kf18}SHI{\kf25}SA {\k1} {\kf17}DA{\kf17}KE {\k1} {\kf17}JA {\kf20}TA{\kf20}RI{\kf46}NA{\kf40}I {\k1} {\kf32}YO{\kf49}RU
-Dialogue: 0,0:01:27.38,0:01:31.07,Default,,0,0,0,,{\q2\an5\pos(960,810)}{\k134} {\kf2}U{\kf12}RU{\kf18}SA{\kf17}I {\k1} {\kf18}KU{\kf20}RA{\kf14}I {\k1} {\kf16}NO {\k1} {\kf34}HON{\kf22}NE {\kf18}DA{\kf17}KE {\kf8}DE
-Dialogue: 0,0:01:29.62,0:01:35.15,Default,,0,0,0,,{\q2\an5\pos(960,270)}{\k134} {\kf20}KO{\kf20}KO{\kf49}RO {\k1} {\kf18}NA{\kf36}GU{\kf38}RI{\kf4}A{\kf142}O{\kf75}U
+Dialogue: 0,0:01:10.78,0:01:14.22,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(302,854)}{\fs151}{\k84}{\kf65}完璧
+Dialogue: 0,0:01:10.78,0:01:14.22,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(302,742)}{\fs75}{\k84}{\kf14}か{\kf14}ん{\kf14}ぺ{\kf23}き
+Dialogue: 0,0:01:10.78,0:01:14.22,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(652,854)}{\fs151}{\k149}{\kf21}じゃ{\kf18}な{\kf14}い
+Dialogue: 0,0:01:10.78,0:01:14.22,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1209,854)}{\fs151}{\k202}{\kf16}ス{\kf16}テ{\kf8}ー{\kf16}ジ{\kf15}の
+Dialogue: 0,0:01:10.78,0:01:14.22,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1560,854)}{\fs151}{\k272}{\kf41}隅
+Dialogue: 0,0:01:10.78,0:01:14.22,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1560,742)}{\fs75}{\k272}{\kf20}す{\kf21}み
+Dialogue: 0,0:01:10.78,0:01:14.22,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1677,854)}{\fs151}{\k313}{\kf15}で
+Dialogue: 0,0:01:12.77,0:01:16.95,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(477,314)}{\fs151}{\k134}{\kf40}転
+Dialogue: 0,0:01:12.77,0:01:16.95,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(477,201)}{\fs75}{\k134}{\kf23}こ{\kf17}ろ
+Dialogue: 0,0:01:12.77,0:01:16.95,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(652,314)}{\fs151}{\k174}{\kf17}ん{\kf23}だ
+Dialogue: 0,0:01:12.77,0:01:16.95,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(828,314)}{\fs151}{\k214}{\kf22}跡
+Dialogue: 0,0:01:12.77,0:01:16.95,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(828,201)}{\fs75}{\k214}{\kf2}あ{\kf20}と
+Dialogue: 0,0:01:12.77,0:01:16.95,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(945,314)}{\fs151}{\k237}{\kf16}が
+Dialogue: 0,0:01:12.77,0:01:16.95,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1092,314)}{\fs151}{\k253}{\kf60}光
+Dialogue: 0,0:01:12.77,0:01:16.95,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1092,201)}{\fs75}{\k253}{\kf30}ひ{\kf30}か
+Dialogue: 0,0:01:12.77,0:01:16.95,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1326,314)}{\fs151}{\k313}{\kf30}り{\kf30}だ{\kf30}す
+Dialogue: 0,0:01:15.50,0:01:19.81,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(302,854)}{\fs151}{\k134}{\kf77}失敗
+Dialogue: 0,0:01:15.50,0:01:19.81,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(302,742)}{\fs75}{\k134}{\kf19}し{\k1}{\kf19}っ{\kf19}ぱ{\k1}{\kf19}い
+Dialogue: 0,0:01:15.50,0:01:19.81,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(594,854)}{\fs151}{\k212}{\kf24}だ{\kf24}っ{\kf24}て
+Dialogue: 0,0:01:15.50,0:01:19.81,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1268,854)}{\fs151}{\k285}{\kf14}ネ{\kf21}タ{\kf13}に{\kf16}し{\kf20}ちゃ{\kf20}え{\kf27}ば
+Dialogue: 0,0:01:18.36,0:01:21.41,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(668,314)}{\fs151}{\k134}{\kf75}最強
+Dialogue: 0,0:01:18.36,0:01:21.41,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(668,202)}{\fs75}{\k134}{\kf22}さ{\k1}{\kf18}い{\kf18}きょ{\kf17}う
+Dialogue: 0,0:01:18.36,0:01:21.41,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1077,314)}{\fs151}{\k209}{\kf16}の{\kf18}フ{\kf32}レ{\kf2}ー{\kf12}ズ
+Dialogue: 0,0:01:19.96,0:01:22.62,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(668,854)}{\fs151}{\k134}{\kf36}作
+Dialogue: 0,0:01:19.96,0:01:22.62,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(668,741)}{\fs75}{\k134}{\kf16}つ{\k1}{\kf20}く
+Dialogue: 0,0:01:19.96,0:01:22.62,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1018,854)}{\fs151}{\k171}{\kf18}れ{\kf17}る{\kf18}で{\kf27}しょ
+Dialogue: 0,0:01:21.41,0:01:24.23,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(492,314)}{\fs151}{\k111}{\kf0}「
+Dialogue: 0,0:01:21.41,0:01:24.23,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(726,314)}{\fs151}{\k111}{\kf88}大丈夫
+Dialogue: 0,0:01:21.41,0:01:24.23,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(726,199)}{\fs75}{\k111}{\kf26}だ{\kf8}い{\kf22}じょ{\kf16}う{\kf16}ぶ
+Dialogue: 0,0:01:21.41,0:01:24.23,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1194,314)}{\fs151}{\k199}{\kf18}だ{\kf31}よ{\kf0}」{\kf10}っ{\kf10}て
+Dialogue: 0,0:01:22.78,0:01:25.37,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(668,854)}{\fs151}{\k134}{\kf16}聞
+Dialogue: 0,0:01:22.78,0:01:25.37,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(668,742)}{\fs75}{\k134}{\kf16}き
+Dialogue: 0,0:01:22.78,0:01:25.37,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(784,854)}{\fs151}{\k151}{\kf24}き
+Dialogue: 0,0:01:22.78,0:01:25.37,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(902,854)}{\fs151}{\k175}{\kf12}飽
+Dialogue: 0,0:01:22.78,0:01:25.37,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(902,742)}{\fs75}{\k175}{\kf12}あ
+Dialogue: 0,0:01:22.78,0:01:25.37,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1136,854)}{\fs151}{\k187}{\kf18}き{\kf15}た{\kf23}し
+Dialogue: 0,0:01:24.23,0:01:28.83,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(302,314)}{\fs151}{\k103}{\kf38}優
+Dialogue: 0,0:01:24.23,0:01:28.83,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(302,201)}{\fs75}{\k103}{\kf22}や{\kf16}さ
+Dialogue: 0,0:01:24.23,0:01:28.83,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(711,314)}{\fs151}{\k141}{\kf18}し{\kf26}さ{\kf17}だ{\kf17}け{\k1}{\kf17}じゃ
+Dialogue: 0,0:01:24.23,0:01:28.83,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1150,314)}{\fs151}{\k237}{\kf20}足
+Dialogue: 0,0:01:24.23,0:01:28.83,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1150,201)}{\fs75}{\k237}{\kf20}た
+Dialogue: 0,0:01:24.23,0:01:28.83,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1384,314)}{\fs151}{\k257}{\kf20}り{\kf46}な{\kf41}い
+Dialogue: 0,0:01:24.23,0:01:28.83,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1618,314)}{\fs151}{\k364}{\kf81}夜
+Dialogue: 0,0:01:24.23,0:01:28.83,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1618,201)}{\fs75}{\k364}{\kf32}よ{\kf49}る
+Dialogue: 0,0:01:27.38,0:01:31.07,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(652,854)}{\fs151}{\k134}{\kf2}う{\k1}{\kf12}る{\kf18}さ{\kf18}い{\kf18}く{\kf20}ら{\kf15}い{\kf17}の
+Dialogue: 0,0:01:27.38,0:01:31.07,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1268,854)}{\fs151}{\k254}{\kf56}本音
+Dialogue: 0,0:01:27.38,0:01:31.07,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1268,741)}{\fs75}{\k254}{\kf17}ほ{\kf17}ん{\kf22}ね
+Dialogue: 0,0:01:27.38,0:01:31.07,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1560,854)}{\fs151}{\k310}{\kf18}だ{\kf17}け{\kf8}で
+Dialogue: 0,0:01:29.62,0:01:35.15,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(652,315)}{\fs151}{\k134}{\kf89}心
+Dialogue: 0,0:01:29.62,0:01:35.15,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(652,202)}{\fs75}{\k134}{\kf20}こ{\k1}{\kf20}こ{\kf49}ろ
+Dialogue: 0,0:01:29.62,0:01:35.15,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(802,315)}{\fs151}{\k224}{\kf54}殴
+Dialogue: 0,0:01:29.62,0:01:35.15,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(802,202)}{\fs75}{\k224}{\kf18}な{\kf36}ぐ
+Dialogue: 0,0:01:29.62,0:01:35.15,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(919,315)}{\fs151}{\k278}{\kf38}り
+Dialogue: 0,0:01:29.62,0:01:35.15,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1036,315)}{\fs151}{\k316}{\kf4}合
+Dialogue: 0,0:01:29.62,0:01:35.15,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1036,202)}{\fs75}{\k316}{\kf4}あ
+Dialogue: 0,0:01:29.62,0:01:35.15,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1211,315)}{\fs151}{\k320}{\kf142}お{\kf75}う
 Dialogue: 0,0:01:33.18,0:01:35.93,Default,,0,0,0,,{\q2\an5\pos(960,810)}{\k134} {\kf7}(L{\kf7}E{\kf5}T {\k2} {\kf9}ME {\k1} {\kf94}SCREAM!)
 Dialogue: 0,0:01:35.15,0:01:37.49,Default,,0,0,0,,{\q2\an5\pos(960,270)}{\k35} {\kf10}G{\kf10}E{\kf11}T {\kf8}I{\kf7}T {\kf8}O{\kf8}U{\kf9}T! {\kf9}G{\kf9}E{\kf8}T {\kf7}I{\kf7}T {\kf24}O{\kf24}U{\kf25}T!
 Dialogue: 0,0:01:36.01,0:01:38.53,Default,,0,0,0,,{\q2\an5\pos(960,810)}{\k134} {\kf7}(L{\kf7}E{\kf6}T {\k1} {\kf10}ME {\k1} {\kf71}SCREAM!)
 Dialogue: 0,0:01:37.49,0:01:40.10,Default,,0,0,0,,{\q2\an5\pos(960,270)}{\k91} {\kf7}T{\kf7}E{\kf7}A{\kf8}R {\k2} {\kf2}T{\kf2}H{\kf3}I{\kf2}S {\k2} {\kf34}SILENCE {\k1} {\kf7}I{\kf7}N{\kf7}T{\kf8}O {\kf47}SHREDS!
-Dialogue: 0,0:01:38.61,0:01:43.15,Default,,0,0,0,,{\q2\an5\pos(960,810)}{\k134} {\kf4}KI{\kf27}BA {\k1} {\kf16}NO {\kf14}RE{\kf10}JI{\kf12}SU{\kf28}TAN{\kf21}SU {\k1} {\kf20}KI{\kf18}ZU {\kf16}WO {\kf18}KA{\kf18}KA{\kf50}GE
+Dialogue: 0,0:01:38.61,0:01:43.15,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(302,855)}{\fs151}{\k134}{\kf32}牙
+Dialogue: 0,0:01:38.61,0:01:43.15,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(302,740)}{\fs75}{\k134}{\kf4}き{\k1}{\kf28}ば
+Dialogue: 0,0:01:38.61,0:01:43.15,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(770,855)}{\fs151}{\k166}{\kf16}の{\kf14}レ{\kf10}ジ{\kf12}ス{\kf14}タ{\kf14}ン{\kf21}ス
+Dialogue: 0,0:01:38.61,0:01:43.15,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1268,855)}{\fs151}{\k268}{\kf39}傷
+Dialogue: 0,0:01:38.61,0:01:43.15,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1268,740)}{\fs75}{\k268}{\kf20}き{\kf19}ず
+Dialogue: 0,0:01:38.61,0:01:43.15,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1384,855)}{\fs151}{\k306}{\kf16}を
+Dialogue: 0,0:01:38.61,0:01:43.15,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1502,855)}{\fs151}{\k322}{\kf36}掲
+Dialogue: 0,0:01:38.61,0:01:43.15,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1502,740)}{\fs75}{\k322}{\kf18}か{\kf18}か
+Dialogue: 0,0:01:38.61,0:01:43.15,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1618,855)}{\fs151}{\k358}{\kf51}げ
 Dialogue: 0,0:01:41.69,0:01:43.82,Default,,0,0,0,,{\q2\an5\pos(960,270)}{\k134} {\kf62}(AH-AH)
-Dialogue: 0,0:01:43.15,0:01:45.57,Default,,0,0,0,,{\q2\an5\pos(960,810)}{\k56} {\kf18}NA{\kf32}MI{\kf22}DA {\k1} {\kf14}MA{\kf20}MI{\kf18}RE {\kf14}DE{\kf31}MO
-Dialogue: 0,0:01:44.12,0:01:48.43,Default,,0,0,0,,{\q2\an5\pos(960,270)}{\k134} {\kf20}MA{\kf33}E! {\k1} {\kf18}MA{\kf37}E! {\kf20}BI{\kf28}BIT{\kf21}TE {\k1} {\kf35}MO {\kf66}I{\kf1}I
+Dialogue: 0,0:01:43.15,0:01:45.57,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(668,854)}{\fs151}{\k56}{\kf73}涙
+Dialogue: 0,0:01:43.15,0:01:45.57,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(668,743)}{\fs75}{\k56}{\kf18}な{\kf32}み{\kf23}だ
+Dialogue: 0,0:01:43.15,0:01:45.57,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1018,854)}{\fs151}{\k129}{\kf14}ま{\kf20}み{\kf18}れ{\kf14}で{\kf31}も
+Dialogue: 0,0:01:44.12,0:01:48.43,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(360,315)}{\fs151}{\k134}{\kf53}前
+Dialogue: 0,0:01:44.12,0:01:48.43,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(360,202)}{\fs75}{\k134}{\kf20}ま{\k1}{\kf33}え
+Dialogue: 0,0:01:44.12,0:01:48.43,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(477,315)}{\fs151}{\k188}{\kf0}！
+Dialogue: 0,0:01:44.12,0:01:48.43,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(594,315)}{\fs151}{\k188}{\kf56}前
+Dialogue: 0,0:01:44.12,0:01:48.43,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(594,202)}{\fs75}{\k188}{\kf18}ま{\kf38}え
+Dialogue: 0,0:01:44.12,0:01:48.43,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(711,315)}{\fs151}{\k243}{\kf0}！
+Dialogue: 0,0:01:44.12,0:01:48.43,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1209,315)}{\fs151}{\k243}{\kf17}ビ{\k1}{\kf17}ビ{\kf17}っ{\kf17}て{\k1}{\kf35}も{\kf66}い{\kf2}い
 Dialogue: 0,0:01:46.95,0:01:49.07,Default,,0,0,0,,{\q2\an5\pos(960,810)}{\k134} {\kf32}(HEY! {\k1} {\kf30}HEY!)
-Dialogue: 0,0:01:48.43,0:01:51.92,Default,,0,0,0,,{\q2\an5\pos(960,270)}{\k54} {\kf36}IP{\kf23}PO {\kf50}DE{\kf36}MO {\k1} {\kf34}FU{\kf10}ME{\kf90}BA
-Dialogue: 0,0:01:50.47,0:01:53.87,Default,,0,0,0,,{\q2\an5\pos(960,810)}{\k134} {\kf6}NE{\kf30}E {\k1} {\kf18}MO{\kf17}U {\k1} {\kf18}MO{\kf18}DO{\kf34}RE{\kf20}NA{\kf27}I
-Dialogue: 0,0:01:52.42,0:01:56.87,Default,,0,0,0,,{\q2\an5\pos(960,270)}{\k134} {\kf20}MO{\kf18}DO{\kf16}RA{\kf22}NA{\kf12}KU{\kf23}TE {\k1} {\kf26}I{\kf1}I {\kf34}SU{\kf20}SU{\kf34}MI{\kf34}TA{\kf35}I
-Dialogue: 0,0:01:55.42,0:02:01.43,Default,,0,0,0,,{\q2\an5\pos(960,810)}{\k134} {\kf18}KI{\kf17}BA {\k1} {\kf15}NO {\kf28}RE{\kf30}JI{\kf26}SU{\kf24}TAN{\kf18}SU {\k1} {\kf22}NO{\kf10}DO {\kf20}WO {\k1} {\kf20}KO{\kf16}GA{\kf184}SHI
-Dialogue: 0,0:01:59.98,0:02:07.83,Default,,0,0,0,,{\q2\an5\pos(960,270)}{\k134} {\kf18}I{\kf18}MA {\k1} {\kf22}KO{\kf14}NO {\kf114}SHUN{\kf84}KAN {\k1} {\kf14}KU{\kf22}RA{\kf12}I{\kf38}TSU{\kf278}KE
+Dialogue: 0,0:01:48.43,0:01:51.92,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(609,313)}{\fs151}{\k54}{\kf20}一
+Dialogue: 0,0:01:48.43,0:01:51.92,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(609,201)}{\fs75}{\k54}{\kf20}い
+Dialogue: 0,0:01:48.43,0:01:51.92,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(726,313)}{\fs151}{\k73}{\kf40}歩
+Dialogue: 0,0:01:48.43,0:01:51.92,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(726,201)}{\fs75}{\k73}{\kf20}っ{\kf20}ぽ
+Dialogue: 0,0:01:48.43,0:01:51.92,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(902,313)}{\fs151}{\k113}{\kf50}で{\kf37}も
+Dialogue: 0,0:01:48.43,0:01:51.92,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1077,313)}{\fs151}{\k200}{\kf34}踏
+Dialogue: 0,0:01:48.43,0:01:51.92,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1077,201)}{\fs75}{\k200}{\kf34}ふ
+Dialogue: 0,0:01:48.43,0:01:51.92,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1252,313)}{\fs151}{\k234}{\kf10}め{\kf90}ば
+Dialogue: 0,0:01:50.47,0:01:53.87,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(579,853)}{\fs151}{\k134}{\kf37}ねぇ
+Dialogue: 0,0:01:50.47,0:01:53.87,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(843,853)}{\fs151}{\k171}{\kf18}も{\kf17}う
+Dialogue: 0,0:01:50.47,0:01:53.87,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1048,853)}{\fs151}{\k207}{\kf36}戻
+Dialogue: 0,0:01:50.47,0:01:53.87,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1048,742)}{\fs75}{\k207}{\kf18}も{\kf18}ど
+Dialogue: 0,0:01:50.47,0:01:53.87,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1282,853)}{\fs151}{\k243}{\kf34}れ{\kf20}な{\kf28}い
+Dialogue: 0,0:01:52.42,0:01:56.87,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(316,314)}{\fs151}{\k134}{\kf38}戻
+Dialogue: 0,0:01:52.42,0:01:56.87,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(316,202)}{\fs75}{\k134}{\kf20}も{\k1}{\kf18}ど
+Dialogue: 0,0:01:52.42,0:01:56.87,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(726,314)}{\fs151}{\k173}{\kf16}ら{\kf22}な{\kf12}く{\kf23}て{\kf26}い{\kf1}い
+Dialogue: 0,0:01:52.42,0:01:56.87,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1252,314)}{\fs151}{\k273}{\kf54}進
+Dialogue: 0,0:01:52.42,0:01:56.87,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1252,202)}{\fs75}{\k273}{\kf34}す{\kf20}す
+Dialogue: 0,0:01:52.42,0:01:56.87,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1486,314)}{\fs151}{\k327}{\kf34}み{\kf34}た{\kf35}い
+Dialogue: 0,0:01:55.42,0:02:01.43,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(243,854)}{\fs151}{\k134}{\kf35}牙
+Dialogue: 0,0:01:55.42,0:02:01.43,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(243,741)}{\fs75}{\k134}{\kf18}き{\k1}{\kf17}ば
+Dialogue: 0,0:01:55.42,0:02:01.43,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(711,854)}{\fs151}{\k170}{\kf16}の{\kf28}レ{\kf30}ジ{\kf26}ス{\kf12}タ{\kf12}ン{\kf18}ス
+Dialogue: 0,0:01:55.42,0:02:01.43,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1209,854)}{\fs151}{\k312}{\kf32}喉
+Dialogue: 0,0:01:55.42,0:02:01.43,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1209,741)}{\fs75}{\k312}{\kf22}の{\kf10}ど
+Dialogue: 0,0:01:55.42,0:02:01.43,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1326,854)}{\fs151}{\k344}{\kf21}を
+Dialogue: 0,0:01:55.42,0:02:01.43,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1443,854)}{\fs151}{\k365}{\kf20}焦
+Dialogue: 0,0:01:55.42,0:02:01.43,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1443,741)}{\fs75}{\k365}{\kf20}こ
+Dialogue: 0,0:01:55.42,0:02:01.43,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1618,854)}{\fs151}{\k385}{\kf16}が{\kf185}し
+Dialogue: 0,0:01:59.98,0:02:07.83,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(402,314)}{\fs151}{\k134}{\kf36}今
+Dialogue: 0,0:01:59.98,0:02:07.83,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(402,200)}{\fs75}{\k134}{\kf18}い{\k1}{\kf18}ま
+Dialogue: 0,0:01:59.98,0:02:07.83,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(607,314)}{\fs151}{\k171}{\kf22}こ{\kf14}の
+Dialogue: 0,0:01:59.98,0:02:07.83,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(843,314)}{\fs151}{\k207}{\kf199}瞬間
+Dialogue: 0,0:01:59.98,0:02:07.83,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(843,200)}{\fs75}{\k207}{\kf57}しゅ{\kf57}ん{\kf43}か{\kf43}ん
+Dialogue: 0,0:01:59.98,0:02:07.83,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1050,314)}{\fs151}{\k406}{\kf14}食
+Dialogue: 0,0:01:59.98,0:02:07.83,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1050,200)}{\fs75}{\k406}{\kf14}く
+Dialogue: 0,0:01:59.98,0:02:07.83,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1226,314)}{\fs151}{\k420}{\kf22}ら{\kf12}い
+Dialogue: 0,0:01:59.98,0:02:07.83,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1401,314)}{\fs151}{\k454}{\kf38}付
+Dialogue: 0,0:01:59.98,0:02:07.83,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1401,200)}{\fs75}{\k454}{\kf38}つ
+Dialogue: 0,0:01:59.98,0:02:07.83,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1518,314)}{\fs151}{\k492}{\kf278}け
 Dialogue: 0,0:02:15.32,0:02:18.04,Default,,0,0,0,,{\q2\an5\pos(960,270)}{\k134} {\kf122}(OH-OH-OH)
-Dialogue: 0,0:02:16.59,0:02:22.31,Default,,0,0,0,,{\q2\an5\pos(960,810)}{\k134} {\kf24}KO{\kf12}E {\k1} {\kf18}WO {\kf16}KU{\kf90}RE {\k112} {\kf22}NA{\kf26}MA{\kf19}E {\kf18}KU{\kf64}RE
-Dialogue: 0,0:02:20.86,0:02:24.94,Default,,0,0,0,,{\q2\an5\pos(960,270)}{\k134} {\kf20}SE{\kf8}E{\kf25}NO! {\k1} {\kf16}DE {\kf18}TO{\kf16}BI{\kf18}KO{\kf20}ME {\k1} {\kf14}SA{\kf14}I{\kf34}ZEN{\kf53}SEN
-Dialogue: 0,0:02:23.49,0:02:28.28,Default,,0,0,0,,{\q2\an5\pos(960,810)}{\k134} {\kf16}HI{\kf16}TO{\kf16}RI{\kf16}ZU{\kf24}TSU {\k1} {\kf34}NAN{\kf19}TE {\k1} {\kf14}TSU{\kf38}MAN{\kf18}NA{\kf12}I {\kf104}JAN
-Dialogue: 0,0:02:26.83,0:02:36.40,Default,,0,0,0,,{\q2\an5\pos(960,270)}{\k134} {\kf15}I{\kf46}TSU{\kf45}TSU {\k1} {\kf35}NO {\k1} {\kf34}KO{\kf38}KO{\kf36}RO {\kf291}DE {\k1} {\kf27}NA{\kf27}GU{\kf40}RI {\kf2}U{\kf4}TA{\kf164}E
-Dialogue: 0,0:02:34.95,0:02:39.99,Default,,0,0,0,,{\q2\an5\pos(960,810)}{\k134} {\kf38}KI{\kf35}BA {\k1} {\kf16}NO {\kf16}RE{\kf12}JI{\kf18}SU{\kf26}TAN{\kf16}SU {\kf20}NO{\kf16}DO {\kf15}DE {\k1} {\kf42}SA{\kf42}KE{\kf40}BE
-Dialogue: 0,0:02:38.54,0:02:42.12,Default,,0,0,0,,{\q2\an5\pos(960,270)}{\k134} {\kf27}(AH-AH) {\k1} {\kf20}KO{\kf38}KO{\kf16}RO {\kf16}MU{\kf18}KI{\kf16}DA{\kf19}SHI {\k1} {\kf36}DE
-Dialogue: 0,0:02:40.67,0:02:44.83,Default,,0,0,0,,{\q2\an5\pos(960,810)}{\k134} {\kf12}MI{\kf36}GI! {\k1} {\kf16}HI{\kf36}DA{\kf17}RI! {\kf22}KO{\kf28}BU{\kf16}SHI {\k1} {\kf20}A{\kf34}GE{\kf28}RO
+Dialogue: 0,0:02:16.59,0:02:22.31,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(492,854)}{\fs151}{\k134}{\kf36}声
+Dialogue: 0,0:02:16.59,0:02:22.31,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(492,741)}{\fs75}{\k134}{\kf24}こ{\k1}{\kf12}え
+Dialogue: 0,0:02:16.59,0:02:22.31,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(726,854)}{\fs151}{\k171}{\kf19}を{\kf16}く{\kf90}れ
+Dialogue: 0,0:02:16.59,0:02:22.31,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1136,854)}{\fs151}{\k407}{\kf67}名前
+Dialogue: 0,0:02:16.59,0:02:22.31,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1136,741)}{\fs75}{\k407}{\kf22}な{\kf26}ま{\kf19}え
+Dialogue: 0,0:02:16.59,0:02:22.31,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1370,854)}{\fs151}{\k474}{\kf18}く{\kf65}れ
+Dialogue: 0,0:02:20.86,0:02:24.94,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(462,314)}{\fs151}{\k134}{\kf20}せ{\k1}{\kf8}ー{\kf25}の{\kf0}！
+Dialogue: 0,0:02:20.86,0:02:24.94,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(784,314)}{\fs151}{\k188}{\kf16}で
+Dialogue: 0,0:02:20.86,0:02:24.94,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(902,314)}{\fs151}{\k204}{\kf18}飛
+Dialogue: 0,0:02:20.86,0:02:24.94,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(902,201)}{\fs75}{\k204}{\kf18}と
+Dialogue: 0,0:02:20.86,0:02:24.94,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1018,314)}{\fs151}{\k222}{\kf16}び
+Dialogue: 0,0:02:20.86,0:02:24.94,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1136,314)}{\fs151}{\k238}{\kf18}込
+Dialogue: 0,0:02:20.86,0:02:24.94,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1136,201)}{\fs75}{\k238}{\kf18}こ
+Dialogue: 0,0:02:20.86,0:02:24.94,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1252,314)}{\fs151}{\k256}{\kf21}め
+Dialogue: 0,0:02:20.86,0:02:24.94,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1400,314)}{\fs151}{\k277}{\kf28}最
+Dialogue: 0,0:02:20.86,0:02:24.94,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1400,201)}{\fs75}{\k277}{\kf14}さ{\kf14}い
+Dialogue: 0,0:02:20.86,0:02:24.94,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1575,314)}{\fs151}{\k305}{\kf88}前線
+Dialogue: 0,0:02:20.86,0:02:24.94,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1575,201)}{\fs75}{\k305}{\kf17}ぜ{\kf17}ん{\kf27}せ{\kf27}ん
+Dialogue: 0,0:02:23.49,0:02:28.28,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(184,856)}{\fs151}{\k134}{\kf48}一人
+Dialogue: 0,0:02:23.49,0:02:28.28,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(184,741)}{\fs75}{\k134}{\kf16}ひ{\k1}{\kf16}と{\kf16}り
+Dialogue: 0,0:02:23.49,0:02:28.28,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(594,856)}{\fs151}{\k183}{\kf16}ず{\kf24}つ{\kf17}な{\kf17}ん{\kf19}て
+Dialogue: 0,0:02:23.49,0:02:28.28,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1384,856)}{\fs151}{\k277}{\kf14}つ{\kf19}ま{\kf19}ん{\kf18}な{\kf13}い{\kf52}じゃ{\kf52}ん
+Dialogue: 0,0:02:26.83,0:02:36.40,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(594,314)}{\fs151}{\k134}{\kf0}5{\kf107}つ{\kf35}の
+Dialogue: 0,0:02:26.83,0:02:36.40,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(801,314)}{\fs151}{\k277}{\kf108}心
+Dialogue: 0,0:02:26.83,0:02:36.40,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(801,203)}{\fs75}{\k277}{\kf34}こ{\kf38}こ{\kf36}ろ
+Dialogue: 0,0:02:26.83,0:02:36.40,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(918,314)}{\fs151}{\k385}{\kf285}で
+Dialogue: 0,0:02:26.83,0:02:36.40,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1065,314)}{\fs151}{\k671}{\kf57}殴
+Dialogue: 0,0:02:26.83,0:02:36.40,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1065,203)}{\fs75}{\k671}{\kf29}な{\kf29}ぐ
+Dialogue: 0,0:02:26.83,0:02:36.40,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1182,314)}{\fs151}{\k728}{\kf43}り
+Dialogue: 0,0:02:26.83,0:02:36.40,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1299,314)}{\fs151}{\k772}{\kf30}歌
+Dialogue: 0,0:02:26.83,0:02:36.40,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1299,203)}{\fs75}{\k772}{\kf15}う{\kf15}た
+Dialogue: 0,0:02:26.83,0:02:36.40,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1416,314)}{\fs151}{\k802}{\kf140}え
+Dialogue: 0,0:02:34.95,0:02:39.99,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(302,854)}{\fs151}{\k134}{\kf74}牙
+Dialogue: 0,0:02:34.95,0:02:39.99,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(302,742)}{\fs75}{\k134}{\kf38}き{\k1}{\kf36}ば
+Dialogue: 0,0:02:34.95,0:02:39.99,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(770,854)}{\fs151}{\k208}{\kf16}の{\kf16}レ{\kf12}ジ{\kf18}ス{\kf13}タ{\kf13}ン{\kf16}ス
+Dialogue: 0,0:02:34.95,0:02:39.99,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1268,854)}{\fs151}{\k312}{\kf36}喉
+Dialogue: 0,0:02:34.95,0:02:39.99,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1268,742)}{\fs75}{\k312}{\kf20}の{\kf16}ど
+Dialogue: 0,0:02:34.95,0:02:39.99,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1384,854)}{\fs151}{\k348}{\kf15}で
+Dialogue: 0,0:02:34.95,0:02:39.99,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1502,854)}{\fs151}{\k364}{\kf83}叫
+Dialogue: 0,0:02:34.95,0:02:39.99,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1502,742)}{\fs75}{\k364}{\kf42}さ{\kf42}け
+Dialogue: 0,0:02:34.95,0:02:39.99,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1618,854)}{\fs151}{\k447}{\kf42}べ
+Dialogue: 0,0:02:38.54,0:02:42.12,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(609,314)}{\fs151}{\k134}{\kf0}({\kf0}AH{\kf0}-{\kf27}AH{\k1}{\kf0})
+Dialogue: 0,0:02:38.54,0:02:42.12,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(876,314)}{\fs151}{\k162}{\kf74}心
+Dialogue: 0,0:02:38.54,0:02:42.12,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(876,198)}{\fs75}{\k162}{\kf20}こ{\kf38}こ{\kf16}ろ
+Dialogue: 0,0:02:38.54,0:02:42.12,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1052,314)}{\fs151}{\k236}{\kf16}む{\kf18}き
+Dialogue: 0,0:02:38.54,0:02:42.12,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1227,314)}{\fs151}{\k270}{\kf16}出
+Dialogue: 0,0:02:38.54,0:02:42.12,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1227,198)}{\fs75}{\k270}{\kf16}だ
+Dialogue: 0,0:02:38.54,0:02:42.12,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1402,314)}{\fs151}{\k286}{\kf20}し{\kf37}で
+Dialogue: 0,0:02:40.67,0:02:44.83,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(550,855)}{\fs151}{\k134}{\kf48}右
+Dialogue: 0,0:02:40.67,0:02:44.83,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(550,740)}{\fs75}{\k134}{\kf12}み{\k1}{\kf36}ぎ
+Dialogue: 0,0:02:40.67,0:02:44.83,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(668,855)}{\fs151}{\k183}{\kf0}！
+Dialogue: 0,0:02:40.67,0:02:44.83,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(784,855)}{\fs151}{\k183}{\kf69}左
+Dialogue: 0,0:02:40.67,0:02:44.83,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(784,740)}{\fs75}{\k183}{\kf16}ひ{\kf36}だ{\kf17}り
+Dialogue: 0,0:02:40.67,0:02:44.83,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(902,855)}{\fs151}{\k252}{\kf0}！
+Dialogue: 0,0:02:40.67,0:02:44.83,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1018,855)}{\fs151}{\k252}{\kf67}拳
+Dialogue: 0,0:02:40.67,0:02:44.83,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1018,740)}{\fs75}{\k252}{\kf22}こ{\kf28}ぶ{\kf17}し
+Dialogue: 0,0:02:40.67,0:02:44.83,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1252,855)}{\fs151}{\k319}{\kf20}あ{\kf34}げ{\kf28}ろ
 Dialogue: 0,0:02:43.38,0:02:45.56,Default,,0,0,0,,{\q2\an5\pos(960,270)}{\k134} {\kf35}(HEY! {\k1} {\kf32}HEY!)
-Dialogue: 0,0:02:44.83,0:02:48.39,Default,,0,0,0,,{\q2\an5\pos(960,810)}{\k62} {\kf22}KA{\kf18}MI{\kf18}CHI{\kf48}GI{\kf38}RE {\k1} {\kf52}RU{\kf2}U{\kf79}RU
-Dialogue: 0,0:02:46.94,0:02:50.35,Default,,0,0,0,,{\q2\an5\pos(960,270)}{\k134} {\kf6}NE{\kf32}E {\k1} {\kf18}MA{\kf16}DA {\kf15}O{\kf30}WA{\kf30}RE{\kf30}NA{\kf13}I
-Dialogue: 0,0:02:48.90,0:02:53.35,Default,,0,0,0,,{\q2\an5\pos(960,810)}{\k134} {\kf20}KO{\kf20}WA{\kf16}RE{\kf18}TA{\kf15}I {\k1} {\kf20}KU{\kf20}RA{\kf11}I {\kf34}I{\kf20}KI{\kf15}TE {\k1} {\kf20}I{\kf34}TA{\kf31}I
-Dialogue: 0,0:02:51.90,0:02:57.90,Default,,0,0,0,,{\q2\an5\pos(960,270)}{\k134} {\kf18}KI{\kf18}BA {\k1} {\kf16}NO {\kf26}RE{\kf32}JI{\kf26}SU{\kf22}TAN{\kf16}SU {\k1} {\kf20}KO{\kf16}E {\k1} {\kf14}WO {\kf18}KA{\kf22}SA{\kf184}NE
-Dialogue: 0,0:02:56.45,0:03:07.78,Default,,0,0,0,,{\q2\an5\pos(960,810)}{\k134} {\kf20}I{\kf15}MA {\k1} {\kf20}KO{\kf16}NO {\kf32}SHUN{\kf177}KAN {\k1} {\kf30}HA{\kf32}NA{\kf38}SA{\kf426}NA{\kf175}I
-Dialogue: 0,0:03:06.88,0:03:09.18,Default,,0,0,0,,{\q2\an5\pos(960,270)}{\k134} {\kf80}(HEY!HEY!)
+Dialogue: 0,0:02:44.83,0:02:48.39,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(550,855)}{\fs151}{\k62}{\kf22}噛
+Dialogue: 0,0:02:44.83,0:02:48.39,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(550,741)}{\fs75}{\k62}{\kf22}か
+Dialogue: 0,0:02:44.83,0:02:48.39,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1018,855)}{\fs151}{\k84}{\kf18}み{\kf18}ち{\kf48}ぎ{\kf39}れ{\kf52}ル{\kf2}ー{\kf80}ル
+Dialogue: 0,0:02:46.94,0:02:50.35,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(520,314)}{\fs151}{\k134}{\kf38}ねぇ
+Dialogue: 0,0:02:46.94,0:02:50.35,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(784,314)}{\fs151}{\k173}{\kf18}ま{\kf16}だ
+Dialogue: 0,0:02:46.94,0:02:50.35,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(990,314)}{\fs151}{\k207}{\kf15}終
+Dialogue: 0,0:02:46.94,0:02:50.35,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(990,201)}{\fs75}{\k207}{\kf15}お
+Dialogue: 0,0:02:46.94,0:02:50.35,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1282,314)}{\fs151}{\k221}{\kf30}わ{\kf30}れ{\kf30}な{\kf15}い
+Dialogue: 0,0:02:48.90,0:02:53.35,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(243,853)}{\fs151}{\k134}{\kf40}壊
+Dialogue: 0,0:02:48.90,0:02:53.35,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(243,741)}{\fs75}{\k134}{\kf20}こ{\k1}{\kf20}わ
+Dialogue: 0,0:02:48.90,0:02:53.35,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(652,853)}{\fs151}{\k175}{\kf16}れ{\kf18}た{\kf15}い{\kf20}く{\kf20}ら{\kf11}い
+Dialogue: 0,0:02:48.90,0:02:53.35,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1092,853)}{\fs151}{\k275}{\kf34}生
+Dialogue: 0,0:02:48.90,0:02:53.35,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1092,741)}{\fs75}{\k275}{\kf34}い
+Dialogue: 0,0:02:48.90,0:02:53.35,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1443,853)}{\fs151}{\k309}{\kf20}き{\kf15}て{\k1}{\kf20}い{\kf34}た{\kf31}い
+Dialogue: 0,0:02:51.90,0:02:57.90,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(302,314)}{\fs151}{\k134}{\kf37}牙
+Dialogue: 0,0:02:51.90,0:02:57.90,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(302,201)}{\fs75}{\k134}{\kf18}き{\k1}{\kf19}ば
+Dialogue: 0,0:02:51.90,0:02:57.90,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(770,314)}{\fs151}{\k171}{\kf16}の{\kf26}レ{\kf32}ジ{\kf26}ス{\kf11}タ{\kf11}ン{\kf17}ス
+Dialogue: 0,0:02:51.90,0:02:57.90,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1268,314)}{\fs151}{\k310}{\kf37}声
+Dialogue: 0,0:02:51.90,0:02:57.90,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1268,201)}{\fs75}{\k310}{\kf20}こ{\kf17}え
+Dialogue: 0,0:02:51.90,0:02:57.90,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1384,314)}{\fs151}{\k347}{\kf15}を
+Dialogue: 0,0:02:51.90,0:02:57.90,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1502,314)}{\fs151}{\k361}{\kf40}重
+Dialogue: 0,0:02:51.90,0:02:57.90,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1502,201)}{\fs75}{\k361}{\kf18}か{\kf22}さ
+Dialogue: 0,0:02:51.90,0:02:57.90,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1618,314)}{\fs151}{\k401}{\kf184}ね
+Dialogue: 0,0:02:56.45,0:03:07.58,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(475,854)}{\fs151}{\k134}{\kf36}今
+Dialogue: 0,0:02:56.45,0:03:07.58,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(475,741)}{\fs75}{\k134}{\kf20}い{\k1}{\kf16}ま
+Dialogue: 0,0:02:56.45,0:03:07.58,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(651,854)}{\fs151}{\k170}{\kf20}こ{\kf16}の
+Dialogue: 0,0:02:56.45,0:03:07.58,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(886,854)}{\fs151}{\k206}{\kf209}瞬間
+Dialogue: 0,0:02:56.45,0:03:07.58,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(886,741)}{\fs75}{\k206}{\kf16}しゅ{\kf16}ん{\kf89}か{\kf89}ん
+Dialogue: 0,0:02:56.45,0:03:07.58,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1094,854)}{\fs151}{\k416}{\kf62}離
+Dialogue: 0,0:02:56.45,0:03:07.58,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1094,741)}{\fs75}{\k416}{\kf30}は{\kf32}な
+Dialogue: 0,0:02:56.45,0:03:07.58,Default,,0,0,0,,{\q2\fnYu Mincho\an5\pos(1328,854)}{\fs151}{\k478}{\kf38}さ{\kf406}な{\kf175}い
+Dialogue: 0,0:03:05.40,0:03:07.70,Default,,0,0,0,,{\q2\an5\pos(960,270)}{\k134} {\kf80}(HEY!HEY!)
