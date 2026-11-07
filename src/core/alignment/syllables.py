@@ -52,11 +52,6 @@ def is_ipa_vowel(phone: str) -> bool:
     return False
 
 
-def _is_glide(phone: str) -> bool:
-    """Check if phoneme is a semivowel glide (j, w, ɥ, ɰ)."""
-    return phone in ("j", "w", "ɥ", "ɰ")
-
-
 def _is_diphthong_sequence(v1: str, v2: str) -> bool:
     """Check if two consecutive vowels naturally form a diphthong."""
     combo = f"{v1}{v2}".rstrip("ː:")
@@ -295,22 +290,6 @@ def partition_word_text(
         parts = _proportional_partition(word_text, target_count)
 
     return parts
-
-
-def syllabify_phonemes(
-    phonemes: Sequence[Union[PhoneTuple, str]],
-) -> list[list[str]]:
-    """Group phonemes into syllable clusters and return lists of phone strings."""
-    if not phonemes:
-        return []
-    tuples: list[PhoneTuple] = []
-    for i, p in enumerate(phonemes):
-        if isinstance(p, str):
-            tuples.append((p, float(i), float(i + 1), 1.0))
-        else:
-            tuples.append(p)
-    groups = group_phonemes_into_syllables(tuples)
-    return [[p[0] for p in group] for group in groups]
 
 
 def syllabify_word(

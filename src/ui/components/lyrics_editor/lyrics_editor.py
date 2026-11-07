@@ -539,14 +539,6 @@ class LyricsEditor(QWidget):
         """Get the current lyrics text."""
         return self.text_edit.toPlainText()
 
-    def set_text(self, text: str):
-        """Set the lyrics text (programmatically)."""
-        self._is_loading = True
-        self.text_edit.setPlainText(text)
-        self._saved_text = text  # Update saved text reference
-        self._is_loading = False
-        # Update indicator after setting text
-        self._update_unsaved_indicator(text)
         # Note: We don't auto-save anymore, user must click save button
 
     def _print_parsed_blocks(self, blocks_model: LyricsModel):

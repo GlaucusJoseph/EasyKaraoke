@@ -77,7 +77,6 @@ def _transaction_timeline() -> tuple[TimelineWidget, LyricsModel]:
     widget._timeline_height = 60
     widget._block_spacing = 5
     widget._update_timeline_display = MagicMock()
-    widget._save_blocks_to_project = MagicMock()
     widget.update = MagicMock()
     widget.setCursor = MagicMock()
     widget.timeline_drawing_widget = MagicMock()
@@ -124,7 +123,6 @@ class TestTimelineTransactions(unittest.TestCase):
 
         self.assertEqual(preview.emit.call_count, 2)
         committed.emit.assert_not_called()
-        widget._save_blocks_to_project.assert_not_called()
         self.assertEqual(block.start_time, 3.0)
         self.assertEqual(block.word_timings[0].start_time, 3.0)
 

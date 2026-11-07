@@ -254,7 +254,6 @@ class VideoExportWorker(QThread):
                 fps=self.fps,
                 video_bitrate=self.video_bitrate,
                 encoding_preset=self.encoding_preset,
-                is_preview=False,
                 ass_file_path=ass_file_path,
                 progress_callback=self._on_progress_with_offset,
                 audio_file_path=self.audio_file_path,

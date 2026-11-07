@@ -62,16 +62,8 @@ class VideoGenerator:
     DEFAULT_FPS = 30
     DEFAULT_BACKGROUND_COLOR = (0, 0, 0)  # Black
 
-    # Preview video settings (optimized for speed over quality)
-    PREVIEW_VIDEO_SIZE = (854, 480)  # SD 16:9, much faster than 720p
-    PREVIEW_FPS = 24  # Slightly lower FPS is enough for preview
-    PREVIEW_VIDEO_BITRATE = "1000k"  # Lower bitrate for faster encoding
-    PREVIEW_AUDIO_BITRATE = "96k"  # Lower audio bitrate
-    PREVIEW_ENCODING_PRESET = (
-        "superfast"  # Faster than veryfast, still reasonably compatible
-    )
     # ASS files are authored against this PlayRes; FFmpeg ass filter must know it
-    # so karaoke positions stay proportional after preview scale-down.
+    # so karaoke positions stay proportional after a scale-down.
     ASS_PLAYRES = "1920x1080"
 
     # Monotonic progress phases (0–1). Avoids the old 85–95% encode trap and
@@ -152,13 +144,11 @@ class VideoGenerator:
         video_bitrate: Optional[str] = None,
         encoding_preset: Optional[str] = None,
         progress_callback: Optional[Callable[[float, str], None]] = None,
-        is_preview: bool = False,
-        project_dir: Optional[Path] = None,
         ass_file_path: Optional[str] = None,
         audio_file_path: Optional[str] = None,
         background_effects: Optional[BackgroundEffects] = None,
     ) -> None:
-        """Generate karaoke video via one-pass FFmpeg (preview and export).
+        """Generate karaoke video via one-pass FFmpeg (export).
 
         Args:
             media_file_path: Path to the original audio/video file
@@ -169,8 +159,6 @@ class VideoGenerator:
             video_bitrate: Optional video bitrate (e.g., "5000k")
             encoding_preset: Optional encoding preset (e.g., "medium", "slow")
             progress_callback: Optional callback ``(progress 0..1, status)``
-            is_preview: If True, use preview quality settings and ``preview.mp4``
-            project_dir: Optional project directory (preview output location)
             ass_file_path: Optional ASS path burned in the same FFmpeg pass
             audio_file_path: Optional audio track replacing the media's audio
                 (e.g. the music-only stem for an instrumental karaoke)
@@ -181,24 +169,6 @@ class VideoGenerator:
             VideoGenerationError: If video generation fails
         """
         try:
-            if is_preview:
-                if project_dir:
-                    output_path = str(Path(project_dir) / "preview.mp4")
-                else:
-                    logger.warning(
-                        "is_preview=True but project_dir not provided, "
-                        "using provided output_path"
-                    )
-                logger.info(f"Generating preview video: {output_path}")
-                if ass_file_path:
-                    self._generate_fast_preview(
-                        media_file_path=media_file_path,
-                        output_path=output_path,
-                        ass_file_path=ass_file_path,
-                        progress_callback=progress_callback,
-                    )
-                    return
-
             self._generate_ffmpeg_video(
                 media_file_path=media_file_path,
                 output_path=output_path,
@@ -207,7 +177,6 @@ class VideoGenerator:
                 video_bitrate=video_bitrate,
                 encoding_preset=encoding_preset,
                 ass_file_path=ass_file_path,
-                is_preview=is_preview,
                 progress_callback=progress_callback,
                 audio_file_path=audio_file_path,
                 background_effects=background_effects,
@@ -231,12 +200,11 @@ class VideoGenerator:
         video_bitrate: Optional[str],
         encoding_preset: Optional[str],
         ass_file_path: Optional[str],
-        is_preview: bool,
         progress_callback: Optional[Callable[[float, str], None]],
         audio_file_path: Optional[str] = None,
         background_effects: Optional[BackgroundEffects] = None,
     ) -> None:
-        """One-pass FFmpeg encode for export (and preview without ASS)."""
+        """One-pass FFmpeg encode for export."""
         media_file = Path(media_file_path)
         if not media_file.exists():
             raise VideoGenerationError(
@@ -295,49 +263,41 @@ class VideoGenerator:
                 ),
             )
 
-        if is_preview:
-            size = self.PREVIEW_VIDEO_SIZE
-            output_fps = self.PREVIEW_FPS
-            bitrate = self.PREVIEW_VIDEO_BITRATE
-            audio_bitrate = self.PREVIEW_AUDIO_BITRATE
-            preset = self.PREVIEW_ENCODING_PRESET
-            do_scale = True
-        else:
-            audio_bitrate = "192k"
-            preset = encoding_preset if encoding_preset else "medium"
-            if is_video:
-                probed = self._probe_video_stream(ffmpeg_path, media_file_path)
-                size = video_size or probed.get("size") or self.DEFAULT_VIDEO_SIZE
-                output_fps = (
-                    fps
-                    if fps is not None
-                    else (probed.get("fps") or self.DEFAULT_FPS)
-                )
-                do_scale = video_size is not None
-                if (
-                    background_effects is not None
-                    and background_effects.needs_scale
-                    and not do_scale
-                ):
-                    # Zoom crops the frame: scale back to the source size.
-                    if "size" not in probed:
-                        logger.warning(
-                            "Zoom with original size but the source size is "
-                            "unknown; scaling to %s",
-                            size,
-                        )
-                    do_scale = True
-                if video_bitrate:
-                    bitrate = video_bitrate
-                else:
-                    bitrate = self._estimate_video_bitrate(size, output_fps)
-            else:
-                size = video_size or self.DEFAULT_VIDEO_SIZE
-                output_fps = fps if fps is not None else self.DEFAULT_FPS
+        audio_bitrate = "192k"
+        preset = encoding_preset if encoding_preset else "medium"
+        if is_video:
+            probed = self._probe_video_stream(ffmpeg_path, media_file_path)
+            size = video_size or probed.get("size") or self.DEFAULT_VIDEO_SIZE
+            output_fps = (
+                fps
+                if fps is not None
+                else (probed.get("fps") or self.DEFAULT_FPS)
+            )
+            do_scale = video_size is not None
+            if (
+                background_effects is not None
+                and background_effects.needs_scale
+                and not do_scale
+            ):
+                # Zoom crops the frame: scale back to the source size.
+                if "size" not in probed:
+                    logger.warning(
+                        "Zoom with original size but the source size is "
+                        "unknown; scaling to %s",
+                        size,
+                    )
                 do_scale = True
-                bitrate = video_bitrate or self._estimate_video_bitrate(
-                    size, output_fps
-                )
+            if video_bitrate:
+                bitrate = video_bitrate
+            else:
+                bitrate = self._estimate_video_bitrate(size, output_fps)
+        else:
+            size = video_size or self.DEFAULT_VIDEO_SIZE
+            output_fps = fps if fps is not None else self.DEFAULT_FPS
+            do_scale = True
+            bitrate = video_bitrate or self._estimate_video_bitrate(
+                size, output_fps
+            )
 
         effects = (
             background_effects
@@ -359,13 +319,8 @@ class VideoGenerator:
         encode_end = (
             self.PROGRESS_ASS_END if burn_ass else self.PROGRESS_ENCODE_END_NO_ASS
         )
-        status = (
-            EncodeStatus.GENERATING_PREVIEW
-            if is_preview
-            else EncodeStatus.ENCODING_BASE
-        )
         self._report_progress(
-            progress_callback, self.PROGRESS_ENCODE_START, status
+            progress_callback, self.PROGRESS_ENCODE_START, EncodeStatus.ENCODING_BASE
         )
 
         cmd = self._build_ffmpeg_video_command(
@@ -393,7 +348,7 @@ class VideoGenerator:
             progress_callback=progress_callback,
             progress_start=self.PROGRESS_ENCODE_START,
             progress_end=encode_end,
-            status=status,
+            status=EncodeStatus.ENCODING_BASE,
             output_path=output_path,
             ffmpeg_path=ffmpeg_path,
         )
@@ -698,184 +653,6 @@ class VideoGenerator:
         for ch in ("\\", "'", "[", "]", ",", ";"):
             s = s.replace(ch, "\\" + ch)
         return s
-
-    def _build_fast_preview_command(
-        self,
-        ffmpeg_path: str,
-        media_file_path: str,
-        ass_file_path: str,
-        output_path: str,
-        *,
-        is_video: bool,
-        duration: Optional[float],
-    ) -> list[str]:
-        """Build one-pass FFmpeg argv for preview (scale/color + ASS burn-in)."""
-        width, height = self.PREVIEW_VIDEO_SIZE
-        media_abs = str(Path(media_file_path).absolute())
-        output_abs = str(Path(output_path).absolute())
-        ass_filter = self._ass_vf_filter(ass_file_path)
-
-        encode_tail = [
-            "-c:v",
-            "libx264",
-            "-preset",
-            self.PREVIEW_ENCODING_PRESET,
-            "-b:v",
-            self.PREVIEW_VIDEO_BITRATE,
-            "-pix_fmt",
-            "yuv420p",
-            "-r",
-            str(self.PREVIEW_FPS),
-            "-c:a",
-            "aac",
-            "-b:a",
-            self.PREVIEW_AUDIO_BITRATE,
-            "-strict",
-            "-2",
-            "-aac_coder",
-            "twoloop",
-            "-flags",
-            "+global_header",
-            "-threads",
-            "4",
-            "-y",
-            "-progress",
-            "pipe:1",
-            "-nostats",
-            output_abs,
-        ]
-
-        common_head = [
-            ffmpeg_path,
-            "-loglevel",
-            "error",
-            "-hide_banner",
-            "-err_detect",
-            "ignore_err",
-            "-fflags",
-            "+genpts+igndts",
-        ]
-
-        if is_video:
-            vf = f"scale={width}:{height},{ass_filter}"
-            return [
-                *common_head,
-                "-i",
-                media_abs,
-                "-vf",
-                vf,
-                *encode_tail,
-            ]
-
-        if duration is None or duration <= 0:
-            raise VideoGenerationError(
-                QT_TRANSLATE_NOOP(
-                    "CoreErrors",
-                    "Could not determine the audio duration for the preview.",
-                ),
-            )
-        color_src = (
-            f"color=c=black:s={width}x{height}:r={self.PREVIEW_FPS}"
-            f":d={duration:.3f}"
-        )
-        return [
-            *common_head,
-            "-f",
-            "lavfi",
-            "-i",
-            color_src,
-            "-i",
-            media_abs,
-            "-vf",
-            ass_filter,
-            "-shortest",
-            *encode_tail,
-        ]
-
-    def _generate_fast_preview(
-        self,
-        media_file_path: str,
-        output_path: str,
-        ass_file_path: str,
-        progress_callback: Optional[Callable[[float, str], None]] = None,
-    ) -> None:
-        """Generate preview.mp4 in one FFmpeg pass (no MoviePy re-encode)."""
-        media_file = Path(media_file_path)
-        if not media_file.exists():
-            raise VideoGenerationError(
-                QT_TRANSLATE_NOOP("CoreErrors", "Media file not found: {path}"),
-                path=media_file_path,
-            )
-
-        ass_file = Path(ass_file_path)
-        if not ass_file.exists():
-            raise VideoGenerationError(
-                QT_TRANSLATE_NOOP("CoreErrors", "ASS subtitle file not found: {path}"),
-                path=ass_file_path,
-            )
-
-        if not self._check_ffmpeg_available():
-            raise VideoGenerationError(
-                QT_TRANSLATE_NOOP(
-                    "CoreErrors",
-                    "FFmpeg is not available. Please install FFmpeg to generate the preview.\n"
-                    "Download from: https://ffmpeg.org/download.html",
-                ),
-            )
-
-        ffmpeg_path = self._find_ffmpeg_executable()
-        if not ffmpeg_path:
-            raise VideoGenerationError(
-                QT_TRANSLATE_NOOP("CoreErrors", "Could not find the FFmpeg executable"),
-            )
-
-        Path(output_path).parent.mkdir(parents=True, exist_ok=True)
-
-        self._report_progress(
-            progress_callback, self.PROGRESS_LOAD, EncodeStatus.PREPARING_PREVIEW
-        )
-
-        from src.core.media import get_media_duration
-
-        duration = get_media_duration(media_file_path)
-        is_video = self._is_video_file(media_file_path)
-        if not is_video and (duration is None or duration <= 0):
-            raise VideoGenerationError(
-                QT_TRANSLATE_NOOP(
-                    "CoreErrors",
-                    "Could not determine the audio duration for the preview.",
-                ),
-            )
-
-        cmd = self._build_fast_preview_command(
-            ffmpeg_path,
-            media_file_path,
-            ass_file_path,
-            output_path,
-            is_video=is_video,
-            duration=duration,
-        )
-        logger.info("Fast preview: one-pass FFmpeg (scale/color + ASS), no MoviePy")
-        logger.debug("Running FFmpeg command: %s", " ".join(cmd))
-
-        self._report_progress(
-            progress_callback,
-            self.PROGRESS_ENCODE_START,
-            EncodeStatus.GENERATING_PREVIEW,
-        )
-        self._run_ffmpeg_with_progress(
-            cmd,
-            duration=duration,
-            progress_callback=progress_callback,
-            progress_start=self.PROGRESS_ENCODE_START,
-            progress_end=self.PROGRESS_ASS_END,
-            status=EncodeStatus.GENERATING_PREVIEW,
-            output_path=output_path,
-            ffmpeg_path=ffmpeg_path,
-        )
-        self._report_progress(
-            progress_callback, 1.0, EncodeStatus.VIDEO_DONE
-        )
 
     def _run_ffmpeg_with_progress(
         self,
@@ -1202,133 +979,6 @@ class VideoGenerator:
             with self._ffmpeg_lock:
                 if self._ffmpeg_process is process:
                     self._ffmpeg_process = None
-
-    def insert_subtitles_with_ffmpeg(
-        self,
-        video_path: str,
-        ass_file_path: str,
-        output_path: str,
-        progress_callback: Optional[Callable[[float, str], None]] = None,
-        progress_start: float = 0.70,
-        progress_end: float = 0.99,
-    ) -> None:
-        """Insert ASS subtitles into video using FFmpeg.
-
-        Args:
-            video_path: Path to input video file
-            ass_file_path: Path to ASS subtitle file
-            output_path: Path for output video with subtitles
-            progress_callback: Optional callback function(progress: float, status: str)
-            progress_start: Absolute progress at burn start (default 0.70)
-            progress_end: Absolute progress when burn finishes (default 0.99)
-
-        Raises:
-            VideoGenerationError: If FFmpeg is not available or insertion fails
-        """
-        # Check FFmpeg availability
-        if not self._check_ffmpeg_available():
-            raise VideoGenerationError(
-                QT_TRANSLATE_NOOP(
-                    "CoreErrors",
-                    "FFmpeg is not available. Please install FFmpeg to insert subtitles.\n"
-                    "Download from: https://ffmpeg.org/download.html",
-                ),
-            )
-
-        # Validate input files
-        video_file = Path(video_path)
-        ass_file = Path(ass_file_path)
-
-        if not video_file.exists():
-            raise VideoGenerationError(
-                QT_TRANSLATE_NOOP("CoreErrors", "Video file not found: {path}"),
-                path=video_path,
-            )
-
-        if not ass_file.exists():
-            raise VideoGenerationError(
-                QT_TRANSLATE_NOOP("CoreErrors", "ASS subtitle file not found: {path}"),
-                path=ass_file_path,
-            )
-
-        # Get FFmpeg executable path
-        ffmpeg_path = self._find_ffmpeg_executable()
-        if not ffmpeg_path:
-            raise VideoGenerationError(
-                QT_TRANSLATE_NOOP("CoreErrors", "Could not find the FFmpeg executable"),
-            )
-
-        # Prepare output directory
-        output_file = Path(output_path)
-        output_file.parent.mkdir(parents=True, exist_ok=True)
-
-        progress_start = max(0.0, min(1.0, float(progress_start)))
-        progress_end = max(progress_start, min(1.0, float(progress_end)))
-        self._report_progress(
-            progress_callback, progress_start, EncodeStatus.BURNING_ASS
-        )
-
-        # Build FFmpeg command (same flags as before; ASS filter via helper)
-        video_abs = str(video_file.absolute())
-        output_abs = str(output_file.absolute())
-        filter_str = self._ass_vf_filter(str(ass_file))
-
-        cmd = [
-            ffmpeg_path,
-            "-loglevel",
-            "error",
-            "-hide_banner",
-            "-err_detect",
-            "ignore_err",
-            "-fflags",
-            "+genpts+igndts",
-            "-i",
-            video_abs,
-            "-vf",
-            filter_str,
-            "-c:v",
-            "libx264",
-            "-c:a",
-            "aac",
-            "-b:a",
-            "192k",
-            "-strict",
-            "-2",
-            "-aac_coder",
-            "twoloop",
-            "-flags",
-            "+global_header",
-            "-y",
-            "-progress",
-            "pipe:1",
-            "-nostats",
-            output_abs,
-        ]
-
-        logger.debug(f"Running FFmpeg command: {' '.join(cmd)}")
-
-        duration = None
-        try:
-            from src.core.media import get_media_duration
-
-            duration = get_media_duration(video_path)
-        except Exception:
-            pass
-
-        self._run_ffmpeg_with_progress(
-            cmd,
-            duration=duration,
-            progress_callback=progress_callback,
-            progress_start=progress_start,
-            progress_end=progress_end,
-            status=EncodeStatus.BURNING_ASS,
-            output_path=output_abs,
-            ffmpeg_path=ffmpeg_path,
-        )
-        self._report_progress(
-            progress_callback, progress_end, EncodeStatus.ASS_INSERTED
-        )
-        logger.info(f"✓ Subtitles inserted successfully: {output_path}")
 
     def _is_video_file(self, file_path: str) -> bool:
         """Check if file is a video file based on extension.

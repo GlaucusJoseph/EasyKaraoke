@@ -6,9 +6,6 @@
 # Install reproducible (CI / mismo entorno):
 #   pip install -r requirements-lock.txt
 #
-# Solo Auto-sync sobre un entorno mínimo (si no usaste requirements.txt):
-#   pip install -r requirements-autosync.txt
-#
 # Qt: solo PyQt6. No instalar PySide6 en el proyecto.
 # Vosk: no se usa; no instalar.
 
@@ -31,7 +28,7 @@ soundfile
 numpy
 scipy
 
-# Auto-sync (WhisperX forced alignment) — también en requirements-autosync.txt
+# Auto-sync (WhisperX forced alignment)
 # Pin: versión validada en spike speech-timeline (intro OK). Preferir 3.8.6
 # sobre un downgrade ciego a 3.8.2; ver build_tools/auto_sync_spike/PACKAGING_NOTES.md
 # (issues upstream #1220 / #1449 mitigados con speech-windows + sanitize CTC).
@@ -43,7 +40,10 @@ phonemizer
 # Lectura japonesa (kanji → furigana) para letras en escritura japonesa.
 fugashi
 unidic-lite
-# Motor karaoke híbrido: separación de voz (ver requirements-autosync.txt)
+# Motor karaoke híbrido: separación de voz cuando no hay stem (Roformer, UVR).
+# Los modelos de alineación (NextFire karaoke ja, kana CTC) se descargan de
+# HuggingFace en el primer uso (~2.5 GB). Torch con CUDA recomendado:
+#   pip install torch==2.8.0 torchaudio==2.8.0 torchvision==0.23.0 --index-url https://download.pytorch.org/whl/cu128
 audio-separator==0.47.1
 
 # Visualización

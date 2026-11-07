@@ -9,7 +9,6 @@ from pathlib import Path
 
 from src.core.video_generator import VideoGenerator
 from src.models import LyricsModel, WordTiming
-from src.services.preview import prepare_preview_job
 from src.services.subtitles import (
     ensure_project_ass,
     generate_ass_file,
@@ -79,27 +78,6 @@ class TestAssParityLiveExport(unittest.TestCase):
         self.assertIsNotNone(export_path)
         assert export_path is not None
         self.assertEqual(live_hash, _sha256(export_path))
-
-    def test_t5_1_a_preview_job_reuses_live_ass_bytes(self) -> None:
-        live = ensure_project_ass(
-            self.model, self.project_dir, self.project_data, force=True
-        )
-        assert live is not None
-        live_hash = _sha256(live)
-
-        media = self.project_dir / "media.mp4"
-        media.write_bytes(b"fake")
-        job = prepare_preview_job(
-            self.model,
-            str(media),
-            self.project_dir,
-            self.project_data,
-            force_ass=True,
-        )
-        self.assertIsNotNone(job)
-        assert job is not None
-        self.assertEqual(Path(job.ass_file_path).resolve(), live.resolve())
-        self.assertEqual(live_hash, _sha256(Path(job.ass_file_path)))
 
     def test_t5_1_a_default_settings_also_match(self) -> None:
         live = ensure_project_ass(self.model, self.project_dir, {}, force=True)

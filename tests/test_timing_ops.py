@@ -18,7 +18,6 @@ from src.core.timing_ops import (
     resize_block_end,
     resize_block_start,
     timing_from_block,
-    validate_block_timing,
 )
 from src.models import LyricsModel, WordTiming
 
@@ -185,47 +184,6 @@ class TestTimingOps(unittest.TestCase):
         self.assertEqual(distributed[-1].end_time, 4.0)
         self.assertEqual(distributed[0].end_time, distributed[1].start_time)
         self.assertEqual(distributed[1].end_time, distributed[2].start_time)
-
-    def test_validate_rejects_word_count_mismatch(self) -> None:
-        timing = BlockTiming(0.0, 2.0, (WordTiming("one", 0.0, 1.0),))
-
-        valid, reason = validate_block_timing(timing, words=("one", "two"))
-
-        self.assertFalse(valid)
-        self.assertIsNotNone(reason)
-
-    def test_validate_rejects_word_outside_block(self) -> None:
-        timing = BlockTiming(0.0, 2.0, (WordTiming("one", 1.0, 3.0),))
-
-        valid, reason = validate_block_timing(timing, words=("one",))
-
-        self.assertFalse(valid)
-        self.assertEqual(reason, "Word timing is outside block span")
-
-    def test_validate_rejects_unordered_words(self) -> None:
-        timing = BlockTiming(
-            0.0,
-            2.0,
-            (
-                WordTiming("one", 0.5, 0.8),
-                WordTiming("two", 0.2, 0.4),
-            ),
-        )
-
-        valid, reason = validate_block_timing(
-            timing, words=("one", "two")
-        )
-
-        self.assertFalse(valid)
-        self.assertEqual(reason, "Word timings are not ordered")
-
-    def test_validate_accepts_empty_word_timings(self) -> None:
-        valid, reason = validate_block_timing(
-            BlockTiming(0.0, 1.0), words=("one", "two")
-        )
-
-        self.assertTrue(valid)
-        self.assertIsNone(reason)
 
     def test_apply_timing_writes_words_into_model(self) -> None:
         model = LyricsModel()

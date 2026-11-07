@@ -60,24 +60,6 @@ class TestConfigWithTempDir(unittest.TestCase):
         cfg = config.load_config()
         self.assertEqual(cfg.get("last_project"), "/new/project")
 
-    def test_get_auto_save_enabled_default_true(self):
-        config.save_config({})
-        self.assertTrue(config.get_auto_save_enabled())
-
-    def test_save_and_get_auto_save_enabled(self):
-        config.save_auto_save_enabled(False)
-        self.assertFalse(config.get_auto_save_enabled())
-        config.save_auto_save_enabled(True)
-        self.assertTrue(config.get_auto_save_enabled())
-
-    def test_get_auto_save_interval_default(self):
-        config.save_config({})
-        self.assertEqual(config.get_auto_save_interval(), 30)
-
-    def test_save_and_get_auto_save_interval(self):
-        config.save_auto_save_interval(60)
-        self.assertEqual(config.get_auto_save_interval(), 60)
-
     def test_get_language_none_by_default(self):
         config.save_config({})
         self.assertIsNone(config.get_language())
@@ -91,13 +73,6 @@ class TestConfigWithTempDir(unittest.TestCase):
         config.save_config({})
         # Legacy getter maps default quality (balanced) → small
         self.assertEqual(config.get_whisper_model(), "small")
-
-    def test_save_and_get_whisper_model(self):
-        config.save_whisper_model("small")
-        self.assertEqual(config.get_whisper_model(), "small")
-        config.save_whisper_model("medium")
-        self.assertEqual(config.get_whisper_model(), "medium")
-        self.assertEqual(config.get_auto_sync_quality_mode(), "max")
 
     def test_whisper_audio_language(self):
         config.save_config({})

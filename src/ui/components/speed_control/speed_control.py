@@ -132,14 +132,6 @@ class SpeedControl(QWidget):
         # Emit signal
         self.speed_changed.emit(self._current_speed)
 
-    def get_speed(self) -> float:
-        """Get the current playback speed.
-
-        Returns:
-            Current playback speed multiplier
-        """
-        return self._current_speed
-
     def setEnabled(self, enabled: bool):
         """Enable or disable the speed control.
 

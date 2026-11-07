@@ -74,10 +74,8 @@ class TestAssLiveRegressionBattery(unittest.TestCase):
 
     def test_t5_2_e_encode_cancel_api_still_present(self) -> None:
         """Cancel encode contracts from ciclo 2 must remain callable."""
-        from src.workers.preview_worker import PreviewGenerationWorker
         from src.workers.video_export_worker import VideoExportWorker
 
-        self.assertTrue(callable(getattr(PreviewGenerationWorker, "cancel", None)))
         self.assertTrue(callable(getattr(VideoExportWorker, "cancel", None)))
 
 

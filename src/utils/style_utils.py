@@ -147,17 +147,6 @@ def normalize_position(position: PositionValue) -> Dict[str, int]:
     return position_preset_to_percentage(str(position))
 
 
-def percentage_to_position_preset_key(x: int, y: int) -> str:
-    """Map percentages to a Qt ``tr()`` source label: Top, Center, Bottom, or Custom.
-
-    Prefer :func:`percentage_to_stable_position_key` for persistence.
-    """
-    stable = percentage_to_stable_position_key(x, y)
-    if stable is None:
-        return "Custom"
-    return POSITION_TR_SOURCES[stable]
-
-
 def percentage_to_stable_position_key(x: int, y: int) -> Optional[str]:
     """Map percentages to stable key ``top``/``center``/``bottom``, or None if custom."""
     x_i = _clamp_percent(x)

@@ -224,22 +224,6 @@ class TestLyricsModel(unittest.TestCase):
         b2 = model.add_block("B")
         self.assertEqual(b2.id, 2)
 
-    def test_remove_block(self):
-        model = LyricsModel()
-        model.add_block("One")
-        model.add_block("Two")
-        removed = model.remove_block(1)
-        self.assertTrue(removed)
-        self.assertEqual(model.count(), 1)
-        self.assertEqual(model.get_blocks()[0].text, "Two")
-
-    def test_remove_block_unknown_id_returns_false(self):
-        model = LyricsModel()
-        model.add_block("One")
-        removed = model.remove_block(999)
-        self.assertFalse(removed)
-        self.assertEqual(model.count(), 1)
-
     def test_get_block(self):
         model = LyricsModel()
         model.add_block("A")
@@ -344,11 +328,6 @@ class TestLyricsModel(unittest.TestCase):
         self.assertTrue(c1.startswith("#"))
         self.assertEqual(len(c1), 7)
 
-    def test_set_group_color(self):
-        model = LyricsModel()
-        model.set_group_color("Verse", "#FF0000")
-        self.assertEqual(model.get_group_color("Verse"), "#FF0000")
-
     def test_clone_for_sync_isolates_mutations(self):
         """Worker must mutate a clone; UI model timings stay unchanged."""
         model = LyricsModel()
@@ -369,10 +348,10 @@ class TestLyricsModel(unittest.TestCase):
         model = LyricsModel()
         model.add_block("Hi", 0.0, 1.0)
         model.global_styles = {"font_size": 99, "text_color": "#ABC"}
-        model.set_group_color("Verse", "#FF0000")
+        verse_color = model.get_group_color("Verse")
         clone = model.clone()
         self.assertEqual(clone.global_styles.get("font_size"), 99)
-        self.assertEqual(clone.get_group_color("Verse"), "#FF0000")
+        self.assertEqual(clone.get_group_color("Verse"), verse_color)
         clone.global_styles["font_size"] = 1
         self.assertEqual(model.global_styles.get("font_size"), 99)
 

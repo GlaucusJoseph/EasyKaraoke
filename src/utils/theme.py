@@ -218,66 +218,10 @@ class ThemeManager:
         """
         return getattr(self._theme, color_name, "#000000")
 
-    def get_stylesheet_snippet(self, widget_type: str) -> str:
-        """Get a stylesheet snippet for a widget type.
-
-        Args:
-            widget_type: Type of widget ('button', 'input', 'menubar', etc.)
-
-        Returns:
-            QSS stylesheet snippet
-        """
-        snippets = {
-            "button": f"""
-                background-color: {self._theme.button_background};
-                color: {self._theme.button_text};
-                border: 1px solid {self._theme.border};
-            """,
-            "button_hover": f"""
-                background-color: {self._theme.button_background_hover};
-                border-color: {self._theme.border_secondary};
-            """,
-            "button_pressed": f"""
-                background-color: {self._theme.button_background_pressed};
-            """,
-            "button_disabled": f"""
-                background-color: {self._theme.button_background_disabled};
-                color: {self._theme.button_text_disabled};
-            """,
-            "input": f"""
-                background-color: {self._theme.input_background};
-                color: {self._theme.input_text};
-                border: 1px solid {self._theme.input_border};
-            """,
-            "input_focus": f"""
-                border: 2px solid {self._theme.input_border_focus};
-            """,
-            "label": f"""
-                color: {self._theme.text_primary};
-            """,
-            "label_secondary": f"""
-                color: {self._theme.text_secondary};
-            """,
-            "groupbox": f"""
-                background-color: {self._theme.groupbox_background};
-                border: 1px solid {self._theme.groupbox_border};
-                color: {self._theme.groupbox_title};
-            """,
-        }
-        return snippets.get(widget_type, "")
-
-
 # Global theme manager instance (defaults to dark theme)
 _theme_manager = ThemeManager(DARK_THEME)
 
 
-
-
-def theme_tokens() -> dict[str, str]:
-    """All theme colors by name (for ``@token`` substitution in QSS)."""
-    from dataclasses import asdict
-
-    return asdict(_theme_manager.theme)
 
 
 def get_color(color_name: str) -> str:

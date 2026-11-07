@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import unittest
 
-from src.utils.aspect_fit import aspect_ratio, fit_rect_keep_aspect
+from src.utils.aspect_fit import fit_rect_keep_aspect
 
 
 class TestFitRectKeepAspect(unittest.TestCase):
@@ -40,11 +40,10 @@ class TestFitRectKeepAspect(unittest.TestCase):
     def test_t4_1_g_fitted_aspect_matches_source(self) -> None:
         """Display size may change; aspect must never distort."""
         src_w, src_h = 1920.0, 1080.0
-        src_ar = aspect_ratio(src_w, src_h)
-        assert src_ar is not None
+        src_ar = src_w / src_h
         for cw, ch in ((400, 800), (1920, 400), (1280, 720), (300, 300), (2560, 1440)):
             _x, _y, w, h = fit_rect_keep_aspect(cw, ch, src_w, src_h)
-            self.assertAlmostEqual(aspect_ratio(w, h), src_ar, places=9)
+            self.assertAlmostEqual(w / h, src_ar, places=9)
             self.assertLessEqual(w, cw + 1e-9)
             self.assertLessEqual(h, ch + 1e-9)
 

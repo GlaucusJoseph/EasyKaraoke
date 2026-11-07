@@ -23,12 +23,6 @@ def format_time(seconds: float) -> str:
     return f"{minutes:02d}:{secs:02d}"
 
 
-def format_time_ms(seconds: float) -> str:
-    """Format as ``M:SS.mmm`` for sync dialogs (precise, unpadded minutes)."""
-    minutes, secs, milliseconds = _parts(seconds)
-    return f"{minutes}:{secs:02d}.{milliseconds:03d}"
-
-
 def format_time_timeline(seconds: float) -> str:
     """Format as ``MM:SS:mmm`` for timeline markers (legacy ``:`` before ms)."""
     minutes, secs, milliseconds = _parts(seconds)

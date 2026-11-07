@@ -197,14 +197,12 @@ class VideoPreview(QWidget):
 
         # Audio waveform widget
         self.waveform_widget: Optional[pg.PlotWidget] = None
-        self.waveform_data: Optional[np.ndarray] = None
 
         # Time indicator label
         self.time_label: Optional[QLabel] = None
 
         # Playback controls
         self.play_button: Optional[QToolButton] = None
-        self.pause_button: Optional[QToolButton] = None
         self.stop_button: Optional[QToolButton] = None
         self.position_slider: Optional[QSlider] = None
         self._is_seeking = False  # Flag to prevent feedback loop during seek
@@ -353,11 +351,6 @@ class VideoPreview(QWidget):
         if self.graphics_view is None:
             return True
         return self.graphics_view.ass_live.degraded
-
-    def ass_live_backend(self) -> str:
-        if self.graphics_view is None:
-            return "fake"
-        return str(self.graphics_view.ass_live.backend)
 
     def set_overlay_settings(
         self,
@@ -695,9 +688,6 @@ class VideoPreview(QWidget):
         duration = len(samples) / sample_rate if sample_rate else 0.0
         time_axis = np.linspace(0, duration, len(samples))
 
-        # Store waveform data
-        self.waveform_data = samples
-
         # Plot waveform
         self.waveform_widget.clear()
         self.waveform_widget.plot(
@@ -783,8 +773,6 @@ class VideoPreview(QWidget):
         self.play_button.clicked.connect(self._on_play_pause_clicked)
         self.play_button.setEnabled(False)
         self._set_play_button_state(True)
-        # Kept for backward compatibility; the toggle replaces it.
-        self.pause_button = None
 
         self.speed_decrease_button = tool(
             "rewind", self.tr("Decrease playback speed"), self._decrease_speed
@@ -967,7 +955,6 @@ class VideoPreview(QWidget):
 
         # Clear all references BEFORE creating new controls
         self.play_button = None
-        self.pause_button = None
         self.stop_button = None
         self.position_slider = None
         self.time_label = None
@@ -1009,9 +996,6 @@ class VideoPreview(QWidget):
         # cuando se creen de nuevo los controles de reproducción)
         if self.time_timer:
             self.time_timer.stop()
-
-        # Clear waveform data
-        self.waveform_data = None
 
     def _show_placeholder(self, message: str = None):
         """Show placeholder message."""

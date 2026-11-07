@@ -4,7 +4,7 @@
 # Do NOT reintroduce PySide6 or vosk (app uses PyQt6 only; vosk unused).
 # Auto-sync: openai-whisper removed (2026-08-25). whisperx is in requirements.txt
 # but not locked here so CI stays lean (tests mock Auto-sync). For real Auto-sync:
-#   pip install -r requirements-autosync.txt
+#   pip install -r requirements.txt
 #
 altgraph==0.17.5
 audioop-lts==0.2.2

@@ -11,7 +11,6 @@ from src.core.alignment.script_detect import detect_script
 from src.core.alignment.tokens import build_align_tokens
 from src.core.alignment.wav2vec2 import lyric_dictionary_coverage
 from src.core.auto_sync import (
-    resolve_align_language,
     resolve_align_language_and_source,
     sync_lyrics_to_audio,
 )
@@ -77,8 +76,6 @@ class TestLanguageResolution(unittest.TestCase):
             lang, src = resolve_align_language_and_source(candidate, align_engine="grapheme")
             self.assertEqual(lang, "es")
             self.assertEqual(src, "default")
-            # Public helper backward-compatibility
-            self.assertEqual(resolve_align_language(candidate), "es")
 
     def test_auto_with_phonetic_engine_does_not_force_spanish(self):
         """Historic regression guarded: phonetic engine with auto detects script, never forces 'es'."""

@@ -52,11 +52,6 @@ class TestFakeAssLiveRenderer(unittest.TestCase):
         self.r.set_video_rect(VideoRect(10, 20, 854, 480))
         self.assertEqual(self.r.video_rect, VideoRect(10, 20, 854, 480))
 
-    def test_set_ass_path_alias(self) -> None:
-        self.r.set_ass_path(self.ass)
-        self.assertEqual(self.r.ass_path, self.ass)
-        self.assertEqual(self.r.load_ass_count, 1)
-
     def test_media_missing_raises(self) -> None:
         with self.assertRaises(AssLiveMediaError):
             self.r.load_media(self.root / "missing.mp4")

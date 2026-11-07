@@ -8,7 +8,7 @@ dialog (``open_manage_files``) and the files summary is published through
 from pathlib import Path
 from typing import Optional
 
-from PyQt6.QtCore import QEvent, Qt, pyqtSignal
+from PyQt6.QtCore import QEvent, pyqtSignal
 from PyQt6.QtWidgets import (
     QLabel,
     QMessageBox,
@@ -80,10 +80,6 @@ class ControlPanel(QWidget):
         self.info_label.setWordWrap(True)
         layout.addWidget(self.info_label)
         self._render_info_label()
-
-    def files_summary(self) -> str:
-        """Rich-text summary of the loaded files (tooltip of the Files button)."""
-        return self.info_label.text()
 
     def open_manage_files(self):
         """Open the Media files dialog (no-op without a project or while loading)."""

@@ -12,7 +12,6 @@ from __future__ import annotations
 import json
 import logging
 import os
-import re
 from copy import deepcopy
 from dataclasses import dataclass
 from typing import Any, Callable, List, Optional, Sequence, Tuple
@@ -137,28 +136,7 @@ def resolve_align_language_and_source(
     return DEFAULT_ALIGN_LANGUAGE, "default"
 
 
-def resolve_align_language(
-    language: Optional[str],
-    *,
-    align_engine: Optional[str] = None,
-    text: Optional[str] = None,
-) -> str:
-    """Normalize language code for alignment.
-
-    Backward-compatible wrapper around ``resolve_align_language_and_source``.
-    """
-    lang, _ = resolve_align_language_and_source(
-        language, align_engine=align_engine, text=text
-    )
-    return lang
-
-
 from src.core.stems import AutoSyncError, VocalsRequiredError
-
-
-def _normalize_for_match(word: str) -> str:
-    """Normalize for token pairing only (never written back to lyrics)."""
-    return re.sub(r"[^\w]", "", (word or "").lower(), flags=re.UNICODE)
 
 
 def _interpolate_word_timings(

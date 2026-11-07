@@ -7,7 +7,7 @@ visible while the current one is being sung; readers always go top → bottom.
 
 from __future__ import annotations
 
-from typing import Any, Dict, Optional, Tuple
+from typing import Any, Dict, Optional
 
 SLOT_UPPER = "upper"
 SLOT_LOWER = "lower"
@@ -48,13 +48,3 @@ def slot_y_percent(layout: Optional[Dict[str, Any]], slot: Optional[str]) -> int
     """Vertical centre (%) of ``slot``; unassigned blocks use ``DEFAULT_SLOT``."""
     resolved = normalize_slot(slot) or DEFAULT_SLOT
     return normalize_layout(layout)[f"{resolved}_y"]
-
-
-def slot_pixel_coords(
-    layout: Optional[Dict[str, Any]],
-    slot: Optional[str],
-    width: int = 1920,
-    height: int = 1080,
-) -> Tuple[int, int]:
-    """Absolute centre point of ``slot`` (horizontally centred)."""
-    return (width // 2, int(height * slot_y_percent(layout, slot) / 100))

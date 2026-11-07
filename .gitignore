@@ -81,7 +81,6 @@ build_tools/auto_sync_spike/fixtures/*_diagnostic.json
 build_tools/auto_sync_spike/fixtures/*_summary.json
 build_tools/auto_sync_spike/fixtures/*_summary.json
 build_tools/auto_sync_spike/.venv_spike/
-build_tools/phonetic_spike/.venv_spike/
 
 # Environment
 .env

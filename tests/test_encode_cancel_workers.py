@@ -10,7 +10,6 @@ from unittest.mock import MagicMock, Mock
 from PyQt6.QtWidgets import QApplication
 
 from src.models import LyricsModel
-from src.workers.preview_worker import PreviewGenerationWorker
 from src.workers.video_export_worker import VideoExportWorker
 
 
@@ -36,36 +35,6 @@ class TestEncodeCancelWorkers(unittest.TestCase):
 
         self.assertTrue(worker._cancelled)
         mock_generator.request_cancel.assert_called_once_with()
-
-    def test_preview_cancel_before_run_sets_flag_only(self):
-        """Before run(), there is no generator yet — cancel only sets the flag."""
-        with tempfile.TemporaryDirectory() as tmp:
-            worker = PreviewGenerationWorker(
-                lyrics_model=LyricsModel(),
-                media_file_path="/test/media.mp4",
-                project_dir=Path(tmp),
-                ass_file_path=str(Path(tmp) / "sub.ass"),
-            )
-            worker.cancel()
-            self.assertTrue(worker.was_cancelled)
-            self.assertIsNone(worker._video_generator)
-
-    def test_preview_cancel_with_active_generator_requests_cancel(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            worker = PreviewGenerationWorker(
-                lyrics_model=LyricsModel(),
-                media_file_path="/test/media.mp4",
-                project_dir=Path(tmp),
-                ass_file_path=str(Path(tmp) / "sub.ass"),
-            )
-            mock_gen = MagicMock()
-            worker._video_generator = mock_gen
-
-            worker.cancel()
-
-            self.assertTrue(worker.was_cancelled)
-            mock_gen.request_cancel.assert_called_once_with()
-
 
 if __name__ == "__main__":
     unittest.main()

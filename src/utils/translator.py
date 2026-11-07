@@ -66,10 +66,6 @@ class TranslationManager:
         self.qt_translator = QTranslator()
         self.current_language: Optional[str] = None
 
-    def get_translations_dir(self) -> Path:
-        """Get the path to the translations directory."""
-        return self.translations_dir
-
     def get_available_languages(self) -> dict[str, str]:
         """Installed UI languages, ``{code: display name}``."""
         return available_languages(self.translations_dir)

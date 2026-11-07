@@ -144,9 +144,6 @@ class LibassAssLiveRenderer:
         self.ass_path = p
         self.load_ass_count += 1
 
-    def set_ass_path(self, path: str | Path) -> None:
-        self.load_ass(path)
-
     def play(self) -> None:
         self._ensure_alive()
         self.playing = True

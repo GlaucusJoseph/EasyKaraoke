@@ -315,14 +315,6 @@ class LyricsModel:
         self._next_id += 1
         return block
 
-    def remove_block(self, block_id: int) -> bool:
-        """Remove a block by ID. Returns True if block was found and removed."""
-        for i, block in enumerate(self._blocks):
-            if block.id == block_id:
-                self._blocks.pop(i)
-                return True
-        return False
-
     def get_block(self, block_id: int) -> Optional[LyricBlock]:
         """Get a block by ID."""
         for block in self._blocks:
@@ -563,13 +555,6 @@ class LyricsModel:
             self._groups[group_name]["color"] = color
 
         return color
-
-    def set_group_color(self, group_name: str, color: str) -> None:
-        """Set the color for a group."""
-        if not group_name:
-            return
-        self.ensure_group(group_name)
-        self._groups[group_name]["color"] = color
 
     def get_global_color(self) -> str:
         """Get the global color. Returns default if not set."""

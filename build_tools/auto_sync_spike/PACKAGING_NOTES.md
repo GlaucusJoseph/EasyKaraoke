@@ -61,7 +61,7 @@ text discarded) with equal-split fallback. Align input text is CTC-sanitized
 
 ## WhisperX pin / OOV (Fase 3)
 
-- Product pin: `whisperx==3.8.6` in `requirements.txt` / `requirements-autosync.txt`.
+- Product pin: `whisperx==3.8.6` in `requirements.txt`.
 - Spike (Fase 1) showed intro failure is primarily **equal-split windows**, not the
   3.8.3–3.8.6 align regression alone; with speech-clock, 3.8.6 lands block0 within ~220 ms.
 - Mitigations kept anyway: speech-timeline windows + `_sanitize_text_for_ctc` before

@@ -90,7 +90,3 @@ def icon(name: str, color: str | None = None, *, disabled_color: str | None = No
         result.addPixmap(_pixmap(name, normal, size), QIcon.Mode.Normal)
         result.addPixmap(_pixmap(name, off, size), QIcon.Mode.Disabled)
     return result
-
-
-def icon_names() -> list[str]:
-    return sorted(_PATHS)

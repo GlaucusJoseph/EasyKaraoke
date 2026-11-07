@@ -7,7 +7,6 @@ from src.utils.style_utils import (
     canonicalize_position,
     deep_merge,
     normalize_position,
-    percentage_to_position_preset_key,
     percentage_to_stable_position_key,
     position_preset_to_percentage,
     position_to_ass_alignment,
@@ -148,12 +147,6 @@ class TestNormalizePosition(unittest.TestCase):
         self.assertEqual(
             position_preset_to_percentage("abajo"), {"x": 50, "y": 85}
         )
-
-    def test_percentage_to_key(self):
-        self.assertEqual(percentage_to_position_preset_key(50, 15), "Top")
-        self.assertEqual(percentage_to_position_preset_key(50, 85), "Bottom")
-        self.assertEqual(percentage_to_position_preset_key(50, 50), "Center")
-        self.assertEqual(percentage_to_position_preset_key(10, 50), "Custom")
 
     def test_pixel_coords(self):
         self.assertEqual(position_to_pixel_coords("Centro"), (960, 540))

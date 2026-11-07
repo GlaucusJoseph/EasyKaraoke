@@ -14,14 +14,13 @@ from src.core.auto_sync import (
     _build_equal_split_segments,
     _build_speech_clock_segments,
     _map_align_words_to_display,
-    _normalize_for_match,
     _refine_word_timings_with_backend,
     _repair_word_timings,
     _resolve_anchor_span,
     _resolve_block_overlaps,
     _sanitize_text_for_ctc,
     build_quality_report,
-    resolve_align_language,
+    resolve_align_language_and_source,
     resolve_quality_profile,
     resolve_sync_audio_path,
     sync_lyrics_to_audio,
@@ -31,10 +30,6 @@ from src.models import LyricBlock, LyricsModel, WordTiming
 
 
 class TestNormalizeAndRepair(unittest.TestCase):
-    def test_normalize_strips_spanish_punct(self):
-        self.assertEqual(_normalize_for_match("¡Hola,"), "hola")
-        self.assertEqual(_normalize_for_match("mundo!"), "mundo")
-
     def test_sanitize_ctc_strips_punct_keeps_accents(self):
         self.assertEqual(_sanitize_text_for_ctc("¡Hola, mundo!"), "Hola mundo")
         self.assertEqual(_sanitize_text_for_ctc("canción"), "canción")
@@ -126,13 +121,13 @@ class TestSpeechClockAndAnchors(unittest.TestCase):
         self.assertEqual(resolve_quality_profile("unknown").mode, "balanced")
 
     def test_align_language_keeps_requested_code_and_defaults_auto_to_es(self):
-        self.assertEqual(resolve_align_language("ja"), "ja")
-        self.assertEqual(resolve_align_language("EN"), "en")
-        self.assertEqual(resolve_align_language("es"), "es")
-        self.assertEqual(resolve_align_language(None), "es")
-        self.assertEqual(resolve_align_language(""), "es")
-        self.assertEqual(resolve_align_language("auto"), "es")
-        self.assertEqual(resolve_align_language(" AUTO "), "es")
+        self.assertEqual(resolve_align_language_and_source("ja")[0], "ja")
+        self.assertEqual(resolve_align_language_and_source("EN")[0], "en")
+        self.assertEqual(resolve_align_language_and_source("es")[0], "es")
+        self.assertEqual(resolve_align_language_and_source(None)[0], "es")
+        self.assertEqual(resolve_align_language_and_source("")[0], "es")
+        self.assertEqual(resolve_align_language_and_source("auto")[0], "es")
+        self.assertEqual(resolve_align_language_and_source(" AUTO ")[0], "es")
 
     def test_global_offset_shifts_backend_window_and_output_to_mix_clock(self):
         model = LyricsModel()

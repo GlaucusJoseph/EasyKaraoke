@@ -11,9 +11,6 @@ from src.core.word_blocks import (
     word_timings_from_block_model,
 )
 from src.models import LyricBlock, WordTiming
-from src.ui.components.word_timings_panel.word_timings_panel import (
-    highlight_word_in_block_html,
-)
 
 
 class TestWordBlocks(unittest.TestCase):
@@ -97,13 +94,6 @@ class TestWordBlocks(unittest.TestCase):
 
         self.assertEqual(len(timings), 1)
         self.assertEqual(timings[0].start_time, 0.5)
-
-    def test_highlight_word_in_block_html(self) -> None:
-        html = highlight_word_in_block_html("hello world", 1)
-
-        self.assertIn("world", html)
-        self.assertIn("background-color", html)
-
 
 if __name__ == "__main__":
     unittest.main()

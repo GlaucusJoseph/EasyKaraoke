@@ -38,10 +38,3 @@ def fit_rect_keep_aspect(
         y = 0.0
 
     return (x, y, out_w, out_h)
-
-
-def aspect_ratio(width: float, height: float) -> float | None:
-    """Return width/height, or None if degenerate."""
-    if width <= 0 or height <= 0:
-        return None
-    return width / height

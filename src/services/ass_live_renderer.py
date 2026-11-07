@@ -50,7 +50,7 @@ class AssLiveRenderer(Protocol):
     Methods (stable for Fase 2 adapters)::
 
         load_media(path)
-        load_ass(path) / set_ass_path(path)
+        load_ass(path)
         play() / pause() / seek(seconds)
         reload_ass()
         set_video_rect(rect)
@@ -63,9 +63,6 @@ class AssLiveRenderer(Protocol):
 
     def load_ass(self, path: str | Path) -> None:
         """Load ASS from disk; raise ``AssLiveAssError`` if missing."""
-
-    def set_ass_path(self, path: str | Path) -> None:
-        """Alias of ``load_ass`` (path-only API preferred by some callers)."""
 
     def play(self) -> None:
         """Start or resume playback."""
@@ -127,9 +124,6 @@ class FakeAssLiveRenderer:
             raise AssLiveAssError(f"ASS not found: {p}")
         self.ass_path = p
         self.load_ass_count += 1
-
-    def set_ass_path(self, path: str | Path) -> None:
-        self.load_ass(path)
 
     def play(self) -> None:
         self._ensure_alive()

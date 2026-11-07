@@ -99,7 +99,6 @@ class TimelineWidget(TimelinePaintMixin, QWidget):
         self._waveform_data: Optional[list[float]] = (
             None  # Waveform data for visualization
         )
-        self._current_file_path: Optional[str] = None  # Current audio/video file path
 
         # Configuration parameters
         self._restricted_time_range: Optional[tuple[float, float]] = (
@@ -111,9 +110,6 @@ class TimelineWidget(TimelinePaintMixin, QWidget):
 
         # Timeline drawing parameters
         self._timeline_height = 26  # Height of the time ruler
-        self._time_marker_spacing = 30  # Minimum pixels between time markers
-        self._left_margin = 50  # Left margin for time labels
-        self._right_margin = 20  # Right margin
         self._top_margin = 10  # Top margin
         self._bottom_margin = 10  # Bottom margin
 
@@ -140,7 +136,6 @@ class TimelineWidget(TimelinePaintMixin, QWidget):
 
         # Position indicator drag state
         self._dragging_position: bool = False  # Whether dragging the position indicator
-        self._position_indicator_width = 3  # Width of position indicator in pixels
 
         # Mouse tracking disabled (no tooltip to save resources)
         self.setMouseTracking(False)
@@ -659,13 +654,6 @@ class TimelineWidget(TimelinePaintMixin, QWidget):
         self._update_scrollbar()
         self.update()
 
-    def reset_zoom(self):
-        """Reset zoom to show entire duration."""
-        self._zoom_factor = 1.0
-        self._view_start = 0.0
-        self._update_scrollbar()
-        self.update()
-
     def _update_active_block(self, position: float):
         """
         Update the active block ID based on current playback position.
@@ -703,12 +691,9 @@ class TimelineWidget(TimelinePaintMixin, QWidget):
 
         if not file_path or not Path(file_path).exists():
             self._waveform_data = None
-            self._current_file_path = None
             self._waveform_max_amplitude = None  # Invalidate cache
             self.update()
             return
-
-        self._current_file_path = file_path
 
         if not LIBROSA_AVAILABLE:
             self._waveform_data = None
@@ -893,7 +878,6 @@ class TimelineWidget(TimelinePaintMixin, QWidget):
             self._current_position = 0.0
             self._blocks_model = None
             self._waveform_data = None
-            self._current_file_path = None
             self._waveform_max_amplitude = None  # Invalidate cache
             self._active_block_id = None  # Reset active block
 
@@ -1027,15 +1011,6 @@ class TimelineWidget(TimelinePaintMixin, QWidget):
                 return self.select_block(block.id)
         return None
 
-    def clear_drag_state(self) -> None:
-        """Clear in-progress drag/resize interaction state."""
-        self._dragging_block_id = None
-        self._resize_edge = None
-        self._rail_chip_id = None
-        self._rail_dragging = False
-        self._rail_drop_time = None
-        self._rail_press_position = None
-
     def find_block_at_position(
         self, x: float, y: float
     ) -> Optional[tuple[LyricBlock, int, float, float]]:
@@ -1059,24 +1034,6 @@ class TimelineWidget(TimelinePaintMixin, QWidget):
             int(y),
             rail_y=self._rail_y(self._top_margin, self._timeline_height),
         )
-
-    def stop_waveform_loader(self, wait_ms: int = 1000) -> None:
-        """Stop and dispose the background waveform loader thread, if any."""
-        loader = self._waveform_loader
-        if not loader:
-            return
-        try:
-            loader.waveform_loaded.disconnect()
-            loader.loading_failed.disconnect()
-        except (TypeError, RuntimeError):
-            pass
-        if loader.isRunning():
-            loader.quit()
-            if not loader.wait(wait_ms):
-                loader.terminate()
-                loader.wait(500)
-        loader.deleteLater()
-        self._waveform_loader = None
 
     def select_adjacent_positioned_block(
         self, direction: int
@@ -1131,32 +1088,12 @@ class TimelineWidget(TimelinePaintMixin, QWidget):
         self.update()
         return self._blocks_model.get_block(self._selected_block_id)
 
-    def get_playhead_position(self) -> float:
-        """Return the current playhead position in seconds."""
-        return self._current_position
-
     def get_block_timing(self, block_id: int) -> Optional[BlockTiming]:
         """Return a copy of a block's timing, if the block exists."""
         if self._blocks_model is None:
             return None
         block = self._blocks_model.get_block(block_id)
         return timing_from_block(block) if block is not None else None
-
-    def apply_block_timing(
-        self, block_id: int, timing: BlockTiming, *, commit: bool = True
-    ) -> bool:
-        """Apply a programmatic timing edit and optionally commit it."""
-        if self._blocks_model is None or not apply_timing(
-            self._blocks_model, block_id, timing
-        ):
-            return False
-        self.update()
-        if commit:
-            self._save_blocks_to_project()
-            self.block_timing_committed.emit(
-                block_id, timing.start_time, timing.end_time
-            )
-        return True
 
     def update_blocks(self, blocks_model: LyricsModel):
         """
@@ -1736,17 +1673,3 @@ class TimelineWidget(TimelinePaintMixin, QWidget):
     # Mouse/wheel interaction is owned by TimelineDrawingWidget, which forwards
     # to `_handle_drawing_widget_*`. Parent mouse*/wheelEvent overrides were
     # removed (Fase 14.1) to avoid a dead duplicate path.
-
-    def _save_blocks_to_project(self):
-        """Save current blocks (with timings) to project data."""
-        if not self.project_manager or not self.project_manager.is_project_open:
-            return
-
-        if not self._blocks_model:
-            return
-
-        # Convert blocks to dictionary list for serialization
-        blocks_data = self._blocks_model.to_dict_list()
-
-        # Update project data with blocks
-        self.project_manager.update_project_data({"blocks": blocks_data})

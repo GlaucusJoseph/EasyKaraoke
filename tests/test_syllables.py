@@ -9,7 +9,6 @@ from pathlib import Path
 
 from src.core.alignment.syllables import (
     is_ipa_vowel,
-    syllabify_phonemes,
     syllabify_word,
 )
 from src.core.subtitle_generator import SubtitleGenerator

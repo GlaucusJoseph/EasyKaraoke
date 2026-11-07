@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import re
 from functools import lru_cache
-from typing import Optional, Sequence
+from typing import Optional
 
 from src.core.alignment.align_text import _MORA_KANA
 
@@ -131,8 +131,3 @@ def reading_for_word(word: str) -> Optional[tuple[str, list[str]]]:
     if not morae:
         return None
     return reading, morae
-
-
-def readings_for_line(words: Sequence[str]) -> list[Optional[str]]:
-    """Per-word hiragana readings for a line, None where there is no reading."""
-    return [japanese_reading(w) or None for w in words]

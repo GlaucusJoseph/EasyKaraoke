@@ -107,32 +107,6 @@ def clear_recent_projects() -> None:
     save_config(config)
 
 
-def get_auto_save_enabled() -> bool:
-    """Get whether auto-save is enabled."""
-    config = load_config()
-    return config.get("auto_save_enabled", True)  # Default: enabled
-
-
-def save_auto_save_enabled(enabled: bool) -> None:
-    """Save auto-save enabled setting."""
-    config = load_config()
-    config["auto_save_enabled"] = enabled
-    save_config(config)
-
-
-def get_auto_save_interval() -> int:
-    """Get auto-save interval in seconds."""
-    config = load_config()
-    return config.get("auto_save_interval", 30)  # Default: 30 seconds
-
-
-def save_auto_save_interval(interval: int) -> None:
-    """Save auto-save interval setting."""
-    config = load_config()
-    config["auto_save_interval"] = interval
-    save_config(config)
-
-
 def get_language() -> Optional[str]:
     """Get the selected language code."""
     config = load_config()
@@ -206,13 +180,6 @@ def get_whisper_model() -> str:
     """Deprecated alias: map quality mode back to a legacy label for old callers."""
     mode = get_auto_sync_quality_mode()
     return {"fast": "base", "balanced": "small", "max": "medium"}.get(mode, "small")
-
-
-def save_whisper_model(model_name: str) -> None:
-    """Deprecated: store as quality_mode via legacy mapping."""
-    save_auto_sync_quality_mode(
-        _LEGACY_MODEL_TO_QUALITY.get(model_name, _DEFAULT_QUALITY_MODE)
-    )
 
 
 AUTO_SYNC_ALIGN_ENGINES = ("karaoke", "grapheme", "mms_fa", "phoneme_ipa")

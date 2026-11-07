@@ -10,7 +10,6 @@ torch / transformers are imported lazily.
 
 from __future__ import annotations
 
-import math
 import os
 import re
 import unicodedata
@@ -237,8 +236,3 @@ class CharCTCAligner:
                 n = len(current.chars)
                 current.score = (current.score * (n - 1) + span[2]) / n
         return out
-
-
-def geometric_mean(values: Sequence[float]) -> float:
-    values = [max(v, 1e-6) for v in values]
-    return math.exp(sum(math.log(v) for v in values) / len(values)) if values else 0.0

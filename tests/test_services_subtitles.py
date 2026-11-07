@@ -9,7 +9,6 @@ from unittest.mock import MagicMock, patch
 from src.models import LyricsModel
 from src.services.subtitles import (
     ensure_project_ass,
-    estimate_preview_encode_seconds,
     generate_ass_from_project_settings,
     subtitle_settings_from_project,
 )
@@ -121,16 +120,6 @@ class TestEnsureProjectAss(unittest.TestCase):
             self.assertIsNone(
                 ensure_project_ass(self.model, self.project_dir, {}, force=True)
             )
-
-
-class TestEstimatePreviewEncode(unittest.TestCase):
-    @patch("src.core.media.get_media_duration", return_value=60.0)
-    def test_scales_duration(self, _mock):
-        self.assertAlmostEqual(estimate_preview_encode_seconds("x.mp4"), 10.8)
-
-    @patch("src.core.media.get_media_duration", return_value=None)
-    def test_none_when_no_duration(self, _mock):
-        self.assertIsNone(estimate_preview_encode_seconds("x.mp4"))
 
 
 if __name__ == "__main__":

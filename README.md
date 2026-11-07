@@ -23,7 +23,7 @@ Software de escritorio para crear videos de karaoke con sincronización manual, 
 ### Requisitos
 - Python 3.13+
 - FFmpeg (opcional, se descarga automáticamente)
-- **Auto-sync:** `whisperx==3.8.6` y `torch` (en `requirements.txt` / `requirements-autosync.txt`). Camino: **letra del usuario = verdad de texto**; ASR solo aporta intervalos de voz; el alineador CTC fija tiempos.
+- **Auto-sync:** `whisperx==3.8.6` y `torch` (en `requirements.txt`). Camino: **letra del usuario = verdad de texto**; ASR solo aporta intervalos de voz; el alineador CTC fija tiempos.
   - **Motores de alineación:**
     - `karaoke` / Karaoke híbrido (**predeterminado**): tres opiniones CTC sobre la canción entera, sin anclas — modelo de karaoke japonés en romaji ([NextFire MMS-300m](https://huggingface.co/NextFire/mms-300m-ForcedAligner-karaoke-ja-Latn)) sobre la mezcla y sobre la voz, y un modelo de kana japonés sobre la voz. Las palabras en que no hay mayoría quedan marcadas como dudosas (**F8** salta a la siguiente; "Aceptar palabra" la confirma). Sílabas `\kf` por mora, finales legato y notas sostenidas según la actividad vocal. Si no hay stem de voz, lo separa de la mezcla (`audio-separator`, MelBand-Roformer) y lo guarda en `files-used/autosync_stems`. Anclas manuales opcionales: congelan su frase y el resto se realinea respetándolas. Benchmark y detalles: [PLAN_AUTO_SYNC_HIBRIDO.md](docs/procesos/PLAN_AUTO_SYNC_HIBRIDO.md). Recomendado torch con CUDA.
     - `phoneme_ipa` / fonemas IPA (reserva): alineador acústico wav2vec2-espeak con 392 clases fonéticas IPA, G2P real (`phonemizer` + binario de sistema `espeak-ng`) y silabificación real para tags `\kf` de karaoke en ASS. Exige stem de voz aislado (`StemRole.VOCALS`) y ofrece la mayor velocidad y precisión fonética. En Windows requiere instalar eSpeak-NG (ej. `winget install eSpeak-NG.eSpeak-NG`). Permitido para uso personal no distribuido (GPL-3.0-or-later).
@@ -50,7 +50,6 @@ bash run.sh --reload # Con hot reload
 |---------|-----|
 | `requirements.txt` | Desarrollo normal (lista canónica, sin pines rígidos) |
 | `requirements-lock.txt` | Entorno reproducible / CI (`pip install -r requirements-lock.txt`) |
-| `requirements-autosync.txt` | Solo WhisperX+torch si el resto ya está instalado a mano |
 
 Qt del proyecto: **PyQt6 únicamente** (no PySide6). `vosk` no se usa.
 
@@ -129,7 +128,7 @@ Si ejecutas `download_ffmpeg.py` una vez, FFmpeg queda en `ffmpeg/` y todos los 
 ### Auto-sync (WhisperX) y PyInstaller
 - **Librerías:** `whisperx` y `torch` vía `hiddenimports` en `easykaraoke.spec`.
 - **Modelos de alineación (wav2vec2 por idioma):** No se empaquetan. Se **descargan en runtime** la primera vez (caché torch hub, p. ej. `~/.cache/torch/hub/checkpoints/`). El instalable no incluye pesos grandes.
-- **Nota de tamaño:** WhisperX arrastra un árbol pesado (torchaudio, transformers, …). CI usa `requirements-lock.txt` **sin** pinear whisperx (los tests mockean Auto-sync). Instala `requirements.txt` o `-autosync` para usar Auto-sync en local/build (`whisperx==3.8.6`).
+- **Nota de tamaño:** WhisperX arrastra un árbol pesado (torchaudio, transformers, …). CI usa `requirements-lock.txt` **sin** pinear whisperx (los tests mockean Auto-sync). Instala `requirements.txt` para usar Auto-sync en local/build (`whisperx==3.8.6`).
 - **Audio:** preferí pista de **vocales** si el proyecto la tiene y el desfase es fiable; si no, archivo principal (reloj de la mezcla). La letra del usuario es la verdad de texto. Camino feliz = CTC global + anclas; ventanas = degradación marcada.
 ### Preview ASS en vivo y PyInstaller
 - **Preview oficial:** soft-subs ASS (libass) regenerados al editar — mismo archivo conceptual que el export. **Generate Preview** (MP4 quemado) es opcional.

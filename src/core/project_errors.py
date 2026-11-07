@@ -44,7 +44,3 @@ class ProjectError:
 
     code: ProjectErrorCode
     params: Mapping[str, str] = field(default_factory=dict)
-
-    def with_params(self, **extra: str) -> ProjectError:
-        merged = {**dict(self.params), **extra}
-        return ProjectError(self.code, merged)
