@@ -1381,19 +1381,15 @@ def _usable_global_cuts(
     return kept, dropped, source
 
 
-def _sync_with_hybrid(
-    lyrics_model: LyricsModel,
-    audio_path: str,
+def _hybrid_audio_inputs(
+    audio_path: Optional[str],
     *,
     language: Optional[str],
     audio_source: Optional[str],
-    audio_meta: Optional[dict],
+    meta: dict,
     progress_callback: Optional[Callable[[str], None]],
-) -> dict:
-    """Hybrid karaoke engine: mix + vocals (user stem or separated from mix)."""
-    from src.core.hybrid_sync import hybrid_sync
-
-    meta = audio_meta or {}
+) -> tuple[Optional[str], Optional[str], float, bool, str]:
+    """``(mix, vocals, vocals_offset_s, separated, language)`` for the hybrid engine."""
     mix = meta.get("mix_path") or (audio_path if audio_source != "vocals" else None)
     vocals = meta.get("vocals_path") or (audio_path if audio_source == "vocals" else None)
     offset = 0.0
@@ -1410,6 +1406,62 @@ def _sync_with_hybrid(
     lang = (language or "").strip().lower()
     if lang in ("", "auto"):
         lang = "ja"
+    return mix, vocals, offset, separated, lang
+
+
+def resync_block_to_audio(
+    block: LyricBlock,
+    audio_path: str,
+    *,
+    language: Optional[str] = None,
+    audio_source: Optional[str] = None,
+    audio_meta: Optional[dict] = None,
+    progress_callback: Optional[Callable[[str], None]] = None,
+) -> Tuple[WordTiming, ...]:
+    """Re-sync one phrase with the hybrid engine, keeping its start and end.
+
+    Uses the same audio as a full Auto-Sync (mix + vocals, separated vocals
+    from the project cache). Returns the new word timings.
+    """
+    from src.core.hybrid_sync import resync_block
+
+    mix, vocals, offset, _separated, lang = _hybrid_audio_inputs(
+        audio_path,
+        language=language,
+        audio_source=audio_source,
+        meta=audio_meta or {},
+        progress_callback=progress_callback,
+    )
+    return resync_block(
+        block,
+        mix,
+        vocals,
+        vocals_offset_s=offset,
+        language=lang,
+        progress_callback=progress_callback,
+    )
+
+
+def _sync_with_hybrid(
+    lyrics_model: LyricsModel,
+    audio_path: str,
+    *,
+    language: Optional[str],
+    audio_source: Optional[str],
+    audio_meta: Optional[dict],
+    progress_callback: Optional[Callable[[str], None]],
+) -> dict:
+    """Hybrid karaoke engine: mix + vocals (user stem or separated from mix)."""
+    from src.core.hybrid_sync import hybrid_sync
+
+    meta = audio_meta or {}
+    mix, vocals, offset, separated, lang = _hybrid_audio_inputs(
+        audio_path,
+        language=language,
+        audio_source=audio_source,
+        meta=meta,
+        progress_callback=progress_callback,
+    )
     report = hybrid_sync(
         lyrics_model,
         mix,

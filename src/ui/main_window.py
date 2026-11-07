@@ -22,7 +22,7 @@ from PyQt6.QtWidgets import (
 
 from src.core.layout import assign_slots, fill_missing_slots
 from src.core.project_manager import ProjectManager
-from src.core.timing_ops import clear_timing
+from src.core.timing_ops import BlockTiming, clear_timing, timing_from_block
 from src.services.subtitles import (
     ensure_project_ass,
     subtitle_settings_from_project,
@@ -51,7 +51,11 @@ from src.ui.dialogs.project_loading_dialog import (
 from src.ui.main_window_layout import CollapsiblePanel, InspectorTabs, MainToolbar, panel
 from src.ui.playback_coordinator import PlaybackCoordinator
 from src.ui.project_error_messages import format_project_error
-from src.ui.undo_commands import SetBlockTimingCommand, SetWordTimingsCommand
+from src.ui.undo_commands import (
+    ResyncBlockCommand,
+    SetBlockTimingCommand,
+    SetWordTimingsCommand,
+)
 from src.utils.config import (
     get_auto_sync_align_engine,
     get_auto_sync_quality_mode,
@@ -60,7 +64,7 @@ from src.utils.config import (
 )
 from src.utils.layout import SLOT_LOWER, SLOT_UPPER
 from src.utils.translator import TranslationManager
-from src.workers import AutoSyncWorker
+from src.workers import AutoSyncWorker, BlockResyncWorker
 from src.workers.auto_sync_status import AutoSyncStatus
 
 logger = logging.getLogger(__name__)
@@ -79,6 +83,8 @@ class MainWindow(QMainWindow):
         self.translation_manager = translation_manager
         self._auto_sync_worker: Optional[AutoSyncWorker] = None
         self._auto_sync_progress_dialog: Optional[QProgressDialog] = None
+        self._block_resync_worker = None
+        self._block_resync_dialog: Optional[QProgressDialog] = None
         self._ass_live_degrade_notified = False
         self._bound_ass_path = None
         self._pending_edit_before = None
@@ -157,6 +163,7 @@ class MainWindow(QMainWindow):
         self.timeline_widget.word_detail_requested.connect(
             self._on_timeline_word_detail_requested
         )
+        self.timeline_widget.resync_requested.connect(self._on_block_resync_requested)
         self.word_timings_panel.word_timings_committed.connect(
             self._on_word_timings_committed
         )
@@ -497,29 +504,9 @@ class MainWindow(QMainWindow):
             flags & ~Qt.WindowType.WindowCloseButtonHint
         )
 
-        from src.core.stems import (
-            StemSet,
-            VocalsRequiredError,
-            resolve_stems_for_alignment,
-        )
+        from src.core.stems import VocalsRequiredError, resolve_stems_for_alignment
 
-        stems = (
-            self.control_panel.get_stem_set()
-            if hasattr(self.control_panel, "get_stem_set")
-            else StemSet(
-                mix=audio_file,
-                vocals=(
-                    self.control_panel.get_vocals_file_path()
-                    if hasattr(self.control_panel, "get_vocals_file_path")
-                    else None
-                ),
-                music=(
-                    self.control_panel.get_music_file_path()
-                    if hasattr(self.control_panel, "get_music_file_path")
-                    else None
-                ),
-            )
-        )
+        stems = self._current_stem_set(audio_file)
         has_vocals = bool(stems.vocals and os.path.isfile(stems.vocals))
         align_engine = get_auto_sync_align_engine(has_vocals=has_vocals)
         try:
@@ -576,6 +563,26 @@ class MainWindow(QMainWindow):
         self._auto_sync_worker.start()
         self._auto_sync_progress_dialog.show()
 
+    def _current_stem_set(self, audio_file: str):
+        """Mix / vocals / music the user loaded, for the sync engines."""
+        from src.core.stems import StemSet
+
+        if hasattr(self.control_panel, "get_stem_set"):
+            return self.control_panel.get_stem_set()
+        return StemSet(
+            mix=audio_file,
+            vocals=(
+                self.control_panel.get_vocals_file_path()
+                if hasattr(self.control_panel, "get_vocals_file_path")
+                else None
+            ),
+            music=(
+                self.control_panel.get_music_file_path()
+                if hasattr(self.control_panel, "get_music_file_path")
+                else None
+            ),
+        )
+
     def _karaoke_audio_meta(self, stems, choice) -> dict:
         """Mix + validated vocals for the hybrid engine; cache dir for separation."""
         mix = stems.mix if stems.mix and os.path.isfile(stems.mix) else None
@@ -596,6 +603,10 @@ class MainWindow(QMainWindow):
         dialog = self._auto_sync_progress_dialog
         if dialog is None:
             return
+        dialog.setLabelText(self._auto_sync_status_label(status_code))
+
+    def _auto_sync_status_label(self, status_code: str) -> str:
+        """Progress text for an AutoSyncStatus code."""
         labels = {
             AutoSyncStatus.LOADING_MODEL: self.tr("Loading alignment models..."),
             AutoSyncStatus.SEPARATING: self.tr("Separating vocals from the mix..."),
@@ -608,7 +619,7 @@ class MainWindow(QMainWindow):
             AutoSyncStatus.LOADING_WHISPER: self.tr("Loading alignment models..."),
             AutoSyncStatus.TRANSCRIBING: self.tr("Aligning lyrics to audio..."),
         }
-        dialog.setLabelText(labels.get(status_code, status_code))
+        return labels.get(status_code, status_code)
 
     @staticmethod
     def _mark_auto_sync_provenance(blocks_model) -> None:
@@ -1475,6 +1486,148 @@ class MainWindow(QMainWindow):
         )
         self.word_timings_dock.show()
         self.playback.seek(block.start_time)
+
+    def _sync_running(self) -> bool:
+        workers = (self._auto_sync_worker, self.__dict__.get("_block_resync_worker"))
+        return any(w is not None and w.isRunning() for w in workers)
+
+    def _on_block_resync_requested(self, block_id: int) -> None:
+        """Auto-Sync one phrase inside its current start/end (undoable)."""
+        title = self.tr("Re-sync phrase")
+        blocks_model = self.timeline_widget.get_blocks_model()
+        block = blocks_model.get_block(block_id) if blocks_model else None
+        if block is None or not (block.text or "").strip():
+            return
+        if not block.is_positioned():
+            QMessageBox.warning(
+                self,
+                title,
+                self.tr("The phrase must have timings before it can be re-synced."),
+            )
+            return
+        audio_file = self.control_panel.get_current_file_path()
+        if not audio_file:
+            QMessageBox.warning(self, title, self.tr("No audio or video file loaded."))
+            return
+        if self._sync_running():
+            QMessageBox.warning(self, title, self.tr("A sync is already in progress."))
+            return
+
+        from src.core.stems import resolve_stems_for_alignment
+
+        stems = self._current_stem_set(audio_file)
+        has_vocals = bool(stems.vocals and os.path.isfile(stems.vocals))
+        if get_auto_sync_align_engine(has_vocals=has_vocals) != "karaoke":
+            QMessageBox.information(
+                self,
+                title,
+                self.tr(
+                    "Re-syncing a single phrase needs the karaoke Auto-Sync engine. "
+                    "Choose it in Preferences to use this option."
+                ),
+            )
+            return
+        try:
+            choice = resolve_stems_for_alignment(stems, align_engine="karaoke")
+        except Exception as exc:  # noqa: BLE001
+            QMessageBox.warning(
+                self,
+                title,
+                self.tr("Could not resolve the sync audio: {err}").format(
+                    err=core_error_text(exc)
+                ),
+            )
+            return
+        audio_meta = choice.to_report()
+        audio_meta.update(self._karaoke_audio_meta(stems, choice))
+        language = get_whisper_audio_language()
+        if language in (None, "auto", ""):
+            language = None
+
+        dialog = QProgressDialog(
+            self.tr("Preparing Auto-sync..."), self.tr("Discard when done"), 0, 0, self
+        )
+        dialog.setWindowTitle(title)
+        dialog.setWindowModality(Qt.WindowModality.WindowModal)
+        dialog.setMinimumDuration(0)
+        dialog.setAutoClose(False)
+        dialog.setAutoReset(False)
+        dialog.setWindowFlags(dialog.windowFlags() & ~Qt.WindowType.WindowCloseButtonHint)
+        self._block_resync_dialog = dialog
+
+        worker = BlockResyncWorker(
+            block,
+            choice.path,
+            language=language,
+            audio_source=choice.audio_source,
+            audio_meta=audio_meta,
+        )
+        self._block_resync_worker = worker
+        worker.progress_updated.connect(
+            lambda code: dialog.setLabelText(self._auto_sync_status_label(code))
+        )
+        worker.resync_finished.connect(self._on_block_resync_finished)
+        dialog.canceled.connect(self._on_block_resync_cancel_requested)
+        worker.start()
+        dialog.show()
+
+    def _on_block_resync_cancel_requested(self) -> None:
+        worker = self._block_resync_worker
+        if worker is not None:
+            worker.cancel()
+        dialog = self._block_resync_dialog
+        if dialog is not None:
+            dialog.setLabelText(
+                self.tr(
+                    "Discarding result… the aligner cannot be interrupted; when it finishes, no "
+                    "changes will be applied."
+                )
+            )
+            dialog.setCancelButton(None)
+
+    def _on_block_resync_finished(
+        self, success: bool, message: str, block_id: int, word_timings: object
+    ) -> None:
+        """Apply a phrase re-sync as one undo step (GUI thread)."""
+        worker = self._block_resync_worker
+        discarded = bool(worker is not None and worker.was_cancelled)
+        self._block_resync_worker = None
+        dialog = self._block_resync_dialog
+        self._block_resync_dialog = None
+        if dialog is not None:
+            try:
+                dialog.close()
+            except (AttributeError, RuntimeError):
+                pass
+
+        title = self.tr("Re-sync phrase")
+        if discarded or message == AutoSyncStatus.CANCELLED:
+            return
+        if not success or not isinstance(word_timings, tuple) or not word_timings:
+            failed_detail = AutoSyncStatus.parse_failed(message)
+            detail = core_error_text(failed_detail if failed_detail is not None else message)
+            QMessageBox.warning(self, title, self.tr("Sync error: ") + detail)
+            return
+
+        blocks_model = self.timeline_widget.get_blocks_model()
+        block = blocks_model.get_block(block_id) if blocks_model else None
+        if block is None or not block.is_positioned():
+            return
+        before = timing_from_block(block)
+        after = BlockTiming(block.start_time, block.end_time, word_timings)
+        self.undo_stack.push(
+            ResyncBlockCommand(
+                model=blocks_model,
+                block_id=block_id,
+                before=before,
+                after=after,
+                source_before=block.timing_source,
+                on_applied=lambda: self._on_timing_command_applied(
+                    block_id, mark_manual=False
+                ),
+                text=title,
+            )
+        )
 
     def _on_word_timings_committed(
         self, block_id: int, word_timings: tuple

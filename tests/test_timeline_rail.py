@@ -238,8 +238,8 @@ class TestTimelineRailInteraction(unittest.TestCase):
         )
         widget.find_rail_chip_at = MagicMock(return_value=None)
         menu = MagicMock()
-        actions = [MagicMock() for _ in range(4)]
-        menu.addAction.side_effect = actions[:3] + [actions[3]]
+        actions = [MagicMock() for _ in range(5)]
+        menu.addAction.side_effect = actions
 
         with patch(
             "src.ui.components.timeline_widget.timeline_widget.QMenu",
@@ -256,8 +256,10 @@ class TestTimelineRailInteraction(unittest.TestCase):
                 "Clear timings",
                 "Mark as anchor",
                 "Word details…",
+                "Re-sync this phrase",
             ],
         )
+        actions[4].setEnabled.assert_called_once_with(True)
         menu.addSeparator.assert_called_once_with()
         menu.exec.assert_called_once()
 

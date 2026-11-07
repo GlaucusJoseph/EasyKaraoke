@@ -27,7 +27,12 @@ from src.core.alignment.align_text import AlignWord, classify_block_words, mora_
 from src.core.alignment.char_ctc import STAR, CharCTCAligner, WordSpan, romaji_ctc_text
 from src.core.stems import AutoSyncError
 from src.core.sync_invariants import verify_monotonic, verify_no_nesting
-from src.core.timing_ops import fit_word_timings
+from src.core.timing_ops import (
+    BlockTiming,
+    fit_word_timings,
+    move_block,
+    rescale_syllables,
+)
 from src.core.user_errors import QT_TRANSLATE_NOOP
 from src.models import LyricBlock, LyricsModel, SyllableTiming, WordTiming
 
@@ -349,6 +354,149 @@ def hybrid_sync(
             QT_TRANSLATE_NOOP("CoreErrors", "No block could be aligned to the audio."),
         )
     return report
+
+
+# Audio kept around a re-synced phrase so the models hear it in context.
+RESYNC_CONTEXT_S = 2.0
+
+
+def resync_block(
+    block: LyricBlock,
+    mix_path: Optional[str],
+    vocals_path: Optional[str] = None,
+    *,
+    vocals_offset_s: float = 0.0,
+    language: str = "ja",
+    progress_callback: Optional[Callable[[str], None]] = None,
+    aligners: Optional[dict[str, CharCTCAligner]] = None,
+    audio_loader: Callable[[str], object] = load_audio_16k,
+) -> tuple[WordTiming, ...]:
+    """Re-align one positioned phrase inside its current edges.
+
+    Same opinions and fusion as :func:`hybrid_sync`, but only the phrase's
+    audio (plus context) is processed and the block's start/end stay where
+    the user put them: the first word starts at the block start and the last
+    one ends at the block end. Returns the new word timings; ``block`` is
+    not modified.
+    """
+
+    def progress(code: str) -> None:
+        if progress_callback is not None:
+            progress_callback(code)
+
+    if not mix_path and not vocals_path:
+        raise AutoSyncError(
+            QT_TRANSLATE_NOOP("CoreErrors", "There is no audio to sync."),
+        )
+    if not block.is_positioned():
+        raise AutoSyncError(
+            QT_TRANSLATE_NOOP(
+                "CoreErrors", "The phrase must have timings before it can be re-synced."
+            ),
+        )
+    words = block.get_words()
+    if not words:
+        raise AutoSyncError(
+            QT_TRANSLATE_NOOP("CoreErrors", "There are no lyric blocks to align."),
+        )
+    start, end = float(block.start_time), float(block.end_time)
+
+    progress("loading_model")
+    mix = audio_loader(mix_path) if mix_path else None
+    vocals = None
+    if vocals_path:
+        vocals = shift_to_mix_clock(audio_loader(vocals_path), vocals_offset_s)
+    reference = mix if mix is not None else vocals
+    duration = len(reference) / SAMPLE_RATE
+    clip_start = max(0.0, start - RESYNC_CONTEXT_S)
+    clip_end = min(duration, end + RESYNC_CONTEXT_S)
+    if clip_end <= start:
+        raise AutoSyncError(
+            QT_TRANSLATE_NOOP("CoreErrors", "No block could be aligned to the audio."),
+        )
+
+    def clip(audio):
+        return audio[int(clip_start * SAMPLE_RATE) : int(clip_end * SAMPLE_RATE)]
+
+    mix = clip(mix) if mix is not None else None
+    vocals = clip(vocals) if vocals is not None else None
+
+    vocal_intervals = None
+    if vocals is not None and len(vocals):
+        from src.core.alignment.vocal_activity import detect_vocal_activity
+
+        try:
+            vocal_intervals = detect_vocal_activity(vocals, SAMPLE_RATE)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("Phrase re-sync: vocal activity failed: %s", exc)
+
+    get = (lambda kind: aligners[kind]) if aligners is not None else _aligner
+    sources: list[tuple[str, object, str]] = []
+    if mix is not None and len(mix):
+        sources.append(("karaoke_mix", mix, "romaji"))
+    if vocals is not None and len(vocals):
+        sources.append(("karaoke_vocals", vocals, "romaji"))
+        if language.startswith("ja"):
+            sources.append(("kana_vocals", vocals, "kana"))
+
+    # Times inside the clip are relative to clip_start.
+    window = (start - clip_start, end - clip_start)
+    words_per_block = [classify_block_words(words)]
+    progress("aligning")
+    opinions: list[_Opinion] = []
+    for name, audio, kind in sources:
+        try:
+            result = get(kind).align_lines(
+                audio, _lines_for(words_per_block, kind == "kana"), window=window
+            )
+            opinions.append(_Opinion(name, result))
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("Phrase re-sync: opinion %s failed: %s", name, exc)
+    if not opinions:
+        raise AutoSyncError(
+            QT_TRANSLATE_NOOP("CoreErrors", "No alignment model could process the audio."),
+        )
+
+    progress("mapping")
+    scratch = LyricBlock(id=block.id, text=block.text, start_time=window[0], end_time=window[1])
+    _apply_window([scratch], opinions, vocal_intervals, window[1])
+    if not scratch.word_timings:
+        raise AutoSyncError(
+            QT_TRANSLATE_NOOP("CoreErrors", "No block could be aligned to the audio."),
+        )
+    shifted = list(
+        move_block(
+            BlockTiming(scratch.start_time, scratch.end_time, tuple(scratch.word_timings)),
+            delta=clip_start,
+            media_duration=0.0,
+        ).word_timings
+    )
+    return _pin_to_edges(shifted, start, end)
+
+
+def _pin_to_edges(
+    timings: list[WordTiming], start: float, end: float
+) -> tuple[WordTiming, ...]:
+    """First word starts at ``start``, last ends at ``end``; the rest fit inside."""
+    first, last = timings[0], timings[-1]
+    first_end = first.end_time if len(timings) > 1 else end
+    timings[0] = WordTiming(
+        word=first.word,
+        start_time=start,
+        end_time=max(first_end, start + MIN_WORD_S),
+        score=first.score,
+        syllables=rescale_syllables(first.syllables, start, max(first_end, start + MIN_WORD_S)),
+    )
+    if len(timings) > 1:
+        last_start = min(last.start_time, end - MIN_WORD_S)
+        timings[-1] = WordTiming(
+            word=last.word,
+            start_time=last_start,
+            end_time=end,
+            score=last.score,
+            syllables=rescale_syllables(last.syllables, last_start, end),
+        )
+    return tuple(fit_word_timings(timings, start=start, end=end))
 
 
 def _apply_window(

@@ -66,6 +66,29 @@ class SetBlockTimingCommand(QUndoCommand):
             self._on_applied()
 
 
+class ResyncBlockCommand(SetBlockTimingCommand):
+    """Apply a single-phrase Auto-Sync result; undo restores its provenance too."""
+
+    def __init__(self, *, source_before: str, **kwargs) -> None:
+        super().__init__(**kwargs)
+        self._source_before = source_before
+
+    def _set_source(self, source: str) -> None:
+        block = self._model.get_block(self._block_id)
+        if block is not None:
+            block.timing_source = source
+
+    def undo(self) -> None:
+        """Restore the timing and provenance the phrase had before."""
+        self._set_source(self._source_before)
+        super().undo()
+
+    def redo(self) -> None:
+        """Apply the re-synced timing, marked as Auto-Sync."""
+        self._set_source("auto")
+        super().redo()
+
+
 class SetWordTimingsCommand(QUndoCommand):
     """Apply a reversible word-level timing edit for one lyric block."""
 

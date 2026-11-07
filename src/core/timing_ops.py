@@ -98,6 +98,13 @@ def _rescale_syllables(
     return rescaled
 
 
+def rescale_syllables(
+    syllables: list[SyllableTiming] | None, new_start: float, new_end: float
+) -> list[SyllableTiming] | None:
+    """Public form of the syllable fit used when a word is resized."""
+    return _rescale_syllables(syllables, new_start, new_end)
+
+
 # A syllable at least this many times longer than the word's other syllables
 # (their median) is a held note.
 HELD_SYLLABLE_RATIO = 2.0

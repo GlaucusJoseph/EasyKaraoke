@@ -68,6 +68,7 @@ class TimelineWidget(TimelinePaintMixin, QWidget):
     clear_timing_requested = pyqtSignal(int)
     anchor_toggle_requested = pyqtSignal(int)
     word_detail_requested = pyqtSignal(int)
+    resync_requested = pyqtSignal(int)
     select_next_unpositioned_requested = pyqtSignal()
 
     def __init__(
@@ -1533,6 +1534,7 @@ class TimelineWidget(TimelinePaintMixin, QWidget):
         block_info = self.find_block_at_position(x, y)
         rail_chip = self.find_rail_chip_at(x, y)
         menu = QMenu(self)
+        menu.setToolTipsVisible(True)
 
         if block_info is not None:
             block_id = block_info[0].id
@@ -1565,6 +1567,14 @@ class TimelineWidget(TimelinePaintMixin, QWidget):
                 lambda _checked=False, bid=block_id: (
                     self.word_detail_requested.emit(bid)
                 )
+            )
+            resync_action = menu.addAction(self.tr("Re-sync this phrase"))
+            resync_action.setEnabled(block.is_positioned() and bool((block.text or "").strip()))
+            resync_action.setToolTip(
+                self.tr("Auto-Sync only this phrase, keeping its start and end.")
+            )
+            resync_action.triggered.connect(
+                lambda _checked=False, bid=block_id: self.resync_requested.emit(bid)
             )
         elif rail_chip is not None:
             place_action = menu.addAction(self.tr("Place at playhead"))
