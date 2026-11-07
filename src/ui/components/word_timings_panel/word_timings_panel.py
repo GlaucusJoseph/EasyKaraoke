@@ -194,7 +194,10 @@ class WordTimingsPanel(QWidget):
         self._block = block
         self._media_duration = max(0.0, float(media_duration))
         self._range_playback_requested = False
-        if self._saved_playback_rate is None:
+        # Slow playback is only a starting point when the panel opens; refreshes
+        # after each edit (or switching blocks) keep the speed the user picked.
+        just_opened = self._saved_playback_rate is None
+        if just_opened:
             self._saved_playback_rate = self.playback.rate()
         self._auto_snapshot = (
             tuple(block.word_timings) if block.timing_source == "auto" else None
@@ -222,7 +225,8 @@ class WordTimingsPanel(QWidget):
         # update_blocks recalculates the timeline's minimum and may otherwise
         # clip the positioned word row below the drawing area's controls.
         self.timeline_widget.setMinimumHeight(170)
-        self.timeline_widget.set_playback_speed(0.25)
+        if just_opened:
+            self.timeline_widget.set_playback_speed(0.25)
         if focus_word_index is not None:
             word_model = self.timeline_widget.get_blocks_model()
             word_blocks = word_model.get_blocks() if word_model else []

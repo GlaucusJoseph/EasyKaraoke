@@ -131,3 +131,54 @@ class TestCarryOverOnWordEdit(unittest.TestCase):
         self.assertEqual([s.text for s in syllables], ["ka", "mi"])
         self.assertAlmostEqual(syllables[0].start_time, 0.2)
         self.assertAlmostEqual(syllables[-1].end_time, 1.0)
+
+
+class TestHeldSyllableAbsorbsResize(unittest.TestCase):
+    def _word(self):
+        from src.models import SyllableTiming
+
+        bounds = [0.0, 0.15, 0.3, 0.45, 0.6, 0.75, 3.5]  # final "i" held ~2.75s
+        texts = ["ko", "wa", "sa", "se", "na", "i"]
+        return [SyllableTiming(texts[i], bounds[i], bounds[i + 1]) for i in range(6)]
+
+    def test_trimming_a_held_word_keeps_the_sung_syllables_pace(self) -> None:
+        from src.core.timing_ops import _rescale_syllables
+
+        out = _rescale_syllables(self._word(), 0.0, 1.0)
+        for s in out[:-1]:
+            self.assertAlmostEqual(s.end_time - s.start_time, 0.15)
+        self.assertAlmostEqual(out[-1].start_time, 0.75)
+        self.assertAlmostEqual(out[-1].end_time, 1.0)
+
+    def test_extending_a_held_word_lengthens_only_the_held_syllable(self) -> None:
+        from src.core.timing_ops import _rescale_syllables
+
+        out = _rescale_syllables(self._word(), 0.0, 4.5)
+        self.assertAlmostEqual(out[-1].start_time, 0.75)
+        self.assertAlmostEqual(out[-1].end_time, 4.5)
+
+    def test_trimming_below_the_held_note_shares_the_rest_proportionally(self) -> None:
+        from src.core.timing_ops import _rescale_syllables
+
+        out = _rescale_syllables(self._word(), 0.0, 0.45)
+        self.assertAlmostEqual(out[-1].end_time, 0.45)
+        durations = [s.end_time - s.start_time for s in out]
+        for d in durations:
+            self.assertAlmostEqual(d, 0.075)
+
+
+class TestMoveBlockKeepsSyllables(unittest.TestCase):
+    def test_moving_a_block_shifts_its_syllables(self) -> None:
+        from src.core.timing_ops import BlockTiming, move_block
+        from src.models import SyllableTiming
+
+        word = WordTiming(
+            "kami", 1.0, 2.0,
+            syllables=[SyllableTiming("ka", 1.0, 1.4), SyllableTiming("mi", 1.4, 2.0)],
+        )
+        moved = move_block(BlockTiming(1.0, 2.0, (word,)), delta=0.5, media_duration=10.0)
+        syllables = moved.word_timings[0].syllables
+        self.assertEqual([s.text for s in syllables], ["ka", "mi"])
+        self.assertAlmostEqual(syllables[0].start_time, 1.5)
+        self.assertAlmostEqual(syllables[1].start_time, 1.9)
+        self.assertAlmostEqual(syllables[1].end_time, 2.5)

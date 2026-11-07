@@ -337,3 +337,24 @@ def test_furigana_scales_with_the_japanese_size(tmp_path):
 
     assert _font_sizes(event("静寂")) == [100]
     assert _font_sizes(event("せいじゃく")) == [50]
+
+
+def test_katakana_long_vowel_triplet_is_detected():
+    from src.core.dual_lyrics import _split_block
+
+    raw = "ヤーーーーーーー\nヤーーーーーーー\nYAAAAAAAAAAAAA"
+    primary, alt, had_pair, reading = _split_block(raw, True)
+    assert had_pair
+    assert primary == "YAAAAAAAAAAAAA"
+    assert alt == "ヤーーーーーーー"
+    assert reading == "ヤーーーーーーー"
+
+
+def test_triplet_with_reading_unknown_to_the_dictionary():
+    from src.core.dual_lyrics import _split_block
+
+    primary, alt, had_pair, reading = _split_block("塵芥\nちりあくた\nchiriakuta", True)
+    assert had_pair
+    assert primary == "chiriakuta"
+    assert alt == "塵芥"
+    assert reading == "ちりあくた"

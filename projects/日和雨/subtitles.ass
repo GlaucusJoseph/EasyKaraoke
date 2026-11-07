@@ -12,261 +12,50 @@ Style: Default,Montserrat ExtraBold,130,&H00FFA53D&,&H00FFFFFF&,&H00000000&,&H80
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
-Dialogue: 0,0:00:14.33,0:00:16.85,Default,,0,0,0,,{\q2\an5\pos(960,486)}{\k134} {\kf36}HI {\k1} {\kf66}THERE!
-Dialogue: 0,0:00:15.40,0:00:20.45,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(255,863)}{\fs181}{\k135}{\kf71}一緒
-Dialogue: 0,0:00:15.40,0:00:20.45,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(255,731)}{\fs91}{\k135}{\kf24}い{\kf24}っ{\kf24}しょ
-Dialogue: 0,0:00:15.40,0:00:20.45,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(466,863)}{\fs181}{\k206}{\kf39}に
-Dialogue: 0,0:00:15.40,0:00:20.45,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(608,863)}{\fs181}{\k244}{\kf44}悲
-Dialogue: 0,0:00:15.40,0:00:20.45,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(608,731)}{\fs91}{\k244}{\kf26}か{\kf18}な
-Dialogue: 0,0:00:15.40,0:00:20.45,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(890,863)}{\fs181}{\k288}{\kf20}し{\kf33}み{\k1}{\kf49}を
-Dialogue: 0,0:00:15.40,0:00:20.45,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1172,863)}{\fs181}{\k391}{\kf2}終
-Dialogue: 0,0:00:15.40,0:00:20.45,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1172,731)}{\fs91}{\k391}{\kf2}お
-Dialogue: 0,0:00:15.40,0:00:20.45,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1524,863)}{\fs181}{\k393}{\kf36}わ{\kf28}ら{\kf8}そ{\kf25}う
-Dialogue: 0,0:00:19.00,0:00:22.74,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(349,539)}{\fs181}{\k135}{\kf48}新
-Dialogue: 0,0:00:19.00,0:00:22.74,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(349,407)}{\fs91}{\k135}{\kf10}あ{\kf38}ら
-Dialogue: 0,0:00:19.00,0:00:22.74,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(560,539)}{\fs181}{\k183}{\kf15}た{\kf23}な
-Dialogue: 0,0:00:19.00,0:00:22.74,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(890,539)}{\fs181}{\k221}{\kf42}最後
-Dialogue: 0,0:00:19.00,0:00:22.74,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(890,407)}{\fs91}{\k221}{\kf12}さ{\kf28}い{\kf2}ご
-Dialogue: 0,0:00:19.00,0:00:22.74,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1101,539)}{\fs181}{\k262}{\kf17}を
-Dialogue: 0,0:00:19.00,0:00:22.74,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1430,539)}{\fs181}{\k280}{\kf18}こ{\kf48}こ{\kf13}で
+Dialogue: 0,0:00:14.33,0:00:16.85,Default,,0,0,0,,{\q2\an5\pos(960,270)}{\k134} {\kf36}HI {\k1} {\kf66}THERE!
+Dialogue: 0,0:00:15.40,0:00:20.45,Default,,0,0,0,,{\q2\an5\pos(960,810)}{\k135} {\kf26}IS{\kf45}SHO {\kf38}NI {\kf26}KA{\kf18}NA{\kf20}SHI{\kf33}MI {\k1} {\kf49}WO {\kf2}O{\kf36}WA{\kf28}RA{\kf8}SO{\kf25}U
+Dialogue: 0,0:00:19.00,0:00:22.74,Default,,0,0,0,,{\q2\an5\pos(960,270)}{\k135} {\kf10}A{\kf38}RA{\kf15}TA {\kf23}NA {\kf12}SA{\kf28}I{\kf1}GO {\kf17}WO {\k1} {\kf18}KO{\kf48}KO {\kf12}DE
 Dialogue: 0,0:00:21.24,0:00:26.64,Default,,0,0,0,,{\q2\an5\pos(960,810)}{\k135} {\kf35}LET'S {\k1} {\kf48}DO {\k1} {\kf304}THIS!
-Dialogue: 0,0:00:39.10,0:00:43.81,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(232,539)}{\fs181}{\k135}{\kf46}重
-Dialogue: 0,0:00:39.10,0:00:43.81,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(232,407)}{\fs91}{\k135}{\kf23}か{\kf23}さ
-Dialogue: 0,0:00:39.10,0:00:43.81,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(654,539)}{\fs181}{\k181}{\kf23}な{\kf23}り{\kf23}あ{\kf23}っ{\kf23}た
-Dialogue: 0,0:00:39.10,0:00:43.81,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1195,539)}{\fs181}{\k296}{\kf44}最悪
-Dialogue: 0,0:00:39.10,0:00:43.81,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1195,407)}{\fs91}{\k296}{\kf18}さ{\kf8}い{\kf8}あ{\kf10}く
-Dialogue: 0,0:00:39.10,0:00:43.81,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1406,539)}{\fs181}{\k340}{\kf0}×
-Dialogue: 0,0:00:39.10,0:00:43.81,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1618,539)}{\fs181}{\k340}{\kf116}災厄
-Dialogue: 0,0:00:39.10,0:00:43.81,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1618,407)}{\fs91}{\k340}{\kf32}さ{\kf2}い{\kf28}や{\kf54}く
-Dialogue: 0,0:00:42.36,0:00:47.15,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(584,863)}{\fs181}{\k135}{\kf74}能天気
-Dialogue: 0,0:00:42.36,0:00:47.15,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(584,731)}{\fs91}{\k135}{\kf14}の{\kf10}う{\kf11}て{\kf11}ん{\kf28}き
-Dialogue: 0,0:00:42.36,0:00:47.15,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(866,863)}{\fs181}{\k209}{\kf54}達
-Dialogue: 0,0:00:42.36,0:00:47.15,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(866,731)}{\fs91}{\k209}{\kf30}た{\kf24}ち
-Dialogue: 0,0:00:42.36,0:00:47.15,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1054,863)}{\fs181}{\k263}{\kf59}肩
-Dialogue: 0,0:00:42.36,0:00:47.15,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1054,731)}{\fs91}{\k263}{\kf32}か{\kf27}た
-Dialogue: 0,0:00:42.36,0:00:47.15,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1195,863)}{\fs181}{\k322}{\kf35}を
-Dialogue: 0,0:00:42.36,0:00:47.15,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1336,863)}{\fs181}{\k357}{\kf50}叩
-Dialogue: 0,0:00:42.36,0:00:47.15,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1336,731)}{\fs91}{\k357}{\kf30}た{\kf20}た
-Dialogue: 0,0:00:42.36,0:00:47.15,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1477,863)}{\fs181}{\k407}{\kf56}く
-Dialogue: 0,0:00:45.70,0:00:50.45,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(114,539)}{\fs181}{\k135}{\kf21}聞
-Dialogue: 0,0:00:45.70,0:00:50.45,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(114,406)}{\fs91}{\k135}{\kf21}き
-Dialogue: 0,0:00:45.70,0:00:50.45,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(255,539)}{\fs181}{\k155}{\kf21}き
-Dialogue: 0,0:00:45.70,0:00:50.45,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(396,539)}{\fs181}{\k176}{\kf21}取
-Dialogue: 0,0:00:45.70,0:00:50.45,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(396,406)}{\fs91}{\k176}{\kf21}と
-Dialogue: 0,0:00:45.70,0:00:50.45,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(537,539)}{\fs181}{\k196}{\kf21}れ
-Dialogue: 0,0:00:45.70,0:00:50.45,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(678,539)}{\fs181}{\k217}{\kf21}無
-Dialogue: 0,0:00:45.70,0:00:50.45,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(678,406)}{\fs91}{\k217}{\kf21}な
-Dialogue: 0,0:00:45.70,0:00:50.45,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(960,539)}{\fs181}{\k237}{\kf21}か{\kf21}っ{\kf21}た
-Dialogue: 0,0:00:45.70,0:00:50.45,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1242,539)}{\fs181}{\k299}{\kf24}小
-Dialogue: 0,0:00:45.70,0:00:50.45,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1242,406)}{\fs91}{\k299}{\kf14}ち{\kf10}い
-Dialogue: 0,0:00:45.70,0:00:50.45,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1454,539)}{\fs181}{\k323}{\kf10}さ{\kf13}な
-Dialogue: 0,0:00:45.70,0:00:50.45,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1665,539)}{\fs181}{\k346}{\kf56}声
-Dialogue: 0,0:00:45.70,0:00:50.45,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1665,406)}{\fs91}{\k346}{\kf30}こ{\kf26}え
-Dialogue: 0,0:00:45.70,0:00:50.45,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1806,539)}{\fs181}{\k402}{\kf58}は
-Dialogue: 0,0:00:49.00,0:00:55.86,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(300,864)}{\fs181}{\k135}{\kf22}全
-Dialogue: 0,0:00:49.00,0:00:55.86,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(300,732)}{\fs91}{\k135}{\kf12}す{\kf10}べ
-Dialogue: 0,0:00:49.00,0:00:55.86,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(512,864)}{\fs181}{\k157}{\kf10}て{\kf13}が
-Dialogue: 0,0:00:49.00,0:00:55.86,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(725,864)}{\fs181}{\k179}{\kf80}刃
-Dialogue: 0,0:00:49.00,0:00:55.86,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(725,732)}{\fs91}{\k179}{\kf30}や{\kf32}い{\kf18}ば
-Dialogue: 0,0:00:49.00,0:00:55.86,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(915,864)}{\fs181}{\k259}{\kf62}刻
-Dialogue: 0,0:00:49.00,0:00:55.86,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(915,732)}{\fs91}{\k259}{\kf32}き{\kf30}ざ
-Dialogue: 0,0:00:49.00,0:00:55.86,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1338,864)}{\fs181}{\k321}{\kf36}ま{\kf28}れ{\kf18}て{\kf18}い{\kf250}く
-Dialogue: 0,0:00:54.41,0:00:58.63,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(608,539)}{\fs181}{\k135}{\kf141}雨雲
-Dialogue: 0,0:00:54.41,0:00:58.63,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(608,407)}{\fs91}{\k135}{\kf32}あ{\kf30}ま{\kf18}ぐ{\kf61}も
-Dialogue: 0,0:00:54.41,0:00:58.63,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(890,539)}{\fs181}{\k276}{\kf30}さ{\kf35}え
-Dialogue: 0,0:00:54.41,0:00:58.63,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1101,539)}{\fs181}{\k341}{\kf38}眩
-Dialogue: 0,0:00:54.41,0:00:58.63,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1101,407)}{\fs91}{\k341}{\kf22}ま{\kf16}ぶ
-Dialogue: 0,0:00:54.41,0:00:58.63,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1312,539)}{\fs181}{\k379}{\kf26}し{\kf1}い
+Dialogue: 0,0:00:39.10,0:00:43.81,Default,,0,0,0,,{\q2\an5\pos(960,270)}{\k135} {\kf14}KA{\kf10}SA{\kf20}NA{\kf32}RI{\kf30}AT{\kf55}TA {\kf18}SA{\kf8}I{\kf8}A{\kf10}KU{\kf32}×SA{\kf2}I{\kf28}YA{\kf54}KU
+Dialogue: 0,0:00:42.36,0:00:47.15,Default,,0,0,0,,{\q2\an5\pos(960,810)}{\k135} {\kf14}NO{\kf10}U{\kf22}TEN{\kf28}KI{\kf30}TA{\kf24}CHI {\kf32}KA{\kf27}TA {\kf34}WO {\k1} {\kf30}TA{\kf20}TA{\kf56}KU
+Dialogue: 0,0:00:45.70,0:00:50.45,Default,,0,0,0,,{\q2\an5\pos(960,270)}{\k135} {\kf12}KI{\kf10}KI{\kf10}TO{\kf10}RE{\kf32}NA{\kf34}KAT{\kf56}TA {\kf14}CHI{\kf10}I{\kf10}SA{\kf13}NA {\kf30}KO{\kf26}E {\kf57}WA
+Dialogue: 0,0:00:49.00,0:00:55.86,Default,,0,0,0,,{\q2\an5\pos(960,810)}{\k135} {\kf12}SU{\kf10}BE{\kf10}TE {\kf12}GA {\kf30}YA{\kf32}I{\kf18}BA {\kf32}KI{\kf30}ZA{\kf36}MA{\kf28}RE{\kf18}TE {\kf18}I{\kf249}KU
+Dialogue: 0,0:00:54.41,0:00:58.63,Default,,0,0,0,,{\q2\an5\pos(960,270)}{\k135} {\kf32}A{\kf30}MA{\kf18}GU{\kf61}MO {\kf30}SA{\kf35}E {\kf22}MA{\kf16}BU{\kf26}SHI{\kf1}I
 Dialogue: 0,0:00:57.15,0:00:59.82,Default,,0,0,0,,{\q2\an5\pos(960,810)}{\k135} {\kf6}(SUN{\kf88}SHI{\kf12}NE {\kf10}RAINY)
-Dialogue: 0,0:00:58.63,0:01:03.07,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(441,539)}{\fs181}{\k107}{\kf9}で{\kf9}も{\kf20}こ{\kf13}の
-Dialogue: 0,0:00:58.63,0:01:03.07,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(796,539)}{\fs181}{\k158}{\kf111}扉
-Dialogue: 0,0:00:58.63,0:01:03.07,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(796,405)}{\fs91}{\k158}{\kf20}と{\kf10}び{\kf81}ら
-Dialogue: 0,0:00:58.63,0:01:03.07,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1197,539)}{\fs181}{\k269}{\kf12}く{\kf14}ぐ{\kf18}れ{\kf12}た
-Dialogue: 0,0:00:58.63,0:01:03.07,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1549,539)}{\fs181}{\k325}{\kf33}今
-Dialogue: 0,0:00:58.63,0:01:03.07,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1549,405)}{\fs91}{\k325}{\kf20}い{\kf13}ま
-Dialogue: 0,0:00:58.63,0:01:03.07,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1690,539)}{\fs181}{\k359}{\kf70}は
-Dialogue: 0,0:01:01.62,0:01:06.74,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(396,863)}{\fs181}{\k135}{\kf54}幸
-Dialogue: 0,0:01:01.62,0:01:06.74,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(396,731)}{\fs91}{\k135}{\kf12}し{\kf12}あ{\kf30}わ
-Dialogue: 0,0:01:01.62,0:01:06.74,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(608,863)}{\fs181}{\k189}{\kf22}せ{\kf7}に
-Dialogue: 0,0:01:01.62,0:01:06.74,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(819,863)}{\fs181}{\k218}{\kf22}向
-Dialogue: 0,0:01:01.62,0:01:06.74,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(819,731)}{\fs91}{\k218}{\kf22}む
-Dialogue: 0,0:01:01.62,0:01:06.74,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1242,863)}{\fs181}{\k240}{\kf32}か{\kf30}え{\kf20}て{\kf2}い{\kf172}る
-Dialogue: 0,0:01:08.83,0:01:16.93,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(408,539)}{\fs181}{\k134}{\kf128}響
-Dialogue: 0,0:01:08.83,0:01:16.93,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(408,407)}{\fs91}{\k134}{\kf50}ひ{\k1}{\kf78}び
-Dialogue: 0,0:01:08.83,0:01:16.93,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(619,539)}{\fs181}{\k263}{\kf4}い{\kf124}て
-Dialogue: 0,0:01:08.83,0:01:16.93,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1195,539)}{\fs181}{\k471}{\kf323}RESONICA
-Dialogue: 0,0:01:15.48,0:01:21.56,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(326,865)}{\fs181}{\k134}{\kf84}無理
-Dialogue: 0,0:01:15.48,0:01:21.56,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(326,732)}{\fs91}{\k134}{\kf42}む{\k1}{\kf42}り
-Dialogue: 0,0:01:15.48,0:01:21.56,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1101,865)}{\fs181}{\k219}{\kf40}は{\kf36}し{\kf30}な{\kf40}く{\kf38}て{\kf14}い{\kf28}い{\kf8}け{\k1}{\kf139}ど
-Dialogue: 0,0:01:22.14,0:01:24.72,Default,,0,0,0,,{\q2\an5\pos(960,486)}{\k134} {\kf40}HI {\k2} {\kf67}THERE!
-Dialogue: 0,0:01:23.27,0:01:28.24,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(255,863)}{\fs181}{\k134}{\kf70}一緒
-Dialogue: 0,0:01:23.27,0:01:28.24,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(255,731)}{\fs91}{\k134}{\kf23}い{\k1}{\kf23}っ{\kf23}しょ
-Dialogue: 0,0:01:23.27,0:01:28.24,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(466,863)}{\fs181}{\k205}{\kf40}に
-Dialogue: 0,0:01:23.27,0:01:28.24,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(608,863)}{\fs181}{\k245}{\kf44}悲
-Dialogue: 0,0:01:23.27,0:01:28.24,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(608,731)}{\fs91}{\k245}{\kf22}か{\kf22}な
-Dialogue: 0,0:01:23.27,0:01:28.24,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(890,863)}{\fs181}{\k289}{\kf18}し{\kf35}み{\kf46}を
-Dialogue: 0,0:01:23.27,0:01:28.24,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1172,863)}{\fs181}{\k391}{\kf1}終
-Dialogue: 0,0:01:23.27,0:01:28.24,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1172,731)}{\fs91}{\k391}{\kf1}お
-Dialogue: 0,0:01:23.27,0:01:28.24,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1524,863)}{\fs181}{\k392}{\kf9}わ{\kf3}ら{\kf3}そ{\kf75}う
-Dialogue: 0,0:01:26.79,0:01:30.68,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(349,539)}{\fs181}{\k134}{\kf52}新
-Dialogue: 0,0:01:26.79,0:01:30.68,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(349,407)}{\fs91}{\k134}{\kf20}あ{\k1}{\kf32}ら
-Dialogue: 0,0:01:26.79,0:01:30.68,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(560,539)}{\fs181}{\k187}{\kf19}た{\kf24}な
-Dialogue: 0,0:01:26.79,0:01:30.68,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(890,539)}{\fs181}{\k230}{\kf39}最後
-Dialogue: 0,0:01:26.79,0:01:30.68,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(890,407)}{\fs91}{\k230}{\kf4}さ{\kf24}い{\kf11}ご
-Dialogue: 0,0:01:26.79,0:01:30.68,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1101,539)}{\fs181}{\k269}{\kf18}を
-Dialogue: 0,0:01:26.79,0:01:30.68,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1430,539)}{\fs181}{\k287}{\kf18}こ{\kf48}こ{\kf21}で
+Dialogue: 0,0:00:58.63,0:01:03.07,Default,,0,0,0,,{\q2\an5\pos(960,270)}{\k107} {\kf9}DE{\kf9}MO {\kf20}KO{\kf12}NO {\k1} {\kf20}TO{\kf10}BI{\kf81}RA {\kf12}KU{\kf14}GU{\kf18}RE{\kf12}TA {\kf20}I{\kf13}MA {\k1} {\kf70}WA
+Dialogue: 0,0:01:01.62,0:01:06.74,Default,,0,0,0,,{\q2\an5\pos(960,810)}{\k135} {\kf12}SHI{\kf12}A{\kf30}WA{\kf22}SE {\kf7}NI {\kf22}MU{\kf32}KA{\kf30}E{\kf20}TE {\kf2}I{\kf171}RU
+Dialogue: 0,0:01:08.83,0:01:16.93,Default,,0,0,0,,{\q2\an5\pos(960,270)}{\k134} {\kf50}HI{\kf78}BI{\kf4}I{\kf124}TE {\k81} {\kf323}RESONICA
+Dialogue: 0,0:01:15.48,0:01:21.56,Default,,0,0,0,,{\q2\an5\pos(960,810)}{\k134} {\kf42}MU{\kf42}RI {\k1} {\kf40}WA {\kf36}SHI{\kf30}NA{\kf40}KU{\kf38}TE {\kf14}I{\kf28}I {\kf8}KE{\kf138}DO
+Dialogue: 0,0:01:22.14,0:01:24.72,Default,,0,0,0,,{\q2\an5\pos(960,270)}{\k134} {\kf40}HI {\k2} {\kf67}THERE!
+Dialogue: 0,0:01:23.27,0:01:28.24,Default,,0,0,0,,{\q2\an5\pos(960,810)}{\k134} {\kf32}IS{\kf38}SHO {\k1} {\kf40}NI {\kf22}KA{\kf22}NA{\kf18}SHI{\kf35}MI {\kf46}WO {\k3} {\kf1}O{\kf9}WA{\kf3}RA{\kf3}SO{\kf74}U
+Dialogue: 0,0:01:26.79,0:01:30.68,Default,,0,0,0,,{\q2\an5\pos(960,270)}{\k134} {\kf20}A{\kf32}RA{\kf19}TA {\k1} {\kf23}NA {\k1} {\kf4}SA{\kf24}I{\kf11}GO {\kf18}WO {\kf18}KO{\kf48}KO {\kf21}DE
 Dialogue: 0,0:01:29.19,0:01:34.54,Default,,0,0,0,,{\q2\an5\pos(960,810)}{\k134} {\kf28}LET'S {\k2} {\kf32}DO {\k1} {\kf321}THIS!
-Dialogue: 0,0:01:46.77,0:01:51.56,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(302,539)}{\fs181}{\k134}{\kf60}拒絶
-Dialogue: 0,0:01:46.77,0:01:51.56,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(302,406)}{\fs91}{\k134}{\kf16}きょ{\k1}{\kf28}ぜ{\kf16}つ
-Dialogue: 0,0:01:46.77,0:01:51.56,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(725,539)}{\fs181}{\k195}{\kf22}ば{\kf22}っ{\kf22}か{\kf58}で
-Dialogue: 0,0:01:46.77,0:01:51.56,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1195,539)}{\fs181}{\k317}{\kf41}足蹴
-Dialogue: 0,0:01:46.77,0:01:51.56,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1195,406)}{\fs91}{\k317}{\kf12}あ{\kf8}し{\kf21}げ
-Dialogue: 0,0:01:46.77,0:01:51.56,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1548,539)}{\fs181}{\k358}{\kf29}に{\kf34}さ{\kf42}れ
-Dialogue: 0,0:01:50.11,0:01:55.02,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(441,864)}{\fs181}{\k134}{\kf0}「{\kf0}1{\kf0}」{\kf117}さえ
-Dialogue: 0,0:01:50.11,0:01:55.02,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(880,864)}{\fs181}{\k252}{\kf72}失
-Dialogue: 0,0:01:50.11,0:01:55.02,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(880,729)}{\fs91}{\k252}{\kf24}う{\kf24}し{\kf24}な
-Dialogue: 0,0:01:50.11,0:01:55.02,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1375,864)}{\fs181}{\k324}{\kf24}っ{\kf24}て{\kf26}し{\kf26}ま{\kf26}っ{\kf26}た
-Dialogue: 0,0:01:53.57,0:01:58.34,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(537,539)}{\fs181}{\k134}{\kf42}方程
-Dialogue: 0,0:01:53.57,0:01:58.34,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(537,406)}{\fs91}{\k134}{\kf12}ほ{\k1}{\kf10}う{\kf18}て{\kf2}い
-Dialogue: 0,0:01:53.57,0:01:58.34,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(748,539)}{\fs181}{\k177}{\kf68}式
-Dialogue: 0,0:01:53.57,0:01:58.34,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(748,406)}{\fs91}{\k177}{\kf32}し{\kf36}き
-Dialogue: 0,0:01:53.57,0:01:58.34,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(890,539)}{\fs181}{\k245}{\kf57}も
-Dialogue: 0,0:01:53.57,0:01:58.34,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1101,539)}{\fs181}{\k301}{\kf73}道筋
-Dialogue: 0,0:01:53.57,0:01:58.34,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1101,406)}{\fs91}{\k301}{\kf12}み{\kf14}ち{\kf18}す{\kf29}じ
-Dialogue: 0,0:01:53.57,0:01:58.34,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1383,539)}{\fs181}{\k374}{\kf30}さ{\kf57}え
-Dialogue: 0,0:01:56.89,0:01:59.56,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(466,864)}{\fs181}{\k134}{\kf22}誰
-Dialogue: 0,0:01:56.89,0:01:59.56,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(466,730)}{\fs91}{\k134}{\kf12}だ{\k1}{\kf10}れ
-Dialogue: 0,0:01:56.89,0:01:59.56,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(678,864)}{\fs181}{\k157}{\kf9}か{\kf12}の
-Dialogue: 0,0:01:56.89,0:01:59.56,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(890,864)}{\fs181}{\k177}{\kf22}目
-Dialogue: 0,0:01:56.89,0:01:59.56,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(890,730)}{\fs91}{\k177}{\kf22}め
-Dialogue: 0,0:01:56.89,0:01:59.56,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1242,864)}{\fs181}{\k199}{\kf9}が{\k1}{\kf15}ず{\kf15}っ{\kf15}と
-Dialogue: 0,0:01:58.34,0:02:03.67,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(608,538)}{\fs181}{\k112}{\kf64}僕
-Dialogue: 0,0:01:58.34,0:02:03.67,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(608,407)}{\fs91}{\k112}{\kf34}ぼ{\kf30}く
-Dialogue: 0,0:01:58.34,0:02:03.67,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(748,538)}{\fs181}{\k176}{\kf42}を
-Dialogue: 0,0:01:58.34,0:02:03.67,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(890,538)}{\fs181}{\k218}{\kf20}見
-Dialogue: 0,0:01:58.34,0:02:03.67,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(890,407)}{\fs91}{\k218}{\kf20}み
-Dialogue: 0,0:01:58.34,0:02:03.67,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1172,538)}{\fs181}{\k238}{\kf20}て{\kf20}い{\kf240}る
-Dialogue: 0,0:02:02.22,0:02:07.29,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(654,863)}{\fs181}{\k134}{\kf115}日和
-Dialogue: 0,0:02:02.22,0:02:07.29,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(654,732)}{\fs91}{\k134}{\kf56}ひ{\k1}{\kf33}よ{\kf26}り
-Dialogue: 0,0:02:02.22,0:02:07.29,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(866,863)}{\fs181}{\k250}{\kf102}雨
-Dialogue: 0,0:02:02.22,0:02:07.29,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(866,732)}{\fs91}{\k250}{\kf82}あ{\kf20}め
-Dialogue: 0,0:02:02.22,0:02:07.29,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1054,863)}{\fs181}{\k352}{\kf84}受
-Dialogue: 0,0:02:02.22,0:02:07.29,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1054,732)}{\fs91}{\k352}{\kf84}う
-Dialogue: 0,0:02:02.22,0:02:07.29,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1266,863)}{\fs181}{\k436}{\kf28}け{\kf28}て
-Dialogue: 0,0:02:04.92,0:02:08.36,Default,,0,0,0,,{\q2\an5\pos(960,486)}{\k134} {\kf66}(SUNNY {\k2} {\kf126}SHOWER)
-Dialogue: 0,0:02:07.29,0:02:08.84,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(570,864)}{\fs181}{\k25}{\kf20}僕
-Dialogue: 0,0:02:07.29,0:02:08.84,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(570,729)}{\fs91}{\k25}{\kf12}ぼ{\kf8}く
-Dialogue: 0,0:02:07.29,0:02:08.84,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1030,864)}{\fs181}{\k45}{\kf19}ら{\kf43}の{\kf0}「{\kf0}1{\kf0}」{\kf32}を
-Dialogue: 0,0:02:08.36,0:02:10.96,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(748,539)}{\fs181}{\k38}{\kf0}1{\kf89}から
-Dialogue: 0,0:02:08.36,0:02:10.96,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(997,539)}{\fs181}{\k127}{\kf34}作
-Dialogue: 0,0:02:08.36,0:02:10.96,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(997,407)}{\fs91}{\k127}{\kf10}つ{\kf24}く
-Dialogue: 0,0:02:08.36,0:02:10.96,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1208,539)}{\fs181}{\k161}{\kf10}れ{\kf74}ば
-Dialogue: 0,0:02:09.51,0:02:14.50,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(537,863)}{\fs181}{\k134}{\kf22}雨
-Dialogue: 0,0:02:09.51,0:02:14.50,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(537,731)}{\fs91}{\k134}{\kf12}あ{\k1}{\kf10}め
-Dialogue: 0,0:02:09.51,0:02:14.50,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(819,863)}{\fs181}{\k157}{\kf19}だ{\kf19}っ{\kf19}て
-Dialogue: 0,0:02:09.51,0:02:14.50,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1101,863)}{\fs181}{\k214}{\kf48}輝
-Dialogue: 0,0:02:09.51,0:02:14.50,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1101,731)}{\fs91}{\k214}{\kf14}か{\kf17}が{\kf17}や
-Dialogue: 0,0:02:09.51,0:02:14.50,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1312,863)}{\fs181}{\k262}{\kf14}け{\kf208}る
-Dialogue: 0,0:02:15.04,0:02:23.13,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(408,539)}{\fs181}{\k134}{\kf130}響
-Dialogue: 0,0:02:15.04,0:02:23.13,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(408,407)}{\fs91}{\k134}{\kf50}ひ{\k1}{\kf80}び
-Dialogue: 0,0:02:15.04,0:02:23.13,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(619,539)}{\fs181}{\k265}{\kf2}い{\kf124}て
-Dialogue: 0,0:02:15.04,0:02:23.13,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1195,539)}{\fs181}{\k471}{\kf324}RESONICA
-Dialogue: 0,0:02:21.68,0:02:27.78,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(466,863)}{\fs181}{\k134}{\kf87}海
-Dialogue: 0,0:02:21.68,0:02:27.78,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(466,730)}{\fs91}{\k134}{\kf42}う{\k1}{\kf45}み
-Dialogue: 0,0:02:21.68,0:02:27.78,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(608,863)}{\fs181}{\k222}{\kf40}も
-Dialogue: 0,0:02:21.68,0:02:27.78,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(748,863)}{\fs181}{\k262}{\kf28}越
-Dialogue: 0,0:02:21.68,0:02:27.78,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(748,730)}{\fs91}{\k262}{\kf28}こ
-Dialogue: 0,0:02:21.68,0:02:27.78,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(960,863)}{\fs181}{\k290}{\kf34}え{\kf39}て
-Dialogue: 0,0:02:21.68,0:02:27.78,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1172,863)}{\fs181}{\k363}{\kf41}轟
-Dialogue: 0,0:02:21.68,0:02:27.78,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1172,730)}{\fs91}{\k363}{\kf11}と{\kf11}ど{\kf19}ろ
-Dialogue: 0,0:02:21.68,0:02:27.78,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1383,863)}{\fs181}{\k404}{\kf11}か{\kf180}せ
-Dialogue: 0,0:02:28.36,0:02:30.96,Default,,0,0,0,,{\q2\an5\pos(960,486)}{\k134} {\kf40}HI {\k1} {\kf70}THERE!
-Dialogue: 0,0:02:29.51,0:02:34.52,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(255,863)}{\fs181}{\k134}{\kf68}一緒
-Dialogue: 0,0:02:29.51,0:02:34.52,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(255,731)}{\fs91}{\k134}{\kf23}い{\kf23}っ{\kf23}しょ
-Dialogue: 0,0:02:29.51,0:02:34.52,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(466,863)}{\fs181}{\k203}{\kf38}に
-Dialogue: 0,0:02:29.51,0:02:34.52,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(608,863)}{\fs181}{\k241}{\kf44}悲
-Dialogue: 0,0:02:29.51,0:02:34.52,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(608,731)}{\fs91}{\k241}{\kf26}か{\kf18}な
-Dialogue: 0,0:02:29.51,0:02:34.52,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(890,863)}{\fs181}{\k285}{\kf20}し{\kf34}み{\kf14}を
-Dialogue: 0,0:02:29.51,0:02:34.52,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1172,863)}{\fs181}{\k392}{\kf2}終
-Dialogue: 0,0:02:29.51,0:02:34.52,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1172,731)}{\fs91}{\k392}{\kf2}お
-Dialogue: 0,0:02:29.51,0:02:34.52,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1524,863)}{\fs181}{\k394}{\kf34}わ{\kf28}ら{\kf10}そ{\kf20}う
-Dialogue: 0,0:02:33.07,0:02:36.92,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(349,539)}{\fs181}{\k134}{\kf48}新
-Dialogue: 0,0:02:33.07,0:02:36.92,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(349,407)}{\fs91}{\k134}{\kf12}あ{\k1}{\kf36}ら
-Dialogue: 0,0:02:33.07,0:02:36.92,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(560,539)}{\fs181}{\k183}{\kf16}た{\kf26}な
-Dialogue: 0,0:02:33.07,0:02:36.92,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(890,539)}{\fs181}{\k225}{\kf38}最後
-Dialogue: 0,0:02:33.07,0:02:36.92,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(890,407)}{\fs91}{\k225}{\kf4}さ{\kf26}い{\kf8}ご
-Dialogue: 0,0:02:33.07,0:02:36.92,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1101,539)}{\fs181}{\k263}{\kf19}を
-Dialogue: 0,0:02:33.07,0:02:36.92,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1430,539)}{\fs181}{\k282}{\kf16}こ{\kf50}こ{\kf22}で
+Dialogue: 0,0:01:46.77,0:01:51.56,Default,,0,0,0,,{\q2\an5\pos(960,270)}{\k134} {\kf16}KYO{\kf28}ZE{\kf16}TSU {\k1} {\kf36}BAK{\kf28}KA {\kf58}DE {\kf12}A{\kf8}SHI{\kf20}GE {\k1} {\kf29}NI {\kf34}SA{\kf42}RE
+Dialogue: 0,0:01:50.11,0:01:55.02,Default,,0,0,0,,{\q2\an5\pos(960,810)}{\k134} {\kf6}"I{\kf42}CHI" {\k1} {\kf36}SA{\kf32}E {\k1} {\kf16}U{\kf36}SHI{\kf26}NAT{\kf42}TE {\kf24}SHI{\kf52}MAT{\kf27}TA
+Dialogue: 0,0:01:53.57,0:01:58.34,Default,,0,0,0,,{\q2\an5\pos(960,270)}{\k134} {\kf12}HO{\kf10}U{\kf18}TE{\kf2}I{\kf32}SHI{\kf36}KI {\k1} {\kf56}MO {\kf12}MI{\kf14}CHI{\kf18}SU{\kf28}JI {\k1} {\kf30}SA{\kf57}E
+Dialogue: 0,0:01:56.89,0:01:59.56,Default,,0,0,0,,{\q2\an5\pos(960,810)}{\k134} {\kf12}DA{\kf10}RE{\kf8}KA {\k1} {\kf12}NO {\kf22}ME {\kf9}GA {\k1} {\kf32}ZUT{\kf11}TO
+Dialogue: 0,0:01:58.34,0:02:03.67,Default,,0,0,0,,{\q2\an5\pos(960,270)}{\k112} {\kf34}BO{\kf30}KU {\kf42}WO {\kf20}MI{\kf20}TE {\kf20}I{\kf239}RU
+Dialogue: 0,0:02:02.22,0:02:07.29,Default,,0,0,0,,{\q2\an5\pos(960,810)}{\k134} {\kf56}HI{\kf33}YO{\kf26}RI{\kf82}A{\kf20}ME {\k1} {\kf84}U{\kf28}KE{\kf27}TE
+Dialogue: 0,0:02:04.92,0:02:08.36,Default,,0,0,0,,{\q2\an5\pos(960,270)}{\k134} {\kf66}(SUNNY {\k2} {\kf126}SHOWER)
+Dialogue: 0,0:02:07.29,0:02:08.84,Default,,0,0,0,,{\q2\an5\pos(960,810)}{\k25} {\kf12}BO{\kf8}KU{\kf18}RA {\k1} {\kf8}NO {\k1} {\kf22}"I{\kf12}CHI" {\kf31}WO
+Dialogue: 0,0:02:08.36,0:02:10.96,Default,,0,0,0,,{\q2\an5\pos(960,270)}{\k38} {\kf24}I{\kf23}CHI {\kf20}KA{\kf21}RA {\k1} {\kf10}TSU{\kf24}KU{\kf10}RE{\kf74}BA
+Dialogue: 0,0:02:09.51,0:02:14.50,Default,,0,0,0,,{\q2\an5\pos(960,810)}{\k134} {\kf12}A{\kf10}ME {\k1} {\kf30}DAT{\kf27}TE {\kf14}KA{\kf17}GA{\kf17}YA{\kf14}KE{\kf208}RU
+Dialogue: 0,0:02:15.04,0:02:23.13,Default,,0,0,0,,{\q2\an5\pos(960,270)}{\k134} {\kf50}HI{\kf80}BI{\kf2}I{\kf124}TE {\k81} {\kf323}RESONICA
+Dialogue: 0,0:02:21.68,0:02:27.78,Default,,0,0,0,,{\q2\an5\pos(960,810)}{\k134} {\kf42}U{\kf45}MI {\k1} {\kf40}MO {\kf28}KO{\kf34}E{\kf39}TE {\kf11}TO{\kf11}DO{\kf19}RO{\kf11}KA{\kf179}SE
+Dialogue: 0,0:02:28.36,0:02:30.96,Default,,0,0,0,,{\q2\an5\pos(960,270)}{\k134} {\kf40}HI {\k1} {\kf70}THERE!
+Dialogue: 0,0:02:29.51,0:02:34.52,Default,,0,0,0,,{\q2\an5\pos(960,810)}{\k134} {\kf28}IS{\kf40}SHO {\k1} {\kf38}NI {\kf26}KA{\kf18}NA{\kf20}SHI{\kf33}MI {\k1} {\kf14}WO {\k39} {\kf2}O{\kf34}WA{\kf28}RA{\kf10}SO{\kf20}U
+Dialogue: 0,0:02:33.07,0:02:36.92,Default,,0,0,0,,{\q2\an5\pos(960,270)}{\k134} {\kf12}A{\kf36}RA{\kf16}TA {\k1} {\kf26}NA {\kf4}SA{\kf26}I{\kf8}GO {\kf19}WO {\kf16}KO{\kf50}KO {\kf21}DE
 Dialogue: 0,0:02:35.42,0:02:41.15,Default,,0,0,0,,{\q2\an5\pos(960,810)}{\k134} {\kf29}LET'S {\k2} {\kf34}DO {\kf358}THIS!
-Dialogue: 0,0:02:54.77,0:03:02.87,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(266,539)}{\fs181}{\k134}{\kf46}聞
-Dialogue: 0,0:02:54.77,0:03:02.87,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(266,407)}{\fs91}{\k134}{\kf46}き
-Dialogue: 0,0:02:54.77,0:03:02.87,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(619,539)}{\fs181}{\k181}{\kf44}こ{\kf40}え{\kf138}る{\kf0}？
-Dialogue: 0,0:02:54.77,0:03:02.87,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1336,539)}{\fs181}{\k472}{\kf323}RESONICA
-Dialogue: 0,0:03:01.42,0:03:07.59,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(396,863)}{\fs181}{\k134}{\kf89}共鳴
-Dialogue: 0,0:03:01.42,0:03:07.59,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(396,729)}{\fs91}{\k134}{\kf28}きょ{\k1}{\kf14}う{\kf32}め{\kf15}い
-Dialogue: 0,0:03:01.42,0:03:07.59,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(608,863)}{\fs181}{\k223}{\kf32}で
-Dialogue: 0,0:03:01.42,0:03:07.59,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(819,863)}{\fs181}{\k256}{\kf109}憂鬱
-Dialogue: 0,0:03:01.42,0:03:07.59,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(819,729)}{\fs91}{\k256}{\kf48}ゆ{\kf4}う{\kf14}う{\kf43}つ
-Dialogue: 0,0:03:01.42,0:03:07.59,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1101,863)}{\fs181}{\k365}{\kf11}か{\kf11}き
-Dialogue: 0,0:03:01.42,0:03:07.59,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1312,863)}{\fs181}{\k387}{\kf22}消
-Dialogue: 0,0:03:01.42,0:03:07.59,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1312,729)}{\fs91}{\k387}{\kf22}け
-Dialogue: 0,0:03:01.42,0:03:07.59,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1524,863)}{\fs181}{\k409}{\kf16}そ{\kf176}う
-Dialogue: 0,0:03:08.03,0:03:14.07,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(255,539)}{\fs181}{\k134}{\kf88}今
-Dialogue: 0,0:03:08.03,0:03:14.07,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(255,407)}{\fs91}{\k134}{\kf42}い{\k1}{\kf46}ま
-Dialogue: 0,0:03:08.03,0:03:14.07,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(396,539)}{\fs181}{\k223}{\kf38}が
-Dialogue: 0,0:03:08.03,0:03:14.07,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(537,539)}{\fs181}{\k261}{\kf102}幸
-Dialogue: 0,0:03:08.03,0:03:14.07,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(537,407)}{\fs91}{\k261}{\kf32}し{\kf30}あ{\kf40}わ
-Dialogue: 0,0:03:08.03,0:03:14.07,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(748,539)}{\fs181}{\k363}{\kf26}せ{\kf19}で
-Dialogue: 0,0:03:08.03,0:03:14.07,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(960,539)}{\fs181}{\k408}{\kf54}溢
-Dialogue: 0,0:03:08.03,0:03:14.07,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(960,407)}{\fs91}{\k408}{\kf20}あ{\kf34}ふ
-Dialogue: 0,0:03:08.03,0:03:14.07,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1383,539)}{\fs181}{\k462}{\kf30}れ{\kf20}る{\kf42}よ{\kf24}う{\kf11}に
-Dialogue: 0,0:03:12.62,0:03:20.92,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(326,863)}{\fs181}{\k134}{\kf74}前
-Dialogue: 0,0:03:12.62,0:03:20.92,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(326,731)}{\fs91}{\k134}{\kf36}ま{\k1}{\kf38}え
-Dialogue: 0,0:03:12.62,0:03:20.92,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(466,863)}{\fs181}{\k209}{\kf11}へ
-Dialogue: 0,0:03:12.62,0:03:20.92,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(654,863)}{\fs181}{\k220}{\kf62}腕
-Dialogue: 0,0:03:12.62,0:03:20.92,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(654,731)}{\fs91}{\k220}{\kf26}う{\kf36}で
-Dialogue: 0,0:03:12.62,0:03:20.92,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(796,863)}{\fs181}{\k281}{\kf13}を
-Dialogue: 0,0:03:12.62,0:03:20.92,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(984,863)}{\fs181}{\k295}{\kf66}空
-Dialogue: 0,0:03:12.62,0:03:20.92,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(984,731)}{\fs91}{\k295}{\kf38}そ{\kf28}ら
-Dialogue: 0,0:03:12.62,0:03:20.92,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1124,863)}{\fs181}{\k361}{\kf19}へ
-Dialogue: 0,0:03:12.62,0:03:20.92,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1312,863)}{\fs181}{\k379}{\kf24}上
-Dialogue: 0,0:03:12.62,0:03:20.92,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1312,731)}{\fs91}{\k379}{\kf24}あ
-Dialogue: 0,0:03:12.62,0:03:20.92,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1524,863)}{\fs181}{\k403}{\kf23}げ{\kf388}ろ
-Dialogue: 0,0:03:21.27,0:03:29.36,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(408,539)}{\fs181}{\k134}{\kf114}響
-Dialogue: 0,0:03:21.27,0:03:29.36,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(408,407)}{\fs91}{\k134}{\kf48}ひ{\k1}{\kf66}び
-Dialogue: 0,0:03:21.27,0:03:29.36,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(619,539)}{\fs181}{\k249}{\kf16}い{\kf130}て
-Dialogue: 0,0:03:21.27,0:03:29.36,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1195,539)}{\fs181}{\k468}{\kf326}RESONICA
-Dialogue: 0,0:03:27.91,0:03:33.90,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(255,863)}{\fs181}{\k134}{\kf42}ど{\k1}{\kf41}こ{\kf39}に
-Dialogue: 0,0:03:27.91,0:03:33.90,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(537,863)}{\fs181}{\k257}{\kf32}居
-Dialogue: 0,0:03:27.91,0:03:33.90,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(537,731)}{\fs91}{\k257}{\kf32}い
-Dialogue: 0,0:03:27.91,0:03:33.90,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(748,863)}{\fs181}{\k289}{\kf35}て{\kf39}も
-Dialogue: 0,0:03:27.91,0:03:33.90,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(960,863)}{\fs181}{\k363}{\kf20}聞
-Dialogue: 0,0:03:27.91,0:03:33.90,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(960,731)}{\fs91}{\k363}{\kf20}き
-Dialogue: 0,0:03:27.91,0:03:33.90,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1454,863)}{\fs181}{\k383}{\kf24}こ{\kf18}え{\kf21}る{\kf12}よ{\kf11}う{\kf115}に
-Dialogue: 0,0:03:34.62,0:03:37.15,Default,,0,0,0,,{\q2\an5\pos(960,486)}{\k134} {\kf34}HI {\k1} {\kf68}THERE!
-Dialogue: 0,0:03:35.70,0:03:40.71,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(255,863)}{\fs181}{\k134}{\kf71}一緒
-Dialogue: 0,0:03:35.70,0:03:40.71,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(255,731)}{\fs91}{\k134}{\kf24}い{\kf24}っ{\kf24}しょ
-Dialogue: 0,0:03:35.70,0:03:40.71,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(466,863)}{\fs181}{\k205}{\kf39}に
-Dialogue: 0,0:03:35.70,0:03:40.71,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(608,863)}{\fs181}{\k244}{\kf42}悲
-Dialogue: 0,0:03:35.70,0:03:40.71,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(608,731)}{\fs91}{\k244}{\kf24}か{\kf18}な
-Dialogue: 0,0:03:35.70,0:03:40.71,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(890,863)}{\fs181}{\k286}{\kf22}し{\kf33}み{\kf47}を
-Dialogue: 0,0:03:35.70,0:03:40.71,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1172,863)}{\fs181}{\k388}{\kf2}終
-Dialogue: 0,0:03:35.70,0:03:40.71,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1172,731)}{\fs91}{\k388}{\kf2}お
-Dialogue: 0,0:03:35.70,0:03:40.71,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1524,863)}{\fs181}{\k390}{\kf34}わ{\kf30}ら{\kf6}そ{\kf26}う
-Dialogue: 0,0:03:39.26,0:03:43.05,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(349,539)}{\fs181}{\k134}{\kf50}新
-Dialogue: 0,0:03:39.26,0:03:43.05,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(349,407)}{\fs91}{\k134}{\kf14}あ{\k1}{\kf36}ら
-Dialogue: 0,0:03:39.26,0:03:43.05,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(560,539)}{\fs181}{\k185}{\kf19}た{\kf19}な
-Dialogue: 0,0:03:39.26,0:03:43.05,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(890,539)}{\fs181}{\k222}{\kf43}最後
-Dialogue: 0,0:03:39.26,0:03:43.05,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(890,407)}{\fs91}{\k222}{\kf17}さ{\kf9}い{\kf17}ご
-Dialogue: 0,0:03:39.26,0:03:43.05,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1101,539)}{\fs181}{\k265}{\kf19}を
-Dialogue: 0,0:03:39.26,0:03:43.05,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1430,539)}{\fs181}{\k283}{\kf20}こ{\kf46}こ{\kf13}で
+Dialogue: 0,0:02:54.77,0:03:02.87,Default,,0,0,0,,{\q2\an5\pos(960,270)}{\k134} {\kf46}KI{\kf44}KO{\kf40}E{\kf138}RU? {\k70} {\kf323}RESONICA
+Dialogue: 0,0:03:01.42,0:03:07.59,Default,,0,0,0,,{\q2\an5\pos(960,810)}{\k134} {\kf28}KYO{\kf14}U{\kf32}ME{\kf14}I {\k1} {\kf32}DE {\k1} {\kf48}YU{\kf4}U{\kf14}U{\kf43}TSU {\kf11}KA{\kf11}KI{\kf22}KE{\kf16}SO{\kf176}U
+Dialogue: 0,0:03:08.03,0:03:14.07,Default,,0,0,0,,{\q2\an5\pos(960,270)}{\k134} {\kf42}I{\kf46}MA {\k1} {\kf38}GA {\kf32}SHI{\kf30}A{\kf40}WA{\kf26}SE {\kf19}DE {\kf20}A{\kf34}FU{\kf30}RE{\kf20}RU {\kf42}YO{\kf24}U {\kf11}NI
+Dialogue: 0,0:03:12.62,0:03:20.92,Default,,0,0,0,,{\q2\an5\pos(960,810)}{\k134} {\kf36}MA{\kf38}E {\k1} {\kf11}E {\kf26}U{\kf35}DE {\kf13}WO {\k1} {\kf38}SO{\kf28}RA {\kf18}E {\kf24}A{\kf23}GE{\kf387}RO
+Dialogue: 0,0:03:21.27,0:03:29.36,Default,,0,0,0,,{\q2\an5\pos(960,270)}{\k134} {\kf48}HI{\kf66}BI{\kf16}I{\kf130}TE {\k74} {\kf326}RESONICA
+Dialogue: 0,0:03:27.91,0:03:33.90,Default,,0,0,0,,{\q2\an5\pos(960,810)}{\k134} {\kf42}DO{\kf41}KO {\k1} {\kf39}NI {\kf32}I{\kf35}TE {\kf39}MO {\kf20}KI{\kf24}KO{\kf18}E{\kf20}RU {\k1} {\kf12}YO{\kf11}U {\kf115}NI
+Dialogue: 0,0:03:34.62,0:03:37.15,Default,,0,0,0,,{\q2\an5\pos(960,270)}{\k134} {\kf34}HI {\k1} {\kf68}THERE!
+Dialogue: 0,0:03:35.70,0:03:40.71,Default,,0,0,0,,{\q2\an5\pos(960,810)}{\k134} {\kf30}IS{\kf40}SHO {\k1} {\kf38}NI {\k1} {\kf24}KA{\kf18}NA{\kf22}SHI{\kf32}MI {\k1} {\kf47}WO {\kf2}O{\kf34}WA{\kf30}RA{\kf6}SO{\kf26}U
+Dialogue: 0,0:03:39.26,0:03:43.05,Default,,0,0,0,,{\q2\an5\pos(960,270)}{\k134} {\kf14}A{\kf36}RA{\kf18}TA {\k1} {\kf18}NA {\k1} {\kf17}SA{\kf9}I{\kf16}GO {\k1} {\kf18}WO {\kf20}KO{\kf46}KO {\kf13}DE
 Dialogue: 0,0:03:41.55,0:03:46.91,Default,,0,0,0,,{\q2\an5\pos(960,810)}{\k134} {\kf35}LET'S {\k2} {\kf29}DO {\k1} {\kf320}THIS!
-Dialogue: 0,0:03:45.53,0:03:48.87,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(372,538)}{\fs181}{\k134}{\kf12}ま{\k1}{\kf8}だ
-Dialogue: 0,0:03:45.53,0:03:48.87,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(584,538)}{\fs181}{\k155}{\kf64}怖
-Dialogue: 0,0:03:45.53,0:03:48.87,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(584,407)}{\fs91}{\k155}{\kf30}こ{\kf34}わ
-Dialogue: 0,0:03:45.53,0:03:48.87,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(936,538)}{\fs181}{\k219}{\kf20}い{\kf22}か{\kf3}い{\kf0}？
-Dialogue: 0,0:03:45.53,0:03:48.87,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1477,538)}{\fs181}{\k264}{\kf54}大丈夫
-Dialogue: 0,0:03:45.53,0:03:48.87,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(1477,407)}{\fs91}{\k264}{\kf8}だ{\kf4}い{\kf25}じょ{\kf8}う{\kf8}ぶ
-Dialogue: 0,0:03:47.37,0:03:49.96,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(960,862)}{\fs181}{\k134}{\kf110}大丈夫
-Dialogue: 0,0:03:47.37,0:03:49.96,Default,,0,0,0,,{\q2\fnYu Mincho Demibold\2c&HB3B3B3&\an5\pos(960,731)}{\fs91}{\k134}{\kf22}だ{\kf22}い{\kf22}じょ{\kf22}う{\kf22}ぶ
+Dialogue: 0,0:03:45.53,0:03:48.87,Default,,0,0,0,,{\q2\an5\pos(960,270)}{\k134} {\kf12}MA{\kf8}DA {\k1} {\kf30}KO{\kf34}WA{\kf20}I {\kf22}KA{\kf3}I? {\kf8}DA{\kf4}I{\kf25}JO{\kf8}U{\kf8}BU
+Dialogue: 0,0:03:47.37,0:03:49.96,Default,,0,0,0,,{\q2\an5\pos(960,810)}{\k134} {\kf109}DAIJOUBU
 Dialogue: 0,0:03:49.96,0:03:53.68,Default,,0,0,0,,{\q2\an5\pos(960,810)}{\kf12}LET'S {\kf18}DO {\kf337}THIS!

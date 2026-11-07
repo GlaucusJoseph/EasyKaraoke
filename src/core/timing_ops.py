@@ -64,21 +64,28 @@ def _rescale_syllables(
     new_start: float,
     new_end: float,
 ) -> list[SyllableTiming] | None:
-    """Rescale syllable boundaries proportionally into [new_start, new_end]."""
+    """Fit syllables into [new_start, new_end].
+
+    A held syllable (a sustained vowel, ``kowasasena-i~~~``) absorbs the change
+    in length first, so the sung syllables keep their pace when a word is
+    trimmed or extended; whatever it cannot absorb is shared proportionally.
+    """
     if not syllables:
         return None
     old_start = syllables[0].start_time
     old_end = syllables[-1].end_time
     old_dur = max(0.0001, old_end - old_start)
     new_dur = max(0.0, new_end - new_start)
+    durations = _fitted_syllable_durations(
+        [max(0.0, s.end_time - s.start_time) for s in syllables], old_dur, new_dur
+    )
     rescaled: list[SyllableTiming] = []
     prev = new_start
     for i, s in enumerate(syllables):
         if i == len(syllables) - 1:
             curr_end = new_end
         else:
-            rel = (s.end_time - old_start) / old_dur
-            curr_end = max(prev, min(new_end, new_start + rel * new_dur))
+            curr_end = max(prev, min(new_end, prev + durations[i]))
         rescaled.append(
             SyllableTiming(
                 text=s.text,
@@ -89,6 +96,34 @@ def _rescale_syllables(
         )
         prev = curr_end
     return rescaled
+
+
+# A syllable at least this many times longer than the word's other syllables
+# (their median) is a held note.
+HELD_SYLLABLE_RATIO = 2.0
+
+
+def _fitted_syllable_durations(
+    durations: list[float], old_dur: float, new_dur: float
+) -> list[float]:
+    """Syllable durations for a word going from ``old_dur`` to ``new_dur``."""
+    total = sum(durations)
+    if total <= 0.0:
+        return [new_dur / len(durations)] * len(durations)
+    # Scale to the old span first (syllables may not cover the word exactly).
+    durations = [d * old_dur / total for d in durations]
+    if len(durations) > 1:
+        held = max(range(len(durations)), key=durations.__getitem__)
+        others = sorted(d for i, d in enumerate(durations) if i != held)
+        typical = others[len(others) // 2]
+        if durations[held] >= HELD_SYLLABLE_RATIO * max(typical, 1e-6):
+            delta = new_dur - old_dur
+            # Shrinking stops once the held note is as short as a sung syllable.
+            absorbed = max(delta, typical - durations[held])
+            durations[held] += absorbed
+            old_dur += absorbed
+    scale = new_dur / old_dur if old_dur > 0 else 0.0
+    return [d * scale for d in durations]
 
 
 def _clamp(value: float, lower: float, upper: float | None = None) -> float:
@@ -151,6 +186,19 @@ def move_block(
                 start_time=word_timing.start_time + effective_delta,
                 end_time=word_timing.end_time + effective_delta,
                 score=word_timing.score,
+                syllables=(
+                    [
+                        SyllableTiming(
+                            text=s.text,
+                            start_time=s.start_time + effective_delta,
+                            end_time=s.end_time + effective_delta,
+                            score=s.score,
+                        )
+                        for s in word_timing.syllables
+                    ]
+                    if word_timing.syllables
+                    else None
+                ),
             )
             for word_timing in timing.word_timings
         ),

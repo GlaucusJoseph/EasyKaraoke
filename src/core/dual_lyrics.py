@@ -52,6 +52,9 @@ from src.core.alignment.ja_reading import (
 # count as a pair. Real pairs score 0.6-1.0 (reader mistakes on slang lower
 # them); an unrelated English line scores near 0.
 PAIR_MIN_SCORE = 0.4
+# A kana line whose reading differs from the dictionary (ateji, poetic
+# readings) still counts as the written reading when its romaji matches this well.
+WRITTEN_READING_MIN_SCORE = 0.8
 
 TimedPiece = Tuple[str, float, float]
 
@@ -61,9 +64,29 @@ TimedPiece = Tuple[str, float, float]
 # --------------------------------------------------------------------------
 
 
+_VOWEL_KANA = {"A": "あ", "I": "い", "U": "う", "E": "え", "O": "お"}
+
+
+def _expand_long_marks(text: str) -> str:
+    """ー repeats the previous kana's vowel (やーー -> やああ), as romaji spells it."""
+    out: List[str] = []
+    for ch in text:
+        if ch == "ー" and out:
+            try:
+                vowel = _VOWEL_KANA.get(unicodedata.name(out[-1])[-1])
+            except ValueError:
+                vowel = None
+            out.append(vowel or ch)
+        else:
+            out.append(ch)
+    return "".join(out)
+
+
 def _norm_kana(text: str) -> str:
     # Particles: romaji spells は/を as "wa"/"o"; readings keep は/を.
-    return text.replace("わ", "は").replace("を", "お")
+    text = _expand_long_marks(text.replace("わ", "は").replace("を", "お"))
+    # Held vowels are stretched to taste (ヤーーー / YAAAAAA): count them once.
+    return re.sub(r"([あいうえお])\1+", r"\1", text)
 
 
 def romaji_kana(line: str) -> str:
@@ -134,11 +157,17 @@ def _is_triplet(lines: Sequence[str], i: int) -> bool:
     if i + 2 >= len(lines):
         return False
     japanese, kana, romaji = lines[i], lines[i + 1], lines[i + 2]
-    return (
-        is_japanese_script(japanese)
-        and _is_reading(japanese, kana)
-        and _is_pair(kana, romaji)
-    )
+    if not is_japanese_script(japanese) or not _is_pair(kana, romaji):
+        return False
+    if _is_reading(japanese, kana):
+        return True
+    # Songs often sing kanji with a reading the dictionary does not give
+    # (塵芥 sung ちりあくた, not じんかい). A kanji line followed by a pure-kana
+    # line that the romaji spells out closely is still its written reading.
+    if not _KANJI.search(japanese) or _KANJI.search(kana) or not is_japanese_script(kana):
+        return False
+    score = pair_score(kana, romaji)
+    return score is not None and score >= WRITTEN_READING_MIN_SCORE
 
 
 def _split_block(

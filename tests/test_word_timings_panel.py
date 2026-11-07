@@ -74,6 +74,22 @@ class TestWordTimingsPanel(unittest.TestCase):
             word_blocks_selectable=True,
         )
 
+    def test_open_for_block_slows_playback_only_on_first_open(self) -> None:
+        block = LyricBlock(id=7, text="one two", start_time=2.0, end_time=4.0)
+        panel = _panel()
+        panel.playback.rate.return_value = 1.0
+
+        panel.open_for_block(block, media_duration=12.0)
+        panel.timeline_widget.set_playback_speed.assert_called_once_with(0.25)
+
+        # The user picks 0.5x, then an edit refreshes the open panel.
+        panel.timeline_widget.set_playback_speed.reset_mock()
+        panel.open_for_block(block, media_duration=12.0)
+        panel.timeline_widget.set_playback_speed.assert_not_called()
+
+        panel.clear()
+        panel.playback.set_rate.assert_called_with(1.0)
+
     def test_open_for_block_selects_focus_word(self) -> None:
         block = LyricBlock(id=7, text="one two", start_time=2.0, end_time=4.0)
         block.word_timings = [
