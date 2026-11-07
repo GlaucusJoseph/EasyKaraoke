@@ -231,7 +231,7 @@ class TestPhonemicBackendContract(unittest.TestCase):
             patch("src.core.alignment.g2p.text_to_ipa", side_effect=_mock_g2p),
             patch("src.core.alignment.factory.resolve_alignment_backend", return_value=backend),
         ):
-            report = sync_lyrics_to_audio(
+            sync_lyrics_to_audio(
                 model,
                 "vocals.wav",
                 language="es",

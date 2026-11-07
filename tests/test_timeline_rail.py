@@ -145,7 +145,7 @@ class TestTimelineRailLayout(unittest.TestCase):
         model = LyricsModel()
         first = model.add_block("First", start_time=1.0, end_time=3.0)
         second = model.add_block("Second", start_time=2.0, end_time=4.0)
-        third = model.add_block("Third", start_time=4.0, end_time=5.0)
+        model.add_block("Third", start_time=4.0, end_time=5.0)
 
         self.assertEqual(
             overlapping_block_ids(model.get_blocks()), {first.id, second.id}

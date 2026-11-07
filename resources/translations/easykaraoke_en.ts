@@ -621,19 +621,6 @@ Download from: https://ffmpeg.org/download.html</translation>
         <translation>Could not determine the audio duration for the video export.</translation>
     </message>
     <message>
-        <location filename="..\..\src\core\video_generator.py" line="830" />
-        <location filename="..\..\src\core\video_generator.py" line="758" />
-        <source>Could not determine the audio duration for the preview.</source>
-        <translation>Could not determine the audio duration for the preview.</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\core\video_generator.py" line="805" />
-        <source>FFmpeg is not available. Please install FFmpeg to generate the preview.
-Download from: https://ffmpeg.org/download.html</source>
-        <translation>FFmpeg is not available. Please install FFmpeg to generate the preview.
-Download from: https://ffmpeg.org/download.html</translation>
-    </message>
-    <message>
         <location filename="..\..\src\core\video_generator.py" line="1046" />
         <source>FFmpeg finished but the output file was not created: {path}
 Return code: {code}</source>
@@ -668,18 +655,6 @@ Return code: {code}</translation>
         <location filename="..\..\src\core\video_generator.py" line="1184" />
         <source>Failed to run FFmpeg: {error}</source>
         <translation>Failed to run FFmpeg: {error}</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\core\video_generator.py" line="1217" />
-        <source>FFmpeg is not available. Please install FFmpeg to insert subtitles.
-Download from: https://ffmpeg.org/download.html</source>
-        <translation>FFmpeg is not available. Please install FFmpeg to insert subtitles.
-Download from: https://ffmpeg.org/download.html</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\core\video_generator.py" line="1230" />
-        <source>Video file not found: {path}</source>
-        <translation>Video file not found: {path}</translation>
     </message>
     <message>
         <location filename="..\..\src\core\alignment\g2p.py" line="587" />
@@ -1416,34 +1391,9 @@ Download from: https://ffmpeg.org/download.html</translation>
         <translation>Loading media file...</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\job_status_messages.py" line="19" />
-        <source>Preparing preview...</source>
-        <translation>Preparing preview...</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\job_status_messages.py" line="20" />
-        <source>Generating preview...</source>
-        <translation>Generating preview...</translation>
-    </message>
-    <message>
         <location filename="..\..\src\ui\job_status_messages.py" line="21" />
         <source>Encoding base video...</source>
         <translation>Encoding base video...</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\job_status_messages.py" line="22" />
-        <source>Base encode complete</source>
-        <translation>Base encode complete</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\job_status_messages.py" line="23" />
-        <source>Burning ASS subtitles...</source>
-        <translation>Burning ASS subtitles...</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\job_status_messages.py" line="24" />
-        <source>Subtitles inserted successfully</source>
-        <translation>Subtitles inserted successfully</translation>
     </message>
     <message>
         <location filename="..\..\src\ui\job_status_messages.py" line="25" />
@@ -1474,21 +1424,6 @@ Download from: https://ffmpeg.org/download.html</translation>
         <location filename="..\..\src\ui\job_status_messages.py" line="30" />
         <source>Generating video...</source>
         <translation>Generating video...</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\job_status_messages.py" line="38" />
-        <source>Generation cancelled</source>
-        <translation>Generation cancelled</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\job_status_messages.py" line="40" />
-        <source>Preview generated successfully!</source>
-        <translation>Preview generated successfully!</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\job_status_messages.py" line="43" />
-        <source>Error generating preview: </source>
-        <translation>Error generating preview: </translation>
     </message>
     <message>
         <location filename="..\..\src\ui\job_status_messages.py" line="52" />

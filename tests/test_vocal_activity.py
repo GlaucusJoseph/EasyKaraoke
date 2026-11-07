@@ -206,7 +206,7 @@ class TestVocalActivityPriorIntegration(unittest.TestCase):
             patch("src.core.auto_sync._run_whisperx_align"),
             patch("src.core.auto_sync._estimate_speech_intervals", return_value=[]),
         ):
-            report1 = sync_lyrics_to_audio(
+            sync_lyrics_to_audio(
                 model_no_prior,
                 "fake.wav",
                 language="es",
