@@ -88,3 +88,4 @@ build_tools/auto_sync_spike/.venv_spike/
 build_tools/sync_bench/results/
 build_tools/sync_bench/songs.local.json
 build_tools/sync_bench/cache/
+build_tools/sync_bench/corpus/

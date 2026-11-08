@@ -32,11 +32,37 @@ acústico, la dependencia de anclas manuales y la medición. Este plan ataca eso
 
 ---
 
-## Estado (2026-10-25)
+## Estado (2026-11-07)
 
-Implementado y en producción como motor predeterminado (`karaoke`). Queda
-**una sola tarea abierta: ampliar el set de evaluación** (Fase 0) para
-recalibrar con más de 2 canciones. Ver *Pendiente* más abajo.
+Implementado y en producción como motor predeterminado (`karaoke`). El set de
+evaluación japonés ya tiene **9 canciones / 2093 palabras** (Fase 0 cerrada).
+Siguiente: medir otros idiomas (UltraStar) y recalibrar con validación cruzada.
+
+### Línea base ampliada (2026-11-07, 9 canciones japonesas)
+
+`venv/Scripts/python -m build_tools.sync_bench.run --engines hybrid hybrid_mix_only`.
+`ALL` = todas las palabras de referencia. `verified` = solo palabras tocadas
+por el usuario (bloque movido a mano o palabra editada): **sesgo pesimista**,
+porque son justo las difíciles. Las demás son salida del propio motor aceptada
+sin cambios (**sesgo optimista**). La calidad real está entre ambas filas.
+
+| Motor | Alcance | Palabras | <100 ms | <250 ms | Mediana | MAE | Dudosas |
+|-------|---------|----------|---------|---------|---------|-----|---------|
+| `hybrid` (mezcla + voz) | ALL | 2093 | 80.2 % | 85.5 % | 13 ms | 224 ms | 14.3 % |
+| `hybrid` (mezcla + voz) | verified | 1040 | 63.0 % | 72.8 % | 34 ms | 409 ms | 24.5 % |
+| `hybrid_mix_only` | ALL | 2093 | 79.3 % | 84.7 % | 18 ms | 239 ms | 36.3 % |
+| `hybrid_mix_only` | verified | 1040 | 62.1 % | 71.9 % | 44 ms | 429 ms | 51.4 % |
+
+Por canción (`hybrid`, ALL, <100 ms / MAE): identity_crisis 80 % / 88 ms ·
+original_satire_v4 75 % / 146 ms · hiyori_ame 87 % / 411 ms ·
+kyouhan_houjo 81 % / 108 ms · kyoumei_keishou 79 % / 555 ms ·
+resistance 90 % / 77 ms · burden_of_guilt 74 % / 382 ms ·
+i_love_you_26 88 % / 82 ms · resonica 72 % / 196 ms.
+
+Lecturas: (1) la voz aporta poco a la precisión (+1 pt) pero **reduce a la
+mitad las falsas dudosas** (36 % → 14 %); (2) los MAE altos con mediana baja
+(hiyori_ame, kyoumei_keishou, burden_of_guilt) son pocos errores de segundos
+(líneas enteras desplazadas): candidato a investigar antes de recalibrar.
 
 ### Resultados (set actual: 2 canciones, 422 palabras con referencia)
 
@@ -133,7 +159,7 @@ Leyenda: `[ ]` Pendiente · `[~]` En curso · `[x]` Hecho · `[-]` Cancelado.
 
 | Fase | Estado | Resultado |
 |------|--------|-----------|
-| 0 — Banco de evaluación | `[~]` | `build_tools/sync_bench/` (referencias de proyecto y **UltraStar**, KPIs por palabra, runner). Línea base registrada. **Falta:** ≥ 8 canciones |
+| 0 — Banco de evaluación | `[x]` | `build_tools/sync_bench/` (referencias de proyecto y **UltraStar**, KPIs por palabra, agregados por idioma y `verified`, separación automática). 9 canciones japonesas |
 | 1 — Capa de texto | `[x]` | `align_text.py`: moras, kana, ja/en por palabra, números, sílabas de display |
 | 2 — Motores de alineación fina | `[x]` | NextFire karaoke (mezcla + voz) + kana CTC (voz) |
 | 3 — Anclas automáticas | `[-]` | Innecesarias (ver decisiones) |
@@ -143,28 +169,33 @@ Leyenda: `[ ]` Pendiente · `[~]` En curso · `[x]` Hecho · `[-]` Cancelado.
 | 7 — Flujo de revisión | `[x]` | F8 "siguiente dudosa" (envuelve), "Aceptar palabra" (score 1.0) en el panel |
 | 8 — Consolidación | `[x]` | `karaoke` predeterminado; otros motores como reserva; README, licencias, requirements |
 
-## Pendiente: ampliar la evaluación (única tarea abierta)
+## Pendiente: otros idiomas y recalibración
 
-Con 2 canciones no se pueden calibrar más los umbrales (`AGREE_S`,
-`ONSET_SHIFT_S`, `PAUSE_GAP_S`, confianza) sin sobreajustar. Para añadir
-canciones sin etiquetar a mano:
+Para añadir canciones sin etiquetar a mano (también en otros idiomas):
 
-1. Conseguir el `.txt` UltraStar de canciones cuyo audio tengas.
+1. Conseguir el `.txt` UltraStar y el audio de la canción. Dejarlos en
+   `build_tools/sync_bench/corpus/<idioma>/<canción>/` (gitignorado).
 2. Añadirlas a `build_tools/sync_bench/songs.local.json` (gitignorado):
 
    ```json
    [
-     {"id": "mi_cancion", "kind": "ultrastar", "txt": "C:/ruta/cancion.txt",
-      "audio": "C:/ruta/voz.wav", "mix": "C:/ruta/mezcla.mp3", "language": "ja"}
+     {"id": "mi_cancion", "kind": "ultrastar",
+      "txt": "corpus/es/mi_cancion/song.txt",
+      "mix": "corpus/es/mi_cancion/song.mp3", "language": "es"}
    ]
    ```
 
-   `audio` puede ser la voz separada (si no la tienes, ejecuta un Auto-Sync en
-   la app y usa `files-used/autosync_stems/*_vocals.wav`). Si el audio de
-   UltraStar está desplazado respecto al tuyo, usa `"offset_s"`.
-3. `venv/Scripts/python -m build_tools.sync_bench.run --engines hybrid`
-4. Con ≥ 8 canciones: recalibrar las constantes de `hybrid_sync.py` con
-   validación cruzada (no calibrar y medir en las mismas canciones).
+   Basta con la mezcla: si no hay `audio` (voz), el banco la separa
+   automáticamente (caché en `cache/sep/`). Si el audio de UltraStar está
+   desplazado respecto al tuyo, usa `"offset_s"`.
+3. `venv/Scripts/python -m build_tools.sync_bench.run --engines hybrid grapheme_firstlast current_ipa_firstlast`
+   (`grapheme` = modelo WhisperX del idioma de la canción). Los motores que no
+   son `karaoke` necesitan anclas: sin ellas la app degrada siempre a
+   "ventanas" (ASR), da igual el motor elegido.
+   Otros idiomas: `--corpus jamendo` (JamendoLyrics, en/es/de/fr).
+4. `--summary-only` re-puntúa resultados guardados sin volver a alinear.
+5. Recalibrar las constantes de `hybrid_sync.py` con validación cruzada (no
+   calibrar y medir en las mismas canciones).
 
 Fuente pasiva adicional: cada palabra que corriges o aceptas (F8 → Aceptar)
 queda en `project.json`; un proyecto revisado entero sirve como referencia

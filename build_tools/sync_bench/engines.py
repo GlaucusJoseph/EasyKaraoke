@@ -88,10 +88,11 @@ _ALIGNERS: dict[tuple, object] = {}
 
 
 def load_audio_16k(path: str):
+    """Product loader (ffmpeg: mp4/m4a/wav...), cached per path."""
     if path not in _AUDIO_CACHE:
-        import librosa
+        from src.core.hybrid_sync import load_audio_16k as product_load
 
-        _AUDIO_CACHE[path], _ = librosa.load(path, sr=16000, mono=True)
+        _AUDIO_CACHE[path] = product_load(path)
     return _AUDIO_CACHE[path]
 
 
@@ -169,6 +170,11 @@ ENGINES: dict[str, Callable[[dict], list[dict]]] = {
     "current_ipa_firstlast": _current("phoneme_ipa", "first_last"),
     "current_ipa_noanchor": _current("phoneme_ipa", "none"),
     "current_mms_firstlast": _current("mms_fa", "first_last"),
+    # WhisperX wav2vec2 model of the song's language (de/fr/pt/en/es...).
+    # Non-karaoke engines need anchors: without them the product degrades to
+    # the ASR "windows" fallback whatever the engine (so *_noanchor runs of
+    # different engines are identical). First+last manual lines = fair setup.
+    "grapheme_firstlast": _current("grapheme", "first_last"),
     "hybrid": _hybrid(),
     "hybrid_mix_only": _hybrid(mix_only=True),
     "hybrid_vocals_only": _hybrid(vocals_only=True),

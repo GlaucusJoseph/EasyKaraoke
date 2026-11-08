@@ -103,7 +103,7 @@ def syllables_to_words(syllables: list[dict]) -> list[dict]:
 def reference_from_ultrastar(
     txt_path: str | Path,
     *,
-    audio: str,
+    audio: Optional[str] = None,
     song_id: Optional[str] = None,
     language: str = "ja",
     offset_s: float = 0.0,

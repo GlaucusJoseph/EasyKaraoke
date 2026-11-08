@@ -9,19 +9,60 @@
     "mix": "cache/identity_crisis_mix.wav"
   },
   {
-    "id": "original_satire",
-    "kind": "project",
-    "project": "../../projects/OriginalSatireKaraoke2",
-    "trusted": "manual",
-    "language": "ja",
-    "mix": "cache/original_satire_mix.wav"
-  },
-  {
     "id": "original_satire_v4",
     "kind": "project",
     "project": "../../projects/OriginalSatireKaraoke4",
     "trusted": "manual",
     "language": "ja",
     "mix": "cache/original_satire_mix.wav"
+  },
+  {
+    "id": "hiyori_ame",
+    "kind": "project",
+    "project": "../../projects/日和雨",
+    "trusted": "all",
+    "language": "ja"
+  },
+  {
+    "id": "kyouhan_houjo",
+    "kind": "project",
+    "project": "../../projects/共犯幇助",
+    "trusted": "all",
+    "language": "ja"
+  },
+  {
+    "id": "kyoumei_keishou",
+    "kind": "project",
+    "project": "../../projects/共鳴継承",
+    "trusted": "all",
+    "language": "ja"
+  },
+  {
+    "id": "resistance",
+    "kind": "project",
+    "project": "../../projects/RESISTANCE",
+    "trusted": "all",
+    "language": "ja"
+  },
+  {
+    "id": "burden_of_guilt",
+    "kind": "project",
+    "project": "../../projects/burden of guilt",
+    "trusted": "all",
+    "language": "ja"
+  },
+  {
+    "id": "i_love_you_26",
+    "kind": "project",
+    "project": "../../projects/I Love Yoooooou'26",
+    "trusted": "all",
+    "language": "ja"
+  },
+  {
+    "id": "resonica",
+    "kind": "project",
+    "project": "../../projects/ResonicaProclamationLiberation",
+    "trusted": "all",
+    "language": "ja"
   }
 ]

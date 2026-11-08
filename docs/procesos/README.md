@@ -7,7 +7,8 @@ Planes, revisiones y bitácoras de mejora del proyecto EasyKaraoke.
 | Documento | Descripción |
 |-----------|-------------|
 | [PLAN_UI_REDISENO.md](PLAN_UI_REDISENO.md) | Rediseño UI/UX (layout de editor de vídeo, timeline legible, es/en completo). Cerrado 2026-10-25 |
-| [PLAN_AUTO_SYNC_HIBRIDO.md](PLAN_AUTO_SYNC_HIBRIDO.md) | Motor `karaoke` híbrido (predeterminado): 3 modelos CTC sin anclas, dudosas + F8, separación integrada. Implementado; abierta solo la ampliación del set de evaluación (UltraStar) |
+| [PLAN_AUTO_SYNC_HIBRIDO.md](PLAN_AUTO_SYNC_HIBRIDO.md) | Motor `karaoke` híbrido (predeterminado): 3 modelos CTC sin anclas, dudosas + F8, separación integrada. Implementado; set japonés de 9 canciones |
+| [EVAL_MULTI_IDIOMA.md](EVAL_MULTI_IDIOMA.md) | Evaluación en en/es/de/fr con JamendoLyrics (79 canciones): resultados por motor, hallazgo del ajuste +60 ms, cómo continuar |
 
 ## Ideas (sin implementar)
 

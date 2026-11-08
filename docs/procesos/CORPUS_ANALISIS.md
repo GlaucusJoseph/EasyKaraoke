@@ -28,6 +28,11 @@ de mejoras de código.
 | `OriginalSatireKaraoke` | Caso mixto (auto + manual) | Primer loop real; romaji japonés → preferí idioma `ja`. |
 | `CallSign` | Referencia negativa | Auto-sync que salió mal; útil para ver fallos. |
 | `IdentityCrisis` | Ground truth 100% manual | Hecho **antes** de que existiera el Auto-Sync. **Todos** los timings son manuales. El analizador puede mostrar `manual=0` porque esos bloques no tienen el campo `timing_source` (proyecto legacy). No significa “sin trabajo manual”. |
+| `日和雨`, `共犯幇助`, `共鳴継承`, `RESISTANCE`, `burden of guilt`, `I Love Yoooooou'26`, `ResonicaProclamationLiberation` | Ground truth revisada (motor `karaoke`) | Revisados palabra por palabra por el usuario (2026-11). En `sync_bench` como `trusted: "all"`. Ojo: las palabras aceptadas sin cambios son salida del propio motor → el banco reporta también el subconjunto `verified`. |
+| `OriginalSatireKaraoke4` | Referencia parcial | Corregido sobre el motor nuevo pero no perfeccionado: solo bloques manuales (`trusted: "manual"`). |
+| `PityPantoime` | Fuera del banco | Bueno pero no perfeccionado y solo 2 bloques manuales (5 palabras): no sirve como referencia. |
+| `OriginalSatireKaraoke` 1–3, `IdentityCrisis2`, `ResonicaProclamationLiberation2` | Duplicados | Versiones anteriores de la misma canción; no usar como muestras independientes. |
+| `NancharaBubbles` | Fuera del banco | Sin revisar y sin stem de voz. |
 
 ---
 

@@ -44,6 +44,7 @@ def word_pairs(reference: dict, predicted_blocks: Sequence[dict]) -> list[dict]:
                     "pred_start": pred.get("start") if pred else None,
                     "pred_end": pred.get("end") if pred else None,
                     "dubious": bool(pred.get("dubious")) if pred else True,
+                    "verified": bool(ref_word.get("verified", True)),
                 }
             )
     return pairs
