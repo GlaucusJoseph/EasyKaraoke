@@ -224,6 +224,13 @@ _theme_manager = ThemeManager(DARK_THEME)
 
 
 
+def theme_tokens() -> dict[str, str]:
+    """All theme colors by name (for ``@token`` substitution in QSS)."""
+    from dataclasses import asdict
+
+    return asdict(_theme_manager.theme)
+
+
 def get_color(color_name: str) -> str:
     """Get a color value by name.
 
