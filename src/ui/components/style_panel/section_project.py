@@ -1,6 +1,6 @@
-"""Global section: everything about how the lyrics look on screen.
+"""Global section: the song's language and how the lyrics look on screen.
 
-Appearance (``model.global_styles``), which lyrics are shown, the two line
+The project's song language (which Auto-Sync models are used), appearance (``model.global_styles``), which lyrics are shown, the two line
 positions (``model.layout``) plus their automatic assignment, and when the
 text appears (project ``subtitle_settings``).
 """
@@ -37,6 +37,7 @@ from src.services.subtitles import (
     normalize_fill_lead,
     subtitle_settings_from_project,
 )
+from src.ui.components.song_language import SongLanguageCombo
 from src.ui.components.style_panel.style_form import StyleForm
 from src.utils.layout import normalize_layout
 from src.utils.style_utils import DEFAULT_GLOBAL_STYLES, JAPANESE_STYLE_KEYS, deep_merge
@@ -59,6 +60,8 @@ class ProjectSection(QWidget):
     subtitle_settings_changed = pyqtSignal(dict)
     # Run overlap-based position assignment on all synced phrases.
     auto_assign_requested = pyqtSignal()
+    # Project song language edited by the user (auto / ja / multi).
+    song_language_changed = pyqtSignal(str)
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -70,6 +73,7 @@ class ProjectSection(QWidget):
         self.hint_label = QLabel()
         self.hint_label.setProperty("muted", True)
         self.hint_label.setWordWrap(True)
+        layout.addWidget(self._build_song_box())
         layout.addWidget(self.hint_label)
 
         layout.addWidget(self._build_lyrics_box())
@@ -89,6 +93,17 @@ class ProjectSection(QWidget):
         self._retranslate_ui()
 
     # ------------------------------------------------------------------ UI
+
+    def _build_song_box(self) -> QGroupBox:
+        self.song_box = QGroupBox()
+        form = QFormLayout(self.song_box)
+        self.song_language_combo = SongLanguageCombo()
+        self.song_language_combo.currentIndexChanged.connect(
+            lambda _index: self.song_language_changed.emit(self.song_language_combo.value())
+        )
+        self.song_language_label = QLabel()
+        form.addRow(self.song_language_label, self.song_language_combo)
+        return self.song_box
 
     def _build_lyrics_box(self) -> QGroupBox:
         self.lyrics_box = QGroupBox()
@@ -165,6 +180,9 @@ class ProjectSection(QWidget):
         self.hint_label.setText(
             self.tr("Applies to every phrase. Groups and phrases can override it.")
         )
+        self.song_box.setTitle(self.tr("Song"))
+        self.song_language_label.setText(self.tr("Language:"))
+        self.song_language_combo.retranslate()
         self.lyrics_box.setTitle(self.tr("Lyrics shown"))
         self.lyrics_display_label.setText(self.tr("Show:"))
         for index, text in enumerate(
@@ -261,6 +279,12 @@ class ProjectSection(QWidget):
             for widget in widgets:
                 widget.blockSignals(False)
         self._update_lyrics_controls()
+
+    def set_song_language(self, value: object) -> None:
+        """Show the project's song language (no signal emitted)."""
+        self.song_language_combo.blockSignals(True)
+        self.song_language_combo.set_value(value)
+        self.song_language_combo.blockSignals(False)
 
     def subtitle_settings(self) -> Dict[str, Any]:
         """Current values of ``SUBTITLE_SETTING_KEYS``."""

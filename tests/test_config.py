@@ -74,14 +74,6 @@ class TestConfigWithTempDir(unittest.TestCase):
         # Legacy getter maps default quality (balanced) → small
         self.assertEqual(config.get_whisper_model(), "small")
 
-    def test_whisper_audio_language(self):
-        config.save_config({})
-        self.assertIsNone(config.get_whisper_audio_language())
-        config.save_whisper_audio_language("es")
-        self.assertEqual(config.get_whisper_audio_language(), "es")
-        config.save_whisper_audio_language(None)
-        self.assertIsNone(config.get_whisper_audio_language())
-
 
 class TestConfigDir(unittest.TestCase):
     """Tests for get_config_dir (with patch to avoid creating real dirs)."""

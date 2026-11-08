@@ -146,19 +146,6 @@ _LEGACY_MODEL_TO_QUALITY = {
 }
 
 
-def get_whisper_audio_language() -> Optional[str]:
-    """Get audio language for WhisperX align; None/'auto' → core defaults to es."""
-    config = load_config()
-    return config.get("whisper_audio_language")
-
-
-def save_whisper_audio_language(language_code: Optional[str]) -> None:
-    """Save audio language (None or 'auto' for auto → treated as es in core)."""
-    config = load_config()
-    config["whisper_audio_language"] = language_code
-    save_config(config)
-
-
 def get_auto_sync_quality_mode() -> str:
     """Return fast|balanced|max; default balanced (not a large Whisper ASR model)."""
     config = load_config()

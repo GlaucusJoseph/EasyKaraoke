@@ -162,7 +162,9 @@ class MenuBar(QMenuBar):
 
         if self.project_manager.create_new_project(project_path):
             self.project_manager.set_stems(self._import_wizard_stems(wizard, project_path))
-            self.project_manager.update_project_data({"lyrics_text": wizard.lyrics_text()})
+            self.project_manager.update_project_data(
+                {"lyrics_text": wizard.lyrics_text(), "song_language": wizard.song_language()}
+            )
             success, error = self.project_manager.save_project()
             if not success:
                 QMessageBox.warning(

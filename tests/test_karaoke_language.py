@@ -4,7 +4,10 @@ languages use the w2v-BERT lyrics model (no models loaded: fake aligners)."""
 import pytest
 
 from src.core.alignment.karaoke_language import (
+    alignment_language_for,
+    detect_lyrics_language,
     lyrics_look_japanese,
+    normalize_song_language,
     resolve_karaoke_language,
 )
 from src.core.hybrid_sync import (
@@ -43,15 +46,60 @@ def test_romaji_kana_or_stored_japanese_script_is_japanese():
     assert lyrics_look_japanese(_blocks(*SPANISH, alt="君の声"))
 
 
-def test_resolve_language_auto_preference_and_japanese_protection():
-    assert resolve_karaoke_language(_blocks(*SPANISH), None) == ("auto", "detected")
-    assert resolve_karaoke_language(_blocks(*SPANISH), "auto") == ("auto", "detected")
-    assert resolve_karaoke_language(_blocks(*SPANISH), "es") == ("es", "user")
+SPANISH_SONG = (
+    "quiero bailar contigo esta noche y no me digas que no",
+    "dame tu corazón mi amor porque eres todo para mí",
+    "cuando te veo se me olvida la vida que tengo",
+)
+ENGLISH_SONG = (
+    "give me the love that you know I can feel tonight",
+    "I'm not the one for you but it's all I want",
+    "and when the night is over we will be alright",
+)
+GERMAN_SONG = (
+    "ich bin nicht mehr der mann der ich mal war und du",
+    "weißt das auch wenn wir uns nicht mehr sehen",
+    "es ist so kalt und ich kann dich nicht vergessen",
+)
+
+
+def test_auto_reads_the_lyrics():
     assert resolve_karaoke_language(_blocks(*ROMAJI), None) == ("ja", "detected")
-    # A wrong preference never sends a Japanese song to the lyrics model...
-    assert resolve_karaoke_language(_blocks(*ROMAJI), "es") == ("ja", "detected")
-    # ...and an explicit Japanese preference is always honoured.
+    assert resolve_karaoke_language(_blocks(*ROMAJI), "auto") == ("ja", "detected")
+    assert resolve_karaoke_language(_blocks(*SPANISH_SONG), "auto") == ("es", "detected")
+    assert resolve_karaoke_language(_blocks(*ENGLISH_SONG), None) == ("en", "detected")
+    # Too little text to tell the language: pooled timing ("auto").
+    assert resolve_karaoke_language(_blocks(*SPANISH), "auto") == ("auto", "detected")
+
+
+def test_manual_choice_is_always_respected():
     assert resolve_karaoke_language(_blocks(*SPANISH), "ja") == ("ja", "user")
+    # Multilingual keeps the lyrics model even for romaji lyrics.
+    assert resolve_karaoke_language(_blocks(*ROMAJI), "multi") == ("auto", "user")
+    assert resolve_karaoke_language(_blocks(*GERMAN_SONG), "multi") == ("de", "user")
+    # Legacy language codes are used as given.
+    assert resolve_karaoke_language(_blocks(*ROMAJI), "es") == ("es", "user")
+
+
+def test_detect_lyrics_language_main_language_or_none():
+    assert detect_lyrics_language(_blocks(*SPANISH_SONG)) == "es"
+    assert detect_lyrics_language(_blocks(*ENGLISH_SONG)) == "en"
+    assert detect_lyrics_language(_blocks(*GERMAN_SONG)) == "de"
+    assert detect_lyrics_language(_blocks(*ROMAJI)) is None
+
+
+def test_fallback_engines_get_a_language_code():
+    assert alignment_language_for(_blocks(*SPANISH), "ja") == "ja"
+    assert alignment_language_for(_blocks(*ROMAJI), "auto") == "ja"
+    assert alignment_language_for(_blocks(*SPANISH_SONG), "auto") == "es"
+    assert alignment_language_for(_blocks(*ROMAJI), "multi") is None
+
+
+def test_normalize_song_language():
+    assert normalize_song_language(None) == "auto"
+    assert normalize_song_language("es") == "auto"
+    assert normalize_song_language("multi") == "multi"
+    assert normalize_song_language("ja") == "ja"
 
 
 def test_non_japanese_song_uses_lyrics_model_on_vocals_and_mix():

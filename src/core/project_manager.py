@@ -369,6 +369,8 @@ class ProjectManager:
             "groups": {},  # Group configurations (includes group styles)
             "layout": dict(DEFAULT_LAYOUT),  # Vertical slot positions
             "settings": {},  # Application settings
+            # Auto-Sync models: "auto" (from the lyrics), "ja" or "multi".
+            "song_language": "auto",
         }
 
     def _validate_project(
@@ -480,6 +482,8 @@ class ProjectManager:
                 migrated_data["groups"] = project_data["groups"]
             if "settings" in project_data:
                 migrated_data["settings"] = project_data["settings"]
+            if "song_language" in project_data:
+                migrated_data["song_language"] = project_data["song_language"]
 
             # Preserve modified date if exists
             if "modified" in project_data:

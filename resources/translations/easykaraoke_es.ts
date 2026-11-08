@@ -2535,21 +2535,6 @@ Crea un proyecto nuevo o abre uno existente.</translation>
         <translation>Auto-sync</translation>
     </message>
     <message>
-        <location filename="..\..\src\ui\components\menu_bar\preferences_dialog.py" line="103" />
-        <source>Auto</source>
-        <translation>Automático</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\menu_bar\preferences_dialog.py" line="106" />
-        <source>Song language. With the karaoke engine, 'Auto' reads the lyrics: Japanese (Japanese script, kana or romaji) uses the Japanese karaoke models; any other language uses the multilingual sung-lyrics model. Lyrics that are clearly Japanese always use the Japanese models. With the phonetic engines, 'Auto' detects the script; with the legacy grapheme engine it is treated as Spanish.</source>
-        <translation>Idioma de la canción. Con el motor karaoke, 'Auto' lee la letra: el japonés (escritura japonesa, kana o romaji) usa los modelos de karaoke japonés; cualquier otro idioma usa el modelo multilingüe de letras cantadas. Una letra claramente japonesa usa siempre los modelos japoneses. Con los motores fonéticos, 'Auto' detecta la escritura; con el motor grafémico heredado se trata como español.</translation>
-    </message>
-    <message>
-        <location filename="..\..\src\ui\components\menu_bar\preferences_dialog.py" line="114" />
-        <source>Audio language:</source>
-        <translation>Idioma del audio:</translation>
-    </message>
-    <message>
         <location filename="..\..\src\ui\components\menu_bar\preferences_dialog.py" line="118" />
         <source>Fast (single pass)</source>
         <translation>Rápido (una pasada)</translation>
@@ -2878,6 +2863,16 @@ El proyecto debe migrarse o actualizarse.</translation>
     </message>
 </context><context>
     <name>ProjectSection</name>
+    <message>
+        <location filename="..\..\src\ui\components\style_panel\section_project.py" line="1" />
+        <source>Language:</source>
+        <translation>Idioma:</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\components\style_panel\section_project.py" line="1" />
+        <source>Song</source>
+        <translation>Canción</translation>
+    </message>
     <message>
         <location filename="..\..\src\ui\components\style_panel\section_project.py" line="166" />
         <source>Applies to every phrase. Groups and phrases can override it.</source>
@@ -3593,6 +3588,16 @@ Solapa con la frase anterior/siguiente</translation>
 </context><context>
     <name>_NamePage</name>
     <message>
+        <location filename="..\..\src\ui\dialogs\new_project_wizard.py" line="1" />
+        <source>Chooses the Auto-Sync models. Automatic reads the lyrics and works for any language. You can change it later in Style → Global.</source>
+        <translation>Elige los modelos de Auto-Sync. Automático lee la letra y sirve para cualquier idioma. Puedes cambiarlo luego en Estilo → Global.</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\dialogs\new_project_wizard.py" line="1" />
+        <source>Song language:</source>
+        <translation>Idioma de la canción:</translation>
+    </message>
+    <message>
         <location filename="..\..\src\ui\dialogs\new_project_wizard.py" line="57" />
         <source>Project name</source>
         <translation>Nombre del proyecto</translation>
@@ -3647,4 +3652,33 @@ Solapa con la frase anterior/siguiente</translation>
         <source>Select Location</source>
         <translation>Seleccionar ubicación</translation>
     </message>
-</context></TS>
+</context><context>
+    <name>SongLanguageCombo</name>
+    <message>
+        <location filename="..\..\src\ui\components\song_language.py" line="1" />
+        <source>Which Auto-Sync models this song uses.
+Automatic: reads the lyrics; Japanese lyrics use the Japanese models, any other language the multilingual model.
+Japanese (with English): Japanese songs, also with lines in English.
+Multilingual: Spanish, English, German, French... and mixes of them; the language is detected from the lyrics.</source>
+        <translation>Qué modelos de Auto-Sync usa esta canción.
+Automático: lee la letra; si es japonesa usa los modelos japoneses y, si es de otro idioma, el modelo multilingüe.
+Japonés (con inglés): canciones japonesas, también con frases en inglés.
+Multilingüe: español, inglés, alemán, francés... y mezclas entre ellos; el idioma se detecta por la letra.</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\components\song_language.py" line="1" />
+        <source>Multilingual (other languages)</source>
+        <translation>Multilingüe (otros idiomas)</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\components\song_language.py" line="1" />
+        <source>Japanese (with English)</source>
+        <translation>Japonés (con inglés)</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\components\song_language.py" line="1" />
+        <source>Automatic (recommended)</source>
+        <translation>Automático (recomendado)</translation>
+    </message>
+</context>
+</TS>

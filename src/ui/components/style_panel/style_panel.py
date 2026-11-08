@@ -39,6 +39,8 @@ class StylePanel(QWidget):
     subtitle_settings_changed = pyqtSignal(dict)
     # Global → Positions → "Auto-assign positions" (already confirmed).
     auto_assign_requested = pyqtSignal()
+    # Global → Song → language (auto / ja / multi).
+    song_language_changed = pyqtSignal(str)
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -82,6 +84,7 @@ class StylePanel(QWidget):
         layout.addWidget(self.pages)
         self.project_section.subtitle_settings_changed.connect(self._on_settings_edited)
         self.project_section.auto_assign_requested.connect(self.auto_assign_requested)
+        self.project_section.song_language_changed.connect(self.song_language_changed)
 
         self._retranslate_ui()
         self.set_project_state(False)
@@ -116,6 +119,10 @@ class StylePanel(QWidget):
         self._settings_timer.stop()
         self._pending_settings = None
         self.project_section.set_subtitle_settings(settings)
+
+    def set_song_language(self, value: object) -> None:
+        """Show the project's song language in Global (no signal)."""
+        self.project_section.set_song_language(value)
 
     def set_blocks_model(self, model: Optional[LyricsModel]) -> None:
         self._model = model

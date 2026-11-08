@@ -20,6 +20,7 @@ from PyQt6.QtWidgets import (
 
 from src.core.project_manager import ProjectManager
 from src.core.stems import StemSet
+from src.ui.components.song_language import SongLanguageCombo
 from src.ui.components.control_panel.manage_files_dialog import (
     audio_file_filters,
     media_file_filters,
@@ -72,10 +73,22 @@ class _NamePage(QWizardPage):
         self.target_label = QLabel()
         self.target_label.setWordWrap(True)
 
+        self.song_language_combo = SongLanguageCombo()
+
         form = QFormLayout(self)
         form.addRow(self.tr("Name:"), self.name_edit)
         form.addRow(self.tr("Location:"), location_row)
         form.addRow("", self.target_label)
+        form.addRow(self.tr("Song language:"), self.song_language_combo)
+        form.addRow(
+            "",
+            _hint(
+                self.tr(
+                    "Chooses the Auto-Sync models. Automatic reads the lyrics and works "
+                    "for any language. You can change it later in Style → Global."
+                )
+            ),
+        )
         self._refresh()
 
     def project_name(self) -> str:
@@ -269,6 +282,9 @@ class NewProjectWizard(QWizard):
 
     def stem_set(self) -> StemSet:
         return self.files_page.stem_set()
+
+    def song_language(self) -> str:
+        return self.name_page.song_language_combo.value()
 
     def lyrics_text(self) -> str:
         return self.lyrics_page.text_edit.toPlainText().strip()

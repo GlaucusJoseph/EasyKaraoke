@@ -16,34 +16,11 @@ from src.utils.config import (
     get_auto_sync_align_engine,
     get_auto_sync_quality_mode,
     get_language,
-    get_whisper_audio_language,
     save_auto_sync_align_engine,
     save_auto_sync_quality_mode,
     save_language,
-    save_whisper_audio_language,
 )
 from src.utils.translator import TranslationManager, available_languages
-
-# Whisper: (display label, language code). None/empty = auto-detect.
-WHISPER_LANGUAGE_OPTIONS = [
-    ("Auto", None),
-    ("Español", "es"),
-    ("English", "en"),
-    ("Français", "fr"),
-    ("Deutsch", "de"),
-    ("Italiano", "it"),
-    ("Português", "pt"),
-    ("日本語", "ja"),
-    ("中文", "zh"),
-    ("한국어", "ko"),
-    ("Русский", "ru"),
-    ("Nederlands", "nl"),
-    ("Polski", "pl"),
-    ("Türkçe", "tr"),
-    ("العربية", "ar"),
-    ("Hindi", "hi"),
-]
-
 
 class PreferencesDialog(QDialog):
     """Dialog for application preferences/settings."""
@@ -95,25 +72,6 @@ class PreferencesDialog(QDialog):
         whisper_label.setProperty("subheading", True)
         whisper_label.setAlignment(Qt.AlignmentFlag.AlignLeft)
         form_layout.addRow(whisper_label)
-
-        self.whisper_audio_language_combo = QComboBox()
-        for label, code in WHISPER_LANGUAGE_OPTIONS:
-            # code is None for auto-detect; language names stay in their own language
-            self.whisper_audio_language_combo.addItem(
-                self.tr("Auto") if code is None else label, code
-            )
-        self.whisper_audio_language_combo.setToolTip(
-            self.tr(
-                "Song language. With the karaoke engine, 'Auto' reads the lyrics: Japanese "
-                "(Japanese script, kana or romaji) uses the Japanese karaoke models; any other "
-                "language uses the multilingual sung-lyrics model. Lyrics that are clearly "
-                "Japanese always use the Japanese models. With the phonetic engines, 'Auto' "
-                "detects the script; with the legacy grapheme engine it is treated as Spanish."
-            )
-        )
-        form_layout.addRow(
-            self.tr("Audio language:"), self.whisper_audio_language_combo
-        )
 
         self.quality_mode_combo = QComboBox()
         self.quality_mode_combo.addItem(self.tr("Fast (single pass)"), "fast")
@@ -185,15 +143,6 @@ class PreferencesDialog(QDialog):
             # Default to first item (Español)
             self.language_combo.setCurrentIndex(0)
 
-        # Song language (None = Auto)
-        whisper_lang = get_whisper_audio_language()
-        idx = self.whisper_audio_language_combo.findData(whisper_lang)
-        if idx >= 0:
-            self.whisper_audio_language_combo.setCurrentIndex(idx)
-        else:
-            # Unset → Auto: the karaoke engine picks the profile from the lyrics
-            self.whisper_audio_language_combo.setCurrentIndex(0)
-
         quality = get_auto_sync_quality_mode()
         idx = self.quality_mode_combo.findData(quality)
         if idx >= 0:
@@ -214,10 +163,7 @@ class PreferencesDialog(QDialog):
 
     def _save_and_accept(self):
         """Save settings and accept the dialog."""
-        # Save Whisper preferences (before language, in case we add more later)
-        save_whisper_audio_language(
-            self.whisper_audio_language_combo.currentData()
-        )
+        # Auto-sync preferences (the song language is a project setting)
         save_auto_sync_quality_mode(self.quality_mode_combo.currentData())
         save_auto_sync_align_engine(self.align_engine_combo.currentData())
 

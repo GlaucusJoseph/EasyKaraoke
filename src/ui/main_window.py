@@ -59,7 +59,6 @@ from src.ui.undo_commands import (
 from src.utils.config import (
     get_auto_sync_align_engine,
     get_auto_sync_quality_mode,
-    get_whisper_audio_language,
     get_whisper_model,
 )
 from src.utils.layout import SLOT_LOWER, SLOT_UPPER
@@ -193,6 +192,7 @@ class MainWindow(QMainWindow):
         self.style_panel.auto_assign_requested.connect(
             self._on_calibrate_positions_requested
         )
+        self.style_panel.song_language_changed.connect(self._on_song_language_changed)
 
     def _setup_ui(self):
         """Set up the user interface."""
@@ -344,6 +344,7 @@ class MainWindow(QMainWindow):
         if has_project:
             project_data = self.project_manager.get_project_data() or {}
             self.style_panel.set_subtitle_settings(project_data.get("subtitle_settings"))
+            self.style_panel.set_song_language(project_data.get("song_language"))
 
         if has_project:
             self._start_project_loading()
@@ -542,9 +543,7 @@ class MainWindow(QMainWindow):
             )
             return
 
-        whisper_lang = get_whisper_audio_language()
-        if whisper_lang in (None, "auto", ""):
-            whisper_lang = None
+        whisper_lang = self._sync_language(blocks_model.get_blocks(), align_engine)
         audio_meta = choice.to_report()
         if align_engine == "karaoke":
             audio_meta.update(self._karaoke_audio_meta(stems, choice))
@@ -1178,6 +1177,11 @@ class MainWindow(QMainWindow):
         """Get subtitle settings from project data with safe defaults."""
         return subtitle_settings_from_project(self.project_manager.get_project_data())
 
+    def _on_song_language_changed(self, value: str) -> None:
+        """Persist Style → Global → Song language (used by the next Auto-Sync)."""
+        if self.project_manager.is_project_open:
+            self.project_manager.update_project_data({"song_language": value})
+
     def _on_subtitle_settings_changed(self, settings: dict) -> None:
         """Persist Style → Global subtitle settings and refresh the preview."""
         project_data = self.project_manager.get_project_data() or {}
@@ -1555,9 +1559,10 @@ class MainWindow(QMainWindow):
             return
         audio_meta = choice.to_report()
         audio_meta.update(self._karaoke_audio_meta(stems, choice))
-        language = get_whisper_audio_language()
-        if language in (None, "auto", ""):
-            language = None
+        blocks_model = self.timeline_widget.get_blocks_model()
+        language = self._sync_language(
+            blocks_model.get_blocks() if blocks_model else [block], "karaoke", resync=True
+        )
 
         dialog = QProgressDialog(
             self.tr("Preparing Auto-sync..."), self.tr("Discard when done"), 0, 0, self
@@ -1586,6 +1591,34 @@ class MainWindow(QMainWindow):
         dialog.canceled.connect(self._on_block_resync_cancel_requested)
         worker.start()
         dialog.show()
+
+    def _song_language(self) -> str:
+        """Project song language: auto (default), ja or multi."""
+        from src.core.alignment.karaoke_language import normalize_song_language
+
+        data = self.project_manager.get_project_data() or {}
+        return normalize_song_language(data.get("song_language"))
+
+    def _sync_language(self, blocks, align_engine: str, *, resync: bool = False):
+        """Language handed to the sync worker for the project's song language.
+
+        The karaoke engine gets the project value (it reads the lyrics itself).
+        A phrase re-sync gets the language resolved from the whole song, so one
+        phrase is aligned like in the full sync. Fallback engines get a code.
+        """
+        from src.core.alignment.karaoke_language import (
+            SONG_LANGUAGE_MULTI,
+            alignment_language_for,
+            resolve_karaoke_language,
+        )
+
+        song_language = self._song_language()
+        if align_engine != "karaoke":
+            return alignment_language_for(blocks, song_language)
+        if not resync:
+            return song_language
+        lang, _source = resolve_karaoke_language(blocks, song_language)
+        return SONG_LANGUAGE_MULTI if lang == "auto" else lang
 
     def _on_block_resync_cancel_requested(self) -> None:
         worker = self._block_resync_worker

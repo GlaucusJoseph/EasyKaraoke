@@ -194,6 +194,26 @@ canción entera:
   el desfase intermedio. Elegir el idioma principal solo afina el desfase
   (+1.4 pts < 100 ms).
 
+### Idioma de la canción por proyecto (2026-11-08, noche)
+
+- Ya no es una preferencia global: `song_language` en `project.json`
+  (`auto` por defecto / `ja` / `multi`). Se elige al crear el proyecto
+  (asistente, paso 1) y luego en Estilo → Global → Canción. Se quitó de
+  Preferencias. Etiquetas: *Automático (recomendado)*, *Japonés (con
+  inglés)*, *Multilingüe (otros idiomas)*.
+- La elección manual se respeta siempre; la protección japonesa solo actúa en
+  Automático.
+- Automático y Multilingüe detectan el idioma principal por la letra
+  (palabras frecuentes es/en/de/fr/it/pt, `detect_lyrics_language`) para el
+  desfase por idioma. En las 79 letras de Jamendo: 77 aciertos, 2 sin
+  decidir (canciones mitad fr / mitad en → desfase intermedio), 0 errores.
+  Así Automático debería rendir como "idioma indicado" (92.5 %); no se volvió
+  a pasar el banco completo.
+- Re-sincronizar una frase usa el idioma resuelto con la canción entera, no
+  solo con esa frase.
+- Japonés: las 9 canciones del set siguen resolviendo a `ja` con Automático y
+  `hybrid_sync.py` no cambió.
+
 ## Versiones fijadas y copias de los modelos
 
 - Cada modelo de Hugging Face se carga en una revisión fija
