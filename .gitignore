@@ -89,3 +89,7 @@ build_tools/sync_bench/results/
 build_tools/sync_bench/songs.local.json
 build_tools/sync_bench/cache/
 build_tools/sync_bench/corpus/
+
+# Local model backups (build_tools/models/backup_models.py) and extra venvs
+models_backup/
+venv*/

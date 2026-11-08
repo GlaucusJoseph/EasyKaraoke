@@ -92,6 +92,31 @@ class ModelSpec:
     requires_language: bool
     approx_download_mb: int
     source_url: str
+    # Hugging Face repo + pinned commit. Empty = not a pinned HF download.
+    repo_id: str = ""
+    revision: str = ""
+
+
+# Extra HF repos loaded alongside a registered model (e.g. the kana model's
+# encoder config). Keep in sync with build_tools/installer/prefetch_models.py.
+EXTRA_PINNED_REPOS: dict[str, str] = {
+    "reazon-research/japanese-wav2vec2-large": "55969d3700533972fcc4ff0e3747f0bc3c21e4c1",
+}
+
+
+def pinned_revision(repo_id: str) -> str | None:
+    """Pinned commit for ``repo_id`` (None = unpinned: latest upstream)."""
+    for spec in MODELS.values():
+        if spec.repo_id == repo_id and spec.revision:
+            return spec.revision
+    return EXTRA_PINNED_REPOS.get(repo_id)
+
+
+def pinned_repos() -> dict[str, str]:
+    """Every pinned ``repo_id -> revision`` (update checks, backups)."""
+    pins = {s.repo_id: s.revision for s in MODELS.values() if s.repo_id and s.revision}
+    pins.update(EXTRA_PINNED_REPOS)
+    return pins
 
 
 MODELS: dict[str, ModelSpec] = {
@@ -124,6 +149,8 @@ MODELS: dict[str, ModelSpec] = {
         requires_language=False,
         approx_download_mb=1270,
         source_url="https://huggingface.co/NextFire/mms-300m-ForcedAligner-karaoke-ja-Latn",
+        repo_id="NextFire/mms-300m-ForcedAligner-karaoke-ja-Latn",
+        revision="2ab2b5f46539ee284703c281f286b01d2410ee12",
     ),
     "sakasegawa_kana_ctc": ModelSpec(
         id="sakasegawa_kana_ctc",
@@ -133,6 +160,21 @@ MODELS: dict[str, ModelSpec] = {
         requires_language=True,
         approx_download_mb=1270,
         source_url="https://huggingface.co/sakasegawa/japanese-wav2vec2-large-hiragana-ctc",
+        repo_id="sakasegawa/japanese-wav2vec2-large-hiragana-ctc",
+        revision="d30d246cd24a225821d03d183de7bb2e769e18df",
+    ),
+    # Char CTC trained on full song mixes (multilingual). Non-Japanese songs
+    # in the karaoke engine (EVAL_MULTI_IDIOMA.md, 2026-11-08).
+    "w2vbert_music_lyrics": ModelSpec(
+        id="w2vbert_music_lyrics",
+        unit_kind="grapheme",
+        license_id="MIT",
+        commercial_ok=True,
+        requires_language=False,
+        approx_download_mb=2330,
+        source_url="https://huggingface.co/mrfakename/w2v-bert-2.0-music-lyrics-ctc",
+        repo_id="mrfakename/w2v-bert-2.0-music-lyrics-ctc",
+        revision="1be91455793f86de803ac0707303a0998e423ce1",
     ),
     "whisperx_wav2vec2": ModelSpec(
         id="whisperx_wav2vec2",

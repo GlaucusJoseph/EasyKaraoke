@@ -1362,12 +1362,11 @@ def _usable_global_cuts(
 def _hybrid_audio_inputs(
     audio_path: Optional[str],
     *,
-    language: Optional[str],
     audio_source: Optional[str],
     meta: dict,
     progress_callback: Optional[Callable[[str], None]],
-) -> tuple[Optional[str], Optional[str], float, bool, str]:
-    """``(mix, vocals, vocals_offset_s, separated, language)`` for the hybrid engine."""
+) -> tuple[Optional[str], Optional[str], float, bool]:
+    """``(mix, vocals, vocals_offset_s, separated)`` for the hybrid engine."""
     mix = meta.get("mix_path") or (audio_path if audio_source != "vocals" else None)
     vocals = meta.get("vocals_path") or (audio_path if audio_source == "vocals" else None)
     offset = 0.0
@@ -1381,10 +1380,7 @@ def _hybrid_audio_inputs(
             mix, meta["separation_cache_dir"], progress=progress_callback
         )
         separated = vocals is not None
-    lang = (language or "").strip().lower()
-    if lang in ("", "auto"):
-        lang = "ja"
-    return mix, vocals, offset, separated, lang
+    return mix, vocals, offset, separated
 
 
 def resync_block_to_audio(
@@ -1406,13 +1402,15 @@ def resync_block_to_audio(
     """
     from src.core.hybrid_sync import resync_block, resync_word_syllables
 
-    mix, vocals, offset, _separated, lang = _hybrid_audio_inputs(
+    from src.core.alignment.karaoke_language import resolve_karaoke_language
+
+    mix, vocals, offset, _separated = _hybrid_audio_inputs(
         audio_path,
-        language=language,
         audio_source=audio_source,
         meta=audio_meta or {},
         progress_callback=progress_callback,
     )
+    lang, _source = resolve_karaoke_language([block], language)
     if word_index is not None:
         return resync_word_syllables(
             block,
@@ -1443,16 +1441,17 @@ def _sync_with_hybrid(
     progress_callback: Optional[Callable[[str], None]],
 ) -> dict:
     """Hybrid karaoke engine: mix + vocals (user stem or separated from mix)."""
+    from src.core.alignment.karaoke_language import resolve_karaoke_language
     from src.core.hybrid_sync import hybrid_sync
 
     meta = audio_meta or {}
-    mix, vocals, offset, separated, lang = _hybrid_audio_inputs(
+    mix, vocals, offset, separated = _hybrid_audio_inputs(
         audio_path,
-        language=language,
         audio_source=audio_source,
         meta=meta,
         progress_callback=progress_callback,
     )
+    lang, lang_source = resolve_karaoke_language(lyrics_model.get_blocks(), language)
     report = hybrid_sync(
         lyrics_model,
         mix,
@@ -1461,7 +1460,8 @@ def _sync_with_hybrid(
         language=lang,
         progress_callback=progress_callback,
     )
-    report["align_language_source"] = "user" if language else "default"
+    report["align_language"] = lang
+    report["align_language_source"] = lang_source
     report["vocals_offset_applied"] = bool(offset)
     for key in ("vocals_coherent", "vocals_reject_reason", "mix_duration_s", "vocals_duration_s"):
         report[key] = meta.get(key)

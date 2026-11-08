@@ -2541,8 +2541,8 @@ Crea un proyecto nuevo o abre uno existente.</translation>
     </message>
     <message>
         <location filename="..\..\src\ui\components\menu_bar\preferences_dialog.py" line="106" />
-        <source>Audio aligner language. With phonetic/multilingual alignment, 'Auto' automatically detects the script (Latin romaji, kana, etc.) and aligns by sound without forcing Spanish. With the legacy grapheme engine, 'Auto' is treated as Spanish.</source>
-        <translation>Idioma del alineador de audio. Con alineación fonética/multilingüe, 'Auto' detecta automáticamente la escritura (romaji latino, kana, etc.) y alinea por sonido sin forzar español. Con el motor grafémico heredado, 'Auto' se trata como Español.</translation>
+        <source>Song language. With the karaoke engine, 'Auto' reads the lyrics: Japanese (Japanese script, kana or romaji) uses the Japanese karaoke models; any other language uses the multilingual sung-lyrics model. Lyrics that are clearly Japanese always use the Japanese models. With the phonetic engines, 'Auto' detects the script; with the legacy grapheme engine it is treated as Spanish.</source>
+        <translation>Idioma de la canción. Con el motor karaoke, 'Auto' lee la letra: el japonés (escritura japonesa, kana o romaji) usa los modelos de karaoke japonés; cualquier otro idioma usa el modelo multilingüe de letras cantadas. Una letra claramente japonesa usa siempre los modelos japoneses. Con los motores fonéticos, 'Auto' detecta la escritura; con el motor grafémico heredado se trata como español.</translation>
     </message>
     <message>
         <location filename="..\..\src\ui\components\menu_bar\preferences_dialog.py" line="114" />

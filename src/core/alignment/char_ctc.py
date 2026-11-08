@@ -19,6 +19,8 @@ from typing import Any, Optional, Sequence
 SAMPLE_RATE = 16000
 DEFAULT_KARAOKE_MODEL = "NextFire/mms-300m-ForcedAligner-karaoke-ja-Latn"
 STAR = "<star>"
+# Emissions kept per aligner (one song = mix + vocals, plus speed views).
+EMISSION_CACHE_SIZE = 4
 
 
 def romaji_ctc_text(word: str) -> str:
@@ -58,7 +60,10 @@ class CharCTCAligner:
         self._vocab: dict[str, int] = {}
         self._blank_id = 0
         self._delimiter_id: Optional[int] = None
-        self._cache: dict[tuple[int, float], tuple[Any, Any]] = {}
+        # (id(audio), speed) -> (audio, emissions, frame_times). The audio is
+        # kept so its id cannot be reused by another array while cached (a
+        # freed array's id may be handed to the next song's audio).
+        self._cache: dict[tuple[int, float], tuple[Any, Any, Any]] = {}
 
     # -- model -----------------------------------------------------------
     def _load(self):
@@ -67,14 +72,18 @@ class CharCTCAligner:
         import torch
         from transformers import AutoModelForCTC, AutoProcessor
 
+        from src.core.alignment.model_source import pretrained_args
+
         os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS", "1")
         if self.device is None:
             self.device = "cuda" if torch.cuda.is_available() else "cpu"
-        processor = AutoProcessor.from_pretrained(self.model_id)
+        source, pin = pretrained_args(self.model_id)
+        processor = AutoProcessor.from_pretrained(source, **pin)
+        self._processor = processor
         self._vocab = {k.lower(): int(v) for k, v in processor.tokenizer.get_vocab().items()}
         self._blank_id = int(processor.tokenizer.pad_token_id)
         self._delimiter_id = self._vocab.get("|")
-        model = AutoModelForCTC.from_pretrained(self.model_id)
+        model = AutoModelForCTC.from_pretrained(source, **pin)
         model.to(self.device)
         model.eval()
         if str(self.device).startswith("cuda"):
@@ -96,8 +105,9 @@ class CharCTCAligner:
         mapped back to the original clock.
         """
         key = (id(audio), speed)
-        if key in self._cache:
-            return self._cache[key]
+        cached = self._cache.get(key)
+        if cached is not None and cached[0] is audio:
+            return cached[1], cached[2]
         import numpy as np
         import torch
 
@@ -153,7 +163,9 @@ class CharCTCAligner:
             non_blank[self._delimiter_id] = False
         wildcard = emissions[:, non_blank].max(dim=-1).values
         emissions = torch.cat([emissions, wildcard.unsqueeze(-1)], dim=-1)
-        self._cache[key] = (emissions, frame_times)
+        while len(self._cache) >= EMISSION_CACHE_SIZE:
+            self._cache.pop(next(iter(self._cache)))
+        self._cache[key] = (audio, emissions, frame_times)
         return emissions, frame_times
 
     # -- alignment -------------------------------------------------------

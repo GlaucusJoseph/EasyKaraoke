@@ -118,7 +118,7 @@ def test_explicit_anchor_is_frozen_and_splits_windows():
     romaji = FakeAligner()
     hybrid_sync(
         model, "mix.wav", None, language="es",
-        aligners={"romaji": romaji}, audio_loader=_loader,
+        aligners={"lyrics": romaji}, audio_loader=_loader,
     )
     blocks = model.get_blocks()
     assert (blocks[1].start_time, blocks[1].end_time) == (8.0, 9.0)

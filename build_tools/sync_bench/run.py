@@ -188,11 +188,18 @@ def main() -> int:
     parser.add_argument(
         "--per-language", type=int, default=None, help="cap songs per language"
     )
+    parser.add_argument(
+        "--reverse",
+        action="store_true",
+        help="process songs last-to-first (a 2nd --resume process meets the 1st halfway)",
+    )
     args = parser.parse_args()
 
     songs = select_songs(
         load_corpus(args.corpus), args.songs, args.languages, args.per_language
     )
+    if args.reverse:
+        songs.reverse()
     rows = []
     for engine in args.engines:
         for entry in songs:

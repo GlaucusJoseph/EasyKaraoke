@@ -49,6 +49,8 @@ def main():
     # Process events to ensure window is rendered
     app.processEvents()
 
+    _start_model_update_check()
+
     # Check for last project and ask user if they want to open it
     last_project_path = get_last_project()
     if last_project_path:
@@ -88,6 +90,30 @@ def main():
                     )
 
     sys.exit(app.exec())
+
+
+def _start_model_update_check() -> None:
+    """Background check for newer pinned-model revisions; notice in the terminal.
+
+    The app has no logging config, so a small stderr handler is attached to the
+    checker's logger only (other loggers keep their current behaviour).
+    """
+    import logging
+
+    from src.utils.config import get_check_model_updates
+
+    if not get_check_model_updates():
+        return
+    from src.core import model_updates
+
+    checker = logging.getLogger(model_updates.__name__)
+    if not checker.handlers:
+        handler = logging.StreamHandler()
+        handler.setFormatter(logging.Formatter("[EasyKaraoke] %(message)s"))
+        checker.addHandler(handler)
+        checker.setLevel(logging.INFO)
+        checker.propagate = False
+    model_updates.start_background_check()
 
 
 def _run_with_hot_reload():

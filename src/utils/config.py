@@ -107,6 +107,11 @@ def clear_recent_projects() -> None:
     save_config(config)
 
 
+def get_check_model_updates() -> bool:
+    """Whether to check at startup for newer upstream revisions of pinned models."""
+    return bool(load_config().get("check_model_updates", True))
+
+
 def get_language() -> Optional[str]:
     """Get the selected language code."""
     config = load_config()

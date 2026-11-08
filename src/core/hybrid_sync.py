@@ -8,6 +8,11 @@ no manual anchors needed:
 - ``karaoke_vocals``: same model on the vocals stem;
 - ``kana_vocals``: Japanese kana speech model on the vocals stem.
 
+Non-Japanese songs (EVAL_MULTI_IDIOMA.md) use another profile: the w2v-BERT
+lyrics model (trained on sung lyrics, multilingual) on the vocals stem and on
+the mix, with its own onset shift per language (``LYRICS_ONSET_SHIFT_S``).
+The Japanese path is unchanged.
+
 Per word, onsets that agree (``AGREE_S``) are averaged; a word without a
 majority keeps the best single opinion and is flagged as dubious. Explicit
 user anchors stay frozen and split the song into independent windows.
@@ -45,6 +50,15 @@ AGREE_S = 0.12
 # Measured on the benchmark (Fase 2): every model fires ~50-80 ms before the
 # human-timed onset; +60 ms is the cross-validated shift.
 ONSET_SHIFT_S = 0.06
+# Non-Japanese songs use the w2v-BERT lyrics model (vocals + mix opinions).
+# It fires late, not early; shifts are leave-one-song-out cross-validated on
+# JamendoLyrics (EVAL_MULTI_IDIOMA.md). Unknown/auto language: pooled value.
+LYRICS_ONSET_SHIFT_S = {"es": -0.03, "de": -0.055, "fr": -0.015, "en": -0.075}
+LYRICS_DEFAULT_SHIFT_S = -0.045
+# Its two opinions come from one model, so they agree more often; flag a word
+# only when they are clearly apart (or both scored low). Measured from the
+# median: with two opinions, 0.125 = more than 0.25 s between them.
+LYRICS_AGREE_S = 0.125
 # Gap above which the space between two words is a real pause, not legato.
 PAUSE_GAP_S = 0.35
 MAX_SUSTAIN_S = 4.0
@@ -58,20 +72,74 @@ SINGLE_SCORE_OK = 0.3
 _ALIGNER_CACHE: dict[str, CharCTCAligner] = {}
 
 
+_REGISTRY_ID = {
+    "kana": "sakasegawa_kana_ctc",
+    "romaji": "nextfire_mms300m_karaoke_ja",
+    "lyrics": "w2vbert_music_lyrics",
+}
+
+
 def _aligner(kind: str) -> CharCTCAligner:
     if kind not in _ALIGNER_CACHE:
         from src.core.alignment.model_registry import assert_usable_in_product
 
-        assert_usable_in_product(
-            "sakasegawa_kana_ctc" if kind == "kana" else "nextfire_mms300m_karaoke_ja"
-        )
+        assert_usable_in_product(_REGISTRY_ID[kind])
         if kind == "kana":
             from src.core.alignment.kana_ctc import KanaCTCAligner
 
             _ALIGNER_CACHE[kind] = KanaCTCAligner()
+        elif kind == "lyrics":
+            from src.core.alignment.w2vbert_ctc import W2VBertLyricsAligner
+
+            _ALIGNER_CACHE[kind] = W2VBertLyricsAligner()
         else:
             _ALIGNER_CACHE[kind] = CharCTCAligner()
     return _ALIGNER_CACHE[kind]
+
+
+def is_japanese_language(language: str) -> bool:
+    return (language or "").strip().lower().startswith("ja")
+
+
+@dataclass(frozen=True)
+class _Profile:
+    """Per-language engine setup: which opinions, onset shift, fusion rule."""
+
+    japanese: bool
+    shift_s: float
+    agree_s: float
+    model_id: str
+
+
+def _profile(language: str) -> _Profile:
+    if is_japanese_language(language):
+        return _Profile(True, ONSET_SHIFT_S, AGREE_S, "nextfire_mms300m_karaoke_ja+kana_ctc")
+    code = (language or "").strip().lower()[:2]
+    return _Profile(
+        False,
+        LYRICS_ONSET_SHIFT_S.get(code, LYRICS_DEFAULT_SHIFT_S),
+        LYRICS_AGREE_S,
+        "w2vbert_music_lyrics",
+    )
+
+
+def _sources(mix, vocals, profile: _Profile) -> list[tuple[str, object, str]]:
+    """``(opinion name, audio, aligner kind)``; order = preference on disagreement."""
+    sources: list[tuple[str, object, str]] = []
+    has_mix = mix is not None and len(mix)
+    has_vocals = vocals is not None and len(vocals)
+    if profile.japanese:
+        if has_mix:
+            sources.append(("karaoke_mix", mix, "romaji"))
+        if has_vocals:
+            sources.append(("karaoke_vocals", vocals, "romaji"))
+            sources.append(("kana_vocals", vocals, "kana"))
+    else:
+        if has_vocals:
+            sources.append(("lyrics_vocals", vocals, "lyrics"))
+        if has_mix:
+            sources.append(("lyrics_mix", mix, "lyrics"))
+    return sources
 
 
 def load_audio_16k(path: str):
@@ -135,24 +203,45 @@ class _WordResult:
     chars: list[tuple[str, float, float, float]] = field(default_factory=list)
 
 
-def _lines_for(words_per_block: Sequence[Sequence[AlignWord]], kana: bool) -> list[list[str]]:
+def _lines_for(words_per_block: Sequence[Sequence[AlignWord]], kind: str) -> list[list[str]]:
     lines = []
     for words in words_per_block:
-        if kana:
+        if kind == "kana":
             lines.append([w.kana if w.lang == "ja" else STAR for w in words])
+        elif kind == "lyrics":
+            from src.core.alignment.w2vbert_ctc import lyrics_ctc_text
+
+            lines.append([lyrics_ctc_text(w.display) for w in words])
         else:
             lines.append([romaji_ctc_text(w.latin) for w in words])
     return lines
 
 
-def fuse_word(spans: Sequence[Optional[WordSpan]]) -> _WordResult:
-    """Fuse one word's opinions (order = preference when they disagree)."""
+def fuse_word(
+    spans: Sequence[Optional[WordSpan]],
+    agree_s: float = AGREE_S,
+    flag_low_scores: bool = False,
+) -> _WordResult:
+    """Fuse one word's opinions (order = preference when they disagree).
+
+    ``flag_low_scores``: agreeing opinions that all scored below
+    ``SINGLE_SCORE_OK`` still count as a single (dubious) opinion.
+    """
+    result = _fuse_word(spans, agree_s)
+    if flag_low_scores and result.confidence > CONFIDENCE_SINGLE:
+        scores = [s.score for s in spans if s is not None]
+        if len(scores) > 1 and all(score < SINGLE_SCORE_OK for score in scores):
+            result.confidence = CONFIDENCE_SINGLE
+    return result
+
+
+def _fuse_word(spans: Sequence[Optional[WordSpan]], agree_s: float) -> _WordResult:
     available = [s for s in spans if s is not None]
     if not available:
         return _WordResult(None, None, 0.0)
     starts = [s.start for s in available]
     median = statistics.median(starts)
-    close = [s for s in available if abs(s.start - median) <= AGREE_S]
+    close = [s for s in available if abs(s.start - median) <= agree_s]
     if len(spans) == 1:
         # Mix-only run: no second opinion; fall back to the CTC score.
         start = available[0].start
@@ -289,13 +378,8 @@ def hybrid_sync(
             logger.warning("Hybrid sync: vocal activity failed: %s", exc)
 
     get = (lambda kind: aligners[kind]) if aligners is not None else _aligner
-    sources: list[tuple[str, object, str]] = []
-    if mix is not None:
-        sources.append(("karaoke_mix", mix, "romaji"))
-    if vocals is not None:
-        sources.append(("karaoke_vocals", vocals, "romaji"))
-        if language.startswith("ja"):
-            sources.append(("kana_vocals", vocals, "kana"))
+    profile = _profile(language)
+    sources = _sources(mix, vocals, profile)
 
     spans, dropped_anchor_ids = _explicit_anchor_windows(blocks, duration)
     progress("aligning")
@@ -315,7 +399,7 @@ def hybrid_sync(
                 aligner = get(kind)
                 result = aligner.align_lines(
                     audio,
-                    _lines_for(words_per_block, kind == "kana"),
+                    _lines_for(words_per_block, kind),
                     window=(span["start"], span["end"]),
                 )
                 opinions.append(_Opinion(name, result))
@@ -327,7 +411,7 @@ def hybrid_sync(
                 QT_TRANSLATE_NOOP("CoreErrors", "No alignment model could process the audio."),
             )
         progress("mapping")
-        _apply_window(window_blocks, opinions, vocal_intervals, span["end"])
+        _apply_window(window_blocks, opinions, vocal_intervals, span["end"], profile)
 
     _finalize_blocks(blocks)
     progress("mapping")
@@ -341,9 +425,9 @@ def hybrid_sync(
         align_language=language,
         align_language_source="user",
     )
-    report["align_model_id"] = "nextfire_mms300m_karaoke_ja+kana_ctc"
+    report["align_model_id"] = profile.model_id
     report["opinions_used"] = sorted(used_opinions)
-    report["onset_shift_s"] = ONSET_SHIFT_S
+    report["onset_shift_s"] = profile.shift_s
     report["anchor_mode"] = "explicit" if any(s["kind"] == "frozen" for s in spans) else "none"
     report["stem_role_used"] = "mix+vocals" if (mix is not None and vocals is not None) else (
         "mix" if mix is not None else "vocals"
@@ -516,13 +600,8 @@ def _align_span(
             logger.warning("Re-sync: vocal activity failed: %s", exc)
 
     get = (lambda kind: aligners[kind]) if aligners is not None else _aligner
-    sources: list[tuple[str, object, str]] = []
-    if mix is not None and len(mix):
-        sources.append(("karaoke_mix", mix, "romaji"))
-    if vocals is not None and len(vocals):
-        sources.append(("karaoke_vocals", vocals, "romaji"))
-        if language.startswith("ja"):
-            sources.append(("kana_vocals", vocals, "kana"))
+    profile = _profile(language)
+    sources = _sources(mix, vocals, profile)
 
     # Times inside the clip are relative to clip_start.
     window = (start - clip_start, end - clip_start)
@@ -532,7 +611,7 @@ def _align_span(
     for name, audio, kind in sources:
         try:
             result = get(kind).align_lines(
-                audio, _lines_for(words_per_block, kind == "kana"), window=window
+                audio, _lines_for(words_per_block, kind), window=window
             )
             opinions.append(_Opinion(name, result))
         except Exception as exc:  # noqa: BLE001
@@ -544,7 +623,7 @@ def _align_span(
 
     progress("mapping")
     scratch.start_time, scratch.end_time = window
-    _apply_window([scratch], opinions, vocal_intervals, window[1])
+    _apply_window([scratch], opinions, vocal_intervals, window[1], profile)
     if not scratch.word_timings:
         raise AutoSyncError(
             QT_TRANSLATE_NOOP("CoreErrors", "No block could be aligned to the audio."),
@@ -589,13 +668,20 @@ def _apply_window(
     opinions: Sequence[_Opinion],
     vocal_intervals: Optional[Sequence[tuple[float, float]]],
     window_end: float,
+    profile: Optional[_Profile] = None,
 ) -> None:
+    profile = profile or _profile("ja")
+    shift = profile.shift_s
     fused: list[list[_WordResult]] = []
     for line_index, block in enumerate(window_blocks):
         words = block.get_words()
         fused.append(
             [
-                fuse_word([op.spans[line_index][w] for op in opinions])
+                fuse_word(
+                    [op.spans[line_index][w] for op in opinions],
+                    profile.agree_s,
+                    flag_low_scores=not profile.japanese,
+                )
                 for w in range(len(words))
             ]
         )
@@ -604,7 +690,7 @@ def _apply_window(
     line_starts = []
     for line in fused:
         starts = [w.start for w in line if w.start is not None]
-        line_starts.append(min(starts) + ONSET_SHIFT_S if starts else None)
+        line_starts.append(min(starts) + shift if starts else None)
 
     previous_end = None
     for line_index, (block, line) in enumerate(zip(window_blocks, fused)):
@@ -612,7 +698,7 @@ def _apply_window(
         if not any(w.start is not None for w in line):
             continue
         _fill_missing(line)
-        starts = [w.start + ONSET_SHIFT_S for w in line]
+        starts = [w.start + shift for w in line]
         for i in range(1, len(starts)):
             if starts[i] < starts[i - 1] + 0.02:
                 starts[i] = starts[i - 1] + 0.02
@@ -627,7 +713,7 @@ def _apply_window(
         timings = []
         for i, (display, result) in enumerate(zip(words, line)):
             start = starts[i]
-            raw_end = max(result.end + ONSET_SHIFT_S, start + MIN_WORD_S)
+            raw_end = max(result.end + shift, start + MIN_WORD_S)
             if i + 1 < len(words):
                 nxt = starts[i + 1]
                 end = nxt if nxt - raw_end < PAUSE_GAP_S else raw_end

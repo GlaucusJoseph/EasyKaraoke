@@ -44,17 +44,19 @@ class KanaCTCAligner(CharCTCAligner):
         if self._model is not None:
             return
         import torch
-        from huggingface_hub import hf_hub_download
         from transformers import Wav2Vec2Config, Wav2Vec2Model
+
+        from src.core.alignment.model_source import hub_file, pretrained_args
 
         os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS", "1")
         if self.device is None:
             self.device = "cuda" if torch.cuda.is_available() else "cpu"
-        path = hf_hub_download(KANA_MODEL_REPO, KANA_CHECKPOINT)
+        path = hub_file(KANA_MODEL_REPO, KANA_CHECKPOINT)
         checkpoint = torch.load(path, map_location="cpu", weights_only=True)
         state = checkpoint.get("model_state_dict", checkpoint)
         pretrained = checkpoint.get("pretrained", KANA_ENCODER)
-        config = Wav2Vec2Config.from_pretrained(pretrained)
+        source, pin = pretrained_args(pretrained)
+        config = Wav2Vec2Config.from_pretrained(source, **pin)
         config.mask_time_prob = 0.0
         encoder = Wav2Vec2Model(config)
         model = torch.nn.Module()

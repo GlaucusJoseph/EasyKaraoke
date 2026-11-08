@@ -104,10 +104,11 @@ class PreferencesDialog(QDialog):
             )
         self.whisper_audio_language_combo.setToolTip(
             self.tr(
-                "Audio aligner language. With phonetic/multilingual alignment, 'Auto' "
-                "automatically detects the script (Latin romaji, kana, etc.) and aligns by sound "
-                "without forcing Spanish. With the legacy grapheme engine, 'Auto' is treated as "
-                "Spanish."
+                "Song language. With the karaoke engine, 'Auto' reads the lyrics: Japanese "
+                "(Japanese script, kana or romaji) uses the Japanese karaoke models; any other "
+                "language uses the multilingual sung-lyrics model. Lyrics that are clearly "
+                "Japanese always use the Japanese models. With the phonetic engines, 'Auto' "
+                "detects the script; with the legacy grapheme engine it is treated as Spanish."
             )
         )
         form_layout.addRow(
@@ -184,17 +185,14 @@ class PreferencesDialog(QDialog):
             # Default to first item (Español)
             self.language_combo.setCurrentIndex(0)
 
-        # Whisper audio language (None = auto → core uses es)
+        # Song language (None = Auto)
         whisper_lang = get_whisper_audio_language()
         idx = self.whisper_audio_language_combo.findData(whisper_lang)
         if idx >= 0:
             self.whisper_audio_language_combo.setCurrentIndex(idx)
         else:
-            # Prefer fixed Spanish over Auto for accuracy when unset
-            es_idx = self.whisper_audio_language_combo.findData("es")
-            self.whisper_audio_language_combo.setCurrentIndex(
-                es_idx if es_idx >= 0 else 0
-            )
+            # Unset → Auto: the karaoke engine picks the profile from the lyrics
+            self.whisper_audio_language_combo.setCurrentIndex(0)
 
         quality = get_auto_sync_quality_mode()
         idx = self.quality_mode_combo.findData(quality)

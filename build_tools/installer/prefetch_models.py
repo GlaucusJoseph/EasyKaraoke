@@ -9,6 +9,8 @@ The app files are not copied yet when this runs, so the model ids are repeated
 here. Keep them in sync with:
     src/core/alignment/char_ctc.py   DEFAULT_KARAOKE_MODEL
     src/core/alignment/kana_ctc.py   KANA_MODEL_REPO, KANA_CHECKPOINT, KANA_ENCODER
+    src/core/alignment/model_registry.py   revision pins (MODELS, EXTRA_PINNED_REPOS)
+    src/core/alignment/w2vbert_ctc.py   W2VBERT_MODEL
     src/core/auto_sync.py            _ASR_MODEL_DEFAULT
     src/core/separation.py           VOCALS_MODEL
 
@@ -26,6 +28,14 @@ KARAOKE_MODEL = "NextFire/mms-300m-ForcedAligner-karaoke-ja-Latn"
 KANA_MODEL_REPO = "sakasegawa/japanese-wav2vec2-large-hiragana-ctc"
 KANA_CHECKPOINT = "best-medium-ep5-inference.pt"
 KANA_ENCODER = "reazon-research/japanese-wav2vec2-large"
+W2VBERT_MODEL = "mrfakename/w2v-bert-2.0-music-lyrics-ctc"
+# Pinned commits (same as model_registry.py). Changing one re-runs this script.
+REVISIONS = {
+    KARAOKE_MODEL: "2ab2b5f46539ee284703c281f286b01d2410ee12",
+    KANA_MODEL_REPO: "d30d246cd24a225821d03d183de7bb2e769e18df",
+    KANA_ENCODER: "55969d3700533972fcc4ff0e3747f0bc3c21e4c1",
+    W2VBERT_MODEL: "1be91455793f86de803ac0707303a0998e423ce1",
+}
 ASR_MODEL = "base"
 ALIGN_LANGUAGES = ("ja", "en", "es")
 VOCALS_MODEL = "vocals_mel_band_roformer.ckpt"
@@ -34,8 +44,17 @@ VOCALS_MODEL = "vocals_mel_band_roformer.ckpt"
 def fetch_karaoke_aligner():
     from transformers import AutoModelForCTC, AutoProcessor
 
-    AutoProcessor.from_pretrained(KARAOKE_MODEL)
-    AutoModelForCTC.from_pretrained(KARAOKE_MODEL)
+    AutoProcessor.from_pretrained(KARAOKE_MODEL, revision=REVISIONS[KARAOKE_MODEL])
+    AutoModelForCTC.from_pretrained(KARAOKE_MODEL, revision=REVISIONS[KARAOKE_MODEL])
+
+
+def fetch_lyrics_aligner():
+    from transformers import AutoFeatureExtractor, AutoModelForCTC, AutoProcessor
+
+    revision = REVISIONS[W2VBERT_MODEL]
+    AutoProcessor.from_pretrained(W2VBERT_MODEL, revision=revision)
+    AutoFeatureExtractor.from_pretrained(W2VBERT_MODEL, revision=revision)
+    AutoModelForCTC.from_pretrained(W2VBERT_MODEL, revision=revision)
 
 
 def fetch_kana_aligner():
@@ -43,9 +62,10 @@ def fetch_kana_aligner():
     from huggingface_hub import hf_hub_download
     from transformers import Wav2Vec2Config
 
-    path = hf_hub_download(KANA_MODEL_REPO, KANA_CHECKPOINT)
+    path = hf_hub_download(KANA_MODEL_REPO, KANA_CHECKPOINT, revision=REVISIONS[KANA_MODEL_REPO])
     checkpoint = torch.load(path, map_location="cpu", weights_only=True)
-    Wav2Vec2Config.from_pretrained(checkpoint.get("pretrained", KANA_ENCODER))
+    encoder = checkpoint.get("pretrained", KANA_ENCODER)
+    Wav2Vec2Config.from_pretrained(encoder, revision=REVISIONS.get(encoder))
 
 
 def fetch_speech_model():
@@ -79,6 +99,7 @@ def fetch_separation_model():
 STEPS = [
     ("Alineador karaoke", fetch_karaoke_aligner),
     ("Alineador kana", fetch_kana_aligner),
+    ("Alineador de letras (otros idiomas)", fetch_lyrics_aligner),
     ("Detector de voz (Whisper)", fetch_speech_model),
     ("Alineadores por idioma", fetch_align_models),
     ("Separador de voz", fetch_separation_model),

@@ -88,6 +88,10 @@ def reference_from_project(
                 "words": ref_words,
                 "start": float(block.get("start_time", 0.0)),
                 "end": float(block.get("end_time", 0.0)),
+                # Display-only Japanese script / kana reading (the app's
+                # "Auto" language detection looks at them).
+                "alt_text": block.get("alt_text"),
+                "reading_text": block.get("reading_text"),
             }
         )
     reference = {
