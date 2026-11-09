@@ -23,7 +23,7 @@ def load_stylesheet(name: str = "main") -> str:
     except FileNotFoundError:
         print(f"Warning: Stylesheet '{name}.qss' not found")
         return ""
-    except Exception as e:
+    except (OSError, UnicodeDecodeError) as e:
         print(f"Error loading stylesheet '{name}.qss': {e}")
         return ""
 
