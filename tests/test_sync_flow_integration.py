@@ -226,10 +226,10 @@ class TestSyncFlowIntegration(unittest.TestCase):
         # Case 1: User accepts fallback (Yes) -> AutoSyncWorker initialized with grapheme
         with (
             patch("os.path.isfile", side_effect=lambda p: p == "mix.wav"),
-            patch("src.ui.main_window.get_auto_sync_align_engine", return_value="phoneme_ipa"),
-            patch("src.ui.main_window.QProgressDialog"),
+            patch("src.ui.main_window_auto_sync.get_auto_sync_align_engine", return_value="phoneme_ipa"),
+            patch("src.ui.main_window_auto_sync.QProgressDialog"),
             patch.object(QMessageBox, "question", return_value=QMessageBox.StandardButton.Yes) as mock_q,
-            patch("src.ui.main_window.AutoSyncWorker") as mock_worker_cls,
+            patch("src.ui.main_window_auto_sync.AutoSyncWorker") as mock_worker_cls,
         ):
             mock_worker = MagicMock()
             mock_worker_cls.return_value = mock_worker
@@ -245,10 +245,10 @@ class TestSyncFlowIntegration(unittest.TestCase):
         window._auto_sync_worker = None
         with (
             patch("os.path.isfile", side_effect=lambda p: p == "mix.wav"),
-            patch("src.ui.main_window.get_auto_sync_align_engine", return_value="phoneme_ipa"),
-            patch("src.ui.main_window.QProgressDialog"),
+            patch("src.ui.main_window_auto_sync.get_auto_sync_align_engine", return_value="phoneme_ipa"),
+            patch("src.ui.main_window_auto_sync.QProgressDialog"),
             patch.object(QMessageBox, "question", return_value=QMessageBox.StandardButton.No) as mock_q_no,
-            patch("src.ui.main_window.AutoSyncWorker") as mock_worker_cls_no,
+            patch("src.ui.main_window_auto_sync.AutoSyncWorker") as mock_worker_cls_no,
         ):
             MainWindow._on_auto_sync_requested(window)
             mock_q_no.assert_called_once()

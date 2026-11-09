@@ -87,7 +87,6 @@ def _chunks(job: dict, duration: float) -> list[tuple[float, float, list[int]]]:
 
 
 def run(only: list[str] | None = None) -> None:
-    import numpy as np
     import soundfile as sf
     import torch
     import torchaudio.functional as AF

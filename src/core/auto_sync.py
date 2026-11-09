@@ -676,7 +676,7 @@ def resolve_sync_audio_path(
     )
 
 
-def build_quality_report(
+def build_quality_report(  # noqa: C901 - legacy hot spot, split before lowering the ratchet
     lyrics_model: LyricsModel,
     *,
     windows_fallback: bool = False,
@@ -1400,9 +1400,8 @@ def resync_block_to_audio(
     vocals, separated vocals from the project cache). Returns the block's
     new word timings.
     """
-    from src.core.hybrid_sync import resync_block, resync_word_syllables
-
     from src.core.alignment.karaoke_language import resolve_karaoke_language
+    from src.core.hybrid_sync import resync_block, resync_word_syllables
 
     mix, vocals, offset, _separated = _hybrid_audio_inputs(
         audio_path,
@@ -1469,6 +1468,343 @@ def _sync_with_hybrid(
     return report
 
 
+def _validate_sync_inputs(audio_path: str, blocks: Sequence[LyricBlock]) -> None:
+    """Raise :class:`AutoSyncError` when there is no audio or nothing to align."""
+    if not audio_path or not os.path.isfile(audio_path):
+        raise AutoSyncError(
+            QT_TRANSLATE_NOOP("CoreErrors", "Audio file not found: {path}"),
+            path=audio_path,
+        )
+    if not blocks or not any((b.text or "").strip() for b in blocks):
+        raise AutoSyncError(
+            QT_TRANSLATE_NOOP("CoreErrors", "There are no lyric blocks to align."),
+        )
+
+
+def _require_vocals_for_phonetic(
+    backend_engine: Optional[str],
+    alignment_backend: Optional[AlignmentBackend],
+    audio_source: Optional[str],
+) -> None:
+    """The IPA engine only works on an isolated vocals stem."""
+    needs_vocals = backend_engine in (
+        "phoneme_ipa",
+        "wav2vec2_lv60_espeak_cv_ft",
+    ) or getattr(alignment_backend, "requires_vocals", False)
+    if needs_vocals and audio_source != "vocals":
+        raise VocalsRequiredError(
+            QT_TRANSLATE_NOOP(
+                "CoreErrors",
+                "The IPA phonetic engine ('phoneme_ipa') requires the vocals track, not "
+                "the mix. Provide the separated vocals track (UVR) to use this engine.",
+            ),
+        )
+
+
+def _resolve_audio_duration(audio_path: str) -> float:
+    """Media duration in seconds, decoding with WhisperX when probing fails."""
+    duration = get_media_duration(audio_path)
+    if duration is None or duration <= 0:
+        whisperx = _import_whisperx()
+        try:
+            loaded = whisperx.load_audio(audio_path)
+            duration = float(len(loaded) / _WHISPERX_SR)
+        except Exception as exc:  # noqa: BLE001 - surfaced as a typed AutoSyncError
+            raise AutoSyncError(
+                QT_TRANSLATE_NOOP("CoreErrors", "Could not get the audio duration: {error}"),
+                error=exc,
+            ) from exc
+    return float(duration)
+
+
+def _resolve_device(device: Optional[str]) -> str:
+    """Explicit device, else CUDA when torch sees it, else CPU."""
+    if device is not None:
+        return device
+    try:
+        import torch
+
+        return "cuda" if torch.cuda.is_available() else "cpu"
+    except ImportError:
+        return "cpu"
+
+
+def _vocals_time_offset(audio_source: Optional[str], audio_meta: Optional[dict]) -> float:
+    """Seconds the vocals stem is shifted against the mix clock (0 when unused)."""
+    meta = audio_meta or {}
+    if audio_source == "vocals" and meta.get("vocals_offset_applied", False):
+        return float(meta.get("vocals_offset_estimated_s") or 0.0)
+    return 0.0
+
+
+def _resolve_vocal_intervals(
+    vocal_intervals: Optional[Sequence[Tuple[float, float]]],
+    audio_meta: Optional[dict],
+    audio_source: Optional[str],
+    audio_path: str,
+    audio_time_offset_s: float,
+) -> Optional[List[Tuple[float, float]]]:
+    """Vocal-activity prior: explicit > audio_meta > detected on the vocals stem.
+
+    Detection failures are logged and yield ``None`` (no prior), never an error.
+    """
+    if vocal_intervals is not None:
+        return [tuple(item) for item in vocal_intervals]  # type: ignore[misc]
+    if audio_meta and "vocal_intervals" in audio_meta:
+        return [tuple(item) for item in audio_meta["vocal_intervals"]]  # type: ignore[misc]
+    if audio_source != "vocals" or not audio_path or not os.path.isfile(audio_path):
+        return None
+    try:
+        from src.core.alignment.vocal_activity import detect_vocal_activity
+
+        v_audio = _load_align_audio(audio_path)
+        raw_intervals = detect_vocal_activity(v_audio, _WHISPERX_SR)
+        if audio_time_offset_s == 0.0:
+            return raw_intervals
+        return [
+            (max(0.0, s - audio_time_offset_s), max(0.0, e - audio_time_offset_s))
+            for s, e in raw_intervals
+        ]
+    except Exception as exc:  # noqa: BLE001 - the prior is optional
+        logger.warning("Auto-sync: vocal activity detection failed: %s", exc)
+        return None
+
+
+def _is_phonetic_backend(backend: Optional[AlignmentBackend]) -> bool:
+    """Phonetic backends may fail on missing deps; they degrade to grapheme."""
+    return getattr(backend, "kind", "") in ("romanized", "phoneme") or getattr(
+        backend, "model_id", ""
+    ) in ("mms_fa", "wav2vec2_lv60_espeak_cv_ft")
+
+
+@dataclass
+class _CutAlignment:
+    """Outcome of aligning the spans between hard cuts."""
+
+    segments: Optional[List[dict]]
+    degraded: Optional[str]
+    fallback: bool
+    backend: Optional[AlignmentBackend]
+    audio: Any
+
+
+def _align_between_cuts(
+    blocks: List[LyricBlock],
+    cuts: Sequence[Any],
+    backend: Optional[AlignmentBackend],
+    *,
+    align_engine: str,
+    audio_path: str,
+    audio_source: Optional[str],
+    duration: float,
+    language: str,
+    device: str,
+    model_name: str,
+    progress: Callable[[str], None],
+    audio_time_offset_s: float,
+    quality_profile: AutoSyncQualityProfile,
+    vocal_intervals: Optional[List[Tuple[float, float]]],
+    allow_degradation: bool,
+) -> _CutAlignment:
+    """Align every interior span with the CTC backend, keeping the cuts fixed.
+
+    The backend and its audio are created lazily, only when a span needs
+    alignment. A failing phonetic backend degrades once to the grapheme
+    wav2vec2 backend; any other failure propagates.
+    """
+    audio = None
+    spans = resolve_alignment_spans(len(blocks), cuts, duration)
+    needs_align = any(item["kind"] == "align" for item in spans)
+    if needs_align:
+        if backend is None:
+            from src.core.alignment.factory import resolve_alignment_backend
+
+            backend = resolve_alignment_backend(
+                align_engine, has_vocals=(audio_source == "vocals")
+            )
+            audio = _load_align_audio(audio_path)
+        else:
+            import numpy as np
+
+            audio = np.zeros(max(1, int(duration * _WHISPERX_SR)), dtype=np.float32)
+
+    def run(active_backend: Optional[AlignmentBackend]):
+        return _align_with_global_cuts(
+            blocks,
+            cuts,
+            active_backend,
+            audio,
+            language=language,
+            device=device,
+            duration=duration,
+            progress=progress,
+            audio_path=audio_path,
+            model_name=model_name,
+            audio_time_offset_s=audio_time_offset_s,
+            stars_between_options=quality_profile.stars_between_options,
+            score_candidates=quality_profile.extra_scoring,
+            vocal_intervals=vocal_intervals,
+        )
+
+    if not needs_align:
+        segments, degraded, fallback = run(backend)
+        return _CutAlignment(segments, degraded, fallback, backend, audio)
+
+    try:
+        segments, degraded, fallback = run(backend)
+    except Exception as exc:  # noqa: BLE001 - re-raised unless the backend is phonetic
+        if not _is_phonetic_backend(backend):
+            raise
+        logger.warning(
+            "Auto-sync: phonetic alignment failed (%s); degrading to grapheme", exc
+        )
+        degraded = "phonetic_unavailable"
+        from src.core.alignment.wav2vec2 import Wav2Vec2ForcedAlignBackend
+
+        backend = Wav2Vec2ForcedAlignBackend()
+        try:
+            segments, _, fallback = run(backend)
+        except Exception:
+            if not allow_degradation:
+                raise
+            segments = []
+            fallback = True
+    return _CutAlignment(segments, degraded, fallback, backend, audio)
+
+
+@dataclass
+class _InvariantRepair:
+    """What the post-alignment invariant pass found and fixed."""
+
+    violations: list
+    suspicious_block_ids: list
+    normalized_block_ids: list
+
+
+def _enforce_block_invariants(blocks: List[LyricBlock]) -> _InvariantRepair:
+    """Record invariant violations, then clamp, reorder and repair timings."""
+    violations = [
+        *verify_monotonic(blocks),
+        *verify_no_nesting(blocks),
+        *verify_duration_limits(blocks),
+    ]
+    suspicious_block_ids = clamp_suspicious_durations(blocks)
+    normalized_block_ids = enforce_monotonic(blocks)
+    _resolve_block_overlaps(blocks)
+    for block in blocks:
+        if block.is_positioned() and block.word_timings:
+            block.word_timings = _repair_word_timings(
+                block.word_timings, block.start_time, block.end_time
+            )
+    return _InvariantRepair(violations, suspicious_block_ids, normalized_block_ids)
+
+
+def _vocal_activity_summary(
+    vocal_intervals: Optional[List[Tuple[float, float]]],
+    blocks: Sequence[LyricBlock],
+) -> Tuple[Optional[float], List[Tuple[float, float]]]:
+    """Total sung time and the sung stretches no positioned block covers."""
+    if vocal_intervals is None:
+        return None, []
+    from src.core.alignment.vocal_activity import (
+        find_unmatched_activity_intervals,
+        total_vocal_activity_duration,
+    )
+
+    positioned_spans = [
+        (float(b.start_time), float(b.end_time))
+        for b in blocks
+        if b.is_positioned() and float(b.end_time) > float(b.start_time)
+    ]
+    return (
+        total_vocal_activity_duration(vocal_intervals),
+        find_unmatched_activity_intervals(
+            vocal_intervals,
+            positioned_spans,
+            min_unmatched_duration_s=0.5,
+        ),
+    )
+
+
+def _add_run_metadata(
+    report: dict,
+    *,
+    cuts: Optional[Sequence[Any]],
+    span: Optional[AnchorSpan],
+    anchor_mode: str,
+    anchors_preserved: list,
+    quality_profile: AutoSyncQualityProfile,
+    lang: str,
+    lang_source: str,
+    refined_block_ids: list,
+    backend: Optional[AlignmentBackend],
+    audio_source: Optional[str],
+    audio_meta: Optional[dict],
+) -> None:
+    """Extend the quality report with anchors, quality profile, model and stems."""
+    if cuts:
+        report["anchor_span"] = [cuts[0].start, cuts[-1].end]
+    else:
+        report["anchor_span"] = list(span) if span is not None else None
+    report["anchor_mode"] = anchor_mode
+    report["anchors_preserved"] = anchors_preserved
+    report["quality_mode"] = quality_profile.mode
+    report["align_language"] = lang
+    report["align_language_source"] = lang_source
+    report["quality_word_refinement_passes"] = quality_profile.word_refinement_passes
+    report["quality_extra_scoring"] = quality_profile.extra_scoring
+    report["refined_word_block_ids"] = refined_block_ids
+    report["align_units_kind"] = getattr(backend, "kind", "grapheme")
+    report["align_model_id"] = getattr(backend, "model_id", "whisperx_wav2vec2")
+    report["wildcard_unit_rate"] = float(getattr(backend, "last_wildcard_rate", 0.0))
+    report["stem_role_used"] = (audio_meta or {}).get("stem_role_used") or (
+        "vocals" if audio_source == "vocals" else "mix"
+    )
+    if audio_meta:
+        report["mix_duration_s"] = audio_meta.get("mix_duration_s")
+        report["vocals_duration_s"] = audio_meta.get("vocals_duration_s")
+        report["vocals_offset_estimated_s"] = audio_meta.get("vocals_offset_estimated_s")
+        report["vocals_offset_confidence"] = audio_meta.get("vocals_offset_confidence")
+        report["vocals_offset_applied"] = bool(
+            audio_meta.get("vocals_offset_applied", False)
+        )
+    else:
+        report["vocals_offset_estimated_s"] = None
+        report["vocals_offset_confidence"] = None
+        report["vocals_offset_applied"] = False
+
+
+def _write_run_diagnostic(
+    report: dict,
+    segments: Optional[List[dict]],
+    cuts: Optional[Sequence[Any]],
+) -> None:
+    """Persist the per-run diagnostic sidecar."""
+    write_sync_diagnostic(
+        {
+            "align_engine": report.get("align_engine"),
+            "align_language": report.get("align_language"),
+            "align_language_source": report.get("align_language_source"),
+            "degradation_step": report.get("degradation_step"),
+            "stem_role_used": report.get("stem_role_used"),
+            "stem_reject_reason": report.get("vocals_reject_reason"),
+            "vocal_activity_coverage_s": report.get("vocal_activity_coverage_s"),
+            "unmatched_activity_intervals": report.get("unmatched_activity_intervals"),
+            "anchor_mode": report.get("anchor_mode"),
+            "anchor_span": report.get("anchor_span"),
+            "dropped_anchor_ids": report.get("dropped_anchor_ids"),
+            "invariants_ok": report.get("invariants_ok"),
+            "invariant_violations": report.get("invariant_violations"),
+            "segments": segments,
+            "cuts": [
+                {"index": cut.index, "start": cut.start, "end": cut.end}
+                for cut in (cuts or [])
+            ],
+            "quality_report": report,
+        }
+    )
+
+
 def sync_lyrics_to_audio(
     lyrics_model: LyricsModel,
     audio_path: str,
@@ -1487,10 +1823,17 @@ def sync_lyrics_to_audio(
 ) -> dict:
     """Align fixed user lyrics to ``audio_path``.
 
-    Productive path: positioned anchors (any monotonic subset; legacy first+last
-    if none are marked) are hard cuts. Each interior window is aligned with the
-    global CTC backend. Without usable cuts, speech-clock windows are a
-    marked-dubious degradation step — never unconstrained global.
+    The ``karaoke`` engine (default for Japanese) is delegated whole to
+    :func:`_sync_with_hybrid`. The other engines run these stages:
+
+    1. validate inputs and resolve language, duration, device and vocal prior;
+    2. align: positioned anchors (any monotonic subset; legacy first+last if
+       none are marked) are hard cuts and each interior span is aligned with
+       the CTC backend. Without usable cuts, speech-clock windows are a
+       marked-dubious degradation step — never unconstrained global;
+    3. enforce block invariants and restore the frozen anchors;
+    4. optionally refine word timings;
+    5. build the quality report and write the diagnostic sidecar.
 
     Mutates ``lyrics_model`` in place (caller should pass a clone).
     ``model_name`` selects the ASR model used only for degraded windows;
@@ -1516,17 +1859,8 @@ def sync_lyrics_to_audio(
         if progress_callback is not None:
             progress_callback(code)
 
-    if not audio_path or not os.path.isfile(audio_path):
-        raise AutoSyncError(
-            QT_TRANSLATE_NOOP("CoreErrors", "Audio file not found: {path}"),
-            path=audio_path,
-        )
-
     blocks = lyrics_model.get_blocks()
-    if not blocks or not any((b.text or "").strip() for b in blocks):
-        raise AutoSyncError(
-            QT_TRANSLATE_NOOP("CoreErrors", "There are no lyric blocks to align."),
-        )
+    _validate_sync_inputs(audio_path, blocks)
 
     if align_engine == ENGINE_KARAOKE and alignment_backend is None:
         return _sync_with_hybrid(
@@ -1538,23 +1872,13 @@ def sync_lyrics_to_audio(
             progress_callback=progress_callback,
         )
 
-    all_lyrics_text = " ".join((b.text or "") for b in blocks)
+    # 1. Inputs.
     backend_engine = align_engine or getattr(alignment_backend, "model_id", None)
-    if backend_engine in ("phoneme_ipa", "wav2vec2_lv60_espeak_cv_ft") or getattr(
-        alignment_backend, "requires_vocals", False
-    ):
-        if audio_source != "vocals":
-            raise VocalsRequiredError(
-                QT_TRANSLATE_NOOP(
-                    "CoreErrors",
-                    "The IPA phonetic engine ('phoneme_ipa') requires the vocals track, not "
-                    "the mix. Provide the separated vocals track (UVR) to use this engine.",
-                ),
-            )
+    _require_vocals_for_phonetic(backend_engine, alignment_backend, audio_source)
     lang, lang_source = resolve_align_language_and_source(
         language,
         align_engine=backend_engine,
-        text=all_lyrics_text,
+        text=" ".join((b.text or "") for b in blocks),
     )
     requested = None if language is None else str(language).strip().lower()
     if requested in (None, "", "auto"):
@@ -1564,37 +1888,16 @@ def sync_lyrics_to_audio(
             lang_source,
             backend_engine,
         )
-
-    duration = get_media_duration(audio_path)
-    if duration is None or duration <= 0:
-        whisperx = _import_whisperx()
-        try:
-            loaded = whisperx.load_audio(audio_path)
-            duration = float(len(loaded) / _WHISPERX_SR)
-        except Exception as exc:  # noqa: BLE001
-            raise AutoSyncError(
-                QT_TRANSLATE_NOOP("CoreErrors", "Could not get the audio duration: {error}"),
-                error=exc,
-            ) from exc
-
-    if device is None:
-        try:
-            import torch
-
-            device = "cuda" if torch.cuda.is_available() else "cpu"
-        except ImportError:
-            device = "cpu"
+    duration = _resolve_audio_duration(audio_path)
+    device = _resolve_device(device)
 
     span = _resolve_anchor_span(blocks)
-    cuts, dropped_anchor_ids, cut_source = _usable_global_cuts(
-        blocks, float(duration)
-    )
+    cuts, dropped_anchor_ids, cut_source = _usable_global_cuts(blocks, duration)
     anchor_mode = cut_source if cuts else "none"
     frozen_snapshots = {}
     if cuts is not None:
         frozen_snapshots = {
-            blocks[cut.index].id: timing_from_block(blocks[cut.index])
-            for cut in cuts
+            blocks[cut.index].id: timing_from_block(blocks[cut.index]) for cut in cuts
         }
     if cuts:
         logger.info(
@@ -1606,185 +1909,62 @@ def sync_lyrics_to_audio(
         )
 
     asr_name = (model_name or _ASR_MODEL_DEFAULT).strip() or _ASR_MODEL_DEFAULT
-    windows_fallback = False
-    degradation_step: Optional[str] = None
     align_engine = align_engine or getattr(alignment_backend, "model_id", None) or ENGINE_GLOBAL
-    report_segments: Optional[List[dict]] = None
+    audio_time_offset_s = _vocals_time_offset(audio_source, audio_meta)
+    resolved_vocal_intervals = _resolve_vocal_intervals(
+        vocal_intervals, audio_meta, audio_source, audio_path, audio_time_offset_s
+    )
+
+    # 2. Alignment.
+    degradation_step: Optional[str] = None
     backend = alignment_backend
     audio = None
-    audio_time_offset_s = 0.0
-    if audio_source == "vocals" and (audio_meta or {}).get(
-        "vocals_offset_applied", False
-    ):
-        audio_time_offset_s = float(
-            (audio_meta or {}).get("vocals_offset_estimated_s") or 0.0
-        )
-
-    resolved_vocal_intervals: Optional[List[Tuple[float, float]]] = (
-        [tuple(item) for item in vocal_intervals]  # type: ignore[misc]
-        if vocal_intervals is not None
-        else None
-    )
-    if resolved_vocal_intervals is None:
-        if audio_meta and "vocal_intervals" in audio_meta:
-            resolved_vocal_intervals = [
-                tuple(item) for item in audio_meta["vocal_intervals"]  # type: ignore[misc]
-            ]
-        elif audio_source == "vocals" and audio_path and os.path.isfile(audio_path):
-            try:
-                from src.core.alignment.vocal_activity import detect_vocal_activity
-
-                v_audio = _load_align_audio(audio_path)
-                raw_intervals = detect_vocal_activity(v_audio, _WHISPERX_SR)
-                if audio_time_offset_s != 0.0:
-                    resolved_vocal_intervals = [
-                        (
-                            max(0.0, s - audio_time_offset_s),
-                            max(0.0, e - audio_time_offset_s),
-                        )
-                        for s, e in raw_intervals
-                    ]
-                else:
-                    resolved_vocal_intervals = raw_intervals
-            except Exception as exc:  # noqa: BLE001
-                logger.warning("Auto-sync: vocal activity detection failed: %s", exc)
-                resolved_vocal_intervals = None
-
     if cuts is None:
         align_engine = ENGINE_WINDOWS
         degradation_step = "no_anchors"
         logger.info("Auto-sync: no hard cuts; degrading to windows")
-        segments, windows_fallback = _align_with_windows(
+        report_segments, windows_fallback = _align_with_windows(
             blocks,
             audio_path,
             language=lang,
             device=device,
             model_name=asr_name,
-            duration=float(duration),
+            duration=duration,
             span=span,
             progress=_progress,
             audio_time_offset_s=audio_time_offset_s,
             vocal_intervals=resolved_vocal_intervals,
         )
-        report_segments = segments
     else:
-        spans = resolve_alignment_spans(len(blocks), cuts, float(duration))
-        needs_align = any(item["kind"] == "align" for item in spans)
-        span_degraded: Optional[str] = None
-        span_fallback: bool = False
-        if needs_align:
-            if backend is None:
-                from src.core.alignment.factory import resolve_alignment_backend
-
-                backend = resolve_alignment_backend(
-                    align_engine, has_vocals=(audio_source == "vocals")
-                )
-                audio = _load_align_audio(audio_path)
-            elif audio is None:
-                import numpy as np
-
-                audio = np.zeros(
-                    max(1, int(float(duration) * _WHISPERX_SR)),
-                    dtype=np.float32,
-                )
-
-            try:
-                report_segments, span_degraded, span_fallback = (
-                    _align_with_global_cuts(
-                        blocks,
-                        cuts,
-                        backend,
-                        audio,
-                        language=lang,
-                        device=device,
-                        duration=float(duration),
-                        progress=_progress,
-                        audio_path=audio_path,
-                        model_name=asr_name,
-                        audio_time_offset_s=audio_time_offset_s,
-                        stars_between_options=quality_profile.stars_between_options,
-                        score_candidates=quality_profile.extra_scoring,
-                        vocal_intervals=resolved_vocal_intervals,
-                    )
-                )
-            except Exception as exc:  # noqa: BLE001
-                if (
-                    getattr(backend, "kind", "") in ("romanized", "phoneme")
-                    or getattr(backend, "model_id", "")
-                    in ("mms_fa", "wav2vec2_lv60_espeak_cv_ft")
-                ):
-                    logger.warning(
-                        "Auto-sync: phonetic alignment failed (%s); degrading to grapheme",
-                        exc,
-                    )
-                    span_degraded = "phonetic_unavailable"
-                    from src.core.alignment.wav2vec2 import Wav2Vec2ForcedAlignBackend
-
-                    backend = Wav2Vec2ForcedAlignBackend()
-                    try:
-                        report_segments, _, span_fallback = _align_with_global_cuts(
-                            blocks,
-                            cuts,
-                            backend,
-                            audio,
-                            language=lang,
-                            device=device,
-                            duration=float(duration),
-                            progress=_progress,
-                            audio_path=audio_path,
-                            model_name=asr_name,
-                            audio_time_offset_s=audio_time_offset_s,
-                            stars_between_options=quality_profile.stars_between_options,
-                            score_candidates=quality_profile.extra_scoring,
-                            vocal_intervals=resolved_vocal_intervals,
-                        )
-                    except Exception:
-                        if not allow_degradation:
-                            raise
-                        report_segments = []
-                        span_fallback = True
-                else:
-                    raise
-        else:
-            report_segments, span_degraded, span_fallback = (
-                _align_with_global_cuts(
-                    blocks,
-                    cuts,
-                    backend,
-                    audio,
-                    language=lang,
-                    device=device,
-                    duration=float(duration),
-                    progress=_progress,
-                    audio_path=audio_path,
-                    model_name=asr_name,
-                    audio_time_offset_s=audio_time_offset_s,
-                    stars_between_options=quality_profile.stars_between_options,
-                    score_candidates=quality_profile.extra_scoring,
-                    vocal_intervals=resolved_vocal_intervals,
-                )
-            )
-        if span_degraded:
-            degradation_step = span_degraded
+        aligned = _align_between_cuts(
+            blocks,
+            cuts,
+            backend,
+            align_engine=align_engine,
+            audio_path=audio_path,
+            audio_source=audio_source,
+            duration=duration,
+            language=lang,
+            device=device,
+            model_name=asr_name,
+            progress=_progress,
+            audio_time_offset_s=audio_time_offset_s,
+            quality_profile=quality_profile,
+            vocal_intervals=resolved_vocal_intervals,
+            allow_degradation=allow_degradation,
+        )
+        report_segments = aligned.segments
+        backend, audio = aligned.backend, aligned.audio
+        if aligned.degraded:
+            degradation_step = aligned.degraded
             align_engine = ENGINE_WINDOWS
-        windows_fallback = span_fallback
+        windows_fallback = aligned.fallback
 
-    invariant_violations = [
-        *verify_monotonic(blocks),
-        *verify_no_nesting(blocks),
-        *verify_duration_limits(blocks),
-    ]
-    suspicious_block_ids = clamp_suspicious_durations(blocks)
-    normalized_block_ids = enforce_monotonic(blocks)
-    _resolve_block_overlaps(blocks)
-
-    for block in blocks:
-        if block.is_positioned() and block.word_timings:
-            block.word_timings = _repair_word_timings(
-                block.word_timings, block.start_time, block.end_time
-            )
-
+    # 3. Invariants; anchors win over anything the aligner produced.
+    repair = _enforce_block_invariants(blocks)
     _restore_timings(lyrics_model, frozen_snapshots)
+
+    # 4. Word refinement.
     refined_block_ids: list[int] = []
     if (
         cuts
@@ -1808,36 +1988,18 @@ def sync_lyrics_to_audio(
         if getattr(lyrics_model.get_block(block_id), "anchor", False)
     ]
 
-    vocal_activity_coverage_s: Optional[float] = None
-    unmatched_activity_intervals: List[Tuple[float, float]] = []
-    if resolved_vocal_intervals is not None:
-        from src.core.alignment.vocal_activity import (
-            find_unmatched_activity_intervals,
-            total_vocal_activity_duration,
-        )
-
-        vocal_activity_coverage_s = total_vocal_activity_duration(
-            resolved_vocal_intervals
-        )
-        positioned_spans = [
-            (float(b.start_time), float(b.end_time))
-            for b in blocks
-            if b.is_positioned() and float(b.end_time) > float(b.start_time)
-        ]
-        unmatched_activity_intervals = find_unmatched_activity_intervals(
-            resolved_vocal_intervals,
-            positioned_spans,
-            min_unmatched_duration_s=0.5,
-        )
-
+    # 5. Report.
+    vocal_activity_coverage_s, unmatched_activity_intervals = _vocal_activity_summary(
+        resolved_vocal_intervals, blocks
+    )
     report = build_quality_report(
         lyrics_model,
         windows_fallback=windows_fallback,
         segments_in=report_segments if degradation_step else None,
         audio_source=audio_source,
-        invariant_violations=invariant_violations,
-        normalized_block_ids=normalized_block_ids,
-        suspicious_block_ids=suspicious_block_ids,
+        invariant_violations=repair.violations,
+        normalized_block_ids=repair.normalized_block_ids,
+        suspicious_block_ids=repair.suspicious_block_ids,
         degradation_step=degradation_step,
         align_engine=align_engine,
         dropped_anchor_ids=dropped_anchor_ids,
@@ -1848,43 +2010,20 @@ def sync_lyrics_to_audio(
         align_language=lang,
         align_language_source=lang_source,
     )
-    if cuts:
-        report["anchor_span"] = [cuts[0].start, cuts[-1].end]
-    else:
-        report["anchor_span"] = list(span) if span is not None else None
-    report["anchor_mode"] = anchor_mode
-    report["anchors_preserved"] = anchors_preserved
-    report["quality_mode"] = quality_profile.mode
-    report["align_language"] = lang
-    report["align_language_source"] = lang_source
-    report["quality_word_refinement_passes"] = (
-        quality_profile.word_refinement_passes
+    _add_run_metadata(
+        report,
+        cuts=cuts,
+        span=span,
+        anchor_mode=anchor_mode,
+        anchors_preserved=anchors_preserved,
+        quality_profile=quality_profile,
+        lang=lang,
+        lang_source=lang_source,
+        refined_block_ids=refined_block_ids,
+        backend=backend,
+        audio_source=audio_source,
+        audio_meta=audio_meta,
     )
-    report["quality_extra_scoring"] = quality_profile.extra_scoring
-    report["refined_word_block_ids"] = refined_block_ids
-    report["align_units_kind"] = getattr(backend, "kind", "grapheme")
-    report["align_model_id"] = getattr(backend, "model_id", "whisperx_wav2vec2")
-    report["wildcard_unit_rate"] = float(getattr(backend, "last_wildcard_rate", 0.0))
-    report["stem_role_used"] = (
-        (audio_meta or {}).get("stem_role_used")
-        or ("vocals" if audio_source == "vocals" else "mix")
-    )
-    if audio_meta:
-        report["mix_duration_s"] = audio_meta.get("mix_duration_s")
-        report["vocals_duration_s"] = audio_meta.get("vocals_duration_s")
-        report["vocals_offset_estimated_s"] = audio_meta.get(
-            "vocals_offset_estimated_s"
-        )
-        report["vocals_offset_confidence"] = audio_meta.get(
-            "vocals_offset_confidence"
-        )
-        report["vocals_offset_applied"] = bool(
-            audio_meta.get("vocals_offset_applied", False)
-        )
-    else:
-        report["vocals_offset_estimated_s"] = None
-        report["vocals_offset_confidence"] = None
-        report["vocals_offset_applied"] = False
     if report["positioned"] == 0:
         raise AutoSyncError(
             QT_TRANSLATE_NOOP(
@@ -1893,27 +2032,5 @@ def sync_lyrics_to_audio(
                 "that the lyrics match.",
             ),
         )
-    write_sync_diagnostic(
-        {
-            "align_engine": report.get("align_engine"),
-            "align_language": report.get("align_language"),
-            "align_language_source": report.get("align_language_source"),
-            "degradation_step": report.get("degradation_step"),
-            "stem_role_used": report.get("stem_role_used"),
-            "stem_reject_reason": report.get("vocals_reject_reason"),
-            "vocal_activity_coverage_s": report.get("vocal_activity_coverage_s"),
-            "unmatched_activity_intervals": report.get("unmatched_activity_intervals"),
-            "anchor_mode": report.get("anchor_mode"),
-            "anchor_span": report.get("anchor_span"),
-            "dropped_anchor_ids": report.get("dropped_anchor_ids"),
-            "invariants_ok": report.get("invariants_ok"),
-            "invariant_violations": report.get("invariant_violations"),
-            "segments": report_segments,
-            "cuts": [
-                {"index": cut.index, "start": cut.start, "end": cut.end}
-                for cut in (cuts or [])
-            ],
-            "quality_report": report,
-        }
-    )
+    _write_run_diagnostic(report, report_segments, cuts)
     return report

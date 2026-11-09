@@ -70,5 +70,5 @@ class WaveformLoaderThread(QThread):
         try:
             samples, sr = load_waveform_samples(self.file_path, self.sample_rate)
             self.waveform_loaded.emit(samples, sr)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - worker boundary: report through the failure signal
             self.loading_failed.emit(str(e))

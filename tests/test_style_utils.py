@@ -2,6 +2,7 @@
 
 import unittest
 
+from src.utils.fonts import CURATED_FONTS, font_files
 from src.utils.style_utils import (
     DEFAULT_GLOBAL_STYLES,
     canonicalize_position,
@@ -12,7 +13,6 @@ from src.utils.style_utils import (
     position_to_ass_alignment,
     position_to_pixel_coords,
 )
-from src.utils.fonts import CURATED_FONTS, font_files
 
 
 class TestDeepMerge(unittest.TestCase):

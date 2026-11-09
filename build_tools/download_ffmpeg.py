@@ -88,7 +88,7 @@ def download_ffmpeg_windows():
     ffmpeg_exe = None
     ffprobe_exe = None
 
-    for root, dirs, files in os.walk(temp_dir):
+    for root, _dirs, files in os.walk(temp_dir):
         if "ffmpeg.exe" in files:
             ffmpeg_exe = Path(root) / "ffmpeg.exe"
         if "ffprobe.exe" in files:

@@ -474,7 +474,7 @@ class VideoPreview(QWidget):
                     clip.close()
                     self.is_video = has_video
                     return
-                except Exception:
+                except Exception:  # noqa: BLE001 - MoviePy probe: fall back to defaults
                     # If MoviePy fails, assume it's video based on extension
                     self.is_video = True
                     # Keep default resolution (1920x1080)
@@ -489,7 +489,7 @@ class VideoPreview(QWidget):
                     clip = VideoFileClip(file_path)
                     self.duration = clip.duration
                     clip.close()
-                except Exception:
+                except Exception:  # noqa: BLE001 - MoviePy probe: fall back to defaults
                     self.duration = 0.0
         else:
             # Unknown extension, try to detect with MoviePy
@@ -503,7 +503,7 @@ class VideoPreview(QWidget):
                         self.video_resolution = clip.size  # (width, height)
                     clip.close()
                     self.is_video = has_video
-                except Exception:
+                except Exception:  # noqa: BLE001 - MoviePy probe: fall back to defaults
                     self.is_video = False
                     self.duration = 0.0
                     # Keep default resolution for audio (1920x1080)

@@ -53,7 +53,7 @@ def save_config(config: dict) -> None:
         with open(config_file, "w", encoding="utf-8") as f:
             json.dump(config, f, indent=2, ensure_ascii=False)
     except IOError as e:
-        raise IOError(f"Error saving configuration: {e}")
+        raise IOError(f"Error saving configuration: {e}") from e
 
 
 def get_last_project() -> Optional[str]:

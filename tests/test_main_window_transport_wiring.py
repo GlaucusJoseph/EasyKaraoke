@@ -70,7 +70,7 @@ class TestMainWindowTransportWiring(unittest.TestCase):
         message_box.clickedButton.return_value = go_button
 
         with patch(
-            "src.ui.main_window.QMessageBox", return_value=message_box
+            "src.ui.main_window_auto_sync.QMessageBox", return_value=message_box
         ) as message_box_class:
             MainWindow._show_auto_sync_quality_summary(
                 window,
@@ -101,7 +101,7 @@ class TestMainWindowTransportWiring(unittest.TestCase):
         message_box.addButton.side_effect = [go_button, object()]
         message_box.clickedButton.return_value = go_button
 
-        with patch("src.ui.main_window.QMessageBox", return_value=message_box):
+        with patch("src.ui.main_window_auto_sync.QMessageBox", return_value=message_box):
             MainWindow._show_auto_sync_quality_summary(
                 window,
                 {
@@ -137,7 +137,7 @@ class TestMainWindowTransportWiring(unittest.TestCase):
         message_box.addButton.side_effect = [go_button, object()]
         message_box.clickedButton.return_value = object()
 
-        with patch("src.ui.main_window.QMessageBox", return_value=message_box):
+        with patch("src.ui.main_window_auto_sync.QMessageBox", return_value=message_box):
             MainWindow._show_auto_sync_quality_summary(
                 window,
                 {

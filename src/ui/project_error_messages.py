@@ -11,7 +11,7 @@ from src.core.project_errors import ProjectError, ProjectErrorCode
 translate = QCoreApplication.translate
 
 
-def format_project_error(error: Optional[ProjectError]) -> str:
+def format_project_error(error: Optional[ProjectError]) -> str:  # noqa: C901 - legacy hot spot
     """Build a localized message for ``error`` (or unknown fallback)."""
     if error is None:
         return translate("ProjectErrorMessages", "Unknown error")

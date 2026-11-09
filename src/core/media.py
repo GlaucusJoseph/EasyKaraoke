@@ -55,7 +55,7 @@ def media_has_video_track(path: PathLike) -> Optional[bool]:
             return _clip_has_video(clip)
         finally:
             clip.close()
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - third-party decoder probe: any failure means unknown
         logger.debug("Video track probe failed for %s: %s", file_path, e)
         return None
 
@@ -91,7 +91,7 @@ def _duration_via_moviepy_video(file_path: str) -> Optional[float]:
         duration = float(clip.duration) if clip.duration is not None else None
         clip.close()
         return duration
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - third-party decoder probe: any failure means unknown
         logger.debug("Video duration probe failed, will try audio: %s", e)
         return None
 
@@ -110,7 +110,7 @@ def _duration_via_moviepy_audio(file_path: str) -> Optional[float]:
         duration = float(clip.duration) if clip.duration is not None else None
         clip.close()
         return duration
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - third-party decoder probe: any failure means unknown
         logger.debug("Audio duration probe failed: %s", e)
         return None
 
@@ -124,6 +124,6 @@ def _duration_via_pydub(file_path: str) -> Optional[float]:
     try:
         audio = AudioSegment.from_file(file_path)
         return len(audio) / 1000.0
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 - third-party decoder probe: any failure means unknown
         logger.debug("pydub duration probe failed: %s", e)
         return None

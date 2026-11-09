@@ -20,11 +20,11 @@ from PyQt6.QtWidgets import (
 
 from src.core.project_manager import ProjectManager
 from src.core.stems import StemSet
-from src.ui.components.song_language import SongLanguageCombo
 from src.ui.components.control_panel.manage_files_dialog import (
     audio_file_filters,
     media_file_filters,
 )
+from src.ui.components.song_language import SongLanguageCombo
 from src.utils.config import get_recent_projects
 from src.utils.theme import get_color
 

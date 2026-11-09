@@ -162,7 +162,7 @@ def _run_with_hot_reload():
                 try:
                     self.process.terminate()
                     self.process.wait(timeout=2)
-                except Exception:
+                except Exception:  # noqa: BLE001 - dev hot-reload: fall back to kill on any failure
                     self.process.kill()
 
             # Start new process

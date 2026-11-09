@@ -28,10 +28,25 @@ select = [
     "F822", # undefined name in __all__
     "F823", # local variable referenced before assignment
     "I",    # isort
+    "B",    # flake8-bugbear: likely bugs (duplicate handlers, lost tracebacks…)
+    "PIE",  # flake8-pie: redundant code
+    "BLE001", # blind `except Exception` must carry `# noqa: BLE001 - <reason>`
+    "C901", # cyclomatic complexity ratchet (see mccabe below)
+]
+ignore = [
+    # zip(strict=...) would change behaviour (raise on length mismatch); the
+    # alignment code zips sequences whose lengths are checked elsewhere.
+    "B905",
 ]
 
+[tool.ruff.lint.mccabe]
+# Ratchet: no new function may exceed this. Legacy hot spots above it carry
+# `# noqa: C901` until they are split; lower this as they are refactored.
+max-complexity = 25
+
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["F401"]
+"tests/**" = ["F401", "BLE001"]
+"build_tools/**" = ["BLE001", "C901"]
 
 [tool.pytest.ini_options]
 markers = [

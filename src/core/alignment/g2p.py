@@ -229,7 +229,7 @@ def fold_ipa_phone(phone: str) -> str:
         return IPA_FOLD_MAP[nfd]
 
     # If length mark ː or : was used on a short vowel and not matched
-    if cleaned.endswith("ː") or cleaned.endswith(":"):
+    if cleaned.endswith(("ː", ":")):
         base = cleaned[:-1]
         if base in ESPEAK_VOCAB:
             return base

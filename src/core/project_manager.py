@@ -138,7 +138,7 @@ class ProjectManager:
                 return False, ProjectError(
                     ProjectErrorCode.READ_PERMISSION, {"path": str(project_file)}
                 )
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 - boundary: unexpected errors become a typed ProjectError
                 return False, ProjectError(
                     ProjectErrorCode.FILE_ACCESS,
                     {"path": str(project_file), "detail": str(e)},
@@ -159,7 +159,7 @@ class ProjectManager:
 
             try:
                 project_data = self._migrate_project(project_data)
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 - boundary: unexpected errors become a typed ProjectError
                 return False, ProjectError(
                     ProjectErrorCode.MIGRATE_FAILED, {"detail": str(e)}
                 )
@@ -182,7 +182,7 @@ class ProjectManager:
             save_last_project(str(project_dir))
             return True, None
 
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - boundary: unexpected errors become a typed ProjectError
             return False, ProjectError(
                 ProjectErrorCode.OPEN_UNEXPECTED,
                 {"detail": str(e), "path": str(project_dir)},
@@ -248,7 +248,7 @@ class ProjectManager:
             self._has_unsaved_changes = False
             return True, None
 
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - boundary: unexpected errors become a typed ProjectError
             return False, ProjectError(
                 ProjectErrorCode.SAVE_UNEXPECTED,
                 {

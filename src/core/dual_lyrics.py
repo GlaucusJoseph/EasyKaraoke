@@ -326,7 +326,7 @@ def _line_texts(line: str, tokens: Sequence[Tuple[int, int, List[str]]]) -> List
     """Token texts that rebuild ``line`` exactly (gaps go with the next token)."""
     texts = []
     cursor = 0
-    for index, (start, end, _) in enumerate(tokens):
+    for index, (_start, end, _) in enumerate(tokens):
         text = line[cursor:end]
         if index == len(tokens) - 1:
             text += line[end:]

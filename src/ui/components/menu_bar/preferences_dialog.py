@@ -22,6 +22,7 @@ from src.utils.config import (
 )
 from src.utils.translator import TranslationManager, available_languages
 
+
 class PreferencesDialog(QDialog):
     """Dialog for application preferences/settings."""
 

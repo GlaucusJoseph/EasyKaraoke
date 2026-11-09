@@ -347,7 +347,7 @@ class ControlPanel(QWidget):
                 f.read(1)  # Try to read first byte
         except PermissionError:
             return self.tr("No permission to read file:") + "\n" + file_path
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - report any read error to the user
             return self.tr("Error reading file:") + "\n" + str(e)
 
         return None  # File is valid

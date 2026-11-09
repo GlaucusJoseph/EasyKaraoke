@@ -24,13 +24,13 @@ from PyQt6.QtWidgets import (
 )
 
 from src.core.background_effects import BackgroundEffects
-from src.core.video_generator import VideoGenerationError, VideoGenerator
 from src.core.subtitle_generator import (
     LYRICS_DISPLAY_ALT,
     LYRICS_DISPLAY_BOTH,
     LYRICS_DISPLAY_FURIGANA,
     LYRICS_DISPLAY_PRIMARY,
 )
+from src.core.video_generator import VideoGenerationError, VideoGenerator
 from src.services.subtitles import subtitle_settings_from_project
 
 # Export lyrics choices that also fix the row order.
@@ -278,7 +278,7 @@ class ExportVideoDialog(QDialog):
                 info_text += (
                     "<br><br><small><b>" + self.tr("First blocks:") + "</b></small>"
                 )
-                for i, block in enumerate(blocks[:3]):
+                for block in blocks[:3]:
                     info_text += (
                         f"<br><small>[{block.start_time:.1f}s] "
                         f"{block.text[:40]}...</small>"
@@ -378,7 +378,7 @@ class ExportVideoDialog(QDialog):
                 from src.core.media import media_has_video_track
 
                 has_video = bool(media_has_video_track(self.media_file_path))
-            except Exception:
+            except Exception:  # noqa: BLE001 - media probe: assume no video track
                 has_video = False
 
         # FPS selection (ComboBox instead of SpinBox)
@@ -872,7 +872,7 @@ class ExportVideoDialog(QDialog):
         try:
             output_dir.mkdir(parents=True, exist_ok=True)
             logger.info(f"Output directory ensured: {output_dir}")
-        except Exception as e:
+        except OSError as e:
             QMessageBox.critical(
                 self,
                 self.tr("Export Error"),
@@ -975,7 +975,7 @@ class ExportVideoDialog(QDialog):
                     duration = get_media_duration(self.media_file_path)
                     if duration:
                         estimated_duration = duration * 0.5
-                except Exception as e:
+                except Exception as e:  # noqa: BLE001 - duration estimate is optional
                     logger.debug("Could not estimate duration: %s", e)
 
             self.progress_manager = ProgressManager(
@@ -997,7 +997,7 @@ class ExportVideoDialog(QDialog):
                 self.tr("Could not start export:") + f" {e}",
             )
             self._reset_ui()
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - boundary: show unexpected errors to the user
             QMessageBox.critical(
                 self,
                 self.tr("Unexpected Error"),

@@ -167,7 +167,7 @@ class ProgressManager(QObject):
         if self.progress_callback:
             try:
                 self.progress_callback(progress, status)
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 - a faulty progress callback must not abort the job
                 logger.warning(f"Error in progress callback: {e}")
 
         self.progress_updated.emit(progress, status)
@@ -190,7 +190,6 @@ class ProgressManager(QObject):
         """Handle pulse effect animation."""
         # Emit a signal that can be used to update visual style
         # The actual visual update is handled by the UI component
-        pass
 
     def finish(self, success: bool = True, final_message: str | None = None):
         """Finish progress tracking and set to 100%.

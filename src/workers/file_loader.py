@@ -89,7 +89,7 @@ class FileLoaderThread(QThread):
             self.loading_failed.emit(self.file_path, FileLoadError.NOT_FOUND, "")
         except PermissionError:
             self.loading_failed.emit(self.file_path, FileLoadError.PERMISSION, "")
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - worker boundary: report through the failure signal
             self.loading_failed.emit(self.file_path, FileLoadError.UNEXPECTED, to_payload(e))
 
     def _format_file_size(self, size_bytes: int) -> str:

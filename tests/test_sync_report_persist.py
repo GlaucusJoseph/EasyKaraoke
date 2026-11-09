@@ -36,7 +36,7 @@ class TestWriteSyncReport(unittest.TestCase):
 
     def test_write_sync_report_persists_full_dict_with_descriptive_name(self):
         window = _stub_main_window()
-        with patch("src.ui.main_window.datetime") as mock_datetime:
+        with patch("src.ui.main_window_auto_sync.datetime") as mock_datetime:
             mock_datetime.now.return_value.strftime.return_value = "20260908_120000"
             MainWindow._write_sync_report(window, SAMPLE_REPORT, self.project_dir)
 
@@ -48,12 +48,12 @@ class TestWriteSyncReport(unittest.TestCase):
 
     def test_write_sync_report_skips_unsaved_project_without_raising(self):
         window = _stub_main_window()
-        with self.assertLogs("src.ui.main_window", level="WARNING"):
+        with self.assertLogs("src.ui.main_window_auto_sync", level="WARNING"):
             MainWindow._write_sync_report(window, SAMPLE_REPORT, None)
 
     def test_write_sync_report_ignores_non_path_project_dir(self):
         window = _stub_main_window()
-        with self.assertLogs("src.ui.main_window", level="WARNING"):
+        with self.assertLogs("src.ui.main_window_auto_sync", level="WARNING"):
             MainWindow._write_sync_report(window, SAMPLE_REPORT, MagicMock())
         self.assertFalse(Path("MagicMock").exists())
 
@@ -85,7 +85,7 @@ class TestWriteSyncReport(unittest.TestCase):
         worker.quality_report = SAMPLE_REPORT
         window._auto_sync_worker = worker
 
-        with patch("src.ui.main_window.QMessageBox"):
+        with patch("src.ui.main_window_auto_sync.QMessageBox"):
             MainWindow._on_auto_sync_finished(
                 window, False, AutoSyncStatus.CANCELLED, None
             )

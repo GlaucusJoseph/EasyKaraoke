@@ -45,13 +45,11 @@ def hidden_subprocess_kwargs() -> dict:
 class VideoGenerationError(UserFacingError):
     """Exception raised when video generation fails."""
 
-    pass
 
 
 class VideoGenerationCancelled(VideoGenerationError):
     """Raised when encode/export was aborted by user cancel."""
 
-    pass
 
 
 class VideoGenerator:
@@ -132,7 +130,7 @@ class VideoGenerator:
                     process.wait(timeout=2.0)
                 except subprocess.TimeoutExpired:
                     logger.warning("FFmpeg still alive after kill")
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - best-effort cleanup of the FFmpeg process
             logger.warning("Error terminating FFmpeg process: %s", e)
 
     def generate_video(
@@ -654,7 +652,7 @@ class VideoGenerator:
             s = s.replace(ch, "\\" + ch)
         return s
 
-    def _run_ffmpeg_with_progress(
+    def _run_ffmpeg_with_progress(  # noqa: C901 - legacy hot spot, split before lowering the ratchet
         self,
         cmd: list[str],
         *,
@@ -693,9 +691,7 @@ class VideoGenerator:
                         line_stripped = line.strip()
                         if not line_stripped:
                             continue
-                        if line_lower.startswith("[aac @") or line_lower.startswith(
-                            "[h264 @"
-                        ):
+                        if line_lower.startswith(("[aac @", "[h264 @")):
                             continue
                         is_info_message = any(
                             info in line_lower
@@ -733,7 +729,7 @@ class VideoGenerator:
                                 "[aac @" in line_lower or "[h264 @" in line_lower
                             ):
                                 stderr_queue.put(line)
-                except Exception as e:
+                except Exception as e:  # noqa: BLE001 - reader thread must always post its sentinel
                     logger.warning(f"Error reading stderr: {e}")
                 finally:
                     stderr_queue.put(None)
@@ -750,7 +746,7 @@ class VideoGenerator:
                                 pass
                         elif line == "progress=end":
                             progress_queue.put(None)
-                except Exception as e:
+                except Exception as e:  # noqa: BLE001 - reader thread must always post its sentinel
                     logger.warning(f"Error reading FFmpeg progress: {e}")
                 finally:
                     progress_queue.put(None)
@@ -904,10 +900,7 @@ class VideoGenerator:
                         ]
                     )
                     is_decoder_message = (
-                        line_lower.startswith("[aac @")
-                        or line_lower.startswith("[h264 @")
-                        or is_aac_warning
-                        or is_h264_warning
+                        line_lower.startswith(("[aac @", "[h264 @")) or is_aac_warning or is_h264_warning
                     )
                     is_real_error = any(
                         keyword in line_lower
@@ -960,15 +953,15 @@ class VideoGenerator:
             raise
         except VideoGenerationError:
             raise
-        except subprocess.TimeoutExpired:
+        except subprocess.TimeoutExpired as exc:
             raise VideoGenerationError(
                 QT_TRANSLATE_NOOP("CoreErrors", "The FFmpeg process timed out"),
-            )
-        except FileNotFoundError:
+            ) from exc
+        except FileNotFoundError as exc:
             raise VideoGenerationError(
                 QT_TRANSLATE_NOOP("CoreErrors", "FFmpeg executable not found at: {path}"),
                 path=ffmpeg_path,
-            )
+            ) from exc
         except Exception as e:
             logger.exception("Error running FFmpeg")
             raise VideoGenerationError(
@@ -1015,5 +1008,5 @@ class VideoGenerator:
         if callback:
             try:
                 callback(max(0.0, min(1.0, float(progress))), status)
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 - a faulty progress callback must not abort the export
                 logger.warning(f"Error in progress callback: {e}")

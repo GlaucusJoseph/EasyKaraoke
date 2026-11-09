@@ -194,7 +194,7 @@ def _is_abbreviation(word: str) -> bool:
 
 def _japanese_script_word(word: str) -> Optional[tuple[str, tuple[str, ...]]]:
     """``(hiragana_reading, morae)`` for kanji/kana words, else None."""
-    from src.core.alignment.ja_reading import reading_for_word, is_japanese_script
+    from src.core.alignment.ja_reading import is_japanese_script, reading_for_word
 
     if not is_japanese_script(word):
         return None

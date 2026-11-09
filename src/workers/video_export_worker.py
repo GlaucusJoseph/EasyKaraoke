@@ -148,7 +148,7 @@ class VideoExportWorker(QThread):
                         if output_file.exists():
                             output_file.unlink()
                             logger.info("Partial export file deleted: %s", output_file)
-                    except Exception as e:
+                    except OSError as e:
                         logger.warning("Could not delete partial file: %s", e)
             else:
                 if mode == EXPORT_MODE_ASS:

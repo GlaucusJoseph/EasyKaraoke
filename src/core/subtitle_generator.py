@@ -255,7 +255,7 @@ class SubtitleGenerator:
                 return True  # No changes, file is up to date
             else:
                 return False  # Changes detected, need to regenerate
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - cache is best-effort; regenerate on any failure
             logger.warning(f"Error reading cache, will regenerate: {e}")
             return False
 
@@ -267,7 +267,7 @@ class SubtitleGenerator:
             }
             with open(self._cache_file, "w", encoding="utf-8") as f:
                 json.dump(cache_data, f, indent=2)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - cache is best-effort; regenerate on any failure
             logger.warning(f"Error updating cache: {e}")
 
     def _generate_script_info(self) -> str:
@@ -837,7 +837,7 @@ class SubtitleGenerator:
         for runs, (ruby_y, base_y) in zip(line_runs, layout):
             base_widths = [text_width(text, family, base_size) for text, _, _ in runs]
             slots = []
-            for index, (text, _, ruby) in enumerate(runs):
+            for index, (_text, _, ruby) in enumerate(runs):
                 width = base_widths[index]
                 if ruby:
                     ruby_width = text_width(
@@ -1302,7 +1302,7 @@ class SubtitleGenerator:
         current_word_idx = 0
         for line_idx, line in enumerate(text_lines):
             line_words = re.findall(r"\S+", line)
-            for word in line_words:
+            for _word in line_words:
                 if current_word_idx < len(words):
                     word_to_line[current_word_idx] = line_idx
                     current_word_idx += 1
