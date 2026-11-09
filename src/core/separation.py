@@ -79,6 +79,12 @@ def separate_vocals(
             )
         _SEPARATOR.output_dir = str(cache_dir)
         _SEPARATOR.load_model(model_filename=model)
+        # load_model() reuses an already-loaded instance, which keeps the
+        # output_dir of the first song separated this session; without this
+        # the stem is written into another project's cache dir.
+        instance = getattr(_SEPARATOR, "model_instance", None)
+        if instance is not None:
+            instance.output_dir = str(cache_dir)
         outputs = _SEPARATOR.separate(input_path)
     except Exception as exc:  # noqa: BLE001
         raise SeparationUnavailable(
@@ -96,7 +102,7 @@ def separate_vocals(
             chosen = path
         else:
             path.unlink(missing_ok=True)
-    if chosen is None:
+    if chosen is None or not chosen.exists():
         raise SeparationUnavailable(
             QT_TRANSLATE_NOOP("CoreErrors", "{model} did not produce the vocals track: {outputs}"),
             model=model,
