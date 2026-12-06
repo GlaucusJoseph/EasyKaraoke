@@ -778,6 +778,11 @@ Return code: {code}</translation>
 </context><context>
     <name>ExportVideoDialog</name>
     <message>
+        <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="1236" />
+        <source>Cancelling export...</source>
+        <translation>Cancelling export...</translation>
+    </message>
+    <message>
         <location filename="..\..\src\ui\dialogs\export_video_dialog.py" line="93" />
         <source>Karaoke video (MP4)</source>
         <translation>Karaoke video (MP4)</translation>
@@ -1657,6 +1662,20 @@ Return code: {code}</translation>
     </message>
 </context><context>
     <name>MainWindow</name>
+    <message>
+        <location filename="..\..\src\ui\main_window.py" line="358" />
+        <source>Project from a newer version</source>
+        <translation>Project from a newer version</translation>
+    </message>
+    <message>
+        <location filename="..\..\src\ui\main_window.py" line="359" />
+        <source>This project was saved with a newer version of EasyKaraoke (project format %1; this version uses %2).
+
+You can work with it, but settings this version does not know may be lost when you save. Update EasyKaraoke to keep them.</source>
+        <translation>This project was saved with a newer version of EasyKaraoke (project format %1; this version uses %2).
+
+You can work with it, but settings this version does not know may be lost when you save. Update EasyKaraoke to keep them.</translation>
+    </message>
     <message>
         <location filename="..\..\src\ui\main_window.py" line="1829" />
         <location filename="..\..\src\ui\main_window.py" line="1827" />

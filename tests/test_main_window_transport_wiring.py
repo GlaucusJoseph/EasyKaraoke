@@ -492,5 +492,63 @@ class TestMainWindowTransportWiring(unittest.TestCase):
         self.assertFalse(block.anchor)
 
 
+
+class TestUndoHistoryFollowsModel(unittest.TestCase):
+    """Undo commands hold the model they edited; a replaced model drops them."""
+
+    def _window(self) -> MainWindow:
+        window = _stub_main_window()
+        window._undo_model = None
+        return window
+
+    def test_new_model_clears_history(self) -> None:
+        window = self._window()
+        first, second = LyricsModel(), LyricsModel()
+
+        MainWindow._reset_undo_for_model(window, first)
+        MainWindow._reset_undo_for_model(window, second)
+
+        self.assertEqual(window.undo_stack.clear.call_count, 2)
+        self.assertIs(window._undo_model, second)
+
+    def test_same_model_keeps_history(self) -> None:
+        window = self._window()
+        model = LyricsModel()
+        MainWindow._reset_undo_for_model(window, model)
+        window.undo_stack.clear.reset_mock()
+
+        MainWindow._reset_undo_for_model(window, model)
+
+        window.undo_stack.clear.assert_not_called()
+
+    def test_stale_command_cannot_reach_replaced_model(self) -> None:
+        """End to end with a real QUndoStack: Ctrl+Z after a re-parse is a no-op."""
+        from PyQt6.QtGui import QUndoStack
+
+        window = self._window()
+        window.undo_stack = QUndoStack()
+        old_model = LyricsModel()
+        block = old_model.add_block("Hola", 1.0, 2.0)
+        MainWindow._reset_undo_for_model(window, old_model)
+        applied = MagicMock()
+        window.undo_stack.push(
+            SetBlockTimingCommand(
+                model=old_model,
+                block_id=block.id,
+                before=BlockTiming(1.0, 2.0, ()),
+                after=BlockTiming(3.0, 4.0, ()),
+                on_applied=applied,
+                text="Move phrase",
+            )
+        )
+        applied.reset_mock()
+
+        MainWindow._reset_undo_for_model(window, LyricsModel())
+        window.undo_stack.undo()
+
+        self.assertFalse(window.undo_stack.canUndo())
+        applied.assert_not_called()
+
+
 if __name__ == "__main__":
     unittest.main()

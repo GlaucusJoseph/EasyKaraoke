@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+import numpy as np
 from PyQt6.QtCore import QCoreApplication, QPointF, Qt
 from PyQt6.QtGui import QBrush, QColor, QFont, QPainter, QPen, QPolygonF
 from PyQt6.QtWidgets import QWidget
@@ -221,7 +222,7 @@ class TimelinePaintMixin:
             )
             return
 
-        if self._waveform_data:
+        if self._waveform_data is not None and len(self._waveform_data):
             self._draw_waveform(
                 painter, timeline_x, timeline_width, height, top=ruler_bottom
             )
@@ -395,7 +396,7 @@ class TimelinePaintMixin:
         self, painter: QPainter, x: int, width: int, height: int, *, top: int = 0
     ):
         """Draw the audio waveform behind the blocks, inside the track area."""
-        if not self._waveform_data or self._duration <= 0:
+        if self._waveform_data is None or not len(self._waveform_data) or self._duration <= 0:
             return
 
         view_start, visible_duration, _ = self._get_view_params(width)
@@ -417,11 +418,7 @@ class TimelinePaintMixin:
             not hasattr(self, "_waveform_max_amplitude")
             or self._waveform_max_amplitude is None
         ):
-            self._waveform_max_amplitude = (
-                max(abs(sample) for sample in self._waveform_data)
-                if self._waveform_data
-                else 1.0
-            )
+            self._waveform_max_amplitude = float(np.max(np.abs(self._waveform_data)))
             if self._waveform_max_amplitude == 0:
                 self._waveform_max_amplitude = 1.0
 

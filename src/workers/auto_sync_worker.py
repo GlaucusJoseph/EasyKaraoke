@@ -7,6 +7,7 @@ from typing import Optional
 
 from PyQt6.QtCore import QThread, pyqtSignal
 
+from src.core.model_memory import release_sync_models
 from src.models import LyricsModel
 from src.workers.auto_sync_status import AutoSyncStatus
 
@@ -107,3 +108,6 @@ class AutoSyncWorker(QThread):
         except Exception as e:
             logger.exception("Auto-sync failed")
             self.sync_finished.emit(False, AutoSyncStatus.failed_message(e), None)
+        finally:
+            # Free the models this sync loaded; the next sync reloads them.
+            release_sync_models()

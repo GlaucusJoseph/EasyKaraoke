@@ -9,17 +9,26 @@ for inclusion in the distribution package.
 Usage:
     python build_tools/download_ffmpeg.py
 
-Author: EasyKaraoke Team
-License: MIT
+Author: Joseph Ortega (GlaucusJoseph)
+License: GPL-3.0-or-later
 """
 
-import os
+import hashlib
 import platform
 import shutil
 import sys
 import urllib.request
 import zipfile
 from pathlib import Path
+
+# Pinned build (gyan.dev "essentials", official GitHub mirror). Bump the
+# version and the hash together; the hash is of the downloaded zip.
+FFMPEG_VERSION = "8.0.1"
+FFMPEG_URL = (
+    f"https://github.com/GyanD/codexffmpeg/releases/download/{FFMPEG_VERSION}/"
+    f"ffmpeg-{FFMPEG_VERSION}-essentials_build.zip"
+)
+FFMPEG_SHA256 = "e2aaeaa0fdbc397d4794828086424d4aaa2102cef1fb6874f6ffd29c0b88b673"
 
 
 def print_header(message):
@@ -51,68 +60,56 @@ def download_file(url, destination):
         return False
 
 
-def extract_zip(zip_path, extract_to):
-    """Extract a ZIP file."""
-    print(f"Extracting: {zip_path}")
-    try:
-        with zipfile.ZipFile(zip_path, "r") as zip_ref:
-            zip_ref.extractall(extract_to)
-        print("✓ Extraction complete!")
-        return True
-    except Exception as e:
-        print(f"✗ Extraction failed: {e}")
+def sha256_matches(path, expected):
+    """True if the file's SHA-256 is ``expected``."""
+    digest = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            digest.update(chunk)
+    actual = digest.hexdigest()
+    if actual != expected:
+        print(f"✗ Checksum mismatch: expected {expected}, got {actual}")
         return False
+    print("✓ Checksum verified")
+    return True
+
+
+def extract_binaries(zip_path, names, dest_dir):
+    """Copy only ``names`` (by file name) out of the zip into ``dest_dir``."""
+    dest_dir.mkdir(exist_ok=True)
+    with zipfile.ZipFile(zip_path, "r") as zip_ref:
+        members = {m.rsplit("/", 1)[-1]: m for m in zip_ref.namelist()}
+        missing = [name for name in names if name not in members]
+        if missing:
+            print(f"✗ Not found in the archive: {', '.join(missing)}")
+            return False
+        for name in names:
+            print(f"Extracting {members[name]} to {dest_dir}")
+            with zip_ref.open(members[name]) as src, open(dest_dir / name, "wb") as dst:
+                shutil.copyfileobj(src, dst)
+    return True
 
 
 def download_ffmpeg_windows():
     """Download FFmpeg for Windows."""
     print_header("Downloading FFmpeg for Windows")
 
-    # FFmpeg Windows build from gyan.dev (widely used, pre-built essentials)
-    ffmpeg_url = "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip"
-
     temp_dir = Path("temp_ffmpeg")
     temp_dir.mkdir(exist_ok=True)
-
     zip_path = temp_dir / "ffmpeg.zip"
+    try:
+        if not download_file(FFMPEG_URL, zip_path):
+            return False
+        # Never bundle a binary that is not the exact pinned build.
+        if not sha256_matches(zip_path, FFMPEG_SHA256):
+            return False
+        if not extract_binaries(zip_path, ("ffmpeg.exe", "ffprobe.exe"), Path("ffmpeg")):
+            return False
+    finally:
+        print("Cleaning up temporary files...")
+        shutil.rmtree(temp_dir, ignore_errors=True)
 
-    # Download
-    if not download_file(ffmpeg_url, zip_path):
-        return False
-
-    # Extract
-    if not extract_zip(zip_path, temp_dir):
-        return False
-
-    # Find ffmpeg.exe and ffprobe.exe in extracted files
-    ffmpeg_exe = None
-    ffprobe_exe = None
-
-    for root, _dirs, files in os.walk(temp_dir):
-        if "ffmpeg.exe" in files:
-            ffmpeg_exe = Path(root) / "ffmpeg.exe"
-        if "ffprobe.exe" in files:
-            ffprobe_exe = Path(root) / "ffprobe.exe"
-
-    if not ffmpeg_exe or not ffprobe_exe:
-        print("✗ Could not find ffmpeg.exe or ffprobe.exe in downloaded archive")
-        return False
-
-    # Create ffmpeg directory and copy binaries
-    ffmpeg_dir = Path("ffmpeg")
-    ffmpeg_dir.mkdir(exist_ok=True)
-
-    print(f"Copying {ffmpeg_exe} to {ffmpeg_dir}")
-    shutil.copy2(ffmpeg_exe, ffmpeg_dir / "ffmpeg.exe")
-
-    print(f"Copying {ffprobe_exe} to {ffmpeg_dir}")
-    shutil.copy2(ffprobe_exe, ffmpeg_dir / "ffprobe.exe")
-
-    # Cleanup
-    print("Cleaning up temporary files...")
-    shutil.rmtree(temp_dir)
-
-    print("✓ FFmpeg binaries ready for Windows!")
+    print(f"✓ FFmpeg {FFMPEG_VERSION} binaries ready for Windows!")
     return True
 
 

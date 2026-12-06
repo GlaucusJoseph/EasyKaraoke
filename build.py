@@ -18,8 +18,8 @@ Requirements:
     - PyInstaller installed: pip install pyinstaller
     - All project dependencies installed (see requirements.txt)
 
-Author: EasyKaraoke Team
-License: MIT
+Author: Joseph Ortega (GlaucusJoseph)
+License: GPL-3.0-or-later
 """
 
 import argparse

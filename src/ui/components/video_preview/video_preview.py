@@ -166,7 +166,11 @@ from src.utils.preview_overlay import (
     sorted_positioned_blocks,
 )
 from src.utils.time_format import format_time
-from src.workers.waveform_loader import LIBROSA_AVAILABLE, WaveformLoaderThread
+from src.workers.waveform_loader import (
+    LIBROSA_AVAILABLE,
+    WaveformLoaderThread,
+    retire_waveform_loader,
+)
 
 if TYPE_CHECKING:
     from src.models.lyrics import LyricsModel
@@ -656,11 +660,9 @@ class VideoPreview(QWidget):
 
     def _load_waveform(self, file_path: str):
         """Load audio waveform data using librosa in background thread."""
-        # Cancel any existing loader thread
-        if self._waveform_loader and self._waveform_loader.isRunning():
-            self._waveform_loader.quit()
-            self._waveform_loader.wait()
-            self._waveform_loader = None
+        # Drop any loader still decoding (never blocks the UI).
+        retire_waveform_loader(self._waveform_loader)
+        self._waveform_loader = None
 
         if not LIBROSA_AVAILABLE or not self.waveform_widget:
             return
@@ -678,6 +680,8 @@ class VideoPreview(QWidget):
 
     def _on_waveform_loaded(self, samples, sample_rate: float):
         """Handle waveform data loaded successfully."""
+        if self.sender() is not self._waveform_loader:
+            return  # result of a loader that was replaced meanwhile
         if not self.waveform_widget:
             return
 
@@ -698,19 +702,13 @@ class VideoPreview(QWidget):
         self.duration = duration
         self.duration_changed.emit(duration)
 
-        # Clean up thread - disconnect signals first to prevent segfaults
-        if self._waveform_loader:
-            try:
-                self._waveform_loader.waveform_loaded.disconnect()
-                self._waveform_loader.loading_failed.disconnect()
-            except (TypeError, RuntimeError):
-                # Signals may already be disconnected, ignore errors
-                pass
-            self._waveform_loader.deleteLater()
-            self._waveform_loader = None
+        retire_waveform_loader(self._waveform_loader)
+        self._waveform_loader = None
 
     def _on_waveform_failed(self, error_message: str):
         """Handle waveform loading failure."""
+        if self._waveform_loader is not None and self.sender() is not self._waveform_loader:
+            return  # failure of a loader that was replaced meanwhile
         logger.error("Error loading waveform: %s", error_message)
 
         if self.waveform_widget:
@@ -719,16 +717,8 @@ class VideoPreview(QWidget):
             error_text = pg.TextItem(self.tr("Could not load the waveform"), color="r")
             self.waveform_widget.addItem(error_text)
 
-        # Clean up thread - disconnect signals first to prevent segfaults
-        if self._waveform_loader:
-            try:
-                self._waveform_loader.waveform_loaded.disconnect()
-                self._waveform_loader.loading_failed.disconnect()
-            except (TypeError, RuntimeError):
-                # Signals may already be disconnected, ignore errors
-                pass
-            self._waveform_loader.deleteLater()
-            self._waveform_loader = None
+        retire_waveform_loader(self._waveform_loader)
+        self._waveform_loader = None
 
     def _create_playback_controls(self, parent_layout: QVBoxLayout):
         """Create the transport bar: seek slider over one compact row."""
@@ -894,24 +884,9 @@ class VideoPreview(QWidget):
 
     def _clear_widgets(self):
         """Clear all preview widgets."""
-        # Cancel any running waveform loader - disconnect signals first
-        if self._waveform_loader:
-            try:
-                self._waveform_loader.waveform_loaded.disconnect()
-                self._waveform_loader.loading_failed.disconnect()
-            except (TypeError, RuntimeError):
-                # Signals may already be disconnected, ignore errors
-                pass
-
-            if self._waveform_loader.isRunning():
-                self._waveform_loader.quit()
-                if not self._waveform_loader.wait(1000):  # Wait up to 1 second
-                    # Thread didn't finish in time, terminate it
-                    self._waveform_loader.terminate()
-                    self._waveform_loader.wait(500)  # Wait a bit more after termination
-
-            self._waveform_loader.deleteLater()
-            self._waveform_loader = None
+        # Drop any loader still decoding: never wait on it or terminate it.
+        retire_waveform_loader(self._waveform_loader)
+        self._waveform_loader = None
 
         layout = self.layout()
 

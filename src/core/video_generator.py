@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import logging
 import math
+import os
 import queue
 import subprocess
 import sys
@@ -28,6 +29,21 @@ if TYPE_CHECKING:
 
 # Configure logging
 logger = logging.getLogger(__name__)
+
+
+def partial_output_path(output_path: Path) -> Path:
+    """Where an export is encoded before it replaces ``output_path``.
+
+    Keeps the extension last so FFmpeg still picks the container from it.
+    """
+    return output_path.with_name(f"{output_path.stem}.partial{output_path.suffix}")
+
+
+def _remove_partial(partial_path: Path) -> None:
+    try:
+        partial_path.unlink(missing_ok=True)
+    except OSError as exc:
+        logger.warning("Could not remove partial export %s: %s", partial_path, exc)
 
 
 def hidden_subprocess_kwargs() -> dict:
@@ -321,10 +337,14 @@ class VideoGenerator:
             progress_callback, self.PROGRESS_ENCODE_START, EncodeStatus.ENCODING_BASE
         )
 
+        # Encode next to the target and swap it in only on success: a cancelled
+        # or failed export must not destroy a previous video at that path.
+        final_path = Path(output_path)
+        partial_path = partial_output_path(final_path)
         cmd = self._build_ffmpeg_video_command(
             ffmpeg_path,
             media_file_path,
-            output_path,
+            str(partial_path),
             is_video=is_video,
             duration=duration,
             size=size,
@@ -340,16 +360,21 @@ class VideoGenerator:
         logger.info("One-pass FFmpeg video encode (no MoviePy)")
         logger.debug("Running FFmpeg command: %s", " ".join(cmd))
 
-        self._run_ffmpeg_with_progress(
-            cmd,
-            duration=duration,
-            progress_callback=progress_callback,
-            progress_start=self.PROGRESS_ENCODE_START,
-            progress_end=encode_end,
-            status=EncodeStatus.ENCODING_BASE,
-            output_path=output_path,
-            ffmpeg_path=ffmpeg_path,
-        )
+        try:
+            self._run_ffmpeg_with_progress(
+                cmd,
+                duration=duration,
+                progress_callback=progress_callback,
+                progress_start=self.PROGRESS_ENCODE_START,
+                progress_end=encode_end,
+                status=EncodeStatus.ENCODING_BASE,
+                output_path=str(partial_path),
+                ffmpeg_path=ffmpeg_path,
+            )
+            os.replace(partial_path, final_path)
+        except BaseException:
+            _remove_partial(partial_path)
+            raise
         self._report_progress(progress_callback, 1.0, EncodeStatus.VIDEO_DONE)
 
     @staticmethod
@@ -720,6 +745,7 @@ class VideoGenerator:
                                 "cannot",
                                 "unable",
                                 "not found",
+                                "invalid",
                                 "no such",
                                 "permission denied",
                                 "access denied",

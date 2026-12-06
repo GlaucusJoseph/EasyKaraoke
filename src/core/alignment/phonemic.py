@@ -68,8 +68,12 @@ class PhonemeForcedAlignBackend(AlignmentBackend):
             ) from exc
 
         try:
+            # Pinned like the registry models; kept out of model_registry
+            # because that list is what the installer prefetches, and this
+            # backend is personal-use only (GPL espeak-ng).
             self._model = Wav2Vec2ForCTC.from_pretrained(
-                "facebook/wav2vec2-lv-60-espeak-cv-ft"
+                "facebook/wav2vec2-lv-60-espeak-cv-ft",
+                revision="ae45363bf3413b374fecd9dc8bc1df0e24c3b7f4",
             )
             self._model.to(device)
             self._model.eval()

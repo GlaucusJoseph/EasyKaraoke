@@ -63,6 +63,29 @@ FURIGANA_SCALE = 0.5
 FURIGANA_GAP_FACTOR = 0.03
 FURIGANA_OVERHANG_FACTOR = 0.25
 
+# Bump when the generated ASS changes for the same project data, so cached
+# subtitles.ass files are regenerated (2: user text is escaped).
+ASS_FORMAT_VERSION = 2
+
+# A backslash that would start an ASS escape: line break (\N, \n), hard space
+# (\h) or literal brace (\{, \}). A WORD JOINER after it keeps the backslash
+# visible without libass reading the pair as an escape.
+_ASS_ESCAPE_START = re.compile(r"\\(?=[Nnh{}])")
+_WORD_JOINER = "⁠"
+
+
+def escape_ass_text(text: str) -> str:
+    r"""Make user text safe to put in an ASS Dialogue line.
+
+    Braces would open an override block (``Ooh {x2}`` renders as ``Ooh``) and
+    ``\N``/``\h`` typed in a lyric would become a break or a hard space.
+    Newlines are left for the caller to turn into ``\N``; carriage returns
+    are dropped.
+    """
+    text = text.replace("\r", "")
+    text = _ASS_ESCAPE_START.sub("\\\\" + _WORD_JOINER, text)
+    return text.replace("{", r"\{").replace("}", r"\}")
+
 
 def normalize_lyrics_display(value) -> str:
     return value if value in LYRICS_DISPLAY_MODES else LYRICS_DISPLAY_PRIMARY
@@ -208,6 +231,10 @@ class SubtitleGenerator:
                             "word": wt.word,
                             "start_time": wt.start_time,
                             "end_time": wt.end_time,
+                            "syllables": [
+                                [syl.text, syl.start_time, syl.end_time]
+                                for syl in wt.syllables or ()
+                            ],
                         }
                         for wt in block.word_timings
                     ],
@@ -222,6 +249,7 @@ class SubtitleGenerator:
             "fill_lead_seconds": self.fill_lead_seconds,
             "lyrics_display": self.lyrics_display,
             "alt_on_top": self.alt_on_top,
+            "ass_format_version": ASS_FORMAT_VERSION,
         }
 
         # Convert to JSON string and hash
@@ -510,7 +538,7 @@ class SubtitleGenerator:
         else:
             # Original text handling
             raw_text = block.text.upper() if self.uppercase else block.text
-            text = raw_text.replace("\n", "\\N")
+            text = escape_ass_text(raw_text).replace("\n", "\\N")
             shown = block.text
 
         if kind == "alt":
@@ -920,7 +948,7 @@ class SubtitleGenerator:
                     accumulated_cs += wait_cs
                 duration_cs = max(0, int(round((end - start) * 100)))
                 shown = piece_text.upper() if self.uppercase else piece_text
-                parts.append(f"{{\\kf{duration_cs}}}{shown}")
+                parts.append(f"{{\\kf{duration_cs}}}{escape_ass_text(shown)}")
                 accumulated_cs += duration_cs
             rendered_lines.append("".join(parts))
         return "\\N".join(rendered_lines)
@@ -951,7 +979,7 @@ class SubtitleGenerator:
             )
         if not timed:
             plain = alt.upper() if self.uppercase else alt
-            return plain.replace("\n", "\\N")
+            return escape_ass_text(plain).replace("\n", "\\N")
         return self._kf_text(block, timed)
 
     def _build_ass_tags(
@@ -1261,7 +1289,7 @@ class SubtitleGenerator:
                 f"Using plain text without karaoke effect"
             )
             fallback_text = block.text.upper() if self.uppercase else block.text
-            return fallback_text.replace("\n", "\\N")
+            return escape_ass_text(fallback_text).replace("\n", "\\N")
 
         # Construir texto con tags de karaoke fill progresivo
         # Formato: {\\kf<duration>}word
@@ -1367,13 +1395,13 @@ class SubtitleGenerator:
                 syl_parts = []
                 for s, dur in zip(timing.syllables, syl_durs):
                     s_text = s.text.upper() if self.uppercase else s.text
-                    syl_parts.append(f"{{\\kf{dur}}}{s_text}")
+                    syl_parts.append(f"{{\\kf{dur}}}{escape_ass_text(s_text)}")
 
                 result_parts.append("".join(syl_parts))
                 accumulated_cs += sum(syl_durs)
             else:
                 word_out = word.upper() if self.uppercase else word
-                result_parts.append(f"{{\\kf{duration_cs}}}{word_out}")
+                result_parts.append(f"{{\\kf{duration_cs}}}{escape_ass_text(word_out)}")
                 # Actualizar tiempo acumulado: agregar la duración del fill
                 accumulated_cs += duration_cs
 

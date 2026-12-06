@@ -213,6 +213,8 @@ class ExportVideoDialog(QDialog):
         )
         self.worker: Optional[VideoExportWorker] = None
         self.progress_manager: Optional[ProgressManager] = None
+        # Set once the user confirms Cancel; the worker then finishes on its own.
+        self._cancel_requested = False
 
         self.setWindowTitle(self.tr("Export Karaoke Video"))
         self.setModal(True)
@@ -978,8 +980,9 @@ class ExportVideoDialog(QDialog):
                 except Exception as e:  # noqa: BLE001 - duration estimate is optional
                     logger.debug("Could not estimate duration: %s", e)
 
+            # Progress arrives through the signal only (a callback too would
+            # update the UI twice per tick).
             self.progress_manager = ProgressManager(
-                progress_callback=self._on_progress_updated,
                 estimated_duration=estimated_duration,
             )
             self.progress_manager.progress_updated.connect(self._on_progress_updated)
@@ -1123,6 +1126,16 @@ class ExportVideoDialog(QDialog):
             success: True if export succeeded
             message: Status or error message
         """
+        if self._cancel_requested:
+            # The user already chose to cancel: no result dialogs, just close.
+            self._cancel_requested = False
+            self._reset_ui()
+            if self.worker is not None:
+                self.worker.deleteLater()
+                self.worker = None
+            self.reject()
+            return
+
         # Stop progress manager
         if self.progress_manager:
             self.progress_manager.finish(success, message)
@@ -1207,15 +1220,21 @@ class ExportVideoDialog(QDialog):
                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             )
             if result == QMessageBox.StandardButton.Yes:
-                self.worker.cancel()
-                if not self.worker.wait(5000):
-                    logger.warning("Worker thread did not finish within timeout")
-                else:
-                    self.worker.deleteLater()
-                    self.worker = None
-                self.reject()
+                self._request_cancel()
         else:
             self.reject()
+
+    def _request_cancel(self) -> None:
+        """Stop the running export; the dialog closes when the worker is done.
+
+        Waiting here would freeze the UI while FFmpeg is terminated, and
+        closing before the worker ends would let the main window rewrite the
+        ASS file FFmpeg is still reading.
+        """
+        self._cancel_requested = True
+        self.cancel_button.setEnabled(False)
+        self.progress_label.setText(self.tr("Cancelling export..."))
+        self.worker.cancel()
 
     def closeEvent(self, event):
         """Handle dialog close event."""
@@ -1229,15 +1248,6 @@ class ExportVideoDialog(QDialog):
                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             )
             if result == QMessageBox.StandardButton.Yes:
-                self.worker.cancel()
-                if not self.worker.wait(5000):
-                    logger.warning("Export worker did not finish; keeping dialog open")
-                    event.ignore()
-                    return
-                self.worker.deleteLater()
-                self.worker = None
-                event.accept()
-            else:
-                event.ignore()
+                self._request_cancel()
         else:
             event.accept()

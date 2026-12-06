@@ -12,6 +12,10 @@ preview.mp4
 # Cache regenerable
 .ass_cache.json
 
+# Copia previa a migrar y escritura atómica a medias
+project.json.bak
+project.json.tmp
+
 # Renders de salida
 output/
 

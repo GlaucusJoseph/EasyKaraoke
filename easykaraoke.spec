@@ -11,8 +11,8 @@ Live ASS preview (plan 5.3): bundles ``libasslite`` + ``libasslite_bundle``
 Usage:
     pyinstaller easykaraoke.spec
 
-Author: EasyKaraoke Team
-License: MIT
+Author: Joseph Ortega (GlaucusJoseph)
+License: GPL-3.0-or-later
 """
 
 import sys

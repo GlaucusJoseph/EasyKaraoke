@@ -12,6 +12,7 @@ from __future__ import annotations
 import hashlib
 import logging
 import os
+import threading
 from pathlib import Path
 from typing import Callable, Optional
 
@@ -22,6 +23,7 @@ logger = logging.getLogger(__name__)
 VOCALS_MODEL = "vocals_mel_band_roformer.ckpt"
 
 _SEPARATOR = None
+_SEPARATOR_LOCK = threading.Lock()
 
 
 class SeparationUnavailable(UserFacingError, RuntimeError):
@@ -52,20 +54,16 @@ def _file_key(path: str, model: str) -> str:
     return hashlib.sha1(raw.encode("utf-8")).hexdigest()[:16]
 
 
-def separate_vocals(
-    input_path: str, cache_dir: str | Path, *, model: str = VOCALS_MODEL
-) -> str:
-    """Separate the vocals stem; returns its cached path."""
-    cache_dir = Path(cache_dir)
-    cache_dir.mkdir(parents=True, exist_ok=True)
-    target = cache_dir / f"{Path(input_path).stem[:40]}_{_file_key(input_path, model)}_vocals.wav"
-    if target.exists():
-        return str(target)
-    if not is_available():
-        raise SeparationUnavailable(
-            QT_TRANSLATE_NOOP("CoreErrors", "audio-separator is not installed."),
-        )
+def release_separator() -> int:
+    """Forget the shared Separator and its loaded model; returns 1 if one was held."""
+    global _SEPARATOR
+    with _SEPARATOR_LOCK:
+        held, _SEPARATOR = _SEPARATOR, None
+    return 0 if held is None else 1
 
+
+def _run_separator(input_path: str, cache_dir: Path, model: str) -> list:
+    """Run the shared Separator into ``cache_dir`` (call with the lock held)."""
     global _SEPARATOR
     try:
         from audio_separator.separator import Separator
@@ -85,13 +83,34 @@ def separate_vocals(
         instance = getattr(_SEPARATOR, "model_instance", None)
         if instance is not None:
             instance.output_dir = str(cache_dir)
-        outputs = _SEPARATOR.separate(input_path)
+        return _SEPARATOR.separate(input_path)
     except Exception as exc:  # noqa: BLE001
         raise SeparationUnavailable(
             QT_TRANSLATE_NOOP("CoreErrors", "Separation with {model} failed: {error}"),
             model=model,
             error=exc,
         ) from exc
+
+
+def separate_vocals(
+    input_path: str, cache_dir: str | Path, *, model: str = VOCALS_MODEL
+) -> str:
+    """Separate the vocals stem; returns its cached path."""
+    cache_dir = Path(cache_dir)
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    target = cache_dir / f"{Path(input_path).stem[:40]}_{_file_key(input_path, model)}_vocals.wav"
+    if target.exists():
+        return str(target)
+    if not is_available():
+        raise SeparationUnavailable(
+            QT_TRANSLATE_NOOP("CoreErrors", "audio-separator is not installed."),
+        )
+
+    # The shared Separator is re-pointed at this song's cache dir: two runs at
+    # once would write one song's stem into the other's project (and load the
+    # model twice).
+    with _SEPARATOR_LOCK:
+        outputs = _run_separator(input_path, cache_dir, model)
 
     chosen = None
     for name in outputs:

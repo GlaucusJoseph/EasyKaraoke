@@ -160,7 +160,13 @@ Si ejecutas `download_ffmpeg.py` una vez, FFmpeg queda en `ffmpeg/` y todos los 
 
 ## 📝 Licencia
 
-MIT License — código abierto. Cualquiera puede usar, modificar y distribuir el software, también con fines comerciales. Ver [LICENSE](LICENSE).
+Copyright (C) 2026 Joseph Ortega (GlaucusJoseph)
+
+EasyKaraoke es software libre: puedes redistribuirlo y/o modificarlo bajo los términos de la **GNU General Public License** publicada por la Free Software Foundation, versión 3 o (a tu elección) cualquier versión posterior (**GPL-3.0-or-later**). Ver [LICENSE](LICENSE).
+
+En la práctica: cualquiera puede usarlo (también con fines comerciales), modificarlo y redistribuirlo, pero quien distribuya el programa o una versión modificada debe entregar también su código fuente bajo la misma licencia.
+
+Se distribuye SIN NINGUNA GARANTÍA; ni siquiera la garantía implícita de COMERCIABILIDAD o IDONEIDAD PARA UN PROPÓSITO PARTICULAR.
 
 Avisos de bibliotecas nativas del preview ASS (libass y deps): [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 

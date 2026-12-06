@@ -18,9 +18,11 @@ from pathlib import Path
 from typing import Optional
 
 from PyQt6.QtCore import QCoreApplication, Qt
+from PyQt6.QtGui import QCursor
 from PyQt6.QtWidgets import (
     QMessageBox,
     QProgressDialog,
+    QToolTip,
 )
 
 from src.core.layout import fill_missing_slots
@@ -79,7 +81,8 @@ class AutoSyncMixin:
             )
             return
 
-        if self._auto_sync_worker and self._auto_sync_worker.isRunning():
+        # Also a phrase re-sync: two runs would load the alignment models twice.
+        if self._sync_running():
             QMessageBox.warning(
                 self,
                 translate("MainWindow", "Auto-sync"),
@@ -157,6 +160,7 @@ class AutoSyncMixin:
             audio_meta=audio_meta,
             align_engine=align_engine,
         )
+        self._keep_worker_until_finished(self._auto_sync_worker)
         self._auto_sync_worker.progress_updated.connect(self._on_auto_sync_progress)
         self._auto_sync_worker.sync_finished.connect(self._on_auto_sync_finished)
         self._auto_sync_progress_dialog.canceled.connect(
@@ -399,7 +403,10 @@ class AutoSyncMixin:
             return
         target = next_dubious_target(model.get_blocks(), self.playback.position())
         if target is None:
-            self._update_save_status(translate("MainWindow", "No dubious words left"))
+            # A passing hint: the save-status slot must keep showing unsaved work.
+            QToolTip.showText(
+                QCursor.pos(), translate("MainWindow", "No dubious words left"), self
+            )
             return
         self._focus_word(target.block_id, target.word_index)
 
@@ -453,6 +460,9 @@ class AutoSyncMixin:
             if blocks_model:
                 # Apply synced timings only on the GUI thread (never from QThread).
                 blocks_model.from_dict_list(blocks_data)
+                # A full sync is not undoable yet: older timing commands would
+                # write their pre-sync snapshots over the new result.
+                self.undo_stack.clear()
                 self._mark_auto_sync_provenance(blocks_model)
                 # New phrases get a line; positions chosen before are kept.
                 fill_missing_slots(
@@ -514,6 +524,22 @@ class AutoSyncMixin:
             )
         except OSError as exc:
             logger.warning("Failed to persist auto-sync report: %s", exc)
+
+    def _keep_worker_until_finished(self, worker) -> None:
+        """Hold a sync worker until its thread really ends, then delete it.
+
+        The result slots drop ``self._*_worker`` as soon as the result signal
+        arrives, which is emitted from inside ``run()``: without another
+        reference the QThread could be destroyed while still running.
+        """
+        keep = self.__dict__.setdefault("_finishing_workers", set())
+        keep.add(worker)
+
+        def _finished() -> None:
+            keep.discard(worker)
+            worker.deleteLater()
+
+        worker.finished.connect(_finished)
 
     def _sync_running(self) -> bool:
         workers = (self._auto_sync_worker, self.__dict__.get("_block_resync_worker"))
@@ -605,6 +631,7 @@ class AutoSyncMixin:
             word_index=word_index,
         )
         self._block_resync_worker = worker
+        self._keep_worker_until_finished(worker)
         worker.progress_updated.connect(
             lambda code: dialog.setLabelText(self._auto_sync_status_label(code))
         )

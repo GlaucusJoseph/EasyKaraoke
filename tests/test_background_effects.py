@@ -114,6 +114,8 @@ class TestZoomWithOriginalSize(unittest.TestCase):
             "src.core.video_generator.Path.exists", return_value=True
         ), patch(
             "src.core.video_generator.Path.mkdir"
+        ), patch(
+            "src.core.video_generator.os.replace"
         ):
             self.gen.generate_video(
                 media_file_path="song.mp4",

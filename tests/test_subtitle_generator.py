@@ -4,8 +4,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from src.core.subtitle_generator import SubtitleGenerator
-from src.models import LyricsModel, WordTiming
+from src.core.subtitle_generator import _WORD_JOINER, SubtitleGenerator, escape_ass_text
+from src.models import LyricsModel, SyllableTiming, WordTiming
 
 
 class TestSubtitleGeneratorGoldenAss(unittest.TestCase):
@@ -151,6 +151,73 @@ class TestSubtitleGeneratorGoldenAss(unittest.TestCase):
         ass = self._generate(model, uppercase=True)
         self.assertIn("HOLA", ass)
         self.assertNotIn("hola", ass.split("Dialogue:")[-1])
+
+
+
+class TestEscapeAssText(unittest.TestCase):
+    """Lyrics are text, never ASS markup (an override block hides ``{x2}``)."""
+
+    def test_braces_become_literal(self):
+        self.assertEqual(escape_ass_text("Ooh {x2}"), r"Ooh \{x2\}")
+
+    def test_typed_escapes_stay_visible(self):
+        for typed in (r"a\Nb", r"a\nb", r"a\hb", r"a\{b"):
+            escaped = escape_ass_text(typed)
+            self.assertNotIn("\\" + typed[2], escaped.replace("\\{", ""), typed)
+            self.assertEqual(escaped.replace(_WORD_JOINER, "").replace("\\{", "{"), typed)
+
+    def test_plain_text_and_newlines_untouched(self):
+        self.assertEqual(escape_ass_text("静寂 seijaku\nC:\\x"), "静寂 seijaku\nC:\\x")
+
+    def test_carriage_returns_dropped(self):
+        self.assertEqual(escape_ass_text("a\r\nb"), "a\nb")
+
+
+class TestSubtitleGeneratorEscapesLyrics(unittest.TestCase):
+    def setUp(self):
+        self._tmpdir = tempfile.TemporaryDirectory()
+        self.project_dir = Path(self._tmpdir.name)
+
+    def tearDown(self):
+        self._tmpdir.cleanup()
+
+    def _dialogue(self, model: LyricsModel) -> str:
+        gen = SubtitleGenerator(model, self.project_dir)
+        self.assertTrue(gen.generate_ass_file(force=True))
+        ass = gen.get_ass_file_path().read_text(encoding="utf-8")
+        return ass.split("Dialogue:")[-1]
+
+    def test_plain_block_braces_escaped(self):
+        model = LyricsModel()
+        model.add_block("Ooh {x2}", 0.0, 1.0)
+        self.assertIn(r"Ooh \{x2\}", self._dialogue(model))
+
+    def test_karaoke_words_and_syllables_escaped(self):
+        model = LyricsModel()
+        block = model.add_block("{la} ok", 0.0, 2.0)
+        block.word_timings = [
+            WordTiming("{la}", 0.0, 1.0),
+            WordTiming(
+                "ok",
+                1.0,
+                2.0,
+                syllables=[SyllableTiming("o}", 1.0, 1.5), SyllableTiming("k", 1.5, 2.0)],
+            ),
+        ]
+        dialogue = self._dialogue(model)
+        self.assertIn(r"{\kf100}\{la\}", dialogue)
+        self.assertIn(r"{\kf50}o\}", dialogue)
+
+    def test_syllable_change_invalidates_cache(self):
+        model = LyricsModel()
+        block = model.add_block("ok", 0.0, 2.0)
+        block.word_timings = [
+            WordTiming("ok", 0.0, 2.0, syllables=[SyllableTiming("o", 0.0, 1.0), SyllableTiming("k", 1.0, 2.0)])
+        ]
+        gen = SubtitleGenerator(model, self.project_dir)
+        before = gen._compute_content_hash()
+        block.word_timings[0].syllables[0].end_time = 0.5
+        self.assertNotEqual(gen._compute_content_hash(), before)
 
 
 if __name__ == "__main__":

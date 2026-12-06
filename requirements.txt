@@ -35,6 +35,9 @@ scipy
 # Nota: whisperx arrastra torch~=2.8 y un árbol grande; modelos align en runtime.
 whisperx==3.8.6
 torch
+# torchaudio.functional.forced_align (MMS_FA / phoneme backends) is removed in
+# 2.9: stay below it until those backends move to another aligner.
+torchaudio<2.9
 # Phonetic IPA forced alignment (G2P via phonemizer / espeak-ng; build personal)
 phonemizer
 # Lectura japonesa (kanji → furigana) para letras en escritura japonesa.

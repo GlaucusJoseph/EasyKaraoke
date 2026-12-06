@@ -23,7 +23,7 @@
 #ifndef MyAppVersion
   #define MyAppVersion "0.0.0-dev"
 #endif
-#define MyAppPublisher "EasyKaraoke Team"
+#define MyAppPublisher "Joseph Ortega (GlaucusJoseph)"
 #define MyAppURL "https://github.com/GlaucusJoseph/EasyKaraoke"
 #define MyAppExeName "EasyKaraoke.exe"
 #define AppGuid "8F3A4B2C-1D5E-4F6A-9B8C-2E3D4F5A6B7C"

@@ -23,6 +23,29 @@ logger = logging.getLogger(__name__)
 # Placeholder labels that an old style-panel bug saved as real group names.
 GHOST_GROUP_NAMES = frozenset({"(No groups)", "(Sin grupos)"})
 
+# Copy of project.json taken before an open rewrites it (migration/normalization).
+BACKUP_SUFFIX = ".bak"
+
+
+def write_json_atomic(path: Path, data: Any) -> None:
+    """Write ``data`` as JSON to ``path`` without ever leaving it truncated.
+
+    The JSON is serialized first (a TypeError leaves the file untouched), then
+    written to ``<name>.tmp``, flushed to disk and swapped in with
+    ``os.replace``. A crash mid-write leaves the previous file intact.
+    """
+    payload = json.dumps(data, indent=2, ensure_ascii=False)
+    tmp = path.with_name(path.name + ".tmp")
+    try:
+        with open(tmp, "w", encoding="utf-8") as f:
+            f.write(payload)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, path)
+    except BaseException:
+        tmp.unlink(missing_ok=True)
+        raise
+
 
 def parse_project_version(version: str) -> Version:
     """Parse a project.json version string (PEP 440 / packaging semantics).
@@ -48,6 +71,24 @@ class ProjectManager:
         self.is_project_open = False
         self._has_unsaved_changes = False
         self._project_data: Optional[Dict[str, Any]] = None
+        # Version of the last opened project when a newer app wrote it (shown
+        # once to the user through take_newer_version_notice()).
+        self._newer_version_notice: Optional[str] = None
+
+    @classmethod
+    def newer_than_current(cls, version: Any) -> bool:
+        """True if ``version`` was written by a newer EasyKaraoke."""
+        if not isinstance(version, str):
+            return False
+        try:
+            return parse_project_version(version) > parse_project_version(cls.CURRENT_VERSION)
+        except InvalidVersion:
+            return False
+
+    def take_newer_version_notice(self) -> Optional[str]:
+        """Project version to warn about (newer app), once per open; else None."""
+        version, self._newer_version_notice = self._newer_version_notice, None
+        return version
 
     @staticmethod
     def version_needs_migration(version: str, current: str) -> bool:
@@ -82,8 +123,7 @@ class ProjectManager:
             now = datetime.now().isoformat()
             project_data = self._create_default_project_data(project_dir.name, now)
 
-            with open(project_file, "w", encoding="utf-8") as f:
-                json.dump(project_data, f, indent=2, ensure_ascii=False)
+            write_json_atomic(project_file, project_data)
 
             self._ensure_sync_reports_dir(project_dir)
 
@@ -146,7 +186,8 @@ class ProjectManager:
 
             try:
                 with open(project_file, "r", encoding="utf-8") as f:
-                    project_data = json.load(f)
+                    raw_text = f.read()
+                project_data = json.loads(raw_text)
             except json.JSONDecodeError as e:
                 return False, ProjectError(
                     ProjectErrorCode.JSON_CORRUPT,
@@ -157,6 +198,9 @@ class ProjectManager:
             if validation_error:
                 return False, validation_error
 
+            original_data = deepcopy(project_data)
+            stored_version = project_data.get("version")
+            from_newer_app = self.newer_than_current(stored_version)
             try:
                 project_data = self._migrate_project(project_data)
             except Exception as e:  # noqa: BLE001 - boundary: unexpected errors become a typed ProjectError
@@ -174,9 +218,21 @@ class ProjectManager:
 
             self._ensure_sync_reports_dir(project_dir)
 
-            success, error = self.save_project(silent=True)
-            if not success:
-                logger.warning("Failed to save normalized project: %s", error)
+            self._newer_version_notice = stored_version if from_newer_app else None
+            if from_newer_app:
+                # Written by a newer app: leave the file alone until the user
+                # saves (the UI warns that saving converts it to this version).
+                logger.warning(
+                    "Project version %s is newer than %s", stored_version, self.CURRENT_VERSION
+                )
+            else:
+                if project_data != original_data:
+                    # Opening is about to rewrite project.json: keep what was on disk.
+                    self._write_backup(project_file, raw_text)
+
+                success, error = self.save_project(silent=True)
+                if not success:
+                    logger.warning("Failed to save normalized project: %s", error)
 
             self._has_unsaved_changes = False
             save_last_project(str(project_dir))
@@ -232,8 +288,7 @@ class ProjectManager:
             self._project_data["version"] = self.CURRENT_VERSION
 
             try:
-                with open(project_file, "w", encoding="utf-8") as f:
-                    json.dump(self._project_data, f, indent=2, ensure_ascii=False)
+                write_json_atomic(project_file, self._project_data)
             except PermissionError:
                 return False, ProjectError(
                     ProjectErrorCode.WRITE_PERMISSION_FILE,
@@ -256,6 +311,15 @@ class ProjectManager:
                     "path": str(self.current_project_path),
                 },
             )
+
+    @staticmethod
+    def _write_backup(project_file: Path, raw_text: str) -> None:
+        """Save the pre-open text of ``project_file`` next to it (best effort)."""
+        backup = project_file.with_name(project_file.name + BACKUP_SUFFIX)
+        try:
+            backup.write_text(raw_text, encoding="utf-8")
+        except OSError as e:
+            logger.warning("Could not write project backup %s: %s", backup, e)
 
     def get_project_path(self) -> Optional[Path]:
         """Get the path of the current project."""

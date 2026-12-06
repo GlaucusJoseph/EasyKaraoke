@@ -25,6 +25,7 @@ from __future__ import annotations
 import logging
 import os
 import statistics
+import threading
 from dataclasses import dataclass, field
 from typing import Callable, Optional, Sequence
 
@@ -70,6 +71,8 @@ CONFIDENCE_SINGLE = 0.3
 SINGLE_SCORE_OK = 0.3
 
 _ALIGNER_CACHE: dict[str, CharCTCAligner] = {}
+# Each aligner holds a 1-2 GB model: never build the same one twice at once.
+_ALIGNER_LOCK = threading.Lock()
 
 
 _REGISTRY_ID = {
@@ -80,6 +83,19 @@ _REGISTRY_ID = {
 
 
 def _aligner(kind: str) -> CharCTCAligner:
+    with _ALIGNER_LOCK:
+        return _aligner_locked(kind)
+
+
+def release_aligners() -> int:
+    """Forget the cached aligners (their models are freed once unreferenced)."""
+    with _ALIGNER_LOCK:
+        count = len(_ALIGNER_CACHE)
+        _ALIGNER_CACHE.clear()
+    return count
+
+
+def _aligner_locked(kind: str) -> CharCTCAligner:
     if kind not in _ALIGNER_CACHE:
         from src.core.alignment.model_registry import assert_usable_in_product
 

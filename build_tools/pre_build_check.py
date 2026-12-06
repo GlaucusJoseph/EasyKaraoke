@@ -8,8 +8,8 @@ package. It checks dependencies, resources, and configuration.
 Usage:
     python build_tools/pre_build_check.py
 
-Author: EasyKaraoke Team
-License: MIT
+Author: Joseph Ortega (GlaucusJoseph)
+License: GPL-3.0-or-later
 """
 
 import sys

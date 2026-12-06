@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
 
-from PyQt6.QtWidgets import QApplication
+from PyQt6.QtWidgets import QApplication, QMessageBox
 
 from src.models import LyricsModel
 from src.ui.dialogs.export_video_dialog import ExportVideoDialog
@@ -426,6 +426,57 @@ class TestExportVideoIntegration(unittest.TestCase):
         self.assertTrue(dialog.audio_combo.isEnabled())
         self.assertTrue(dialog.size_combo.isEnabled())
         self.assertEqual(dialog._extension_for_mode(), ".mp4")
+
+
+class TestExportCancel(unittest.TestCase):
+    """Cancel never blocks the UI; the dialog closes once the worker is done."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.app = QApplication.instance() or QApplication([])
+
+    def _dialog(self) -> ExportVideoDialog:
+        project_manager = Mock()
+        project_manager.is_project_open = True
+        project_manager.get_project_path.return_value = Path("/test/project")
+        project_manager.get_project_name.return_value = "test_project"
+        dialog = ExportVideoDialog(
+            lyrics_model=LyricsModel(),
+            project_manager=project_manager,
+            media_file_path="/test/media.mp4",
+        )
+        dialog.worker = Mock()
+        dialog.worker.isRunning.return_value = True
+        return dialog
+
+    def test_confirmed_cancel_signals_worker_without_waiting_or_closing(self):
+        dialog = self._dialog()
+        worker = dialog.worker
+        with patch(
+            "src.ui.dialogs.export_video_dialog.QMessageBox.question",
+            return_value=QMessageBox.StandardButton.Yes,
+        ), patch.object(dialog, "reject") as reject:
+            dialog._on_cancel_clicked()
+
+        worker.cancel.assert_called_once_with()
+        worker.wait.assert_not_called()
+        reject.assert_not_called()
+        self.assertFalse(dialog.cancel_button.isEnabled())
+
+    def test_finish_after_cancel_closes_without_result_dialogs(self):
+        dialog = self._dialog()
+        worker = dialog.worker
+        dialog._cancel_requested = True
+        with patch("src.ui.dialogs.export_video_dialog.QMessageBox") as boxes, patch.object(
+            dialog, "reject"
+        ) as reject:
+            dialog._on_export_finished(True, "done")
+
+        reject.assert_called_once_with()
+        boxes.information.assert_not_called()
+        boxes.critical.assert_not_called()
+        worker.deleteLater.assert_called_once_with()
+        self.assertIsNone(dialog.worker)
 
 
 if __name__ == "__main__":

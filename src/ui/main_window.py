@@ -81,6 +81,8 @@ class MainWindow(AutoSyncMixin, QMainWindow):
         self._pending_sync_tip_model = None
         self.undo_stack = QUndoStack(self)
         self.undo_stack.setUndoLimit(100)
+        # Model the undo commands were recorded against (see _reset_undo_for_model).
+        self._undo_model = None
         self._setup_ui()
         self.playback = PlaybackCoordinator(self.preview, parent=self)
         self._ass_refresh = AssRefreshCoordinator(
@@ -111,6 +113,7 @@ class MainWindow(AutoSyncMixin, QMainWindow):
         self.timeline_widget.waveform_loading_finished.connect(self._update_project_loading)
         self.project_ready.connect(self._show_pending_sync_tip)
         # Connect LyricsEditor blocks_parsed signal to TimelineWidget, ControlPanel, StylePanel, Preview
+        self.lyrics_editor.blocks_parsed.connect(self._reset_undo_for_model)
         self.lyrics_editor.blocks_parsed.connect(self.timeline_widget.update_blocks)
         self.lyrics_editor.blocks_parsed.connect(self.style_panel.set_blocks_model)
         self.lyrics_editor.blocks_parsed.connect(
@@ -336,9 +339,32 @@ class MainWindow(AutoSyncMixin, QMainWindow):
             self.style_panel.set_song_language(project_data.get("song_language"))
 
         if has_project:
+            newer_version = self.project_manager.take_newer_version_notice()
+            if newer_version:
+                # After the loading dialog, like the other open notices.
+                self.project_ready.connect(
+                    lambda v=newer_version: self._warn_newer_project_version(v),
+                    Qt.ConnectionType.SingleShotConnection,
+                )
             self._start_project_loading()
         else:
             self._close_project_loading()
+
+    def _warn_newer_project_version(self, version: str) -> None:
+        """The project was saved by a newer EasyKaraoke: opening is fine, but
+        saving here rewrites it in this version's format."""
+        QMessageBox.warning(
+            self,
+            self.tr("Project from a newer version"),
+            self.tr(
+                "This project was saved with a newer version of EasyKaraoke "
+                "(project format %1; this version uses %2).\n\n"
+                "You can work with it, but settings this version does not know "
+                "may be lost when you save. Update EasyKaraoke to keep them."
+            )
+            .replace("%1", version)
+            .replace("%2", self.project_manager.CURRENT_VERSION),
+        )
 
     def _project_media_loading(self) -> bool:
         return self.control_panel.is_loading_media() or self.timeline_widget.is_waveform_loading()
@@ -458,25 +484,7 @@ class MainWindow(AutoSyncMixin, QMainWindow):
 
         self.project_manager.update_project_data(update)
 
-        # Generate ASS file automatically (but NOT preview video)
-        # Preview video is only generated when user clicks "Generar Preview" button
-        if (
-            self.project_manager.is_project_open
-            and self.control_panel.get_current_file_path()
-        ):
-            project_dir = self.project_manager.get_project_path()
-            if project_dir:
-                try:
-                    ensure_project_ass(
-                        blocks_model,
-                        project_dir,
-                        self.project_manager.get_project_data(),
-                        force=True,
-                    )
-                    logger.info("ASS file updated after style change")
-                except Exception as e:  # noqa: BLE001 - ASS regeneration is best-effort; keep the editor running
-                    logger.warning(f"Could not generate ASS file: {e}")
-
+        # Regenerates subtitles.ass (once) and reloads the live preview.
         self._refresh_ass_live(force=True)
         self._sync_preview_overlay()
         # Group renames / colors show up in the timeline and the blocks table
@@ -496,6 +504,19 @@ class MainWindow(AutoSyncMixin, QMainWindow):
         self._apply_overlay_settings_from_project()
         self._refresh_ass_live(force=True)
         self._sync_preview_overlay()
+
+    def _reset_undo_for_model(self, blocks_model) -> None:
+        """Drop undo history recorded against a lyrics model that was replaced.
+
+        Commands keep a reference to the model they edited. After a lyrics
+        re-parse or opening a project that model is gone from the views, so
+        undoing would edit an invisible object while marking blocks of the new
+        one as manual.
+        """
+        if blocks_model is self._undo_model:
+            return
+        self._undo_model = blocks_model
+        self.undo_stack.clear()
 
     def _on_blocks_updated_for_preview(self, blocks_model) -> None:
         """Refresh live overlay when lyrics blocks change."""
@@ -695,20 +716,6 @@ class MainWindow(AutoSyncMixin, QMainWindow):
         stored.update(settings)
         update = {"subtitle_settings": stored}
         self.project_manager.update_project_data(update)
-
-        # Regenerate ASS if we have a model loaded (affects preview/export)
-        blocks_model = self.timeline_widget.get_blocks_model()
-        project_dir = self.project_manager.get_project_path()
-        if blocks_model and project_dir:
-            try:
-                ensure_project_ass(
-                    blocks_model,
-                    project_dir,
-                    self.project_manager.get_project_data(),
-                    force=True,
-                )
-            except Exception as e:  # noqa: BLE001 - ASS regeneration is best-effort; keep the editor running
-                logger.warning(f"Could not regenerate ASS after settings change: {e}")
 
         self._update_save_status(self.tr("Unsaved changes"))
         self._apply_overlay_settings_from_project()
@@ -1102,11 +1109,11 @@ class MainWindow(AutoSyncMixin, QMainWindow):
 
         If there are unsaved changes, ask the user if they want to save,
         discard changes, or cancel the close operation.
-        Cancels/waits for auto-sync and preview workers so QThreads are not
-        destroyed while running.
+        Refuses while a sync worker runs so its QThread is not destroyed
+        mid-run.
         """
-        # Wait for auto-sync worker so we don't destroy QThread while it's running
-        if self._auto_sync_worker and self._auto_sync_worker.isRunning():
+        # Full sync or phrase re-sync: never destroy a QThread while it runs.
+        if self._sync_running():
             QMessageBox.information(
                 self,
                 self.tr("Auto-sync in progress"),

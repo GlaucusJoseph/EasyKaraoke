@@ -27,8 +27,8 @@ Requirements:
     - .NET Framework 4.5+ csc.exe (ships with Windows 10/11)
     - Internet (first run downloads uv and FFmpeg)
 
-Author: EasyKaraoke Team
-License: MIT
+Author: Joseph Ortega (GlaucusJoseph)
+License: GPL-3.0-or-later
 """
 
 import argparse
@@ -56,6 +56,9 @@ UV_URL = (
     f"https://github.com/astral-sh/uv/releases/download/{UV_VERSION}/"
     "uv-x86_64-pc-windows-msvc.zip"
 )
+# SHA-256 of that zip (as published next to it in the release). Bump with
+# UV_VERSION.
+UV_SHA256 = "7c38608c8a18ee137d748a1773053b07ec8f3a30fab49aebaa6f4e4efeceb019"
 
 # Where the updater looks for releases. latest.json must be an asset of the
 # latest GitHub release; component URLs point at the versioned release so an
@@ -189,7 +192,11 @@ def ensure_uv():
             print(f"OK: {uv_exe}")
             return
     with urllib.request.urlopen(UV_URL) as response:
-        archive = zipfile.ZipFile(io.BytesIO(response.read()))
+        payload = response.read()
+    actual = hashlib.sha256(payload).hexdigest()
+    if actual != UV_SHA256:
+        sys.exit(f"uv download checksum mismatch: expected {UV_SHA256}, got {actual}")
+    archive = zipfile.ZipFile(io.BytesIO(payload))
     uv_exe.write_bytes(archive.read("uv.exe"))
     print(f"Downloaded: {uv_exe}")
 

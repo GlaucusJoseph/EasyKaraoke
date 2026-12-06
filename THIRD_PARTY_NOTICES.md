@@ -1,7 +1,7 @@
 # Third-party notices — EasyKaraoke
 
-EasyKaraoke application code is licensed under the **MIT License**
-(see [LICENSE](LICENSE)).
+EasyKaraoke application code is licensed under the **GNU General Public
+License v3.0 or later** (GPL-3.0-or-later; see [LICENSE](LICENSE)).
 
 The live ASS preview path redistributes native libraries via
 `libasslite` / `libasslite_bundle` (PyInstaller one-folder / installer).
@@ -42,8 +42,8 @@ Exact DLL/SO filenames and versions depend on the installed
 
 | Component | Notes |
 |-----------|--------|
-| PyQt6 | LGPL/commercial — see Riverbank / Qt terms |
-| FFmpeg (if shipped under `ffmpeg/`) | Typically LGPL build; see FFmpeg legal |
+| PyQt6 | **GPLv3** or Riverbank commercial license (Qt itself is LGPLv3); used here under the GPL |
+| FFmpeg 8.0.1 "essentials" (gyan.dev, shipped under `ffmpeg/`) | **GPLv3** build (includes GPL components such as libx264); run as a separate program. Source: <https://ffmpeg.org/download.html>, build info: <https://www.gyan.dev/ffmpeg/builds/> |
 | OpenAI Whisper + PyTorch | Separately licensed; models download at runtime |
 | WhisperX + PyTorch + wav2vec2 align models | BSD/Apache-family upstreams; models download at runtime (not bundled) |
 | pyannote / faster-whisper (transitive) | Pulled by WhisperX; diarization **not used** by EasyKaraoke Auto-sync |

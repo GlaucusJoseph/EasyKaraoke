@@ -69,6 +69,45 @@ class WaveformLoaderThread(QThread):
             return
         try:
             samples, sr = load_waveform_samples(self.file_path, self.sample_rate)
-            self.waveform_loaded.emit(samples, sr)
         except Exception as e:  # noqa: BLE001 - worker boundary: report through the failure signal
-            self.loading_failed.emit(str(e))
+            if not self.isInterruptionRequested():
+                self.loading_failed.emit(str(e))
+            return
+        if not self.isInterruptionRequested():
+            self.waveform_loaded.emit(samples, sr)
+
+
+# Loaders the UI gave up on, kept alive until their decode returns (a QThread
+# destroyed while running aborts the process).
+_retired_loaders: set[WaveformLoaderThread] = set()
+
+
+def retire_waveform_loader(loader: Optional[WaveformLoaderThread]) -> None:
+    """Detach a loader whose result is no longer wanted, without blocking.
+
+    ``librosa.load`` cannot be interrupted, and ``quit()`` does nothing for a
+    thread without an event loop, so waiting would freeze the UI until the
+    decode ends and ``terminate()`` could kill it while holding interpreter
+    locks. Instead the loader is disconnected, told not to emit, and deletes
+    itself once ``run()`` returns.
+    """
+    if loader is None:
+        return
+    loader.requestInterruption()
+    for signal in (loader.waveform_loaded, loader.loading_failed):
+        try:
+            signal.disconnect()
+        except (TypeError, RuntimeError):
+            pass  # nothing connected
+    if not loader.isRunning():
+        loader.deleteLater()
+        return
+    _retired_loaders.add(loader)
+
+    def _finished() -> None:
+        _retired_loaders.discard(loader)
+        loader.deleteLater()
+
+    loader.finished.connect(_finished)
+    if loader.isFinished():
+        _finished()  # ended between the isRunning() check and connect()

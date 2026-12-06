@@ -48,7 +48,7 @@ from src.models import LyricBlock, LyricsModel, SyllableTiming, WordTiming
 
 logger = logging.getLogger(__name__)
 
-# Sample rate used by whisperx.load_audio
+# Sample rate of the 16 kHz decode (_decode_16k, same as WhisperX expects)
 _WHISPERX_SR = 16000
 _DEFAULT_SPEECH_MARGIN_S = 0.5
 _ASR_MODEL_DEFAULT = "base"
@@ -392,7 +392,7 @@ def _estimate_speech_intervals(
 
     whisperx = _import_whisperx()
     try:
-        audio = whisperx.load_audio(audio_path)
+        audio = _decode_16k(audio_path)
         model = whisperx.load_model(
             model_name,
             device,
@@ -592,7 +592,7 @@ def _run_whisperx_align(
     """Load audio + align model and run forced alignment (no ASR text)."""
     whisperx = _import_whisperx()
     try:
-        audio = whisperx.load_audio(audio_path)
+        audio = _decode_16k(audio_path)
         model_a, metadata = whisperx.load_align_model(
             language_code=language, device=device
         )
@@ -873,11 +873,23 @@ ENGINE_KARAOKE = "karaoke"
 ENGINE_WINDOWS = "windows_degraded"
 
 
+def _decode_16k(audio_path: str):
+    """16 kHz mono float32, decoded with the bundled FFmpeg when present.
+
+    ``whisperx.load_audio`` runs a bare ``ffmpeg`` from PATH, which the
+    installer does not set up. Same command and output (s16le / 32768).
+    """
+    from src.core.hybrid_sync import load_audio_16k
+
+    return load_audio_16k(audio_path)
+
+
 def _load_align_audio(audio_path: str):
     """Load the 16 kHz mono waveform used by the global align backend."""
-    whisperx = _import_whisperx()
     try:
-        return whisperx.load_audio(audio_path)
+        return _decode_16k(audio_path)
+    except AutoSyncError:
+        raise
     except Exception as exc:  # noqa: BLE001
         raise AutoSyncError(
             QT_TRANSLATE_NOOP("CoreErrors", "Could not load the audio to align: {error}"),
@@ -1507,7 +1519,7 @@ def _resolve_audio_duration(audio_path: str) -> float:
     if duration is None or duration <= 0:
         whisperx = _import_whisperx()
         try:
-            loaded = whisperx.load_audio(audio_path)
+            loaded = _decode_16k(audio_path)
             duration = float(len(loaded) / _WHISPERX_SR)
         except Exception as exc:  # noqa: BLE001 - surfaced as a typed AutoSyncError
             raise AutoSyncError(

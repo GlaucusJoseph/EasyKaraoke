@@ -4,6 +4,7 @@ import logging
 from pathlib import Path
 from typing import Optional
 
+import numpy as np
 from PyQt6.QtCore import QEvent, Qt, pyqtSignal
 from PyQt6.QtWidgets import (
     QHBoxLayout,
@@ -39,7 +40,11 @@ from src.ui.components.timeline_widget.timeline_rail import (
 )
 from src.utils.theme import get_color
 from src.utils.time_format import format_time_timeline
-from src.workers.waveform_loader import LIBROSA_AVAILABLE, WaveformLoaderThread
+from src.workers.waveform_loader import (
+    LIBROSA_AVAILABLE,
+    WaveformLoaderThread,
+    retire_waveform_loader,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -96,7 +101,7 @@ class TimelineWidget(TimelinePaintMixin, QWidget):
         self._blocks_model: Optional[LyricsModel] = None
         self._duration: float = 0.0  # Duration in seconds
         self._current_position: float = 0.0  # Current playback position in seconds
-        self._waveform_data: Optional[list[float]] = (
+        self._waveform_data: Optional[np.ndarray] = (
             None  # Waveform data for visualization
         )
 
@@ -683,11 +688,9 @@ class TimelineWidget(TimelinePaintMixin, QWidget):
         Args:
             file_path: Path to the audio/video file
         """
-        # Cancel any existing loader thread
-        if self._waveform_loader and self._waveform_loader.isRunning():
-            self._waveform_loader.quit()
-            self._waveform_loader.wait()
-            self._waveform_loader = None
+        # Drop any loader still decoding (never blocks the UI).
+        retire_waveform_loader(self._waveform_loader)
+        self._waveform_loader = None
 
         if not file_path or not Path(file_path).exists():
             self._waveform_data = None
@@ -823,10 +826,11 @@ class TimelineWidget(TimelinePaintMixin, QWidget):
 
     def _on_waveform_loaded(self, samples, sample_rate: float):
         """Handle waveform data loaded successfully."""
-        if hasattr(samples, "tolist"):
-            self._waveform_data = samples.tolist()
-        else:
-            self._waveform_data = list(samples)
+        if self.sender() is not self._waveform_loader:
+            return  # result of a loader that was replaced meanwhile
+        # Keep the float32 array: a Python list of floats costs ~8x the RAM
+        # (about 210 MB for a 5-minute song at 22.05 kHz).
+        self._waveform_data = np.asarray(samples, dtype=np.float32)
         self._waveform_max_amplitude = None  # Invalidate cache to recalculate
         logger.debug(
             "Waveform loaded for timeline (%d samples @ %.0f Hz)",
@@ -843,6 +847,8 @@ class TimelineWidget(TimelinePaintMixin, QWidget):
 
     def _on_waveform_failed(self, error_message: str):
         """Handle waveform loading failure."""
+        if self.sender() is not self._waveform_loader:
+            return  # failure of a loader that was replaced meanwhile
         logger.error("Error loading waveform for timeline: %s", error_message)
         self._waveform_data = None
         self._waveform_max_amplitude = None  # Invalidate cache
@@ -869,10 +875,8 @@ class TimelineWidget(TimelinePaintMixin, QWidget):
             self._enable_playback_controls(False)
 
             # Limpieza existente del waveform y bloques
-            if self._waveform_loader and self._waveform_loader.isRunning():
-                self._waveform_loader.quit()
-                self._waveform_loader.wait()
-                self._waveform_loader = None
+            retire_waveform_loader(self._waveform_loader)
+            self._waveform_loader = None
 
             self._duration = 0.0
             self._current_position = 0.0

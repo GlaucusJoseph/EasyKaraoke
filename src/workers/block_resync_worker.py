@@ -8,6 +8,7 @@ from typing import Optional
 
 from PyQt6.QtCore import QThread, pyqtSignal
 
+from src.core.model_memory import release_sync_models
 from src.models import LyricBlock
 from src.workers.auto_sync_status import AutoSyncStatus
 
@@ -84,3 +85,6 @@ class BlockResyncWorker(QThread):
         except Exception as e:  # noqa: BLE001
             logger.exception("Phrase re-sync failed")
             self.resync_finished.emit(False, AutoSyncStatus.failed_message(e), block_id, None)
+        finally:
+            # Free the models this re-sync loaded; the next one reloads them.
+            release_sync_models()

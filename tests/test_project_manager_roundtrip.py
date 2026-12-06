@@ -166,6 +166,78 @@ class TestProjectManagerRoundtrip(unittest.TestCase):
         self.assertEqual(data["stems"]["music"], "legacy_music.wav")
         self.assertEqual(data["media_file"], "legacy_song.mp3")
 
+    def test_failed_save_leaves_previous_project_json_intact(self):
+        pm = ProjectManager()
+        self.assertTrue(pm.create_new_project(self.project_dir))
+        project_file = self.project_dir / ProjectManager.PROJECT_FILE
+        before = project_file.read_text(encoding="utf-8")
+
+        pm.update_project_data({"settings": {"not_json": object()}})
+        ok, err = pm.save_project()
+
+        self.assertFalse(ok)
+        self.assertEqual(err.code, ProjectErrorCode.SAVE_UNEXPECTED)
+        self.assertEqual(project_file.read_text(encoding="utf-8"), before)
+        self.assertEqual(sorted(p.name for p in self.project_dir.iterdir()),
+                         ["project.json", "sync_reports"])
+
+    def test_open_backs_up_project_json_before_rewriting_it(self):
+        self.project_dir.mkdir(parents=True, exist_ok=True)
+        project_file = self.project_dir / ProjectManager.PROJECT_FILE
+        legacy_text = (
+            '{"version": "1.0", "name": "Legacy", "media_file": "song.mp3",'
+            ' "lyrics_text": "", "blocks": [], "global_styles": {},'
+            ' "groups": {}, "settings": {}}'
+        )
+        project_file.write_text(legacy_text, encoding="utf-8")
+
+        ok, err = ProjectManager().open_project(self.project_dir)
+
+        self.assertTrue(ok, err)
+        backup = self.project_dir / "project.json.bak"
+        self.assertEqual(backup.read_text(encoding="utf-8"), legacy_text)
+        self.assertNotEqual(project_file.read_text(encoding="utf-8"), legacy_text)
+
+    def test_open_of_normalized_project_writes_no_backup(self):
+        pm = ProjectManager()
+        self.assertTrue(pm.create_new_project(self.project_dir))
+        backup = self.project_dir / "project.json.bak"
+        # The first open fills in default styles (a real rewrite → backup).
+        ok, err = ProjectManager().open_project(self.project_dir)
+        self.assertTrue(ok, err)
+        backup.unlink(missing_ok=True)
+
+        ok, err = ProjectManager().open_project(self.project_dir)
+
+        self.assertTrue(ok, err)
+        self.assertFalse(backup.exists())
+
+    def test_project_from_newer_app_opens_with_notice_and_is_not_rewritten(self):
+        self.project_dir.mkdir(parents=True, exist_ok=True)
+        project_file = self.project_dir / ProjectManager.PROJECT_FILE
+        newer_text = (
+            '{"version": "9.0", "name": "Future", "lyrics_text": "", "blocks": [],'
+            ' "global_styles": {}, "groups": {}, "settings": {}, "future_field": 1}'
+        )
+        project_file.write_text(newer_text, encoding="utf-8")
+
+        pm = ProjectManager()
+        ok, err = pm.open_project(self.project_dir)
+
+        self.assertTrue(ok, err)
+        self.assertEqual(pm.take_newer_version_notice(), "9.0")
+        self.assertIsNone(pm.take_newer_version_notice())  # shown once
+        self.assertEqual(project_file.read_text(encoding="utf-8"), newer_text)
+        self.assertFalse((self.project_dir / "project.json.bak").exists())
+
+    def test_current_project_gives_no_newer_notice(self):
+        pm = ProjectManager()
+        self.assertTrue(pm.create_new_project(self.project_dir))
+        pm2 = ProjectManager()
+        ok, err = pm2.open_project(self.project_dir)
+        self.assertTrue(ok, err)
+        self.assertIsNone(pm2.take_newer_version_notice())
+
     def test_create_new_project_ensures_sync_reports_dir(self):
         pm = ProjectManager()
         self.assertTrue(pm.create_new_project(self.project_dir))
